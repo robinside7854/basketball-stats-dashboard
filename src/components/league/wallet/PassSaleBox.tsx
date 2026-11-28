@@ -140,7 +140,8 @@ export default function PassSaleBox({ leagueId }: { leagueId: string }) {
                   </div>
                   <div className="text-xs" style={{ color: 'var(--mm-muted)' }}>{when(s.opens_at)} ~ {when(s.closes_at)}</div>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
+                {/* 폰에서도 세 단추를 한 줄로 — 「지금 마감」이 아랫줄로 떨어졌다(2026-11-28 운영진) */}
+                <div className="flex flex-nowrap gap-1.5 shrink-0 [&>button]:whitespace-nowrap">
                   <button type="button" onClick={() => copyNotice(s)} className={`${btn} border`} style={{ borderColor: 'var(--mm-rule)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}>
                     <Copy size={14} aria-hidden />안내 복사
                   </button>

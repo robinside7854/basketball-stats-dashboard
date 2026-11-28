@@ -381,10 +381,10 @@ function MemberBalances({ data, query, setQuery, onlyShort, setOnlyShort, showEm
   return (
     <div className="break-keep">
       <h3 className="font-black text-lg" style={{ color: 'var(--mm-ink)' }}>회원별 잔액</h3>
-      <div className="grid grid-cols-3 gap-2 mt-2">
+      <div className="grid grid-cols-[1.5fr_1fr_1fr] gap-2 mt-2">
         <div className={tile} style={{ borderColor: 'var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
           <span className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>총 잔액</span>
-          <span className="font-black text-base sm:text-xl tabular-nums" style={{ color: 'var(--mm-ink)' }}>{fmtP(data.total)}</span>
+          <span className="font-black text-[15px] sm:text-xl tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{fmtP(data.total)}</span>
         </div>
         <div className={tile} style={{ borderColor: 'var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
           <span className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>잔액 있음</span>
