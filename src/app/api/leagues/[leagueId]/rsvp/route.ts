@@ -38,7 +38,8 @@ export async function GET(req: Request, { params }: Ctx) {
   const asked = new URL(req.url).searchParams.get('date')
   const win = currentWindow(rules)
   const gameDate = isAdmin && asked && YMD.test(asked) ? asked : win?.gameDate
-  if (!gameDate) return NextResponse.json({ enabled: true, window: null, capacity: rules.capacity, me: null, isAdmin }, NO_STORE)
+  // 일요일처럼 신청 창이 없는 날도 정규권 판매 띠는 보인다(2026-11-29 운영진)
+  if (!gameDate) return NextResponse.json({ enabled: true, window: null, capacity: rules.capacity, me: null, isAdmin, pass_sale_now: session ? await passSaleNowFor(sb, leagueId, session.pid) : null }, NO_STORE)
 
   let closure = await loadClosure(sb, leagueId, gameDate)
   // 경기일(토)이 됐는데 아직 마감 기록이 없으면 여기서 마감한다(정규 자동 배치 · 일정 넣기 · 빈 경기 칸).
@@ -80,11 +81,6 @@ export async function GET(req: Request, { params }: Ctx) {
   const gameMonth = `${gameDate.slice(0, 7)}-01`
   const sale = passSales.find(x => x.month === gameMonth) ?? null
   // 홈 판매 안내(2026-11-29 운영진 — 회원 전원에게) · 판매 중 우선, 없으면 열릴 예정 · 달 무관(다음 달 판매가 보통)
-  const saleNow = passSales.find(x => x.state === 'open') ?? passSales.find(x => x.state === 'upcoming') ?? null
-  const hasPass = session && saleNow
-    ? !!(await sb.from('wallet_tickets').select('id').eq('team_id', walletTeam).eq('kind', 'regular_pass')
-      .eq('month', saleNow.month).eq('league_player_id', session.pid).neq('status', 'returned').limit(1).maybeSingle()).data
-    : false
   const guestPool = isAdmin ? pool : session ? pool.filter(g => isMyGuest({ invited_by: g.inviter_id, label: g.inviter_label }, { pid: session.pid, name: myNameForGuests })) : []
   // 내 구분·티켓은 답하기 전에도 보여야 한다(「비정규 티켓이 없어요」 안내)
   let meKind: string | null = mine?.kind ?? null
@@ -129,7 +125,7 @@ export async function GET(req: Request, { params }: Ctx) {
     ticket_price: walletCfg?.rules.non_regular_price ?? null,
     wallet_bank: session ? walletCfg?.bank ?? null : null,
     auto_charge: !!hookRes?.data,
-    pass_sale_now: saleNow ? { month: saleNow.month, state: saleNow.state, sold: saleNow.sold, capacity: saleNow.capacity, opens_at: saleNow.opens_at, closes_at: saleNow.closes_at, mine: hasPass } : null,
+    pass_sale_now: session ? await passSaleNowFor(sb, leagueId, session.pid) : null,
     pass_sale: sale ? { month: sale.month, state: sale.state, sold: sale.sold, capacity: sale.capacity, opens_at: sale.opens_at, closes_at: sale.closes_at } : null,
   }, NO_STORE)
 }
@@ -293,4 +289,16 @@ export async function DELETE(req: Request, { params }: Ctx) {
   const { error } = await sb.from('weekly_rsvp').delete().eq('id', r.id)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json({ ok: true })
+}
+
+/** 홈 정규권 판매 띠(2026-11-29 운영진) — 판매 중 우선, 없으면 열릴 예정 · 달 무관 · 내가 샀는지 */
+async function passSaleNowFor(sb: ReturnType<typeof createClient>, leagueId: string, pid: string) {
+  const teamId = await resolveTeamId(leagueId)
+  if (!(await loadWalletConfig(teamId))) return null
+  const sales = await loadPassSales(sb, teamId)
+  const s = sales.find(x => x.state === 'open') ?? sales.find(x => x.state === 'upcoming') ?? null
+  if (!s) return null
+  const { data } = await sb.from('wallet_tickets').select('id').eq('team_id', teamId).eq('kind', 'regular_pass')
+    .eq('month', s.month).eq('league_player_id', pid).neq('status', 'returned').limit(1).maybeSingle()
+  return { month: s.month, state: s.state, sold: s.sold, capacity: s.capacity, opens_at: s.opens_at, closes_at: s.closes_at, mine: !!data }
 }

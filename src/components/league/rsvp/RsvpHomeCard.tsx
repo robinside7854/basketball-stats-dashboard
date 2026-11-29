@@ -31,7 +31,7 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
   useEffect(() => { void load() }, [load])
 
   // 정규권 판매 안내 — 참가신청 상태와 무관하게 회원 전원(2026-11-29 운영진)
-  const banner = data?.me ? <PassSaleBanner sale={data.pass_sale_now ?? null} base={base} /> : null
+  const banner = data?.pass_sale_now ? <PassSaleBanner sale={data.pass_sale_now ?? null} base={base} /> : null
   const wrap = (node: React.ReactNode) => <>{banner}{node}</>
   // 마감되면(어드민 마감 · 경기일) 홈에서 사라진다 — 2026-11-09 운영진. 명단은 일정 탭에서.
   if (!data?.enabled || !data.window || (!data.me && !data.isAdmin)) return banner
