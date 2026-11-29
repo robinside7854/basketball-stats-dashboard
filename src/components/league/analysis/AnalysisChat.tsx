@@ -69,10 +69,12 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
 
   return (
     <div className="max-w-3xl mx-auto flex flex-col gap-3 break-keep">
-      <div className="flex items-center gap-2">
-        <Sparkles size={20} aria-hidden style={{ color: 'var(--mm-ink)' }} />
-        <h1 className="text-xl font-black" style={{ color: 'var(--mm-ink)' }}>AI 분석</h1>
-        <span className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>기록 기반 · 참고용 · 최근 10개 저장 · 질문은 서비스 개선에 쓰여요</span>
+      <div className="flex flex-col gap-0.5">
+        <div className="flex items-center gap-2">
+          <Sparkles size={20} aria-hidden style={{ color: 'var(--mm-ink)' }} />
+          <h1 className="text-xl font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>AI 분석</h1>
+        </div>
+        <p className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>기록 기반 · 참고용 · 최근 10개 저장 · 질문은 서비스 개선에 쓰여요</p>
       </div>
       {!ready && (
         <p className="px-3 py-2 text-sm font-bold" style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', borderRadius: 'var(--mm-radius-chip)' }}>
