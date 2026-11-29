@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/admin'
 import { getApprovedSession } from '@/lib/auth/guard'
 import { featureOnForLeague } from '@/lib/club/settings'
 import { buildLeagueContext, buildPlayerBlocks } from '@/lib/ai/leagueContext'
-import { TOOL_DECLARATIONS, runTool } from '@/lib/ai/gameLog'
+import { TOOL_DECLARATIONS, runTool, presetTools } from '@/lib/ai/gameLog'
 import { getClubName } from '@/lib/league/clubName'
 
 export const maxDuration = 60
@@ -130,7 +130,14 @@ export async function POST(req: Request, { params }: Ctx) {
   type GPart = { text?: string; thought?: boolean; functionCall?: { name: string; args?: Record<string, unknown> } }
   const toolBlocks: Record<string, unknown>[] = []
   const toolNotes: string[] = []
-  {
+  // 질문 글로 확실한 조회는 서버가 먼저 한다(선수 둘 = 맞대결 등)
+  const preset = await presetTools(leagueId, question).catch(() => [])
+  for (const c of preset) {
+    const o = await runTool(leagueId, c.name, c.args).catch(e => ({ result: { error: String(e) } }) as { result: unknown; block?: Record<string, unknown> })
+    if (o.block) toolBlocks.push(o.block)
+    toolNotes.push(`### ${c.name}(${JSON.stringify(c.args)})\n${JSON.stringify(o.result)}`)
+  }
+  if (!preset.length) {
     const turns: { role: string; parts: unknown[] }[] = [
       ...prior,
       { role: 'user', parts: [{ text: `# 기록 표(요약)\n${context}\n\n# 질문\n${question}` }] },
@@ -139,7 +146,7 @@ export async function POST(req: Request, { params }: Ctx) {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: '너는 농구 기록 조회 담당이다. 질문에 답하는 데 요약표만으로 부족하면(선수끼리 맞대결·같은 팀일 때, 경기별·날짜별 흐름, 팀 맞대결, 특정 기간 순위, 같이 뛴 동료 승률) 도구를 부른다. 요약표로 충분하면 부르지 말고 「충분」이라고만 답한다. 날짜는 분기 표 머리의 기간을 쓴다.' }] },
+          systemInstruction: { parts: [{ text: '너는 농구 기록 조회 담당이다. 질문에 답하는 데 요약표만으로 부족하면(선수끼리 맞대결·같은 팀일 때, 경기별·날짜별 흐름, 팀 맞대결, 특정 기간 순위, 같이 뛴 동료 승률) 도구를 부른다. 「맞대결·상대·전적·같이 뛸 때·최근 흐름·순위·누구랑」이 들어간 질문은 반드시 부른다. 요약표로 충분하면 부르지 말고 「충분」이라고만 답한다. 날짜는 분기 표 머리의 기간을 쓴다.' }] },
           contents: turns,
           tools: [{ functionDeclarations: TOOL_DECLARATIONS }],
           generationConfig: { temperature: 0, maxOutputTokens: 500 },
