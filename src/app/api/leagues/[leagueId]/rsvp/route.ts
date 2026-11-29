@@ -79,6 +79,12 @@ export async function GET(req: Request, { params }: Ctx) {
     : [null, []]
   const gameMonth = `${gameDate.slice(0, 7)}-01`
   const sale = passSales.find(x => x.month === gameMonth) ?? null
+  // 홈 판매 안내(2026-11-29 운영진 — 회원 전원에게) · 판매 중 우선, 없으면 열릴 예정 · 달 무관(다음 달 판매가 보통)
+  const saleNow = passSales.find(x => x.state === 'open') ?? passSales.find(x => x.state === 'upcoming') ?? null
+  const hasPass = session && saleNow
+    ? !!(await sb.from('wallet_tickets').select('id').eq('team_id', walletTeam).eq('kind', 'regular_pass')
+      .eq('month', saleNow.month).eq('league_player_id', session.pid).neq('status', 'returned').limit(1).maybeSingle()).data
+    : false
   const guestPool = isAdmin ? pool : session ? pool.filter(g => isMyGuest({ invited_by: g.inviter_id, label: g.inviter_label }, { pid: session.pid, name: myNameForGuests })) : []
   // 내 구분·티켓은 답하기 전에도 보여야 한다(「비정규 티켓이 없어요」 안내)
   let meKind: string | null = mine?.kind ?? null
@@ -123,6 +129,7 @@ export async function GET(req: Request, { params }: Ctx) {
     ticket_price: walletCfg?.rules.non_regular_price ?? null,
     wallet_bank: session ? walletCfg?.bank ?? null : null,
     auto_charge: !!hookRes?.data,
+    pass_sale_now: saleNow ? { month: saleNow.month, state: saleNow.state, sold: saleNow.sold, capacity: saleNow.capacity, opens_at: saleNow.opens_at, closes_at: saleNow.closes_at, mine: hasPass } : null,
     pass_sale: sale ? { month: sale.month, state: sale.state, sold: sale.sold, capacity: sale.capacity, opens_at: sale.opens_at, closes_at: sale.closes_at } : null,
   }, NO_STORE)
 }

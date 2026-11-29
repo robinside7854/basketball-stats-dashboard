@@ -30,11 +30,14 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
   }, [api])
   useEffect(() => { void load() }, [load])
 
+  // 정규권 판매 안내 — 참가신청 상태와 무관하게 회원 전원(2026-11-29 운영진)
+  const banner = data?.me ? <PassSaleBanner sale={data.pass_sale_now ?? null} base={base} /> : null
+  const wrap = (node: React.ReactNode) => <>{banner}{node}</>
   // 마감되면(어드민 마감 · 경기일) 홈에서 사라진다 — 2026-11-09 운영진. 명단은 일정 탭에서.
-  if (!data?.enabled || !data.window || (!data.me && !data.isAdmin)) return null
+  if (!data?.enabled || !data.window || (!data.me && !data.isAdmin)) return banner
   // 이번 주인데 마감됐으면(운영진 마감·경기일) 참/불 대신 UPCOMING 만 — 종전엔 카드가 통째로 사라졌다(2026-11-26 운영진)
   const closedThisWeek = data.window.phase !== 'open' && !!data.window.opensAt
-  if (data.window.phase !== 'open' && !closedThisWeek) return null
+  if (data.window.phase !== 'open' && !closedThisWeek) return banner
   const win = data.window
   const open = win.phase === 'open'
   const yes = (data.entries ?? []).filter(e => e.answer === 'yes')
@@ -74,7 +77,7 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
   // 대기명단까지 전부 팀에 배치되면 참/불 대신 UPCOMING EVENT 바로가기(2026-11-26 운영진 — 마감 없이 명단만 보면 된다)
   const allPlaced = yes.length > 0 && yes.every(e => !!e.placed_team_id)
   if (closedThisWeek || (allPlaced && !showVote)) {
-    return (
+    return wrap(
       <SectionCard variant="standalone" emphasized>
         <Link href={`${base}/rsvp`} className="mm-press flex items-center gap-3 -m-1 p-1">
           <span className="flex-1 min-w-0">
@@ -95,7 +98,7 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
     )
   }
 
-  return (
+  return wrap(
     <SectionCard variant="standalone" emphasized>
       {/* MATCHDAY 머리띠(2026-11-27 운영진 — 체육관 스킨) */}
       <div className="-mx-4 -mt-4 lg:-mx-6 lg:-mt-5 mb-3 px-4 lg:px-6 py-2 flex items-center justify-between gap-2 text-sm font-black"
@@ -208,6 +211,34 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
       </div>
       {me && <GuestRequestSheet leagueId={leagueId} open={guestOpen} onClose={() => setGuestOpen(false)} onDone={load} pool={data.guest_pool ?? []} guestPrice={data.guest_price ?? null} myBalance={data.my_balance ?? null} />}
     </SectionCard>
+  )
+}
+
+type SaleNow = NonNullable<RsvpRes['pass_sale_now']>
+const kstLabel = (iso: string) => new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+
+/** 홈 정규권 판매 띠 — 판매 중이면 남은 자리·마감·사기, 예정이면 여는 시각, 이미 샀으면 「구매 완료」 */
+function PassSaleBanner({ sale, base }: { sale: SaleNow | null; base: string }) {
+  if (!sale) return null
+  const mon = `${Number(sale.month.slice(5, 7))}월`
+  const left = Math.max(0, sale.capacity - sale.sold)
+  const open = sale.state === 'open'
+  const soldOut = open && left === 0
+  return (
+    <Link href={`${base}/wallet`} className="mm-press mb-3 flex items-center gap-3 px-4 py-3 break-keep"
+      style={{ background: sale.mine ? 'var(--mm-panel)' : '#1d2738', color: sale.mine ? 'var(--mm-ink)' : '#fff', border: '2px solid #c9a227', borderRadius: 'var(--mm-radius-card)' }}>
+      <span className="flex-1 min-w-0">
+        <span className="block text-xs font-black tracking-[0.12em]" style={{ color: '#c9a227' }}>정규권 {open ? (soldOut ? '매진' : '판매 중') : '판매 예정'}</span>
+        <span className="block font-black text-base leading-tight mt-0.5">
+          {sale.mine ? `${mon} 정규권 구매 완료` : open ? (soldOut ? `${mon} 정규권 매진` : `${mon} 정규권 · 남은 자리 ${left}/${sale.capacity}`) : `${mon} 정규권 · ${kstLabel(sale.opens_at)} 판매 시작`}
+        </span>
+        {open && !sale.mine && !soldOut && <span className="block text-xs mt-0.5 opacity-80">마감 {kstLabel(sale.closes_at)}</span>}
+      </span>
+      {!sale.mine && open && !soldOut && (
+        <span className="shrink-0 px-3 py-2 text-sm font-black" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}>사기</span>
+      )}
+      <ChevronRight size={18} aria-hidden className="shrink-0" />
+    </Link>
   )
 }
 
