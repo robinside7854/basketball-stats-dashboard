@@ -14,9 +14,29 @@ const KEEP = 10
 const DAILY_LIMIT = 20
 // 답 틀(2026-11-29) — 틀을 강제해야 라이트 모델이 괄호를 어긋나게 닫아 글이 그대로 보이는 일이 없다.
 //   unit 은 고르기로만(자유 글이면 같은 말을 끝없이 되풀이했다)
-const ANSWER_SCHEMA = {"type": "OBJECT", "properties": {"title": {"type": "STRING"}, "summary": {"type": "STRING"}, "blocks": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {"type": {"type": "STRING", "enum": ["bar", "line", "table", "points"]}, "title": {"type": "STRING"}, "unit": {"type": "STRING", "enum": ["%", "점", "개", "회", "없음"]}, "data": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {"label": {"type": "STRING"}, "value": {"type": "NUMBER"}}, "required": ["label", "value"]}}, "columns": {"type": "ARRAY", "items": {"type": "STRING"}}, "rows": {"type": "ARRAY", "items": {"type": "ARRAY", "items": {"type": "STRING"}}}, "items": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {"tag": {"type": "STRING", "enum": ["강점", "약점", "공략", "개선"]}, "text": {"type": "STRING"}}, "required": ["tag", "text"]}}}, "required": ["type"]}}}, "required": ["title", "blocks", "summary"]}
+const ANSWER_SCHEMA = {"type": "OBJECT", "properties": {"title": {"type": "STRING"}, "summary": {"type": "STRING"}, "blocks": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {"type": {"type": "STRING", "enum": ["text", "bar", "line", "table", "points"]}, "title": {"type": "STRING"}, "body": {"type": "STRING"}, "unit": {"type": "STRING", "enum": ["%", "점", "개", "회", "없음"]}, "data": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {"label": {"type": "STRING"}, "value": {"type": "NUMBER"}}, "required": ["label", "value"]}}, "columns": {"type": "ARRAY", "items": {"type": "STRING"}}, "rows": {"type": "ARRAY", "items": {"type": "ARRAY", "items": {"type": "STRING"}}}, "items": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {"tag": {"type": "STRING", "enum": ["강점", "약점", "공략", "개선"]}, "text": {"type": "STRING"}}, "required": ["tag", "text"]}}}, "required": ["type"]}}}, "required": ["blocks"]}
 // 가장 값싼 최신 모델(2026-11-29 운영진) — flash-lite-latest 는 구글이 새 라이트 모델로 자동으로 옮긴다
 const MODEL = process.env.GEMINI_MODEL || 'gemini-flash-lite-latest'
+
+/** 내용 칸이 빈 블록을 버린다. 남는 블록이 없으면 '' (2026-11-29 — 라이트 모델이 제목만 있는 표를 냈다) */
+function cleanAnswer(raw: string): string {
+  try {
+    const a = JSON.parse(raw) as { title?: string; summary?: string; blocks?: Record<string, unknown>[] }
+    const full = (b: Record<string, unknown>) => {
+      const has = (k: string) => Array.isArray(b[k]) && (b[k] as unknown[]).length > 0
+      switch (b.type) {
+        case 'text': return typeof b.body === 'string' && b.body.trim().length > 0
+        case 'bar': case 'line': return has('data')
+        case 'table': return has('columns') && has('rows')
+        case 'points': return has('items')
+        default: return false
+      }
+    }
+    const blocks = (a.blocks ?? []).filter(full)
+    if (!blocks.length) return ''
+    return JSON.stringify({ ...a, blocks })
+  } catch { return '' }
+}
 
 type Ctx = { params: Promise<{ leagueId: string }> }
 
@@ -54,38 +74,64 @@ export async function POST(req: Request, { params }: Ctx) {
   if ((count ?? 0) >= DAILY_LIMIT) return NextResponse.json({ error: `하루 ${DAILY_LIMIT}번까지 · 내일 다시` }, { status: 429 })
 
   const [context, club] = await Promise.all([buildLeagueContext(leagueId, g.s.pid), getClubName(leagueId).catch(() => null)])
+  // 기억(2026-11-29 운영진 「후속 질문」) — 최근 대화 3개를 앞 차례로 넣고, 지난 질문들로 관심사를 알려 준다.
+  //   모델을 학습시키는 게 아니라 질문할 때마다 이 회원의 기록을 같이 보낸다.
+  const [{ data: recent }, { data: pastQ }] = await Promise.all([
+    sb.from('ai_chat_history').select('question, answer').eq('account_id', g.s.uid).eq('league_id', leagueId)
+      .order('created_at', { ascending: false }).limit(3),
+    sb.from('ai_questions').select('question').eq('account_id', g.s.uid).eq('league_id', leagueId)
+      .order('created_at', { ascending: false }).limit(15),
+  ])
+  const prior = [...(recent ?? [])].reverse().flatMap(r => [
+    { role: 'user', parts: [{ text: String(r.question) }] },
+    { role: 'model', parts: [{ text: String(r.answer).slice(0, 1500) }] },
+  ])
+  const interests = (pastQ ?? []).length
+    ? `\n\n## 이 회원이 전에 물은 것(관심사)\n${(pastQ ?? []).map(q => `- ${String(q.question).slice(0, 80)}`).join('\n')}`
+    : ''
+
   const system = [
-    `너는 아마추어 농구 동호회${club ? `「${club}」` : ''}의 전력 분석가다. 회원이 묻는 선수 공략법·팀 약점·매치업·내 기록을 아래 기록 표만 근거로 한국어로 답한다.`,
-    '근거: 표에 있는 숫자만 쓴다. 새로 꾸며 내지 않는다. 표에 없는 선수·정보는 「기록에 없음」.',
-    '형식(꼭 지킨다): 줄글 대화 금지. 그림·표 먼저, 글은 짧게. 아래 JSON 하나만 돌려준다.',
-    '{"title":"12자 안 제목","blocks":[...],"summary":"한 줄 결론(40자 안)"}',
-    'blocks 는 2~4개, 순서는 논리적으로(현황 → 근거 → 공략·개선). 종류:',
-    '  {"type":"bar","title":"…","unit":"%|점|개","data":[{"label":"이름","value":숫자}]}  — 선수·팀 비교(2~8개)',
-    '  {"type":"line","title":"…","unit":"…","data":[{"label":"분기·날짜","value":숫자}]}  — 흐름',
-    '  {"type":"table","title":"…","columns":["…"],"rows":[["…"]]}  — 여러 지표 한눈에(행 8개 안)',
-    '  {"type":"points","title":"…","items":[{"tag":"강점|약점|공략|개선","text":"20자 안 명사형 한 줄 (근거 숫자)"}]}  — 3~5개',
-    'bar 또는 line 차트를 반드시 하나 넣는다(비교 대상: 같은 팀 동료·상대 팀·리그 다른 선수). 표는 필요할 때만. 문장은 「~입니다」 대신 명사형으로 짧게.',
-    'points 에는 「강점」 태그를 반드시 하나 넣는다.',
-    '사람을 깎아내리지 않는다 — 약점은 「공략」·「개선」으로, 강점도 하나는 넣는다. 개인 정보·외모·나이 이야기 금지.',
+    `너는 아마추어 농구 동호회${club ? `「${club}」` : ''}의 친근한 전력 분석가다. 회원의 질문에 아래 기록 표만 근거로 한국어로 답한다.`,
+    '근거: 표에 있는 숫자만 쓴다. 꾸며 내지 않는다. 표에 없는 선수·정보는 「기록에 없음」.',
+    '질문에 맞춰 답의 모양을 고른다(2026-11-29 운영진 — 틀에 갇히지 말 것):',
+    '  · 비교·순위·강점/약점·흐름 질문 → 차트(bar·line)나 표(table)를 권장. 강점·공략은 points.',
+    '  · 짧은 사실·의견·조언·인사 → text 블록 하나로 짧게 답해도 된다.',
+    '  · 블록은 1~4개. 글은 짧고 논리적으로(결론 → 근거 → 할 일). 한 문장은 짧게.',
+    '블록 종류: text{body} · bar/line{title,unit,data[{label,value}]} · table{title,columns,rows} · points{title,items[{tag:강점|약점|공략|개선,text}]}. title·summary 는 있으면 좋고 없어도 된다.',
+    '⚠ 고른 종류의 내용 칸을 반드시 채운다(table=columns+rows, bar·line=data, points=items, text=body). 숫자를 채울 수 없으면 text 로 답한다. 표·차트에는 숫자를 실제로 넣는다.',
+    '앞선 대화가 있으면 이어서 답한다 — 「그 선수」「아까 말한 팀」 같은 말은 앞 대화에서 찾는다. 회원이 자주 묻는 관심사(자기 기록·팀·특정 선수)에 맞춰 답을 조정한다.',
+    '사람을 깎아내리지 않는다 — 약점은 「공략」·「개선」으로, 강점도 함께. 개인 정보·외모·나이 이야기 금지.',
     '득점에는 동호회 규칙(+1 보너스·자유투 1구 2점)이 섞여 있어 NBA 수치와 비교하지 않는다.',
   ].join('\n')
 
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+  // 한 번 부르기 — 내용 칸이 빈 블록은 버리고, 남는 게 없으면 한 번 더(온도 0) 부른다
+  const callOnce = async (temperature: number) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
-      contents: [{ role: 'user', parts: [{ text: `# 기록 표\n${context}\n\n# 질문\n${question}` }] }],
-      generationConfig: { temperature: 0.3, maxOutputTokens: 3000, responseMimeType: 'application/json', responseSchema: ANSWER_SCHEMA },
+      contents: [
+        { role: 'user', parts: [{ text: `# 기록 표\n${context}${interests}` }] },
+        { role: 'model', parts: [{ text: '{"blocks":[{"type":"text","body":"기록 표 확인. 질문 주세요."}]}' }] },
+        ...prior,
+        { role: 'user', parts: [{ text: question }] },
+      ],
+      generationConfig: { temperature, maxOutputTokens: 3000, responseMimeType: 'application/json', responseSchema: ANSWER_SCHEMA },
     }),
   }).catch(() => null)
+  let res = await callOnce(0.4)
   if (!res?.ok) {
     await sb.from('ai_questions').insert({ league_id: leagueId, account_id: g.s.uid, league_player_id: g.s.pid, question, ok: false }).then(() => {}, () => {})
     console.error('[ai/chat] gemini', res?.status, (await res?.text().catch(() => ''))?.slice(0, 300))
     return NextResponse.json({ error: `AI 응답 실패(${res?.status ?? '연결'}) · 잠시 뒤 다시` }, { status: 502 })
   }
-  const j = await res.json() as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] }
-  const answer = (j.candidates?.[0]?.content?.parts ?? []).filter(p => !p.thought).map(p => p.text ?? '').join('').trim()
+  type Part = { text?: string; thought?: boolean }
+  const textOf = (j: { candidates?: { content?: { parts?: Part[] } }[] }) => (j.candidates?.[0]?.content?.parts ?? []).filter(p => !p.thought).map(p => p.text ?? '').join('').trim()
+  let answer = cleanAnswer(textOf(await res.json()))
+  if (!answer) {
+    res = await callOnce(0)
+    if (res?.ok) answer = cleanAnswer(textOf(await res.json()))
+  }
   if (!answer) return NextResponse.json({ error: 'AI 응답 없음 · 질문을 바꿔 다시' }, { status: 502 })
 
   // 질문 영구 보관(2026-11-29 운영진, 142) — 답은 안 남긴다. 표가 없어도 채팅은 계속된다

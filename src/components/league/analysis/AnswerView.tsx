@@ -5,6 +5,7 @@ import { BarChart, Bar, XAxis, YAxis, LineChart, Line, ResponsiveContainer, Labe
 
 type Datum = { label: string; value: number }
 type Block =
+  | { type: 'text'; title?: string; body: string }
   | { type: 'bar' | 'line'; title?: string; unit?: string; data: Datum[] }
   | { type: 'table'; title?: string; columns: string[]; rows: (string | number)[][] }
   | { type: 'points'; title?: string; items: { tag?: string; text: string }[] }
@@ -56,6 +57,7 @@ function BlockView({ b }: { b: Block }) {
   return (
     <section className="flex flex-col gap-1.5">
       {b.title && <h3 className="text-[13px] font-black" style={{ color: 'var(--mm-ink)' }}>{b.title}</h3>}
+      {b.type === 'text' && <p className="whitespace-pre-wrap leading-relaxed" style={{ color: 'var(--mm-ink)' }}>{b.body}</p>}
       {(b.type === 'bar' || b.type === 'line') && <ChartBlock b={b} />}
       {b.type === 'table' && Array.isArray(b.columns) && (
         <table className="mm-fit w-full text-[13px] tabular-nums">

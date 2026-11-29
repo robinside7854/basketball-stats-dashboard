@@ -899,7 +899,8 @@ PIN은 단톡방을 떠도는 4자리 공유 비밀이라, 그걸로 **영구 �
 - API `POST/GET /api/leagues/[id]/ai/chat` — 승인 회원(`getApprovedSession`)만 · 기능 스위치 `ai`. 모델 제미나이(`GEMINI_API_KEY` · `GEMINI_MODEL` 기본 gemini-flash-latest — 2.5-flash 는 새 키에 막힘, Vercel 환경변수 — 없으면 「준비 중」).
 - 질문한 회원의 이름·지금 팀(지금 분기 마지막 출전 팀)을 같이 넘겨 「내 약점」「우리 팀」이 된다(2026-11-29 운영진, `buildLeagueContext(leagueId, session.pid)`).
 - AI 에게는 정본 숫자만(`lib/ai/leagueContext.ts` — loadPeriodStats 지금 분기 + 시즌 전체 선수 표·팀 합계). 월렛·계좌·생년월일 등 개인 정보는 넣지 않는다.
-- 답 형식(2026-11-29 운영진 「그림·표 중심 · 간결 · 구조화」): 모델이 JSON `{title, blocks[bar|line|table|points], summary}` 로 답하고 `AnswerView` 가 차트(recharts)·표·태그 줄로 그린다(옛 글 답은 그대로). 모델 = `gemini-flash-lite-latest`(가장 값싼 최신 라이트, 생각 토큰 없음 · 1건 약 1천 토큰 = 1원 안팎).
+- 답 형식(2026-11-29 운영진 — 처음엔 틀 고정이었다가 같은 날 「틀에 갇히지 말 것 · 비교·강점은 차트·표 권장 · 짧은 질문은 글로」로 완화): JSON 틀은 responseSchema 로 강제(괄호 어긋남 방지)하되 블록에 `text` 추가 · 내용이 빈 블록은 서버가 버리고 다 비면 한 번 더 부른다(`cleanAnswer`). 기억 = 최근 대화 3개를 앞 차례로 + `ai_questions` 최근 15개를 관심사로 함께 보냄(모델 학습 아님).
+- (옛) 답 형식(2026-11-29 운영진 「그림·표 중심 · 간결 · 구조화」): 모델이 JSON `{title, blocks[bar|line|table|points], summary}` 로 답하고 `AnswerView` 가 차트(recharts)·표·태그 줄로 그린다(옛 글 답은 그대로). 모델 = `gemini-flash-lite-latest`(가장 값싼 최신 라이트, 생각 토큰 없음 · 1건 약 1천 토큰 = 1원 안팎).
 - 질문 영구 보관 `ai_questions`(142 — 질문·성공 여부만, 답은 안 남김) · 화면에 「질문은 서비스 개선에 쓰여요」.
 - 측정: Vercel Analytics 페이지 `/analysis` + 이벤트 `ai_question`(example·ok, 질문 글은 안 실음) · `ai_fab_open`(폰 떠 있는 단추).
 - 기록 `ai_chat_history` — 회원마다 최근 10개 화면 · 하루(24시간) 20번 한도 · 하루 지난 11번째부터 지운다.
