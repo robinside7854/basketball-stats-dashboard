@@ -230,7 +230,7 @@ export async function POST(req: Request, { params }: Ctx) {
   }
 
   // 질문 영구 보관(2026-11-29 운영진, 142) — 답은 안 남긴다. 표가 없어도 채팅은 계속된다
-  await sb.from('ai_questions').insert({ league_id: leagueId, account_id: g.s.uid, league_player_id: g.s.pid, question, ok: true }).then(() => {}, () => {})
+  await sb.from('ai_questions').insert({ league_id: leagueId, account_id: g.s.uid, league_player_id: g.s.pid, question, ok: true, answer, tools: toolNotes.length ? toolNotes.map(n => n.split('\n')[0].replace(/^### /, '')) : null }).then(() => {}, () => {})
   const { data: row } = await sb.from('ai_chat_history')
     .insert({ league_id: leagueId, account_id: g.s.uid, question, answer })
     .select('id, question, answer, created_at').single()
