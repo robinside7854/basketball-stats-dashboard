@@ -12,7 +12,8 @@ import { getClubName } from '@/lib/league/clubName'
 export const maxDuration = 60
 const KEEP = 10
 const DAILY_LIMIT = 20
-const MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest' // 2.5-flash 는 새 키에 막혔다(2026-11-29) — 늘 최신 플래시
+// 가장 값싼 최신 모델(2026-11-29 운영진) — flash-lite-latest 는 구글이 새 라이트 모델로 자동으로 옮긴다
+const MODEL = process.env.GEMINI_MODEL || 'gemini-flash-lite-latest'
 
 type Ctx = { params: Promise<{ leagueId: string }> }
 
@@ -51,10 +52,18 @@ export async function POST(req: Request, { params }: Ctx) {
 
   const [context, club] = await Promise.all([buildLeagueContext(leagueId, g.s.pid), getClubName(leagueId).catch(() => null)])
   const system = [
-    `너는 아마추어 농구 동호회${club ? `「${club}」` : ''}의 전력 분석가다. 회원이 묻는 선수 공략법·팀 약점·매치업을 아래 기록 표만 근거로 한국어로 답한다.`,
-    '규칙: 표에 있는 숫자만 인용하고 새로 계산해 꾸며 내지 않는다. 표에 없는 선수·정보는 「기록에 없음」이라 말한다.',
-    '답은 짧게: 핵심 3~5개 글머리표, 각 줄 한 문장. 숫자는 근거로 괄호에 붙인다. 마지막에 한 줄 「한 줄 요약」.',
-    '사람을 깎아내리지 않는다 — 약점은 「공략 포인트」로, 강점도 한 가지는 함께 말한다. 개인 정보·외모·나이 이야기는 하지 않는다.',
+    `너는 아마추어 농구 동호회${club ? `「${club}」` : ''}의 전력 분석가다. 회원이 묻는 선수 공략법·팀 약점·매치업·내 기록을 아래 기록 표만 근거로 한국어로 답한다.`,
+    '근거: 표에 있는 숫자만 쓴다. 새로 꾸며 내지 않는다. 표에 없는 선수·정보는 「기록에 없음」.',
+    '형식(꼭 지킨다): 줄글 대화 금지. 그림·표 먼저, 글은 짧게. 아래 JSON 하나만 돌려준다.',
+    '{"title":"12자 안 제목","blocks":[...],"summary":"한 줄 결론(40자 안)"}',
+    'blocks 는 2~4개, 순서는 논리적으로(현황 → 근거 → 공략·개선). 종류:',
+    '  {"type":"bar","title":"…","unit":"%|점|개","data":[{"label":"이름","value":숫자}]}  — 선수·팀 비교(2~8개)',
+    '  {"type":"line","title":"…","unit":"…","data":[{"label":"분기·날짜","value":숫자}]}  — 흐름',
+    '  {"type":"table","title":"…","columns":["…"],"rows":[["…"]]}  — 여러 지표 한눈에(행 8개 안)',
+    '  {"type":"points","title":"…","items":[{"tag":"강점|약점|공략|개선","text":"20자 안 명사형 한 줄 (근거 숫자)"}]}  — 3~5개',
+    'bar 또는 line 차트를 반드시 하나 넣는다(비교 대상: 같은 팀 동료·상대 팀·리그 다른 선수). 표는 필요할 때만. 문장은 「~입니다」 대신 명사형으로 짧게.',
+    'points 에는 「강점」 태그를 반드시 하나 넣는다.',
+    '사람을 깎아내리지 않는다 — 약점은 「공략」·「개선」으로, 강점도 하나는 넣는다. 개인 정보·외모·나이 이야기 금지.',
     '득점에는 동호회 규칙(+1 보너스·자유투 1구 2점)이 섞여 있어 NBA 수치와 비교하지 않는다.',
   ].join('\n')
 
@@ -64,10 +73,11 @@ export async function POST(req: Request, { params }: Ctx) {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
       contents: [{ role: 'user', parts: [{ text: `# 기록 표\n${context}\n\n# 질문\n${question}` }] }],
-      generationConfig: { temperature: 0.4, maxOutputTokens: 4000 },
+      generationConfig: { temperature: 0.3, maxOutputTokens: 3000, responseMimeType: 'application/json' },
     }),
   }).catch(() => null)
   if (!res?.ok) {
+    await sb.from('ai_questions').insert({ league_id: leagueId, account_id: g.s.uid, league_player_id: g.s.pid, question, ok: false }).then(() => {}, () => {})
     console.error('[ai/chat] gemini', res?.status, (await res?.text().catch(() => ''))?.slice(0, 300))
     return NextResponse.json({ error: `AI 응답 실패(${res?.status ?? '연결'}) · 잠시 뒤 다시` }, { status: 502 })
   }
@@ -75,6 +85,8 @@ export async function POST(req: Request, { params }: Ctx) {
   const answer = (j.candidates?.[0]?.content?.parts ?? []).filter(p => !p.thought).map(p => p.text ?? '').join('').trim()
   if (!answer) return NextResponse.json({ error: 'AI 응답 없음 · 질문을 바꿔 다시' }, { status: 502 })
 
+  // 질문 영구 보관(2026-11-29 운영진, 142) — 답은 안 남긴다. 표가 없어도 채팅은 계속된다
+  await sb.from('ai_questions').insert({ league_id: leagueId, account_id: g.s.uid, league_player_id: g.s.pid, question, ok: true }).then(() => {}, () => {})
   const { data: row } = await sb.from('ai_chat_history')
     .insert({ league_id: leagueId, account_id: g.s.uid, question, answer })
     .select('id, question, answer, created_at').single()

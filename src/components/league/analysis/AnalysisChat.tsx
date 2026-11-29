@@ -2,6 +2,7 @@
 // AI 분석 채팅 (2026-11-29 운영진) — 질문 → 제미나이 답. 회원마다 최근 10개가 저장돼 다시 열면 보인다.
 import { useEffect, useRef, useState } from 'react'
 import { track } from '@vercel/analytics'
+import AnswerView from './AnswerView'
 import { Sparkles, Send, LogIn } from 'lucide-react'
 import { useCurrentUser } from '@/contexts/LeagueAuthContext'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
@@ -70,7 +71,7 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
       <div className="flex items-center gap-2">
         <Sparkles size={20} aria-hidden style={{ color: 'var(--mm-ink)' }} />
         <h1 className="text-xl font-black" style={{ color: 'var(--mm-ink)' }}>AI 분석</h1>
-        <span className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>기록 기반 · 참고용 · 최근 10개 저장</span>
+        <span className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>기록 기반 · 참고용 · 최근 10개 저장 · 질문은 서비스 개선에 쓰여요</span>
       </div>
       {!ready && (
         <p className="px-3 py-2 text-sm font-bold" style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', borderRadius: 'var(--mm-radius-chip)' }}>
@@ -86,9 +87,9 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
           <div key={it.id} className="flex flex-col gap-2">
             <div className="self-end max-w-[85%] px-3 py-2 text-sm font-bold whitespace-pre-wrap"
               style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: '16px 16px 4px 16px' }}>{it.question}</div>
-            <div className="self-start max-w-[92%] px-3 py-2.5 text-sm leading-relaxed whitespace-pre-wrap"
+            <div className="self-stretch px-3 py-3 text-sm leading-relaxed"
               style={{ background: 'var(--mm-panel)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: '16px 16px 16px 4px' }}>
-              {it.pending ? <span className="mm-shimmer inline-block w-40 h-4 rounded" aria-label="분석 중" /> : it.answer.replace(/\*\*/g, '')}
+              {it.pending ? <span className="mm-shimmer inline-block w-40 h-4 rounded" aria-label="분석 중" /> : <AnswerView raw={it.answer} />}
             </div>
           </div>
         ))}
