@@ -59,7 +59,7 @@ export default function ScrollAssist() {
     return () => document.removeEventListener('dblclick', onDbl)
   }, [off])
 
-  if (!showTop) return null
+  if (!showTop || off) return null
   return (
     <button
       type="button"

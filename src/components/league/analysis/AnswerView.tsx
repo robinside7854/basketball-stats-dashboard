@@ -88,6 +88,28 @@ function BlockView({ b }: { b: Block }) {
   )
 }
 
+/** 팀원 공유용 글(2026-11-29 운영진 「응답 복사」) — 차트·표도 글로 풀어 쓴다 */
+export function answerToText(raw: string, question?: string): string {
+  const a = parse(raw)
+  const out: string[] = question ? [`Q. ${question}`, ''] : []
+  if (!a) return [...out, raw].join('\n')
+  if (a.title) out.push(`■ ${a.title}`)
+  for (const b of a.blocks ?? []) {
+    if (b.title) out.push(`[${b.title}]`)
+    if (b.type === 'text') out.push(b.body)
+    else if (b.type === 'bar' || b.type === 'line') {
+      const u = b.unit && b.unit !== '없음' ? b.unit : ''
+      for (const d of b.data ?? []) out.push(`- ${d.label}: ${d.value}${u}`)
+    } else if (b.type === 'table') {
+      out.push((b.columns ?? []).join(' | '))
+      for (const r of b.rows ?? []) out.push(r.map(String).join(' | '))
+    } else if (b.type === 'points') for (const it of b.items ?? []) out.push(`- ${it.tag ? `[${it.tag}] ` : ''}${it.text}`)
+    out.push('')
+  }
+  if (a.summary) out.push(`→ ${a.summary}`)
+  return out.join('\n').trim()
+}
+
 export default function AnswerView({ raw }: { raw: string }) {
   const a = parse(raw)
   if (!a) {

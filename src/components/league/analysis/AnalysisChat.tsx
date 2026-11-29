@@ -2,8 +2,9 @@
 // AI 분석 채팅 (2026-11-29 운영진) — 질문 → 제미나이 답. 회원마다 최근 10개가 저장돼 다시 열면 보인다.
 import { useEffect, useRef, useState } from 'react'
 import { track } from '@vercel/analytics'
-import AnswerView from './AnswerView'
-import { Sparkles, Send, LogIn } from 'lucide-react'
+import AnswerView, { answerToText } from './AnswerView'
+import { toast } from 'sonner'
+import { Sparkles, Send, LogIn, Copy } from 'lucide-react'
 import { useCurrentUser } from '@/contexts/LeagueAuthContext'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 
@@ -89,7 +90,18 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
               style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: '16px 16px 4px 16px' }}>{it.question}</div>
             <div className="self-stretch px-3 py-3 text-sm leading-relaxed"
               style={{ background: 'var(--mm-panel)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: '16px 16px 16px 4px' }}>
-              {it.pending ? <span className="mm-shimmer inline-block w-40 h-4 rounded" aria-label="분석 중" /> : <AnswerView raw={it.answer} />}
+              {it.pending ? <span className="mm-shimmer inline-block w-40 h-4 rounded" aria-label="분석 중" /> : (
+                <>
+                  <AnswerView raw={it.answer} />
+                  <div className="flex justify-end mt-2">
+                    <button type="button" onClick={() => navigator.clipboard.writeText(answerToText(it.answer, it.question)).then(() => toast.success('복사 완료'), () => toast.error('복사 실패'))}
+                      className="inline-flex items-center gap-1 min-h-9 px-3 text-xs font-bold cursor-pointer"
+                      style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}>
+                      <Copy size={14} aria-hidden />복사
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         ))}

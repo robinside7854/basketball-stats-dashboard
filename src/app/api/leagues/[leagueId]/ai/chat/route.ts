@@ -140,7 +140,19 @@ export async function POST(req: Request, { params }: Ctx) {
   if (!answer) {
     res = await callOnce(0)
     if (res?.ok) { const r2 = textOf(await res.json()); answer = cleanAnswer(r2) || salvage(r2) }
-    if (!answer) answer = salvage(raw)
+  }
+  // 틀 없이 글로 한 번 더(2026-11-29 — 틀 강제 때 제목만 내고 내용을 못 채운 질문이 있었다)
+  if (!answer) {
+    const r3 = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system.replace(/블록 종류:[^\n]*\n/, '').replace(/⚠ 고른 종류[^\n]*\n/, '') + '\n이번 답은 JSON 없이 짧은 글로. 숫자를 근거로 질문에 바로 답하고, 선수·팀 목록은 한 줄에 하나씩 「이름 — 숫자」로.' }] },
+        contents: [...prior, { role: 'user', parts: [{ text: `# 기록 표\n${context}\n\n# 질문\n${question}` }] }],
+        generationConfig: { temperature: 0.3, maxOutputTokens: 1500 },
+      }),
+    }).catch(() => null)
+    const t3 = r3?.ok ? textOf(await r3.json()).replace(/\*\*/g, '').trim() : ''
+    answer = t3 ? JSON.stringify({ blocks: [{ type: 'text', body: t3 }] }) : salvage(raw)
   }
   if (!answer) return NextResponse.json({ error: 'AI 응답 없음 · 질문을 바꿔 다시' }, { status: 502 })
 
