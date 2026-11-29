@@ -6,7 +6,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/admin'
 import { getApprovedSession } from '@/lib/auth/guard'
 import { featureOnForLeague } from '@/lib/club/settings'
-import { buildLeagueContext } from '@/lib/ai/leagueContext'
+import { buildLeagueContext, buildPlayerBlocks } from '@/lib/ai/leagueContext'
 import { getClubName } from '@/lib/league/clubName'
 
 export const maxDuration = 60
@@ -81,7 +81,12 @@ export async function POST(req: Request, { params }: Ctx) {
     .eq('account_id', g.s.uid).gte('created_at', since)
   if ((count ?? 0) >= DAILY_LIMIT) return NextResponse.json({ error: `하루 ${DAILY_LIMIT}번까지 · 내일 다시` }, { status: 429 })
 
-  const [context, club] = await Promise.all([buildLeagueContext(leagueId, g.s.pid), getClubName(leagueId).catch(() => null)])
+  const [baseCtx, club, pb] = await Promise.all([
+    buildLeagueContext(leagueId, g.s.pid), getClubName(leagueId).catch(() => null),
+    buildPlayerBlocks(leagueId, question, g.s.pid).catch(() => ({ blocks: [], note: '' })),
+  ])
+  // 선수 질문이면 리그 평균 대조표를 서버가 붙이고, AI 에게도 같은 숫자를 준다 — AI 는 공략·해석만
+  const context = pb.note ? `${baseCtx}\n\n## 질문 속 선수 · 리그 평균 대조(서버 계산, 이 숫자를 근거로)\n${pb.note}` : baseCtx
   // 기억(2026-11-29 운영진 「후속 질문」) — 최근 대화 3개를 앞 차례로 넣고, 지난 질문들로 관심사를 알려 준다.
   //   모델을 학습시키는 게 아니라 질문할 때마다 이 회원의 기록을 같이 보낸다.
   const [{ data: recent }, { data: pastQ }] = await Promise.all([
@@ -115,6 +120,7 @@ export async function POST(req: Request, { params }: Ctx) {
     '「효율이 나쁜」「시도 대비」 질문 = 시도는 많은데 성공률이 낮은 선수 — 시도 수·성공 수·성공률을 표로, 시도 많은 순 기준.',
     '「분기별」 질문은 표에 있는 모든 분기를 각각 답한다(한 분기만 답하지 않는다). 분기마다 표 하나 또는 분기를 열로 둔 표.',
     '답은 질문이 원하는 깊이로 — 순위는 5~10명, 숫자 근거를 빠뜨리지 않는다. 블록은 1~5개.',
+    '선수 공략·강점·약점 질문: 「질문 속 선수 · 리그 평균 대조」 표가 답 아래에 자동으로 붙는다 — 표를 다시 만들지 말고, 리그 평균보다 높은/낮은 항목과 공격 유형 비중을 짚어 points(강점·약점·공략·개선 태그, 4~6개, 각 줄에 「내 값 vs 리그 평균」 숫자)로 해석한다.',
     '사람을 깎아내리지 않는다 — 약점은 「공략」·「개선」으로, 강점도 함께. 개인 정보·외모·나이 이야기 금지.',
     '득점에는 동호회 규칙(+1 보너스·자유투 1구 2점)이 섞여 있어 NBA 수치와 비교하지 않는다.',
   ].join('\n')
@@ -145,7 +151,7 @@ export async function POST(req: Request, { params }: Ctx) {
   const raw = textOf(await res.json())
   let answer = cleanAnswer(raw)
   // 글만 온 분석 답은 한 번 더 — 그림 블록을 넣으라고 다시 청한다
-  if (answer && question.length >= 6 && !/"type":"(bar|line|table|points)"/.test(answer)) {
+  if (answer && !pb.blocks.length && question.length >= 6 && !/"type":"(bar|line|table|points)"/.test(answer)) {
     const again = await callOnce(0.2, '글만으로 답하지 말고 points·table·bar 블록으로 숫자 근거를 넣어 다시 답해 줘.')
     const a2 = again?.ok ? cleanAnswer(textOf(await again.json())) : ''
     if (/"type":"(bar|line|table|points)"/.test(a2)) answer = a2
@@ -168,6 +174,14 @@ export async function POST(req: Request, { params }: Ctx) {
     answer = t3 ? JSON.stringify({ blocks: [{ type: 'text', body: t3 }] }) : salvage(raw)
   }
   if (!answer) return NextResponse.json({ error: 'AI 응답 없음 · 질문을 바꿔 다시' }, { status: 502 })
+
+  if (pb.blocks.length) {
+    try {
+      const a = JSON.parse(answer) as { blocks?: unknown[] }
+      a.blocks = [...(a.blocks ?? []), ...pb.blocks]
+      answer = JSON.stringify(a)
+    } catch {}
+  }
 
   // 질문 영구 보관(2026-11-29 운영진, 142) — 답은 안 남긴다. 표가 없어도 채팅은 계속된다
   await sb.from('ai_questions').insert({ league_id: leagueId, account_id: g.s.uid, league_player_id: g.s.pid, question, ok: true }).then(() => {}, () => {})

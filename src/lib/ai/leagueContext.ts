@@ -74,3 +74,72 @@ export async function buildLeagueContext(leagueId: string, meId?: string | null)
   parts.push('### 선수\n' + playerTable(all.players))
   return parts.join('\n\n')
 }
+
+// ── 선수 비교 블록(2026-11-29 운영진 「막는 법은 공격 유형·약점을 리그 평균과 대조해야」) ──
+//   AI 가 그림을 안 그려도 서버가 정본 숫자로 직접 만든다. 질문에 든 선수 이름(없으면 「나·내」면 본인).
+type Blk = Record<string, unknown>
+const pctOf = (m: number, a: number) => (a > 0 ? Math.round((m / a) * 1000) / 10 : null)
+
+export async function buildPlayerBlocks(leagueId: string, question: string, meId?: string | null): Promise<{ blocks: Blk[]; note: string }> {
+  const sb = createClient()
+  const q = await loadCurrentQuarter(sb, leagueId)
+  const period: StatsPeriod = q ? (gameDateRange(q) ?? { quarterId: q.id }) : 'all'
+  let [st] = await loadPeriodStatsMany(leagueId, [period])
+  let label = q ? `${q.year}년 ${q.quarter}분기` : '시즌 전체'
+  const rows = (s: typeof st) => [...s.players, ...(s.guests ?? [])].filter(p => p.gp > 0)
+  const norm = (x: string) => x.normalize('NFC').replace(/\s/g, '')
+  const qq = norm(question)
+  const find = (s: typeof st) => {
+    const named = rows(s).filter(p => p.name && p.name.length >= 2 && qq.includes(norm(p.name)))
+    if (named.length) return named.slice(0, 2)
+    if (meId && /(나|내|저|제)\b|나의|내가|내 |제가/.test(question)) return rows(s).filter(p => p.player_id === meId)
+    return []
+  }
+  let targets = find(st)
+  if (!targets.length && q) { // 이번 분기에 안 뛰었으면 시즌 전체
+    ;[st] = await loadPeriodStatsMany(leagueId, ['all']); label = '시즌 전체'; targets = find(st)
+  }
+  if (!targets.length) return { blocks: [], note: '' }
+  const pool = st.players.filter(p => p.gp >= 2)
+  const avg = (f: (p: PlayerStat) => number) => pool.length ? Math.round((pool.reduce((s, p) => s + f(p), 0) / pool.length) * 10) / 10 : 0
+  const sumRate = (m: (p: PlayerStat) => number, a: (p: PlayerStat) => number) => pctOf(pool.reduce((s, p) => s + m(p), 0), pool.reduce((s, p) => s + a(p), 0))
+  const fmt = (v: number | null, u = '') => (v == null ? '-' : `${v}${u}`)
+  const blocks: Blk[] = []
+  const notes: string[] = []
+  for (const p of targets) {
+    const rowsT: [string, number | null, number | null, boolean][] = [
+      ['득점', p.ppg, avg(x => x.ppg), false], ['리바운드', p.rpg, avg(x => x.rpg), false], ['어시스트', p.apg, avg(x => x.apg), false],
+      ['스틸', p.spg, avg(x => x.spg), false], ['블록', p.bpg, avg(x => x.bpg), false], ['턴오버', p.topg, avg(x => x.topg), true],
+      ['야투율', pctOf(p.fgm, p.fga), sumRate(x => x.fgm, x => x.fga), false], ['3점률', pctOf(p.fg3m, p.fg3a), sumRate(x => x.fg3m, x => x.fg3a), false],
+      ['자유투율', pctOf(p.ftm, p.fta), sumRate(x => x.ftm, x => x.fta), false],
+    ]
+    const r1x = (n: number | null) => (n == null ? null : Math.round(n * 10) / 10)
+    blocks.push({
+      type: 'table', title: `${p.name} vs 리그 평균 · ${label}`,
+      columns: ['항목', p.name, '리그 평균', '판정'],
+      rows: rowsT.map(([k, me, lg, low]) => {
+        const isPct = k.endsWith('율') || k.endsWith('률')
+        const d = me == null || lg == null ? null : r1x(me - lg)
+        const good = d == null ? '-' : Math.abs(d) < (isPct ? 3 : 0.5) ? '비슷' : (d > 0) !== low ? '강점 ▲' : '약점 ▼'
+        return [k, fmt(r1x(me), isPct ? '%' : ''), fmt(lg, isPct ? '%' : ''), good]
+      }),
+    })
+    const types: [string, number, number, (x: PlayerStat) => number, (x: PlayerStat) => number][] = [
+      ['레이업', p.lu_m, p.lu_a, x => x.lu_m, x => x.lu_a], ['골밑', p.ds_m, p.ds_a, x => x.ds_m, x => x.ds_a],
+      ['미들', p.md_m, p.md_a, x => x.md_m, x => x.md_a], ['3점', p.fg3m, p.fg3a, x => x.fg3m, x => x.fg3a],
+    ]
+    const tot = types.reduce((s, t) => s + t[2], 0)
+    const lgTot = types.reduce((s, t) => s + pool.reduce((a, x) => a + t[4](x), 0), 0)
+    if (tot > 0) blocks.push({
+      type: 'table', title: `${p.name} 공격 유형 · ${label}`,
+      columns: ['유형', '시도 비중', '리그 비중', '성공률', '리그 성공률'],
+      rows: types.map(([k, m, a, fm, fa]) => {
+        const la = pool.reduce((s, x) => s + fa(x), 0)
+        return [k, `${Math.round((a / tot) * 100)}%`, lgTot ? `${Math.round((la / lgTot) * 100)}%` : '-', a ? `${pctOf(m, a)}%(${m}/${a})` : '-', fmt(sumRate(fm, fa), '%')]
+      }),
+    })
+    notes.push(`${p.name}(${label}) 리그 평균 대비: ` + rowsT.map(([k, me, lg]) => `${k} ${fmt(r1x(me))} vs ${fmt(lg)}`).join(', ') +
+      (tot > 0 ? ` · 공격 유형 시도 비중 ` + types.map(t => `${t[0]} ${Math.round((t[2] / tot) * 100)}%(성공 ${pctOf(t[1], t[2]) ?? '-'}%)`).join(', ') : ''))
+  }
+  return { blocks, note: notes.join('\n') }
+}

@@ -125,7 +125,7 @@ export default function AnswerView({ raw }: { raw: string }) {
     <div className="flex flex-col gap-3">
       {a.title && <p className="text-base font-black" style={{ color: 'var(--mm-ink)' }}>{a.title}</p>}
       {a.basis && <p className="-mt-2 text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>{a.basis}</p>}
-      {(a.blocks ?? []).slice(0, 6).map((b, i) => <BlockView key={i} b={b} />)}
+      {(a.blocks ?? []).slice(0, 8).map((b, i) => <BlockView key={i} b={b} />)}
       {a.summary && (
         <p className="px-3 py-2 text-[13px] font-bold" style={{ background: 'var(--mm-yellow-soft, var(--mm-panel-alt))', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' }}>
           {a.summary}
