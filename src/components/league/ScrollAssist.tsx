@@ -21,7 +21,7 @@ function hasTextUnder(e: MouseEvent): boolean {
 export default function ScrollAssist() {
   const pathname = usePathname() ?? ''
   const [showTop, setShowTop] = useState(false)
-  const off = /\/(record|draft)(\/|$)/.test(pathname)
+  const off = /\/(record|draft|analysis)(\/|$)/.test(pathname)
 
   useEffect(() => {
     const onScroll = () => setShowTop(window.scrollY > window.innerHeight * 2)

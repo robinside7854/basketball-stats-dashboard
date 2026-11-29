@@ -38,6 +38,14 @@ function cleanAnswer(raw: string): string {
   } catch { return '' }
 }
 
+/** 틀이 깨지거나 빈 답에서 글 조각이라도 건진다 — 「응답 없음」 대신 글 한 덩이로 (2026-11-29) */
+function salvage(raw: string): string {
+  const texts = [...raw.matchAll(/"(?:title|summary|body|text)"\s*:\s*"((?:[^"\\]|\\.){4,})"/g)]
+    .map(m => m[1].replace(/\\n/g, '\n').replace(/\\"/g, '"'))
+  const uniq = [...new Set(texts)].slice(0, 8)
+  return uniq.length ? JSON.stringify({ blocks: [{ type: 'text', body: uniq.join('\n') }] }) : ''
+}
+
 type Ctx = { params: Promise<{ leagueId: string }> }
 
 async function guard(leagueId: string) {
@@ -116,7 +124,7 @@ export async function POST(req: Request, { params }: Ctx) {
         ...prior,
         { role: 'user', parts: [{ text: question }] },
       ],
-      generationConfig: { temperature, maxOutputTokens: 3000, responseMimeType: 'application/json', responseSchema: ANSWER_SCHEMA },
+      generationConfig: { temperature, maxOutputTokens: 4000, responseMimeType: 'application/json', responseSchema: ANSWER_SCHEMA },
     }),
   }).catch(() => null)
   let res = await callOnce(0.4)
@@ -127,10 +135,12 @@ export async function POST(req: Request, { params }: Ctx) {
   }
   type Part = { text?: string; thought?: boolean }
   const textOf = (j: { candidates?: { content?: { parts?: Part[] } }[] }) => (j.candidates?.[0]?.content?.parts ?? []).filter(p => !p.thought).map(p => p.text ?? '').join('').trim()
-  let answer = cleanAnswer(textOf(await res.json()))
+  const raw = textOf(await res.json())
+  let answer = cleanAnswer(raw)
   if (!answer) {
     res = await callOnce(0)
-    if (res?.ok) answer = cleanAnswer(textOf(await res.json()))
+    if (res?.ok) { const r2 = textOf(await res.json()); answer = cleanAnswer(r2) || salvage(r2) }
+    if (!answer) answer = salvage(raw)
   }
   if (!answer) return NextResponse.json({ error: 'AI 응답 없음 · 질문을 바꿔 다시' }, { status: 502 })
 
