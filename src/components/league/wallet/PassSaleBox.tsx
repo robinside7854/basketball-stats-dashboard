@@ -2,7 +2,7 @@
 // 정규권 판매 — 월렛 어드민 탭 (2026-11-10 운영진, 마이그레이션 134)
 //   정규권은 인기가 많아 운영진이 달마다 판매를 연다: 달 · 여는 때 · 닫는 때 · 정원(기본 18명).
 //   판매 중에만 회원이 「티켓 사기」에서 정규권을 산다(선착순 · 정원이 차면 자동 마감).
-//   산 사람이 전 달 정규였으면 같은 팀으로 그 달 정규에 자동 배정 — 아래 목록에 팀이 보이고, 없으면 「팀 정해야 해요」.
+//   산 사람이 전 달 정규였으면 같은 팀으로 그 달 정규에 자동 배정 — 아래 목록에 팀이 보이고, 없으면 「팀 배정 필요」.
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Crown, Copy } from 'lucide-react'
@@ -153,10 +153,17 @@ export default function PassSaleBox({ leagueId }: { leagueId: string }) {
                 </div>
               </div>
               {s.buyers.length > 0 && (
-                <ul className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1 text-sm">
+                <ul className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1.5 text-sm">
+                  {/* 이름(굵게) | 팀(작은 칩) — 둘이 한 덩어리로 읽혀 구분이 안 됐다(2026-11-29 운영진) */}
                   {s.buyers.map(b => (
-                    <li key={b.player_id} style={{ color: 'var(--mm-ink)' }}>
-                      {b.name} <span className="text-xs font-bold" style={{ color: b.team_name ? 'var(--mm-ink-soft)' : 'var(--mm-live-bg)' }}>{b.team_name ?? '팀 정해야 해요'}</span>
+                    <li key={b.player_id} className="flex items-center justify-between gap-1.5 min-w-0">
+                      <span className="font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{b.name}</span>
+                      <span className="shrink-0 px-1.5 py-0.5 text-[12px] font-bold whitespace-nowrap"
+                        style={b.team_name
+                          ? { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }
+                          : { color: 'var(--mm-live-bg)', border: '1px solid var(--mm-live-bg)', borderRadius: 'var(--mm-radius-chip)' }}>
+                        {b.team_name ?? '팀 배정 필요'}
+                      </span>
                     </li>
                   ))}
                 </ul>
