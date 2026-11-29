@@ -25,7 +25,7 @@ function ChartBlock({ b }: { b: Extract<Block, { type: 'bar' | 'line' }> }) {
   const data = (b.data ?? []).filter(d => d && isFinite(num(d.value))).slice(0, 10).map(d => ({ label: String(d.label), value: num(d.value) }))
   if (!data.length) return null
   const h = b.type === 'bar' ? Math.max(120, data.length * 34) : 180
-  const fmt = (v: unknown) => `${v}${b.unit && b.unit !== '개' ? b.unit : ''}`
+  const fmt = (v: unknown) => `${v}${b.unit && b.unit !== '개' && b.unit !== '없음' ? b.unit : ''}`
   return (
     <div style={{ height: h }}>
       <ResponsiveContainer width="100%" height="100%">
@@ -88,7 +88,14 @@ function BlockView({ b }: { b: Block }) {
 
 export default function AnswerView({ raw }: { raw: string }) {
   const a = parse(raw)
-  if (!a) return <span className="whitespace-pre-wrap">{raw.replace(/\*\*/g, '')}</span>
+  if (!a) {
+    // 틀이 깨진 답(옛 기록 등) — 날 JSON 을 그대로 보이지 않고 글 조각만 추려 보인다
+    if (raw.trim().startsWith('{')) {
+      const texts = [...raw.matchAll(/"(?:title|text|summary)"\s*:\s*"([^"]+)"/g)].map(m => m[1])
+      return <ul className="flex flex-col gap-1">{texts.map((t, i) => <li key={i}>{t}</li>)}</ul>
+    }
+    return <span className="whitespace-pre-wrap">{raw.replace(/\*\*/g, '')}</span>
+  }
   return (
     <div className="flex flex-col gap-3">
       {a.title && <p className="text-base font-black" style={{ color: 'var(--mm-ink)' }}>{a.title}</p>}

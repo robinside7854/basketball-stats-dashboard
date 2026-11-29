@@ -12,6 +12,9 @@ import { getClubName } from '@/lib/league/clubName'
 export const maxDuration = 60
 const KEEP = 10
 const DAILY_LIMIT = 20
+// 답 틀(2026-11-29) — 틀을 강제해야 라이트 모델이 괄호를 어긋나게 닫아 글이 그대로 보이는 일이 없다.
+//   unit 은 고르기로만(자유 글이면 같은 말을 끝없이 되풀이했다)
+const ANSWER_SCHEMA = {"type": "OBJECT", "properties": {"title": {"type": "STRING"}, "summary": {"type": "STRING"}, "blocks": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {"type": {"type": "STRING", "enum": ["bar", "line", "table", "points"]}, "title": {"type": "STRING"}, "unit": {"type": "STRING", "enum": ["%", "점", "개", "회", "없음"]}, "data": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {"label": {"type": "STRING"}, "value": {"type": "NUMBER"}}, "required": ["label", "value"]}}, "columns": {"type": "ARRAY", "items": {"type": "STRING"}}, "rows": {"type": "ARRAY", "items": {"type": "ARRAY", "items": {"type": "STRING"}}}, "items": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {"tag": {"type": "STRING", "enum": ["강점", "약점", "공략", "개선"]}, "text": {"type": "STRING"}}, "required": ["tag", "text"]}}}, "required": ["type"]}}}, "required": ["title", "blocks", "summary"]}
 // 가장 값싼 최신 모델(2026-11-29 운영진) — flash-lite-latest 는 구글이 새 라이트 모델로 자동으로 옮긴다
 const MODEL = process.env.GEMINI_MODEL || 'gemini-flash-lite-latest'
 
@@ -73,7 +76,7 @@ export async function POST(req: Request, { params }: Ctx) {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
       contents: [{ role: 'user', parts: [{ text: `# 기록 표\n${context}\n\n# 질문\n${question}` }] }],
-      generationConfig: { temperature: 0.3, maxOutputTokens: 3000, responseMimeType: 'application/json' },
+      generationConfig: { temperature: 0.3, maxOutputTokens: 3000, responseMimeType: 'application/json', responseSchema: ANSWER_SCHEMA },
     }),
   }).catch(() => null)
   if (!res?.ok) {
