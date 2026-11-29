@@ -292,7 +292,8 @@ export async function presetTools(leagueId: string, question: string): Promise<{
   const out: { name: string; args: Record<string, unknown> }[] = []
   if (found.length >= 2) {
     out.push({ name: 'player_matchup', args: { player: found[0].name, other: found[1].name } })
-    if (/맞대결|상대|전적|vs|이겨|우위/i.test(question)) out.push({ name: 'player_matchup', args: { player: found[1].name, other: found[0].name } })
+    if (/같이|팀동료|동료|호흡|궁합|한팀|같은팀/.test(question)) out.push({ name: 'duo', args: { player: found[0].name } })
+    else if (/맞대결|상대|전적|vs|이겨|우위/i.test(question)) out.push({ name: 'player_matchup', args: { player: found[1].name, other: found[0].name } })
   } else if (found.length === 1) {
     if (/최근|흐름|폼|부진|요즘|경기별|날짜별/.test(question)) out.push({ name: 'player_game_log', args: { player: found[0].name } })
     if (/누구랑|누구와|같이|듀오|궁합|호흡/.test(question)) out.push({ name: 'duo', args: { player: found[0].name } })
