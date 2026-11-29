@@ -425,12 +425,12 @@ function BottomNav({ orgSlug, leagueId }: { orgSlug: string; leagueId: string })
             if (href === base) return (
               // 홈 = 가운데 둥근 단추(2026-11-24 운영진) — 탭 줄 위로 살짝 떠 있다. 켜지면 노랑, 아니면 검정.
               <Link key={href} href={href} aria-label="홈" aria-current={active ? 'page' : undefined}
-                className="mm-press relative flex-1 min-w-0 flex flex-col items-center justify-end pb-[9px] min-h-[56px]">
-                <span className="-mt-5 flex items-center justify-center w-12 h-12 rounded-full"
+                className="mm-press relative flex-1 min-w-0 flex flex-col items-center justify-center min-h-[56px]">
+                <span className="-mt-6 flex items-center justify-center w-12 h-12 rounded-full"
                   style={{ background: active ? 'var(--mm-yellow)' : 'var(--mm-black)', color: active ? '#1C1A17' : '#fff', boxShadow: 'var(--mm-shadow-md), 0 0 0 4px var(--mm-panel)' }}>
                   <Icon size={22} strokeWidth={2.5} />
                 </span>
-                <span className={`text-[12px] sm:text-xs leading-tight whitespace-nowrap ${active ? 'font-bold text-[color:var(--mm-ink)]' : 'font-medium text-[color:var(--mm-muted)]'}`}>{label}</span>
+                {/* 글자 「홈」은 뺐다 — 아이콘만(2026-11-29 운영진) */}
               </Link>
             )
             return (
