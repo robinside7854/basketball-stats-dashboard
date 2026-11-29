@@ -95,9 +95,10 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
                   <AnswerView raw={it.answer} />
                   <div className="flex justify-end mt-2">
                     <button type="button" onClick={() => navigator.clipboard.writeText(answerToText(it.answer, it.question)).then(() => toast.success('복사 완료'), () => toast.error('복사 실패'))}
-                      className="inline-flex items-center gap-1 min-h-9 px-3 text-xs font-bold cursor-pointer"
-                      style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}>
-                      <Copy size={14} aria-hidden />복사
+                      aria-label="답 복사" title="복사"
+                      className="inline-flex items-center justify-center w-8 h-8 cursor-pointer"
+                      style={{ color: 'var(--mm-muted)', borderRadius: 'var(--mm-radius-chip)' }}>
+                      <Copy size={15} aria-hidden />
                     </button>
                   </div>
                 </>

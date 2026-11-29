@@ -9,7 +9,7 @@ type Block =
   | { type: 'bar' | 'line'; title?: string; unit?: string; data: Datum[] }
   | { type: 'table'; title?: string; columns: string[]; rows: (string | number)[][] }
   | { type: 'points'; title?: string; items: { tag?: string; text: string }[] }
-type Answer = { title?: string; blocks?: Block[]; summary?: string }
+type Answer = { title?: string; basis?: string; blocks?: Block[]; summary?: string }
 
 function parse(raw: string): Answer | null {
   try {
@@ -65,7 +65,7 @@ function BlockView({ b }: { b: Block }) {
             <tr>{b.columns.map((c, i) => <th key={i} className="py-1.5 px-1.5 text-left font-bold" style={{ color: 'var(--mm-muted)', borderBottom: '1px solid var(--mm-rule)' }}>{c}</th>)}</tr>
           </thead>
           <tbody>
-            {(b.rows ?? []).slice(0, 10).map((r, i) => (
+            {(b.rows ?? []).slice(0, 15).map((r, i) => (
               <tr key={i}>{r.map((c, j) => <td key={j} className={`py-1.5 px-1.5 ${j === 0 ? 'font-bold' : ''}`} style={{ color: 'var(--mm-ink)', borderBottom: '1px solid var(--mm-rule)' }}>{String(c)}</td>)}</tr>
             ))}
           </tbody>
@@ -94,6 +94,7 @@ export function answerToText(raw: string, question?: string): string {
   const out: string[] = question ? [`Q. ${question}`, ''] : []
   if (!a) return [...out, raw].join('\n')
   if (a.title) out.push(`■ ${a.title}`)
+  if (a.basis) out.push(`(${a.basis})`)
   for (const b of a.blocks ?? []) {
     if (b.title) out.push(`[${b.title}]`)
     if (b.type === 'text') out.push(b.body)
@@ -123,7 +124,8 @@ export default function AnswerView({ raw }: { raw: string }) {
   return (
     <div className="flex flex-col gap-3">
       {a.title && <p className="text-base font-black" style={{ color: 'var(--mm-ink)' }}>{a.title}</p>}
-      {(a.blocks ?? []).slice(0, 5).map((b, i) => <BlockView key={i} b={b} />)}
+      {a.basis && <p className="-mt-2 text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>{a.basis}</p>}
+      {(a.blocks ?? []).slice(0, 6).map((b, i) => <BlockView key={i} b={b} />)}
       {a.summary && (
         <p className="px-3 py-2 text-[13px] font-bold" style={{ background: 'var(--mm-yellow-soft, var(--mm-panel-alt))', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' }}>
           {a.summary}

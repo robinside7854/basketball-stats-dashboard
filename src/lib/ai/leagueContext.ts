@@ -3,7 +3,8 @@
 // 원칙: AI 가 계산하지 않게 — 리더보드·팀 탭과 같은 정본(loadPeriodStats = computeLeagueStats)의 숫자만 표로 넘긴다.
 //   개인 정보(월렛·계좌·생년월일·연락처)는 넣지 않는다. 게스트는 순위 모집단과 같게 뺀다.
 import { createClient } from '@/lib/supabase/admin'
-import { loadCurrentQuarter, gameDateRange } from '@/lib/league/currentQuarter'
+import { loadCurrentQuarter, gameDateRange, type CurrentQuarter } from '@/lib/league/currentQuarter'
+import { loadLeagueQuarters } from '@/lib/league/loadQuarters'
 import { loadPeriodStatsMany, type StatsPeriod } from '@/lib/stats/playerTotals'
 import type { PlayerStat } from '@/types/league'
 
@@ -38,10 +39,16 @@ function teamTable(rows: PlayerStat[]): string {
 export async function buildLeagueContext(leagueId: string, meId?: string | null): Promise<string> {
   const sb = createClient()
   const q = await loadCurrentQuarter(sb, leagueId)
-  const range = q ? gameDateRange(q) : null
-  const periods: StatsPeriod[] = ['all']
-  if (q) periods.push(range ?? { quarterId: q.id })
-  const [all, cur] = await loadPeriodStatsMany(leagueId, periods)
+  // 분기별 질문(2026-11-29 운영진 「분기별 랭킹인데 4분기만」) — 이미 시작한 리그 분기를 전부 넘긴다
+  const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10)
+  const ql = await loadLeagueQuarters(sb, leagueId)
+  const past = ((ql.quarters ?? []) as unknown as (CurrentQuarter & { kind?: string | null })[])
+    .filter(x => x.kind !== 'tournament' && (!x.start_date || x.start_date <= today))
+  const qs = past.length ? past : q ? [q] : []
+  const periods: StatsPeriod[] = ['all', ...qs.map(x => gameDateRange(x) ?? { quarterId: x.id })]
+  const [all, ...perQ] = await loadPeriodStatsMany(leagueId, periods)
+  const curIdx = q ? qs.findIndex(x => x.id === q.id) : -1
+  const cur = curIdx >= 0 ? perQ[curIdx] : undefined
   const parts: string[] = []
   // 질문한 회원(2026-11-29 운영진 — 「내 약점」「우리 팀 약점」이 되게). 팀 = 지금 분기 마지막 출전 팀 → 없으면 시즌 전체
   if (meId) {
@@ -55,11 +62,14 @@ export async function buildLeagueContext(leagueId: string, meId?: string | null)
     const team = (pick(cur?.players) ?? pick(cur?.guests))?.team_name ?? meRow?.team_name ?? null
     if (name) parts.push(`## 질문한 회원\n이름: ${name} · 지금 소속 팀: ${team ?? '기록 없음'}\n질문의 「나·내」는 ${name} 선수, 「우리 팀」은 ${team ?? '이 회원이 뛴 팀'}이다. 아래 표에서 이 이름·팀 줄을 찾아 답한다.`)
   }
-  if (cur && q) {
-    parts.push(`## ${q.year}년 ${q.quarter}분기(지금 분기) · 열린 날 ${cur.total_rounds ?? 0}일 · 하루 평균 기준`)
-    parts.push('### 선수\n' + playerTable(cur.players))
-    parts.push('### 팀 합계(이 분기 정규 소속 기준)\n' + teamTable(cur.players))
-  }
+  qs.forEach((x, i) => {
+    const st = perQ[i]
+    if (!st || !st.players.some(p => p.gp > 0)) return
+    const range = gameDateRange(x)
+    parts.push(`## ${x.year}년 ${x.quarter}분기${x.id === q?.id ? '(지금 분기)' : ''}${range ? ` · ${range.from}~${range.to}` : ''} · 열린 날 ${st.total_rounds ?? 0}일 · 하루 평균 기준`)
+    parts.push('### 선수\n' + playerTable(st.players))
+    parts.push('### 팀 합계(이 분기 정규 소속 기준)\n' + teamTable(st.players))
+  })
   parts.push(`## 시즌 전체 · 열린 날 ${all.total_rounds ?? 0}일 · 하루 평균 기준`)
   parts.push('### 선수\n' + playerTable(all.players))
   return parts.join('\n\n')
