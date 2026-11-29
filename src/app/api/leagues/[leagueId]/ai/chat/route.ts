@@ -12,7 +12,7 @@ import { getClubName } from '@/lib/league/clubName'
 export const maxDuration = 60
 const KEEP = 10
 const DAILY_LIMIT = 20
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash'
+const MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest' // 2.5-flash 는 새 키에 막혔다(2026-11-29) — 늘 최신 플래시
 
 type Ctx = { params: Promise<{ leagueId: string }> }
 
@@ -64,12 +64,15 @@ export async function POST(req: Request, { params }: Ctx) {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
       contents: [{ role: 'user', parts: [{ text: `# 기록 표\n${context}\n\n# 질문\n${question}` }] }],
-      generationConfig: { temperature: 0.4, maxOutputTokens: 1200 },
+      generationConfig: { temperature: 0.4, maxOutputTokens: 4000 },
     }),
   }).catch(() => null)
-  if (!res?.ok) return NextResponse.json({ error: 'AI 응답 실패 · 잠시 뒤 다시' }, { status: 502 })
-  const j = await res.json() as { candidates?: { content?: { parts?: { text?: string }[] } }[] }
-  const answer = (j.candidates?.[0]?.content?.parts ?? []).map(p => p.text ?? '').join('').trim()
+  if (!res?.ok) {
+    console.error('[ai/chat] gemini', res?.status, (await res?.text().catch(() => ''))?.slice(0, 300))
+    return NextResponse.json({ error: `AI 응답 실패(${res?.status ?? '연결'}) · 잠시 뒤 다시` }, { status: 502 })
+  }
+  const j = await res.json() as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] }
+  const answer = (j.candidates?.[0]?.content?.parts ?? []).filter(p => !p.thought).map(p => p.text ?? '').join('').trim()
   if (!answer) return NextResponse.json({ error: 'AI 응답 없음 · 질문을 바꿔 다시' }, { status: 502 })
 
   const { data: row } = await sb.from('ai_chat_history')
