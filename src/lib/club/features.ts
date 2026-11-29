@@ -1,6 +1,6 @@
 // 동호회 기능 스위치 목록 — 화면(클라이언트)과 서버가 같이 쓴다(2026-11-10). 판정 정본은 settings.ts 의 buildClub.
 
-export const FEATURE_KEYS = ['wallet', 'rsvp', 'draft', 'youtube', 'tournament', 'uniform_photos', 'bank_auto', 'monthly_roster'] as const
+export const FEATURE_KEYS = ['wallet', 'rsvp', 'draft', 'youtube', 'tournament', 'uniform_photos', 'bank_auto', 'monthly_roster', 'ai'] as const
 export type FeatureKey = typeof FEATURE_KEYS[number]
 export type ClubFeatures = Record<FeatureKey, boolean>
 
@@ -13,6 +13,7 @@ export const FEATURE_LABELS: Record<FeatureKey, { label: string; desc: string }>
   uniform_photos: { label: '유니폼별 사진', desc: '달마다 팀 색 사진으로 바꾸기' },
   bank_auto: { label: '입금 자동 확인', desc: '은행 입금 알림으로 자동 충전' },
   monthly_roster: { label: '달별 정규 멤버', desc: '달마다 팀 소속 바꾸기' },
+  ai: { label: 'AI 분석', desc: '회원용 분석 채팅(선수 공략·팀 약점)' },
 }
 
 
@@ -51,7 +52,7 @@ export const DEFAULT_SETTINGS: ClubSettings = {
 }
 
 /** 동호회를 모를 때(화면 기본값) — 종전처럼 전부 켬 */
-export const ALL_FEATURES_ON: ClubFeatures = { wallet: true, rsvp: true, draft: true, youtube: true, tournament: true, uniform_photos: true, bank_auto: true, monthly_roster: true }
+export const ALL_FEATURES_ON: ClubFeatures = { wallet: true, rsvp: true, draft: true, youtube: true, tournament: true, uniform_photos: true, bank_auto: true, monthly_roster: true, ai: true }
 
 /** 새 동호회 견본(2026-11-10 4단계 마법사) — 고른 뒤 상세 화면에서 하나씩 바꿀 수 있다 */
 export type ClubTemplateKey = 'miracle' | 'record_only'
@@ -65,7 +66,7 @@ export const CLUB_TEMPLATES: Record<ClubTemplateKey, { label: string; desc: stri
   record_only: {
     label: '기록만',
     desc: '경기 기록·스탯·영상만 써요. 돈과 신청은 꺼 둬요.',
-    features: { wallet: false, rsvp: false, draft: false, youtube: true, tournament: true, uniform_photos: false, bank_auto: false, monthly_roster: false },
+    features: { wallet: false, rsvp: false, draft: false, youtube: true, tournament: true, uniform_photos: false, bank_auto: false, monthly_roster: false, ai: false },
     settings: { capacity: null, roster_mode: ['fixed'], bank_reserved_words: [] },
   },
 }

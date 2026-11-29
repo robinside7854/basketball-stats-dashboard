@@ -1,5 +1,6 @@
 'use client'
 import ScrollAssist from '@/components/league/ScrollAssist'
+import FloatingChatButton from '@/components/league/analysis/FloatingChatButton'
 import { ClubProvider, useClub } from '@/contexts/ClubContext'
 import type { ClubFeatures, ClubSettings } from '@/lib/club/features'
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
@@ -116,6 +117,8 @@ function TabNav({ orgSlug, leagueId, leagueName, onOpenLogin, showDraft }: { org
     { href: `${base}/players`, label: '스탯', match: [`${base}/players`, `${base}/stats`, `${base}/teams`, `${base}/records`] },
     // 영상·드래프트는 동호회 기능 스위치로(2026-11-10 플랫폼화 3단계)
     ...(clubFeatures.youtube ? [{ href: `${base}/highlights`, label: '하이라이트', match: [`${base}/highlights`] }] : []),
+    // AI 분석(2026-11-29 운영진) — PC 는 하이라이트 오른쪽 탭, 폰은 떠 있는 단추(FloatingChatButton)
+    ...(clubFeatures.ai ? [{ href: `${base}/analysis`, label: '분석', match: [`${base}/analysis`] }] : []),
     // 드래프트는 주장·운영진 전용 절차다(2026-10-12) — 일반 회원 탭 줄에는 띄우지 않는다.
     ...(showDraft && isEditMode && clubFeatures.draft ? [{ href: `${base}/draft`, label: '드래프트', match: [`${base}/draft`] }] : []),
   ]
@@ -572,6 +575,7 @@ function LeagueLayout({
           </RecordAwareContainer>
         </div>
         <BottomNav orgSlug={orgSlug} leagueId={leagueId} />
+        <FloatingChatButton base={deriveLeagueBase(pathname, orgSlug, leagueId)} />
       </div>
       {loginOpen && (
         <LoginModal leagueId={leagueId} onClose={() => setLoginOpen(false)} />

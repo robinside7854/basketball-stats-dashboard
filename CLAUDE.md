@@ -894,6 +894,12 @@ PIN은 단톡방을 떠도는 4자리 공유 비밀이라, 그걸로 **영구 �
 - 반영한 세션은 리셋 409. 세션 리셋·삭제는 분기 소속을 건드리지 않는다(종전엔 픽과 같은 소속을 지워 원래 소속까지 날렸다).
 - 드래프트 코드는 6자 이상 · 맞춰보기(`lookup-code`)는 틀린 횟수 제한(`attemptThrottle` scope `draft_code`) · 코드 비교는 `plain_code` 상수시간 비교 먼저(bcrypt 는 평문이 없을 때만).
 
+### AI 분석 탭 (2026-11-29 운영진, 마이그레이션 141)
+- 회원 전용 채팅 `/analysis`(`components/league/analysis/AnalysisChat.tsx`) · PC 상단 「분석」 탭(하이라이트 오른쪽) · 폰은 전역 떠 있는 단추(`FloatingChatButton` — 왼쪽 아래, 하단 메뉴 위, 기록·드래프트·분석 화면에선 숨김).
+- API `POST/GET /api/leagues/[id]/ai/chat` — 승인 회원(`getApprovedSession`)만 · 기능 스위치 `ai`. 모델 제미나이(`GEMINI_API_KEY` · `GEMINI_MODEL` 기본 gemini-2.5-flash, Vercel 환경변수 — 없으면 「준비 중」).
+- AI 에게는 정본 숫자만(`lib/ai/leagueContext.ts` — loadPeriodStats 지금 분기 + 시즌 전체 선수 표·팀 합계). 월렛·계좌·생년월일 등 개인 정보는 넣지 않는다.
+- 기록 `ai_chat_history` — 회원마다 최근 10개 화면 · 하루(24시간) 20번 한도 · 하루 지난 11번째부터 지운다.
+
 ### 폐지된 기능 (2026-10-11 운영진 결정) — 되살리지 말 것
 - **배지 제도** — 자동 배지(퍼펙트·DD/TD·위닝샷)·리더 배지·특성 배지·배지 도감·배지 cron 전부. DB 표(`player_badges` 등)는 보존.
   박스스코어의 DD/TD 칩은 배지가 아니라 표시라 남았다(`lib/stats/doubleDouble.ts`). 명경기 위닝샷 문구는 `classicGames.ts` 가 직접 판정.

@@ -50,6 +50,7 @@ function inferFeatures(row: ClubRow, leagues: LeagueMeta[]): ClubFeatures {
     uniform_photos: isLeague,
     bank_auto: !!row.wallet_name,
     monthly_roster: isLeague,
+    ai: isLeague,
   }
 }
 
