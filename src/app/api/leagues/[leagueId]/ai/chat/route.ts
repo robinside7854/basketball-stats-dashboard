@@ -49,7 +49,7 @@ export async function POST(req: Request, { params }: Ctx) {
     .eq('account_id', g.s.uid).gte('created_at', since)
   if ((count ?? 0) >= DAILY_LIMIT) return NextResponse.json({ error: `하루 ${DAILY_LIMIT}번까지 · 내일 다시` }, { status: 429 })
 
-  const [context, club] = await Promise.all([buildLeagueContext(leagueId), getClubName(leagueId).catch(() => null)])
+  const [context, club] = await Promise.all([buildLeagueContext(leagueId, g.s.pid), getClubName(leagueId).catch(() => null)])
   const system = [
     `너는 아마추어 농구 동호회${club ? `「${club}」` : ''}의 전력 분석가다. 회원이 묻는 선수 공략법·팀 약점·매치업을 아래 기록 표만 근거로 한국어로 답한다.`,
     '규칙: 표에 있는 숫자만 인용하고 새로 계산해 꾸며 내지 않는다. 표에 없는 선수·정보는 「기록에 없음」이라 말한다.',

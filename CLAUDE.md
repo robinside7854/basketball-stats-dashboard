@@ -897,6 +897,7 @@ PIN은 단톡방을 떠도는 4자리 공유 비밀이라, 그걸로 **영구 �
 ### AI 분석 탭 (2026-11-29 운영진, 마이그레이션 141)
 - 회원 전용 채팅 `/analysis`(`components/league/analysis/AnalysisChat.tsx`) · PC 상단 「분석」 탭(하이라이트 오른쪽) · 폰은 전역 떠 있는 단추(`FloatingChatButton` — 왼쪽 아래, 하단 메뉴 위, 기록·드래프트·분석 화면에선 숨김).
 - API `POST/GET /api/leagues/[id]/ai/chat` — 승인 회원(`getApprovedSession`)만 · 기능 스위치 `ai`. 모델 제미나이(`GEMINI_API_KEY` · `GEMINI_MODEL` 기본 gemini-flash-latest — 2.5-flash 는 새 키에 막힘, Vercel 환경변수 — 없으면 「준비 중」).
+- 질문한 회원의 이름·지금 팀(지금 분기 마지막 출전 팀)을 같이 넘겨 「내 약점」「우리 팀」이 된다(2026-11-29 운영진, `buildLeagueContext(leagueId, session.pid)`).
 - AI 에게는 정본 숫자만(`lib/ai/leagueContext.ts` — loadPeriodStats 지금 분기 + 시즌 전체 선수 표·팀 합계). 월렛·계좌·생년월일 등 개인 정보는 넣지 않는다.
 - 기록 `ai_chat_history` — 회원마다 최근 10개 화면 · 하루(24시간) 20번 한도 · 하루 지난 11번째부터 지운다.
 

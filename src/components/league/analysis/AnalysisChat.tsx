@@ -7,7 +7,7 @@ import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 
 type Item = { id: string; question: string; answer: string; created_at: string; pending?: boolean }
 
-const EXAMPLES = ['우리 팀 약점 3가지', '득점 1위 선수 막는 법', '3점이 약한 팀은?', '리바운드 싸움 유리한 매치업']
+const EXAMPLES = ['내 약점과 개선점', '우리 팀 약점 3가지', '득점 1위 선수 막는 법', '내 강점 살리는 법']
 
 export default function AnalysisChat({ leagueId }: { leagueId: string }) {
   const { user, loading } = useCurrentUser()

@@ -35,7 +35,7 @@ function teamTable(rows: PlayerStat[]): string {
 }
 
 /** AI 에게 줄 리그 자료 한 덩어리(글). 지금 분기 + 시즌 전체. */
-export async function buildLeagueContext(leagueId: string): Promise<string> {
+export async function buildLeagueContext(leagueId: string, meId?: string | null): Promise<string> {
   const sb = createClient()
   const q = await loadCurrentQuarter(sb, leagueId)
   const range = q ? gameDateRange(q) : null
@@ -43,6 +43,18 @@ export async function buildLeagueContext(leagueId: string): Promise<string> {
   if (q) periods.push(range ?? { quarterId: q.id })
   const [all, cur] = await loadPeriodStatsMany(leagueId, periods)
   const parts: string[] = []
+  // 질문한 회원(2026-11-29 운영진 — 「내 약점」「우리 팀 약점」이 되게). 팀 = 지금 분기 마지막 출전 팀 → 없으면 시즌 전체
+  if (meId) {
+    const pick = (rs: PlayerStat[] | undefined) => rs?.find(p => p.player_id === meId)
+    const meRow = pick(cur?.players) ?? pick(cur?.guests) ?? pick(all.players) ?? pick(all.guests)
+    let name = meRow?.name ?? null
+    if (!name) {
+      const { data } = await sb.from('league_players').select('name').eq('id', meId).maybeSingle()
+      name = (data as { name?: string } | null)?.name ?? null
+    }
+    const team = (pick(cur?.players) ?? pick(cur?.guests))?.team_name ?? meRow?.team_name ?? null
+    if (name) parts.push(`## 질문한 회원\n이름: ${name} · 지금 소속 팀: ${team ?? '기록 없음'}\n질문의 「나·내」는 ${name} 선수, 「우리 팀」은 ${team ?? '이 회원이 뛴 팀'}이다. 아래 표에서 이 이름·팀 줄을 찾아 답한다.`)
+  }
   if (cur && q) {
     parts.push(`## ${q.year}년 ${q.quarter}분기(지금 분기) · 열린 날 ${cur.total_rounds ?? 0}일 · 하루 평균 기준`)
     parts.push('### 선수\n' + playerTable(cur.players))
