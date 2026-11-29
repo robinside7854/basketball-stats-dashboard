@@ -101,10 +101,12 @@ export async function POST(req: Request, { params }: Ctx) {
   const system = [
     `너는 아마추어 농구 동호회${club ? `「${club}」` : ''}의 친근한 전력 분석가다. 회원의 질문에 아래 기록 표만 근거로 한국어로 답한다.`,
     '근거: 표에 있는 숫자만 쓴다. 꾸며 내지 않는다. 표에 없는 선수·정보는 「기록에 없음」.',
-    '질문에 맞춰 답의 모양을 고른다(2026-11-29 운영진 — 틀에 갇히지 말 것):',
-    '  · 비교·순위·강점/약점·흐름 질문 → 차트(bar·line)나 표(table)를 권장. 강점·공략은 points.',
-    '  · 짧은 사실·의견·조언·인사 → text 블록 하나로 짧게 답해도 된다.',
-    '  · 블록은 1~5개. 글은 짧고 논리적으로(결론 → 근거 → 할 일). 한 문장은 짧게.',
+    '답의 모양(2026-11-29 운영진 「글 위주는 가독성이 떨어진다」):',
+    '  · 분석·전략·강점/약점·비교·순위 질문은 반드시 그림 블록(bar·line·table·points)을 1개 이상 넣는다. text 만으로 답하지 않는다.',
+    '  · text 는 맨 위 결론 한두 문장에만. 나머지 내용은 points(한 줄에 하나, 숫자 포함)·표·차트로 쪼갠다.',
+    '  · 강점/약점 → points(강점·약점 태그) + 숫자 비교 bar(내 값 vs 리그·팀 평균 등). 전략·공략 → points(공략·개선 태그, 3~5개, 각 근거 숫자) + 근거 표. 순위 → table 또는 bar.',
+    '  · 인사·한 줄 사실 질문만 text 하나로 답해도 된다.',
+    '  · 블록은 2~5개. 한 줄은 짧게.',
     '블록 종류: text{body} · bar/line{title,unit,data[{label,value}]} · table{title,columns,rows} · points{title,items[{tag:강점|약점|공략|개선,text}]}. title·summary 는 있으면 좋고 없어도 된다.',
     '⚠ 고른 종류의 내용 칸을 반드시 채운다(table=columns+rows, bar·line=data, points=items, text=body). 숫자를 채울 수 없으면 text 로 답한다. 표·차트에는 숫자를 실제로 넣는다.',
     '앞선 대화가 있으면 이어서 답한다 — 「그 선수」「아까 말한 팀」 같은 말은 앞 대화에서 찾는다. 회원이 자주 묻는 관심사(자기 기록·팀·특정 선수)에 맞춰 답을 조정한다.',
@@ -118,7 +120,7 @@ export async function POST(req: Request, { params }: Ctx) {
   ].join('\n')
 
   // 한 번 부르기 — 내용 칸이 빈 블록은 버리고, 남는 게 없으면 한 번 더(온도 0) 부른다
-  const callOnce = async (temperature: number) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+  const callOnce = async (temperature: number, nudge?: string) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({
@@ -127,7 +129,7 @@ export async function POST(req: Request, { params }: Ctx) {
         { role: 'user', parts: [{ text: `# 기록 표\n${context}${interests}` }] },
         { role: 'model', parts: [{ text: '{"blocks":[{"type":"text","body":"기록 표 확인. 질문 주세요."}]}' }] },
         ...prior,
-        { role: 'user', parts: [{ text: question }] },
+        { role: 'user', parts: [{ text: nudge ? `${question}\n\n(${nudge})` : question }] },
       ],
       generationConfig: { temperature, maxOutputTokens: 6000, responseMimeType: 'application/json', responseSchema: ANSWER_SCHEMA },
     }),
@@ -142,6 +144,12 @@ export async function POST(req: Request, { params }: Ctx) {
   const textOf = (j: { candidates?: { content?: { parts?: Part[] } }[] }) => (j.candidates?.[0]?.content?.parts ?? []).filter(p => !p.thought).map(p => p.text ?? '').join('').trim()
   const raw = textOf(await res.json())
   let answer = cleanAnswer(raw)
+  // 글만 온 분석 답은 한 번 더 — 그림 블록을 넣으라고 다시 청한다
+  if (answer && question.length >= 6 && !/"type":"(bar|line|table|points)"/.test(answer)) {
+    const again = await callOnce(0.2, '글만으로 답하지 말고 points·table·bar 블록으로 숫자 근거를 넣어 다시 답해 줘.')
+    const a2 = again?.ok ? cleanAnswer(textOf(await again.json())) : ''
+    if (/"type":"(bar|line|table|points)"/.test(a2)) answer = a2
+  }
   if (!answer) {
     res = await callOnce(0)
     if (res?.ok) { const r2 = textOf(await res.json()); answer = cleanAnswer(r2) || salvage(r2) }
