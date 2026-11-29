@@ -65,9 +65,23 @@ function BlockView({ b }: { b: Block }) {
             <tr>{b.columns.map((c, i) => <th key={i} className="py-1.5 px-1.5 text-left font-bold" style={{ color: 'var(--mm-muted)', borderBottom: '1px solid var(--mm-rule)' }}>{c}</th>)}</tr>
           </thead>
           <tbody>
-            {(b.rows ?? []).slice(0, 15).map((r, i) => (
-              <tr key={i}>{r.map((c, j) => <td key={j} className={`py-1.5 px-1.5 ${j === 0 ? 'font-bold' : ''}`} style={{ color: 'var(--mm-ink)', borderBottom: '1px solid var(--mm-rule)' }}>{String(c)}</td>)}</tr>
-            ))}
+            {(b.rows ?? []).slice(0, 15).map((r, i) => {
+              // 강점·약점 판정 칸은 색 칩, 그 줄의 선수 값도 같은 색(2026-11-29 운영진)
+              const verdict = r.map(String).find(c => /^(강점|약점)/.test(c))
+              const tone = verdict?.startsWith('강점') ? TAG_COLOR.강점 : verdict?.startsWith('약점') ? TAG_COLOR.약점 : null
+              return (
+                <tr key={i} style={tone ? { background: `color-mix(in srgb, ${tone} 7%, transparent)` } : undefined}>{r.map((c, j) => {
+                  const t = String(c)
+                  const chip = /^(강점|약점)/.test(t)
+                  return (
+                    <td key={j} className={`py-1.5 px-1.5 ${j === 0 || (tone && j === 1) ? 'font-bold' : ''}`}
+                      style={{ color: tone && j === 1 ? tone : 'var(--mm-ink)', borderBottom: '1px solid var(--mm-rule)' }}>
+                      {chip ? <span className="inline-block px-1.5 py-0.5 rounded text-[12px] font-black whitespace-nowrap" style={{ background: tone ?? 'var(--mm-ink)', color: '#fff' }}>{t}</span> : t}
+                    </td>
+                  )
+                })}</tr>
+              )
+            })}
           </tbody>
         </table>
       )}
