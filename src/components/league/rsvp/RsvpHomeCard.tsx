@@ -22,6 +22,9 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
   // 화면이 다시 그려지기 전의 빠른 두 번 누르기도 막는다(버튼 disabled 는 다음 그리기부터 먹는다)
   const inFlight = useRef(false)
   const [guestOpen, setGuestOpen] = useState(false)
+  // 「참」 공 날리기(2026-11-29 운영진) — 참 버튼에서 주황 공이 튀어 내 자리(첫 검정 공)로 들어간다
+  const yesBtnRef = useRef<HTMLButtonElement>(null)
+  const ballGridRef = useRef<HTMLDivElement>(null)
   const api = `/api/leagues/${leagueId}/rsvp`
 
   const load = useCallback(async () => {
@@ -59,8 +62,15 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
       const res = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answer: a }) })
       const j = await res.json().catch(() => ({}))
       if (!res.ok) { toast.error(j.error ?? '저장하지 못했어요'); return }
+      // 처음 「참」일 때만 — 이미 참이었으면 자리가 늘지 않는다
+      let landed: (() => void) | null = null
+      if (a === 'yes' && me?.answer !== 'yes') {
+        const target = ballGridRef.current?.children[yes.length] as HTMLElement | undefined
+        if (yesBtnRef.current && target) landed = await flyBall(yesBtnRef.current, target)
+      }
       toast.success(a === 'yes' ? (j.ticket_bought ? '참가 완료 · 티켓 1장 구매' : '참가 완료') : j.ticket_returned ? '참가 취소 · 티켓은 월렛에 남음' : '불참 완료')
       await load()
+      landed?.()   // 새 화면(주황 공)이 그려진 뒤에 날아온 공을 걷는다
     } finally { setBusy(false); inFlight.current = false }
   }
 
@@ -120,7 +130,7 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
         const left = Math.max(0, capN - yes.length)
         return (
           <div className="mt-3">
-            <div className="grid grid-cols-9 gap-1" role="img" aria-label={`참 ${yes.length}명, 남은 자리 ${left}`}>
+            <div ref={ballGridRef} className="grid grid-cols-9 gap-1" role="img" aria-label={`참 ${yes.length}명, 남은 자리 ${left}`}>
               {Array.from({ length: cap }, (_, i) => <Ball key={i} on={i < yes.length} over={i >= capN} />)}
             </div>
             <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs" style={{ color: 'var(--mm-muted)' }}>
@@ -135,7 +145,7 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
       {me && (
         <>
           <div className="grid grid-cols-2 gap-2 mt-3">
-            <button type="button" disabled={busy || !open || locked} onClick={() => answer('yes')}
+            <button ref={yesBtnRef} type="button" disabled={busy || !open || locked} onClick={() => answer('yes')}
               className="mm-press min-h-14 text-lg font-black inline-flex items-center justify-center gap-1.5 disabled:opacity-60" style={btn('yes')}>
               <Check size={20} aria-hidden />참
             </button>
@@ -276,6 +286,33 @@ function PassSaleBanner({ sale, base }: { sale: SaleNow; base: string }) {
       )}
     </div>
   )
+}
+
+/** 참 버튼 → 내 자리 공으로 날아가는 주황 공(포물선 + 착지 통통). 움직임 줄이기 설정이면 건너뛴다 */
+async function flyBall(from: HTMLElement, to: HTMLElement): Promise<(() => void) | null> {
+  if (typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null
+  const a = from.getBoundingClientRect(), b = to.getBoundingClientRect()
+  const size = Math.max(14, b.width)
+  const sx = a.left + a.width / 2 - size / 2, sy = a.top + a.height / 2 - size / 2
+  const ex = b.left + b.width / 2 - size / 2, ey = b.top + b.height / 2 - size / 2
+  const peak = Math.min(sy, ey) - 70
+  const el = document.createElement('div')
+  el.setAttribute('aria-hidden', 'true')
+  el.style.cssText = `position:fixed;left:0;top:0;width:${size}px;height:${size}px;z-index:9999;pointer-events:none;will-change:transform`
+  el.innerHTML = '<svg viewBox="0 0 24 24" width="100%" height="100%"><circle cx="12" cy="12" r="10.5" fill="#F08A24" stroke="#7A3B0C" stroke-width="1.2"/><g fill="none" stroke="#7A3B0C" stroke-width="1.2"><path d="M1.5 12h21M12 1.5v21"/><path d="M5 4.5c3 2.2 3 12.8 0 15M19 4.5c-3 2.2-3 12.8 0 15"/></g></svg>'
+  document.body.appendChild(el)
+  const t = (x: number, y: number, s: number, r: number) => `translate(${x}px, ${y}px) scale(${s}) rotate(${r}deg)`
+  try {
+    await el.animate([
+      { transform: t(sx, sy, 1.8, 0), offset: 0, easing: 'cubic-bezier(.2,.7,.4,1)' },
+      { transform: t((sx + ex) / 2, peak, 1.4, 270), offset: 0.45, easing: 'cubic-bezier(.6,0,.8,.4)' },
+      { transform: t(ex, ey, 1, 540), offset: 0.85, easing: 'ease-out' },
+      { transform: t(ex, ey - size * 0.35, 1, 560), offset: 0.93, easing: 'ease-in' },
+      { transform: t(ex, ey, 1, 580), offset: 1 },
+    ], { duration: 850, fill: 'forwards' }).finished
+  } catch { /* 애니메이션 미지원이면 그냥 넘어간다 */ }
+  // 날아온 공은 그 자리에 둔다 — 새 화면이 그려진 뒤 호출부가 걷는다(빈 검정 공이 잠깐 보이지 않게)
+  return () => el.remove()
 }
 
 /** 농구공 한 개 — on = 주황(참석) · off = 검정(남은 자리) */
