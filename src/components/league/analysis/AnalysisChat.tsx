@@ -1,6 +1,7 @@
 'use client'
 // AI 분석 채팅 (2026-11-29 운영진) — 질문 → 제미나이 답. 회원마다 최근 10개가 저장돼 다시 열면 보인다.
 import { useEffect, useRef, useState } from 'react'
+import { track } from '@vercel/analytics'
 import { Sparkles, Send, LogIn } from 'lucide-react'
 import { useCurrentUser } from '@/contexts/LeagueAuthContext'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
@@ -41,6 +42,8 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
     }).catch(() => null)
     const d = r ? await r.json().catch(() => ({})) : {}
     setBusy(false)
+    // 사용 측정(2026-11-29) — 질문 글은 싣지 않는다(개인 정보). 예시 단추인지·성공했는지만
+    track('ai_question', { example: EXAMPLES.includes(question), ok: !!(r?.ok && d.item) })
     if (!r?.ok || !d.item) {
       setItems(prev => prev.filter(i => i.id !== 'tmp'))
       setErr(d.error ?? 'AI 응답 실패 · 잠시 뒤 다시'); setQ(question); return
