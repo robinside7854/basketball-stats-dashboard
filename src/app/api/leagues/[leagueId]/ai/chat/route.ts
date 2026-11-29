@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/admin'
 import { getApprovedSession } from '@/lib/auth/guard'
 import { featureOnForLeague } from '@/lib/club/settings'
 import { buildLeagueContext, buildPlayerBlocks } from '@/lib/ai/leagueContext'
+import { TOOL_DECLARATIONS, runTool } from '@/lib/ai/gameLog'
 import { getClubName } from '@/lib/league/clubName'
 
 export const maxDuration = 60
@@ -125,6 +126,42 @@ export async function POST(req: Request, { params }: Ctx) {
     '득점에는 동호회 규칙(+1 보너스·자유투 1구 2점)이 섞여 있어 NBA 수치와 비교하지 않는다.',
   ].join('\n')
 
+  // 조회 도구(2026-11-29 운영진) — AI 가 필요한 조회를 고르면 서버가 정본 숫자로 계산한다. 최대 2번 왕복.
+  type GPart = { text?: string; thought?: boolean; functionCall?: { name: string; args?: Record<string, unknown> } }
+  const toolBlocks: Record<string, unknown>[] = []
+  const toolNotes: string[] = []
+  {
+    const turns: { role: string; parts: unknown[] }[] = [
+      ...prior,
+      { role: 'user', parts: [{ text: `# 기록 표(요약)\n${context}\n\n# 질문\n${question}` }] },
+    ]
+    for (let round = 0; round < 2; round++) {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: '너는 농구 기록 조회 담당이다. 질문에 답하는 데 요약표만으로 부족하면(선수끼리 맞대결·같은 팀일 때, 경기별·날짜별 흐름, 팀 맞대결, 특정 기간 순위, 같이 뛴 동료 승률) 도구를 부른다. 요약표로 충분하면 부르지 말고 「충분」이라고만 답한다. 날짜는 분기 표 머리의 기간을 쓴다.' }] },
+          contents: turns,
+          tools: [{ functionDeclarations: TOOL_DECLARATIONS }],
+          generationConfig: { temperature: 0, maxOutputTokens: 500 },
+        }),
+      }).catch(() => null)
+      if (!r?.ok) break
+      const parts = ((await r.json()).candidates?.[0]?.content?.parts ?? []) as GPart[]
+      const calls = parts.filter(p => p.functionCall).map(p => p.functionCall!)
+      if (!calls.length) break
+      const outs = await Promise.all(calls.map(c => runTool(leagueId, c.name, c.args ?? {}).catch(e => ({ result: { error: String(e) } }) as { result: unknown; block?: Record<string, unknown> })))
+      turns.push({ role: 'model', parts }) // thoughtSignature 를 그대로 돌려줘야 다음 왕복이 받아진다
+      turns.push({ role: 'user', parts: calls.map((c, i) => ({ functionResponse: { name: c.name, response: { content: outs[i].result } } })) })
+      outs.forEach((o, i) => {
+        if (o.block) toolBlocks.push(o.block)
+        toolNotes.push(`### ${calls[i].name}(${JSON.stringify(calls[i].args ?? {})})\n${JSON.stringify(o.result)}`)
+      })
+    }
+  }
+  const toolCtx = toolNotes.length
+    ? `\n\n## 조회 결과(서버 계산 — 이 숫자를 근거로. 표는 답 아래에 자동으로 붙으니 다시 만들지 말고 해석·공략을 points 로)\n${toolNotes.join('\n')}`
+    : ''
+
   // 한 번 부르기 — 내용 칸이 빈 블록은 버리고, 남는 게 없으면 한 번 더(온도 0) 부른다
   const callOnce = async (temperature: number, nudge?: string) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: 'POST',
@@ -132,7 +169,7 @@ export async function POST(req: Request, { params }: Ctx) {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
       contents: [
-        { role: 'user', parts: [{ text: `# 기록 표\n${context}${interests}` }] },
+        { role: 'user', parts: [{ text: `# 기록 표\n${context}${interests}${toolCtx}` }] },
         { role: 'model', parts: [{ text: '{"blocks":[{"type":"text","body":"기록 표 확인. 질문 주세요."}]}' }] },
         ...prior,
         { role: 'user', parts: [{ text: nudge ? `${question}\n\n(${nudge})` : question }] },
@@ -151,7 +188,7 @@ export async function POST(req: Request, { params }: Ctx) {
   const raw = textOf(await res.json())
   let answer = cleanAnswer(raw)
   // 글만 온 분석 답은 한 번 더 — 그림 블록을 넣으라고 다시 청한다
-  if (answer && !pb.blocks.length && question.length >= 6 && !/"type":"(bar|line|table|points)"/.test(answer)) {
+  if (answer && !pb.blocks.length && !toolBlocks.length && question.length >= 6 && !/"type":"(bar|line|table|points)"/.test(answer)) {
     const again = await callOnce(0.2, '글만으로 답하지 말고 points·table·bar 블록으로 숫자 근거를 넣어 다시 답해 줘.')
     const a2 = again?.ok ? cleanAnswer(textOf(await again.json())) : ''
     if (/"type":"(bar|line|table|points)"/.test(a2)) answer = a2
@@ -175,10 +212,11 @@ export async function POST(req: Request, { params }: Ctx) {
   }
   if (!answer) return NextResponse.json({ error: 'AI 응답 없음 · 질문을 바꿔 다시' }, { status: 502 })
 
-  if (pb.blocks.length) {
+  const extra = [...toolBlocks, ...(toolBlocks.length ? [] : pb.blocks)]
+  if (extra.length) {
     try {
       const a = JSON.parse(answer) as { blocks?: unknown[] }
-      a.blocks = [...(a.blocks ?? []), ...pb.blocks]
+      a.blocks = [...(a.blocks ?? []), ...extra]
       answer = JSON.stringify(a)
     } catch {}
   }
