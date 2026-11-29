@@ -217,28 +217,64 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
 type SaleNow = NonNullable<RsvpRes['pass_sale_now']>
 const kstLabel = (iso: string) => new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
-/** 홈 정규권 판매 띠 — 판매 중이면 남은 자리·마감·사기, 예정이면 여는 시각, 이미 샀으면 「구매 완료」 */
-function PassSaleBanner({ sale, base }: { sale: SaleNow | null; base: string }) {
-  if (!sale) return null
+/** 홈 정규권 판매 띠 — 판매 중이면 남은 자리·마감, 예정이면 여는 시각, 이미 샀으면 「구매 완료」.
+ *  안 산 사람(2026-11-29 운영진): 포인트 충분 → 바로 「사기」 · 모자라면 최소 입금액 + 보너스 기준 이상 충전 권유 + 계좌 복사 */
+function PassSaleBanner({ sale, base }: { sale: SaleNow; base: string }) {
   const mon = `${Number(sale.month.slice(5, 7))}월`
   const left = Math.max(0, sale.capacity - sale.sold)
   const open = sale.state === 'open'
   const soldOut = open && left === 0
+  const won = (n: number) => `${n.toLocaleString()}원`
+  const buyable = open && !soldOut && !sale.mine
+  const short = buyable && sale.shortfall > 0
+  // 보너스 기준 이상 권유 — 모자란 금액이 기준보다 작으면 기준 금액으로
+  const bonusMin = sale.bonus_min ?? 0
+  const suggest = bonusMin > 0 ? Math.max(sale.shortfall, bonusMin) : sale.shortfall
+  const bonus = bonusMin > 0 && suggest >= bonusMin ? Math.floor(suggest * sale.bonus_pct / 100) : 0
+  const dark = !sale.mine
   return (
-    <Link href={`${base}/wallet`} className="mm-press mb-3 flex items-center gap-3 px-4 py-3 break-keep"
-      style={{ background: sale.mine ? 'var(--mm-panel)' : '#1d2738', color: sale.mine ? 'var(--mm-ink)' : '#fff', border: '2px solid #c9a227', borderRadius: 'var(--mm-radius-card)' }}>
-      <span className="flex-1 min-w-0">
-        <span className="block text-xs font-black tracking-[0.12em]" style={{ color: '#c9a227' }}>정규권 {open ? (soldOut ? '매진' : '판매 중') : '판매 예정'}</span>
-        <span className="block font-black text-base leading-tight mt-0.5">
-          {sale.mine ? `${mon} 정규권 구매 완료` : open ? (soldOut ? `${mon} 정규권 매진` : `${mon} 정규권 · 남은 자리 ${left}/${sale.capacity}`) : `${mon} 정규권 · ${kstLabel(sale.opens_at)} 판매 시작`}
+    <div className="mb-3 px-4 py-3 break-keep"
+      style={{ background: dark ? '#1d2738' : 'var(--mm-panel)', color: dark ? '#fff' : 'var(--mm-ink)', border: '2px solid #c9a227', borderRadius: 'var(--mm-radius-card)' }}>
+      <Link href={`${base}/wallet`} className="mm-press flex items-center gap-3">
+        <span className="flex-1 min-w-0">
+          <span className="block text-xs font-black tracking-[0.12em]" style={{ color: '#c9a227' }}>정규권 {open ? (soldOut ? '매진' : '판매 중') : '판매 예정'}</span>
+          <span className="block font-black text-base leading-tight mt-0.5">
+            {sale.mine ? `${mon} 정규권 구매 완료` : open ? (soldOut ? `${mon} 정규권 매진` : `${mon} 정규권 · 남은 자리 ${left}/${sale.capacity}`) : `${mon} 정규권 · ${kstLabel(sale.opens_at)} 판매 시작`}
+          </span>
+          {buyable && <span className="block text-xs mt-0.5 opacity-80">마감 {kstLabel(sale.closes_at)}</span>}
         </span>
-        {open && !sale.mine && !soldOut && <span className="block text-xs mt-0.5 opacity-80">마감 {kstLabel(sale.closes_at)}</span>}
-      </span>
-      {!sale.mine && open && !soldOut && (
-        <span className="shrink-0 px-3 py-2 text-sm font-black" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}>사기</span>
+        {buyable && !short && (
+          <span className="shrink-0 px-3 py-2 text-sm font-black" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}>사기</span>
+        )}
+        <ChevronRight size={18} aria-hidden className="shrink-0" />
+      </Link>
+      {buyable && !short && (
+        <p className="text-sm mt-2 opacity-90">
+          {sale.need === 0 ? '운영진 무료.' : `포인트 충분 · ${sale.need.toLocaleString()}P 차감${sale.discount ? `(티켓 할인 ${sale.discount.toLocaleString()}P)` : ''}.`}
+        </p>
       )}
-      <ChevronRight size={18} aria-hidden className="shrink-0" />
-    </Link>
+      {short && (
+        <div className="mt-2 pt-2 space-y-1 text-sm" style={{ borderTop: '1px solid rgba(255,255,255,0.18)' }}>
+          <div className="font-black">포인트 부족 · 최소 {won(sale.shortfall)} 입금</div>
+          <div className="opacity-90">잔액 {sale.balance.toLocaleString()}P · 정규권 {sale.need.toLocaleString()}P{sale.discount ? `(티켓 할인 반영)` : ''}</div>
+          {bonus > 0 && (
+            <div className="font-bold" style={{ color: '#f3d36b' }}>
+              {won(bonusMin)} 이상 충전 시 {sale.bonus_pct}% 보너스 · {won(suggest)} → {(suggest + bonus).toLocaleString()}P
+            </div>
+          )}
+          <div className="opacity-90">본인 이름 입금 시 1분 안 자동 충전.</div>
+          {sale.bank && (
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="font-bold">{sale.bank}</span>
+              <button type="button" onClick={() => {
+                const digits = sale.bank!.match(/[\d-]{8,}/)?.[0] ?? sale.bank!
+                navigator.clipboard?.writeText(digits).then(() => toast.success('계좌번호 복사'), () => {})
+              }} className="mm-press inline-flex items-center min-h-9 px-2 text-sm font-bold underline underline-offset-2">계좌번호 복사</button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   )
 }
 

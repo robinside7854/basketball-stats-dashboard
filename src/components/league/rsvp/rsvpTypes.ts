@@ -48,7 +48,8 @@ export interface RsvpRes {
   auto_charge?: boolean
   /** 경기 달 정규권 판매(134) */
   pass_sale?: { month: string; state: 'upcoming' | 'open' | 'closed'; sold: number; capacity: number; opens_at: string; closes_at: string } | null
-  pass_sale_now?: { month: string; state: 'upcoming' | 'open' | 'closed'; sold: number; capacity: number; opens_at: string; closes_at: string; mine: boolean } | null
+  pass_sale_now?: { month: string; state: 'upcoming' | 'open' | 'closed'; sold: number; capacity: number; opens_at: string; closes_at: string; mine: boolean
+    price: number; need: number; discount: number; balance: number; shortfall: number; bonus_min: number | null; bonus_pct: number; bank: string | null } | null
   guest_pool?: Array<{ player_id: string; name: string; age: number | null; position: string | null; height_cm: number | null; inviter_label: string | null; last_date: string }>
   unanswered?: Array<{ player_id: string; name: string; kind: RsvpKind; suggested_team_id?: string | null }>
 }

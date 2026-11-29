@@ -16,7 +16,7 @@ import { positionGroupOf } from '@/lib/league/positionGroup'
 import { createClient } from '@/lib/supabase/admin'
 import { resolveTeamId } from '@/lib/league/teamScope'
 import { getApprovedSession } from '@/lib/auth/guard'
-import { canEditLeague } from '@/lib/auth/leagueAdmin'
+import { canEditLeague, getLeagueAdminSession } from '@/lib/auth/leagueAdmin'
 import { currentWindow, loadRsvpRules, loadRsvpBoard, autoPlaceRegular, AUTO_LABEL, inviterLabel, isMyGuest, placeEntry, loadClosure, closeWeek, rosterLocked, SATURDAY_CLOSE_LABEL, loadGuestPool, reinviteGuest, releaseGuestFee, prebuyTicketOnYes, settleAtClose, type RsvpRules } from '@/lib/rsvp/weekly'
 import { loadWalletConfig, loadBalance } from '@/lib/wallet/wallet'
 import { computeQuarterStandings } from '@/lib/stats/quarterStandings'
@@ -291,14 +291,31 @@ export async function DELETE(req: Request, { params }: Ctx) {
   return NextResponse.json({ ok: true })
 }
 
-/** 홈 정규권 판매 띠(2026-11-29 운영진) — 판매 중 우선, 없으면 열릴 예정 · 달 무관 · 내가 샀는지 */
+/** 홈 정규권 판매 띠(2026-11-29 운영진) — 판매 중 우선, 없으면 열릴 예정 · 달 무관 · 내가 샀는지
+ *  + 살 수 있는지(포인트·남은 비정규 티켓 할인) · 모자라면 최소 입금액과 보너스 안내 재료 */
 async function passSaleNowFor(sb: ReturnType<typeof createClient>, leagueId: string, pid: string) {
   const teamId = await resolveTeamId(leagueId)
-  if (!(await loadWalletConfig(teamId))) return null
+  const cfg = await loadWalletConfig(teamId)
+  if (!cfg) return null
   const sales = await loadPassSales(sb, teamId)
   const s = sales.find(x => x.state === 'open') ?? sales.find(x => x.state === 'upcoming') ?? null
   if (!s) return null
-  const { data } = await sb.from('wallet_tickets').select('id').eq('team_id', teamId).eq('kind', 'regular_pass')
-    .eq('month', s.month).eq('league_player_id', pid).neq('status', 'returned').limit(1).maybeSingle()
-  return { month: s.month, state: s.state, sold: s.sold, capacity: s.capacity, opens_at: s.opens_at, closes_at: s.closes_at, mine: !!data }
+  const [{ data: mine }, balance, { count: tickets }, admin] = await Promise.all([
+    sb.from('wallet_tickets').select('id').eq('team_id', teamId).eq('kind', 'regular_pass')
+      .eq('month', s.month).eq('league_player_id', pid).neq('status', 'returned').limit(1).maybeSingle(),
+    loadBalance(teamId, pid),
+    sb.from('wallet_tickets').select('id', { count: 'exact', head: true }).eq('team_id', teamId).eq('kind', 'non_regular')
+      .eq('league_player_id', pid).eq('status', 'active'),
+    getLeagueAdminSession(leagueId),
+  ])
+  const price = cfg.rules.regular_pass_price ?? 0
+  const per = cfg.rules.non_regular_price ?? 0
+  // 남은 비정규 티켓 할인 — 장당 비정규 가격, 정규권 값을 넘지 않게(구매 함수와 같은 규칙) · 운영진은 무료(136)
+  const discount = per > 0 ? Math.min(Math.floor(price / per), tickets ?? 0) * per : 0
+  const need = admin ? 0 : Math.max(0, price - discount)
+  return {
+    month: s.month, state: s.state, sold: s.sold, capacity: s.capacity, opens_at: s.opens_at, closes_at: s.closes_at, mine: !!mine,
+    price, need, discount, balance, shortfall: Math.max(0, need - balance),
+    bonus_min: cfg.rules.bonus_min, bonus_pct: cfg.rules.bonus_pct, bank: cfg.bank,
+  }
 }
