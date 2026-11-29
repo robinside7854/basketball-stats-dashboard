@@ -812,7 +812,7 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
           <p className="text-[var(--mm-muted)] text-sm lg:text-base mt-1 font-medium">{players.length}명 등록</p>
         </div>
         {isEditMode ? (
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="mm-seg gap-2">
             <button
               onClick={downloadTemplate}
               className="flex items-center gap-1.5 text-sm px-3 min-h-11 rounded-md border border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] hover:border-[var(--mm-ink-soft)] transition-colors duration-200 cursor-pointer font-medium whitespace-nowrap"
@@ -862,7 +862,7 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
           </div>
           <div>
             <p className="t-label font-medium mb-2">포지션 (선택)</p>
-            <div className="flex flex-wrap gap-2">
+            <div className="mm-seg gap-2">
               {POSITION_GROUPS.map(({ code, label }) => (
                 <button
                   key={code}
@@ -949,7 +949,7 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
           {/* 포지션 필터 */}
           <div className="flex items-center gap-1.5 lg:gap-2 flex-wrap">
             <span className="t-label font-medium whitespace-nowrap">포지션</span>
-            <div className="flex flex-wrap gap-1">
+            <div className="mm-seg gap-1">
               {POSITION_FILTER_OPTIONS.map(({ code, label }) => (
                 <button
                   key={code}
@@ -1149,7 +1149,7 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
                       <span className="text-[var(--mm-muted)]"> (이미 정해진 {inheritPreview.skipped_existing}명은 그대로)</span>
                     )}
                   </p>
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="mm-seg gap-2">
                     <button
                       onClick={() => runInherit(inheritPreview.target.quarter_id, false)}
                       disabled={inheriting || inheritPreview.candidates === 0}

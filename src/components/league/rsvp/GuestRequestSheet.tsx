@@ -107,7 +107,7 @@ export default function GuestRequestSheet({ leagueId, open, onClose, onDone, poo
         </div>
         <div>
           <div className="text-sm font-bold" style={{ color: 'var(--mm-ink)' }}>포지션 (여러 개 가능)</div>
-          <div className="mt-1 flex flex-wrap gap-2">
+          <div className="mt-1 mm-seg gap-2">
             {POSITIONS.map(({ code: p, label }) => {
               const on = pos.includes(p)
               return (

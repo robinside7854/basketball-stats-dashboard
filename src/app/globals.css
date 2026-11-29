@@ -1135,3 +1135,13 @@ html:has(.mm-shell) {
 .mm-gym-strip { display: flex; min-height: 30px; font-size: 12px; font-weight: 900; color: #fff; border-radius: 10px; overflow: hidden; }
 .mm-gym-strip > :first-child { background: #1B2A4A; padding: 0 12px; display: flex; align-items: center; letter-spacing: .08em; }
 .mm-gym-strip > :last-child { flex: 1; background: #2B3D66; padding: 0 12px; display: flex; align-items: center; justify-content: flex-end; }
+
+/* ── 선택지 묶음(2026-11-29 운영진 「한 칩만 다음 줄로 밀리면 미완성처럼 보인다」) ──
+   전체/충전/환불처럼 짧은 고정 선택지는 한 덩어리 — 폭이 모자라면 묶음째 다음 줄로 가고,
+   묶음 안에서는 칸을 똑같이 나눠 한 줄을 지킨다(가로 스크롤 없음). 끝 칩 하나만 떨어지는 일이 없다.
+   쓰는 법: 선택지 버튼들을 감싼 칸에 className="mm-seg"(+ gap-*). 이름 목록처럼 길이가 정해지지 않은 칩은 쓰지 않는다. */
+.mm-seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); max-width: 100%; }
+.mm-seg > * { min-width: 0; text-align: center; justify-content: center; }
+/* 줄 전체를 채우는 묶음(폰에서 칸을 꽉 채워 나눔) */
+.mm-seg-full { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; }
+.mm-seg-full > * { min-width: 0; text-align: center; justify-content: center; }

@@ -13,7 +13,7 @@ export default function GuideFaqTabs({ faqs }: { faqs: GuideFaq[] }) {
   const list = faqs.filter(f => f.cat === cat)
   return (
     <div className="mt-4 lg:mt-6">
-      <div role="tablist" aria-label="질문 묶음" className="flex flex-wrap gap-2">
+      <div role="tablist" aria-label="질문 묶음" className="mm-seg gap-2">
         {cats.map(c => {
           const on = c === cat
           return (

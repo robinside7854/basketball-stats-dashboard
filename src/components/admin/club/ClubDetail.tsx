@@ -73,7 +73,7 @@ export default function ClubDetail({ teamId }: { teamId: string }) {
         )}
       </div>
 
-      <div className="flex flex-wrap gap-1.5" role="tablist">
+      <div className="mm-seg gap-1.5" role="tablist">
         {TABS.filter(([k]) => isLeague || k === 'info' || k === 'seasons').map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
             className={`min-h-11 px-4 rounded-full text-sm font-semibold border ${tab === k ? 'bg-[var(--mm-ink)] text-[var(--mm-panel)] border-[var(--mm-ink)]' : 'border-[var(--mm-rule)] text-[var(--mm-ink-soft)]'}`}>{l}</button>

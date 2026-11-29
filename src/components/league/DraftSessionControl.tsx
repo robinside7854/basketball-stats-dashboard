@@ -606,7 +606,7 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
               {tokenCopied ? '복사됨' : '복사'}
             </button>
           </div>
-          <div className="flex gap-1.5 flex-wrap">
+          <div className="mm-seg gap-1.5">
             <Button onClick={requestGenerateShareToken} disabled={acting} variant="outline" className="text-sm min-h-11 bg-[var(--mm-panel)] border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] cursor-pointer">
               <RotateCcw size={16} className="mr-1" /> 재발급
             </Button>
@@ -677,7 +677,7 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
           {/* 페이즈 이름은 상단 hero(포털) · 스테퍼 헤더(리그 페이지)가 이미 말한다.
               여기서 또 「참여 설정 (준비 단계)」+「준비」 배지를 내면 한 화면에 3번이 된다. */}
           <div className="flex items-center gap-2">{testBadge}</div>
-          <div className="flex gap-1.5 flex-wrap">
+          <div className="mm-seg gap-1.5">
             <Button onClick={savePoolLeaders} disabled={acting} variant="outline" className="text-sm min-h-11 border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] cursor-pointer"><Save size={16} className="mr-1" /> 설정 저장</Button>
             {/* 진행(준비 체크)은 총무가 포털에서 한다 — 리그 페이지 스테퍼(section='editor')에서는 감춘다 */}
             {section === 'all' && (
@@ -809,7 +809,7 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
 
         {/* 보조 액션 — 강제 옵션 / 리허설 재시작 */}
         {(draft.status === 'ready_check' || showRestartLottery) && (
-          <div className="flex flex-wrap gap-1.5 justify-center">
+          <div className="mm-seg gap-1.5 mx-auto">
             {draft.status === 'ready_check' && (
               <Button onClick={() => requestOpenLotteryWait(true)} disabled={acting} variant="outline" className="text-sm min-h-11 border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow-strong)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]">
                 <Zap size={16} className="mr-1" aria-hidden /> 준비 안 된 사람 빼고 열기

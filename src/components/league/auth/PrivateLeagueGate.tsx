@@ -78,7 +78,7 @@ export default function PrivateLeagueGate({ leagueId, leagueName, logo }: Props)
           <Brand leagueName={leagueName} logo={logo} size={20} />
         </div>
         <GuideContent top={
-          <div className="flex flex-wrap gap-2">
+          <div className="mm-seg gap-2">
             <button type="button" onClick={() => { setStartStep('signup'); setLoginOpen(true) }}
               className="mm-press inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-md font-bold text-sm lg:text-base cursor-pointer"
               style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)' }}>

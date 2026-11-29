@@ -125,7 +125,7 @@ export default function BankAutoBox({ leagueId, members = [], onCharged }: { lea
           </div>
         )}
 
-        <div className="flex flex-wrap gap-2">
+        <div className="mm-seg gap-2">
           <button type="button" disabled={busy} onClick={() => post('bank_token')} className={`${btn} disabled:opacity-50`}
             style={{ background: 'var(--mm-ink)', color: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-ctl)' }}>
             {st.connected ? '비밀번호 새로 만들기' : '연결 비밀번호 만들기'}

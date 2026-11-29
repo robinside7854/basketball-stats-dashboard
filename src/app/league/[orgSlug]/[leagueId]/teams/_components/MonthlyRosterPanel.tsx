@@ -305,6 +305,7 @@ export default function MonthlyRosterPanel({ leagueId, quarters, teams, teamOver
                   {!isNone && uniKey === month && (
                     <div role="group" aria-label={`${teamName(c.key)} ${monthLabel(month, refYear)} 유니폼 색`} className="flex flex-wrap items-center gap-1 pb-2">
                       <span className="text-xs font-bold text-[var(--mm-muted)] mr-0.5">유니폼</span>
+                      <span className="mm-seg gap-1">
                       {UNIFORMS.map(u => {
                         const on = (uniforms[c.key] ?? null) === u
                         return (
@@ -318,6 +319,7 @@ export default function MonthlyRosterPanel({ leagueId, quarters, teams, teamOver
                           </button>
                         )
                       })}
+                      </span>
                       {!uniforms[c.key] && <span className="text-[12px] text-[var(--mm-muted)]">안 고르면 노랑</span>}
                     </div>
                   )}

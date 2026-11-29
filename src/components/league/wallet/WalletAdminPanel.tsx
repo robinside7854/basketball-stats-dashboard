@@ -236,6 +236,7 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
         <h3 className="font-black text-lg" style={{ color: 'var(--mm-ink)' }}>처리 내역</h3>
         <div className="mt-2 mb-2 flex flex-wrap items-center gap-1.5">
           <MonthSelect value={histMonth} months={walletMonths()} onChange={setHistMonth} />
+          <div className="mm-seg gap-1.5">
           {(['all', 'charge', 'refund'] as const).map(k => (
             <button key={k} type="button" onClick={() => setHistKind(k)}
               className="mm-press min-h-11 px-3 text-sm font-bold border whitespace-nowrap"
@@ -245,6 +246,7 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
                 color: histKind === k ? 'var(--mm-black)' : 'var(--mm-ink)',
               }}>{k === 'all' ? '전체' : k === 'charge' ? '충전' : '환불'}</button>
           ))}
+          </div>
         </div>
         {history === null ? <p className="text-sm py-2" style={{ color: 'var(--mm-muted)' }}>불러오는 중</p> : (() => {
           const ok = (r: RequestItem) => r.status === 'approved'

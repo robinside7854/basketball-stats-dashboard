@@ -35,7 +35,7 @@ export function MonthlyStatsChart({ data, title = '월별 성장지표' }: { dat
     <div className="px-5 py-4" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-2">
         <p className="t-label whitespace-nowrap" style={{ color: 'var(--mm-yellow-strong)' }}>{title}</p>
-        <div className="flex flex-wrap gap-1">
+        <div className="mm-seg gap-1">
           {MONTH_STATS.map(s => (
             <button key={s.key} onClick={() => setMonthStat(s.key)}
               className="px-2.5 min-h-11 whitespace-nowrap text-sm font-semibold rounded-sm border cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2"
@@ -106,7 +106,7 @@ export function GameTrendChart({ log }: { log: GameLogPoint[] }) {
           <p className="t-label whitespace-nowrap" style={{ color: 'var(--mm-yellow-strong)' }}>게임별 트렌드</p>
           <span className="text-xs" style={{ color: 'var(--mm-muted)' }}>{log.length}경기</span>
         </div>
-        <div className="flex flex-wrap gap-1">
+        <div className="mm-seg gap-1">
           {TREND_STATS.map(s => (
             <button key={s.key} onClick={() => setTrendStat(s.key)}
               className="px-2.5 min-h-11 whitespace-nowrap text-sm font-semibold rounded-sm border cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2"

@@ -34,6 +34,7 @@ export default function QuarterTrend({ rows }: { rows: QuarterTableRow[] }) {
     <div className="px-5 py-4 space-y-3">
       <div className="flex flex-wrap items-center gap-1.5">
         <p className="t-label font-black mr-1" style={{ color: 'var(--mm-yellow-strong)' }}>분기별 흐름</p>
+        <div className="mm-seg gap-1.5">
         {METRICS.map(c => (
           <button key={c.key} type="button" onClick={() => setKey(c.key)}
             className="text-xs font-bold px-2.5 py-1 cursor-pointer"
@@ -41,6 +42,7 @@ export default function QuarterTrend({ rows }: { rows: QuarterTableRow[] }) {
             {c.label}
           </button>
         ))}
+        </div>
       </div>
 
       {/* 한 줄 요약 — 숫자 셋 이내 */}

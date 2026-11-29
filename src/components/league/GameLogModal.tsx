@@ -282,8 +282,8 @@ export default function GameLogModal({ videoForQuarter, gameId, leagueId, league
         {/* Filter bar */}
         <div className="shrink-0 px-4 py-2.5 border-b border-[color:var(--mm-rule)] space-y-2">
           {/* Row 1: Team + Result */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1 flex-wrap">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="mm-seg gap-1">
               <button
                 onClick={() => setFilterTeam('all')}
                 className={filterTeam === 'all' ? chipActive : chipInactive}
@@ -305,7 +305,7 @@ export default function GameLogModal({ videoForQuarter, gameId, leagueId, league
               )}
             </div>
             {showResultFilter && (
-              <div className="flex items-center gap-1">
+              <div className="mm-seg gap-1">
                 <button onClick={() => setFilterResult('all')} className={filterResult === 'all' ? chipActive : chipInactive}>전체</button>
                 <button onClick={() => setFilterResult(filterResult === 'made' ? 'all' : 'made')} className={filterResult === 'made' ? chipActive : chipInactive}>성공</button>
                 <button onClick={() => setFilterResult(filterResult === 'missed' ? 'all' : 'missed')} className={filterResult === 'missed' ? chipActive : chipInactive}>실패</button>
@@ -314,8 +314,8 @@ export default function GameLogModal({ videoForQuarter, gameId, leagueId, league
           </div>
 
           {/* Row 2: Event group + Player */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1 flex-wrap">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="mm-seg gap-1">
               {(['all', 'shot', 'reb', 'def', 'ft'] as const).map(g => (
                 <button
                   key={g}

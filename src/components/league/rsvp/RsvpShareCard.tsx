@@ -103,12 +103,14 @@ export default function RsvpShareCard({ gameDate, teams, entries, standings }: {
     <div className="break-keep">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-black mr-1" style={{ color: 'var(--mm-ink)' }}>단톡방 공유</span>
+        <span className="mm-seg gap-2">
         <button type="button" onClick={copyImage} disabled={busy || total === 0} className={`${btn} disabled:opacity-50`} style={btnStyle}>
           {busy ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <ImageIcon size={15} aria-hidden />}이미지 복사
         </button>
         <button type="button" onClick={copyText} disabled={total === 0} className={`${btn} disabled:opacity-50`} style={btnStyle}>
           <Copy size={15} aria-hidden />글 복사
         </button>
+        </span>
       </div>
 
       {/* 그림 원본 — 화면 밖에 그려 두고 저장할 때만 찍는다(고정 폭 720 · 밝은 고정 색) */}

@@ -719,7 +719,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
               </div>
               <div>
                 <label id={positionId} className="text-xs block mb-1 font-bold uppercase tracking-[0.16em]" style={{ color: 'var(--mm-muted)' }}>포지션</label>
-                <div role="group" aria-labelledby={positionId} className="flex flex-wrap gap-1.5">
+                <div role="group" aria-labelledby={positionId} className="mm-seg gap-1.5">
                   {POSITION_GROUPS.map(({ code, label }) => {
                     const active = selectedGroup === code
                     return (

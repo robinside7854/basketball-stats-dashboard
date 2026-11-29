@@ -431,7 +431,7 @@ function ScheduleContent({ venueDefaults }: { venueDefaults: VenueDefaults | nul
         {/* 분기 필터 — 제목 카드 안으로 (배경 위에 칩만 떠 있지 않게, 2026-10-13) */}
         {/* 리뉴얼 R4 (2026-10-31): 분기 칩은 운영진에게만 → 2026-11-24 운영진: 회원도 분기로 본다 */}
         {!loading && dates.length > 0 && quarters.length > 0 && (
-          <div className="flex items-center gap-1.5 flex-wrap pt-3" style={{ borderTop: '1px solid var(--mm-rule)' }}>
+          <div className="mm-seg-full gap-1.5 pt-3" style={{ borderTop: '1px solid var(--mm-rule)' }}>
             {[{ id: 'all', label: '전체' }, ...quarters.map(q => ({ id: q.id, label: `${String(q.year).slice(2)}.${q.quarter}Q` }))].map(tab => {
               return (
                 <Chip

@@ -116,7 +116,7 @@ export default function PassSaleBox({ leagueId }: { leagueId: string }) {
               <input type="datetime-local" className={input} value={form.closes} onChange={e => setForm({ ...form, closes: e.target.value })} />
             </label>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="mm-seg gap-2">
             <button type="button" disabled={busy} onClick={save} className={`${btn} disabled:opacity-50`}
               style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}>저장</button>
             <button type="button" onClick={() => setForm(null)} className={`${btn} border`}

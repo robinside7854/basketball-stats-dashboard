@@ -418,7 +418,7 @@ function AttendanceCard({ attendance }: {
         <>
           {/* 기간 고르기 — 전체 + 분기마다(줄바꿈, 가로 스크롤 없음) */}
           {quarters.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mb-3" role="group" aria-label="출석률 기간">
+            <div className="mm-seg gap-1.5 mb-3" role="group" aria-label="출석률 기간">
               {[{ id: 'all', label: '전체' }, ...quarters.map(x => ({ id: x.id, label: x.label }))].map(o => (
                 <Chip key={o.id} as="button" size="sm" selected={key === o.id} onClick={() => setPicked(o.id)}>{o.label}</Chip>
               ))}

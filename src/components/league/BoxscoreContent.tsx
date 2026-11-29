@@ -855,7 +855,7 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
             >
               {/* 팀 필터 chip */}
               {teamList.length > 0 && (
-                <div className="flex items-center gap-1.5 flex-wrap">
+                <div className="mm-seg gap-1.5">
                   <button
                     onClick={() => setTeamFilter('all')}
                     aria-pressed={teamFilter === 'all'}

@@ -221,7 +221,7 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
               )}
               {/* 구분선 — 폰은 칩이 줄을 넘겨 선만 줄 끝에 홀로 남았다(2026-11-08) → PC 에서만 */}
               <span aria-hidden className="hidden sm:block w-px h-6 mx-0.5" style={{ background: 'var(--mm-rule)' }} />
-              <div role="group" aria-label="포지션" className="flex flex-wrap items-center gap-1.5">
+              <div role="group" aria-label="포지션" className="mm-seg gap-1.5">
                 {POSITION_GROUPS.map(g => (
                   <Chip key={g.code} as="button" size={isPhone ? 'sm' : 'md'} selected={posSel.has(g.code)}
                     onClick={() => setPosSel(prev => toggleIn(prev, g.code))}>
@@ -240,12 +240,14 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
           )}
 
           {data && (
-            <div role="group" aria-label="정렬" className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <div role="group" aria-label="정렬" className="mm-seg gap-1.5">
               {ORDERS.map(o => (
                 <Chip key={o.key} as="button" size={isPhone ? 'sm' : 'md'} selected={order === o.key} onClick={() => setOrder(o.key)}>
                   {o.label}
                 </Chip>
               ))}
+              </div>
               {/* 순위는 리더보드로 — 찾던 사람이 길을 잃지 않게 한 줄 */}
               <Link href={`/league/${orgSlug}/${leagueId}/stats`} className="ml-auto inline-flex items-center gap-0.5 min-h-9 text-xs font-bold underline underline-offset-4"
                 style={{ color: 'var(--mm-ink-soft)' }}>
@@ -536,7 +538,7 @@ function AddPlayerSheet({ open, onClose, leagueId, headers, onAdded }: {
         </label>
         <fieldset>
           <legend className="text-xs font-bold mb-1.5" style={{ color: 'var(--mm-muted)' }}>포지션 (선택)</legend>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="mm-seg gap-1.5">
             {POSITION_GROUPS.map(({ code, label }) => {
               const on = picked === code
               return (
