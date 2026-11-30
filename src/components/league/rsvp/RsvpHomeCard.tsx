@@ -15,7 +15,7 @@ import { dateLabel, countByKind } from './rsvpTypes'
 import GuestRequestSheet from './GuestRequestSheet'
 
 export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; base: string }) {
-  const { memberPreview } = useLeagueEditMode()
+  const { memberPreview, isEditMode } = useLeagueEditMode()
   const [data, setData] = useState<RsvpRes | null>(null)
   const [showVote, setShowVote] = useState(false)   // UPCOMING 카드에서 「참·불 바꾸기」를 눌렀을 때만 참/불 화면
   const [busy, setBusy] = useState(false)
@@ -34,7 +34,7 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
   useEffect(() => { void load() }, [load])
 
   // 정규권 판매 안내 — 참가신청 상태와 무관하게 회원 전원(2026-11-29 운영진)
-  const banner = data?.pass_sale_now ? <PassSaleBanner sale={data.pass_sale_now ?? null} base={base} /> : null
+  const banner = data?.pass_sale_now ? <PassSaleBanner sale={data.pass_sale_now ?? null} base={base} admin={isEditMode && !memberPreview} /> : null
   const wrap = (node: React.ReactNode) => <>{banner}{node}</>
   // 마감되면(어드민 마감 · 경기일) 홈에서 사라진다 — 2026-11-09 운영진. 명단은 일정 탭에서.
   if (!data?.enabled || !data.window || (!data.me && !data.isAdmin)) return banner
@@ -247,7 +247,8 @@ const kstLabel = (iso: string) => new Date(iso).toLocaleString('ko-KR', { timeZo
 
 /** 홈 정규권 판매 띠 — 판매 중이면 남은 자리·마감, 예정이면 여는 시각, 이미 샀으면 「구매 완료」.
  *  안 산 사람(2026-11-29 운영진): 포인트 충분 → 바로 「사기」 · 모자라면 최소 입금액 + 보너스 기준 이상 충전 권유 + 계좌 복사 */
-function PassSaleBanner({ sale, base }: { sale: SaleNow; base: string }) {
+// 운영진(admin)에게는 판매 현황(N/정원)과 「신청 현황」 단추를 같이 — 홈의 운영진 판매 알림 줄과 합쳤다(2026-11-30 운영진)
+function PassSaleBanner({ sale, base, admin = false }: { sale: SaleNow; base: string; admin?: boolean }) {
   const mon = `${Number(sale.month.slice(5, 7))}월`
   const left = Math.max(0, sale.capacity - sale.sold)
   const open = sale.state === 'open'
@@ -269,13 +270,23 @@ function PassSaleBanner({ sale, base }: { sale: SaleNow; base: string }) {
           <span className="block font-black text-base leading-tight mt-0.5">
             {sale.mine ? `${mon} 정규권 구매 완료` : open ? (soldOut ? `${mon} 정규권 매진` : `${mon} 정규권 · 남은 자리 ${left}/${sale.capacity}`) : `${mon} 정규권 · ${kstLabel(sale.opens_at)} 판매 시작`}
           </span>
-          {buyable && <span className="block text-xs mt-0.5 opacity-80">마감 {kstLabel(sale.closes_at)}</span>}
+          {(buyable || (admin && open)) && <span className="block text-xs mt-0.5 opacity-80">마감 {kstLabel(sale.closes_at)}</span>}
         </span>
         {buyable && !short && (
           <span className="shrink-0 px-3 py-2 text-sm font-black" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}>사기</span>
         )}
         <ChevronRight size={18} aria-hidden className="shrink-0" />
       </Link>
+      {admin && open && (
+        <div className="mt-2 pt-2 flex items-center justify-between gap-2 flex-wrap text-sm"
+          style={{ borderTop: dark ? '1px solid rgba(255,255,255,0.18)' : '1px solid var(--mm-rule)' }}>
+          <span className="font-bold whitespace-nowrap">운영진 · 판매 {sale.sold}/{sale.capacity}명</span>
+          <Link href={`${base}/wallet?tab=admin#pass`} className="mm-press inline-flex items-center gap-0.5 min-h-9 px-3 font-black whitespace-nowrap"
+            style={{ border: '1px solid #c9a227', borderRadius: 'var(--mm-radius-ctl)' }}>
+            신청 현황<ChevronRight size={15} aria-hidden />
+          </Link>
+        </div>
+      )}
       {buyable && !short && (
         <p className="text-sm mt-2 opacity-90">
           {sale.need === 0 ? '운영진 무료.' : `포인트 충분 · ${sale.need.toLocaleString()}P 차감${sale.discount ? `(티켓 할인 ${sale.discount.toLocaleString()}P)` : ''}.`}

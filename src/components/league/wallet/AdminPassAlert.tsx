@@ -39,7 +39,7 @@ function Bar({ tone, icon, title, sub, href, action }: {
 }
 
 export default function AdminPassAlert({ leagueId, base }: { leagueId: string; base: string }) {
-  const { isEditMode } = useLeagueEditMode()
+  const { isEditMode, isAdminSession } = useLeagueEditMode()
   const [home, setHome] = useState<Home | null>(null)
 
   useEffect(() => {
@@ -61,7 +61,8 @@ export default function AdminPassAlert({ leagueId, base }: { leagueId: string; b
     title={`입금 알림이 ${home.stale.hours}시간째 안 와요`} sub="충전 요청이 기다리고 있어요. 통장 폰과 자동화 앱을 확인해 주세요." />)
   if (home.unmatched > 0) bars.push(<Bar key="unmatched" tone="red" icon={<Landmark size={18} />} href={`${walletAdmin}#bank`} action="처리"
     title={`입금 매칭 불가 ${home.unmatched}건`} sub="누구 돈인지 골라 충전해 주세요." />)
-  for (const x of home.sales.filter(x => x.state === 'open') /* 판매가 열리기 전(예정·안 엶)은 홈에 안 띄운다 — 2026-11-24 운영진 */) {
+  // 운영진 회원 계정이면 판매 현황은 위 정규권 판매 띠(신청 현황 단추)에 합쳐 보인다 — 여기선 뺀다(2026-11-30 운영진). CEO 만 로그인했으면 띠가 없어 그대로.
+  for (const x of home.sales.filter(x => x.state === 'open' && !isAdminSession) /* 판매가 열리기 전(예정·안 엶)은 홈에 안 띄운다 — 2026-11-24 운영진 */) {
     const label = `${Number(x.month.slice(5, 7))}월`
     bars.push(<Bar key={x.id} tone="yellow" icon={<Crown size={18} />} href={walletAdmin} action="보기"
       title={x.state === 'open' ? (x.sold >= x.capacity ? `${label} 정규권 정원 마감 ${x.sold}/${x.capacity}명` : `${label} 정규권 판매 중 ${x.sold}/${x.capacity}명`) : `${label} 정규권 판매 예정`}

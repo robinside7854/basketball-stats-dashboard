@@ -41,6 +41,8 @@ export default function PassSaleBox({ leagueId }: { leagueId: string }) {
     if (r?.ok) setSales(((await r.json()).sales ?? []) as Sale[])
   }, [api])
   useEffect(() => { void load() }, [load])
+  // 홈 판매 띠의 「신청 현황」(#pass)으로 들어오면 목록이 그려진 뒤 이 칸으로 내린다(2026-11-30 운영진)
+  useEffect(() => { if (sales && typeof window !== 'undefined' && window.location.hash === '#pass') document.getElementById('pass')?.scrollIntoView({ block: 'start' }) }, [sales])
 
   function startNew() {
     const now = new Date()
@@ -84,7 +86,7 @@ export default function PassSaleBox({ leagueId }: { leagueId: string }) {
   const input = 'mt-1 w-full min-h-11 px-3 border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-base'
 
   return (
-    <div className="break-keep">
+    <div id="pass" className="break-keep scroll-mt-20">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <h3 className="font-black text-lg inline-flex items-center gap-1.5" style={{ color: 'var(--mm-ink)' }}>
           <Crown size={18} style={{ color: '#D4AF37' }} aria-hidden />정규권 판매
