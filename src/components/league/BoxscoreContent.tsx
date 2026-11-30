@@ -860,7 +860,7 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                     onClick={() => setTeamFilter('all')}
                     aria-pressed={teamFilter === 'all'}
                     type="button"
-                    className="mm-press px-3 py-2 text-xs font-bold transition-colors duration-200 cursor-pointer min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
+                    className="mm-press px-2.5 py-1.5 text-[12px] font-bold transition-colors duration-200 cursor-pointer min-h-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
                     style={teamFilter === 'all'
                       ? { background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)', borderRadius: 'var(--mm-radius-chip)' }
                       : { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}
@@ -871,7 +871,7 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                       onClick={() => setTeamFilter(t.id)}
                       aria-pressed={teamFilter === t.id}
                       type="button"
-                      className="mm-press px-3 py-2 text-xs font-bold transition-colors duration-200 cursor-pointer min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
+                      className="mm-press px-2.5 py-1.5 text-[12px] font-bold transition-colors duration-200 cursor-pointer min-h-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
                       style={teamFilter === t.id
                         // 팀 컬러가 흰색 등 밝은 색이면 하드코딩 '#fff' 텍스트가 사라진다 →
                         // 배경 밝기에 맞춰 textOnBg 로 대비색 자동 결정 (2026-08-08 핫픽스).
@@ -885,7 +885,7 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
 
               {/* 상대 칩 — 팀을 골랐을 때만. 칩마다 그날 그 상대와의 전적 */}
               {opponents.length > 0 && (
-                <div className="flex items-center gap-1.5 flex-wrap" role="group" aria-label="상대 팀으로 거르기">
+                <div className="flex items-center gap-1.5 flex-wrap" role="group" aria-label="상대 팀 필터">
                   <span className="text-xs font-bold break-keep mr-0.5" style={{ color: 'var(--mm-muted)' }}>상대</span>
                   {[{ id: 'all', name: '전체', color: null as string | null, rec: '' }, ...opponents.map(o => ({
                     id: o.id, name: `vs ${o.name}`, color: o.color,

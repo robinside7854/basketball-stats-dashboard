@@ -257,7 +257,7 @@ export default function ShotTypeBreakdown({ rows, games, teams, players, emptyTi
       ) : (
         <div className="space-y-3">
           {playerTeams.length > 1 && (
-            <div className="mm-seg gap-1.5" role="group" aria-label="팀으로 거르기">
+            <div className="mm-seg gap-1.5" role="group" aria-label="팀 필터">
               <button type="button" onClick={() => setTeamFilter('all')} aria-pressed={activeTeamFilter === 'all'} className={chipClass} style={chipStyle(activeTeamFilter === 'all')}>전체</button>
               {playerTeams.map(t => (
                 <button

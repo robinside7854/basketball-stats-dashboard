@@ -210,11 +210,11 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
 
           {data && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 text-xs font-bold mr-0.5" style={{ color: 'var(--mm-muted)' }}><Filter size={13} aria-hidden />거르기</span>
+              <span className="inline-flex items-center gap-1 text-xs font-bold mr-0.5" style={{ color: 'var(--mm-muted)' }}><Filter size={13} aria-hidden />필터</span>
               {data.teams.length > 0 && (
                 <div role="group" aria-label="팀" className="flex flex-wrap items-center gap-1.5">
                   {data.teams.map(t => (
-                    <Chip key={t.id} as="button" size={isPhone ? 'sm' : 'md'} selected={teamSel.has(t.id)}
+                    <Chip key={t.id} as="button" size="xs" selected={teamSel.has(t.id)}
                       onClick={() => setTeamSel(prev => toggleIn(prev, t.id))}>
                       <span className="inline-flex items-center gap-1.5">
                         <span aria-hidden className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: t.color, boxShadow: swatchEdge(t.color) }} />
@@ -228,7 +228,7 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
               <span aria-hidden className="hidden sm:block w-px h-6 mx-0.5" style={{ background: 'var(--mm-rule)' }} />
               <div role="group" aria-label="포지션" className="mm-seg gap-1.5">
                 {POSITION_GROUPS.map(g => (
-                  <Chip key={g.code} as="button" size={isPhone ? 'sm' : 'md'} selected={posSel.has(g.code)}
+                  <Chip key={g.code} as="button" size="xs" selected={posSel.has(g.code)}
                     onClick={() => setPosSel(prev => toggleIn(prev, g.code))}>
                     {g.label}
                   </Chip>

@@ -13,7 +13,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 
 export type ChipTone = 'neutral' | 'accent' | 'positive' | 'negative' | 'live'
-export type ChipSize = 'sm' | 'md'
+export type ChipSize = 'xs' | 'sm' | 'md'
 
 const TONE: Record<ChipTone, CSSProperties> = {
   neutral:  { background: 'var(--mm-neutral-bg)',  color: 'var(--mm-neutral-fg)' },
@@ -48,7 +48,7 @@ export type ChipProps = SpanProps | ButtonProps
 
 function renderIcon(icon: ChipProps['icon'], size: ChipSize) {
   if (!icon) return null
-  const px = size === 'sm' ? 12 : 14
+  const px = size === 'md' ? 14 : 12
   // LucideIcon 은 forwardRef 객체(또는 함수) — ReactNode 와 구분해 렌더한다
   if (typeof icon === 'function' || (typeof icon === 'object' && icon !== null && 'render' in icon)) {
     const Icon = icon as LucideIcon
@@ -63,7 +63,8 @@ export default function Chip(props: ChipProps) {
 
   if (props.as === 'button') {
     const { onClick, selected = false, disabled = false, ariaLabel } = props
-    const sizeCls = size === 'sm' ? 'min-h-9 px-3 text-xs gap-1' : 'min-h-11 px-4 text-sm gap-1.5'
+    // xs = 필터 같은 보조 칩(2026-11-30 운영진 「메인이 아닌 서포트 기능은 더 작게」)
+    const sizeCls = size === 'xs' ? 'min-h-8 px-2.5 text-[12px] gap-1' : size === 'sm' ? 'min-h-9 px-3 text-xs gap-1' : 'min-h-11 px-4 text-sm gap-1.5'
     const style: CSSProperties = selected
       ? { background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-yellow)', boxShadow: 'var(--mm-shadow-sm)' }
       : { background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)' }
@@ -84,7 +85,7 @@ export default function Chip(props: ChipProps) {
     )
   }
 
-  const sizeCls = size === 'sm' ? 'h-6 px-2 text-xs gap-1' : 'h-7 px-2.5 text-sm gap-1.5'
+  const sizeCls = size === 'md' ? 'h-7 px-2.5 text-sm gap-1.5' : 'h-6 px-2 text-xs gap-1'
   return (
     <span
       title={title}
