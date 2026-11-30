@@ -205,7 +205,7 @@ function History({ rows, fill = false }: { rows: Row[]; fill?: boolean }) {
     <SectionCard variant="standalone" className={fill ? 'lg:h-full lg:flex lg:flex-col' : ''}>
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <h3 className="font-black text-lg" style={{ color: 'var(--mm-ink)' }}>내역</h3>
-        <div className="mm-seg gap-1.5" role="group" aria-label="내역 거르기">
+        <div className="mm-seg gap-1.5" role="group" aria-label="내역 필터">
           {chips.map(c => (
             <button key={c.key} type="button" aria-pressed={filter === c.key} onClick={() => { setFilter(c.key); setPage(0) }}
               className="mm-press min-h-9 px-3 text-sm font-bold"

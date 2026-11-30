@@ -954,7 +954,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
         {teamOptions.length > 1 && (
           <div role="group" aria-label="팀" className="flex flex-wrap items-center gap-1.5">
             {teamOptions.map(t => (
-              <Chip key={t.name} as="button" size="md" selected={teamSel.has(t.name)}
+              <Chip key={t.name} as="button" size="xs" selected={teamSel.has(t.name)}
                 onClick={() => setTeamSel(prev => { const n = new Set(prev); if (n.has(t.name)) n.delete(t.name); else n.add(t.name); return n })}>
                 <span className="inline-flex items-center gap-1.5">
                   <span aria-hidden className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: t.color, boxShadow: swatchEdge(t.color) }} />
