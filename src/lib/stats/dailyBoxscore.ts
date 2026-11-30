@@ -46,16 +46,17 @@ export type HomeDaySlim = ReturnType<typeof homeDaySlim>
 async function computeDailyBoxscore(leagueId: string, date: string) {
   const supabase = createClient()
 
-  // 이 파일에도 득점 계산이 있었다 — 공용 룰 하나로 통일
-  const scoringRules = await fetchScoringRules(supabase, leagueId)
-
+  // (2026-11-30 성능 점검) 경기 기록 직후 캐시가 빈 첫 방문이 느렸다 — 서로 기다릴 필요가 없는 조회를 묶어 보낸다.
   const [
+    // 이 파일에도 득점 계산이 있었다 — 공용 룰 하나로 통일
+    scoringRules,
     { data: games },
     { data: players },
     { data: teams },
     { data: memberships },
     { data: overrides },
   ] = await Promise.all([
+    fetchScoringRules(supabase, leagueId),
     supabase
       .from('league_games')
       .select('id, slot_num, date, home_team_id, away_team_id, home_score, away_score, is_complete, is_started, is_exhibition, youtube_url, youtube_start_offset, quarter_id, round_num, plus_one_player_id, plus_one_extra_ids, plus_one_quarters')
@@ -65,7 +66,7 @@ async function computeDailyBoxscore(leagueId: string, date: string) {
       .order('slot_num'),
     // 선수는 팀에 매달려 있다(087) — league_id 로 찾으면 대회 묶음에서 0명이 나와
     //   plus_one 맵이 비고, 가산점이 에러 없이 조용히 빠진다.
-    supabase.from('league_players').select('id, name, number, plus_one, photo_url').eq('team_id', await resolveTeamId(leagueId)),
+    resolveTeamId(leagueId).then(tid => supabase.from('league_players').select('id, name, number, plus_one, photo_url').eq('team_id', tid)),
     supabase.from('league_teams').select('id, name, color').eq('league_id', leagueId),
     supabase.from('league_player_quarters').select('league_player_id, quarter_id, team_id').eq('league_id', leagueId),
     supabase.from('league_team_quarter_overrides').select('quarter_id, team_id, name, color').eq('league_id', leagueId),
@@ -82,7 +83,17 @@ async function computeDailyBoxscore(leagueId: string, date: string) {
   const gameIds = games.map(g => g.id)
   // 쿼터별 영상 — 경기 하나에 쿼터 영상이 붙어 있으면 카드에 쿼터 탭으로 내려준다.
   //   붙은 게 없으면 빈 Map 이라 종전대로 대표 영상 하나만 나간다.
-  const quarterVideos = await fetchQuarterVideos(supabase, gameIds)
+  //   (2026-11-30) 영상 · 이벤트 · 경기 한정 배정 · 분기 누적 순위는 경기 id(또는 정체성)만 있으면 되므로 같이 출발한다.
+  const quarterStandingsP = computeQuarterStandings(supabase, leagueId, date, identityResolver).catch(() => null)
+  const gamePlayerRowsP = fetchAllPaged<{ league_game_id: string; league_player_id: string; team_id: string }>((from, to) => supabase
+    .from('league_game_players')
+    .select('league_game_id, league_player_id, team_id')
+    .in('league_game_id', gameIds)
+    .order('id', { ascending: true })
+    .range(from, to))
+  gamePlayerRowsP.catch(() => {})
+  const quarterVideosP = fetchQuarterVideos(supabase, gameIds)
+  quarterVideosP.catch(() => {})
   // ⚠ 하루 9경기면 이벤트가 1,000건을 넘는다 — 끝까지 나눠 읽는다(넘치면 뒤쪽 경기가 조용히 빠졌다).
   const events = await fetchAllPaged<{
     id: number | string
@@ -114,13 +125,8 @@ async function computeDailyBoxscore(leagueId: string, date: string) {
     qTeamMap[m.quarter_id][m.league_player_id] = m.team_id
   }
 
-  // 비정규 선수: league_game_players (game_id → player_id → team_id)
-  const gamePlayerRows = await fetchAllPaged<{ league_game_id: string; league_player_id: string; team_id: string }>((from, to) => supabase
-    .from('league_game_players')
-    .select('league_game_id, league_player_id, team_id')
-    .in('league_game_id', gameIds)
-    .order('id', { ascending: true })
-    .range(from, to))
+  // 비정규 선수: league_game_players (game_id → player_id → team_id) — 위에서 이벤트와 같이 출발
+  const [gamePlayerRows, quarterVideos] = await Promise.all([gamePlayerRowsP, quarterVideosP])
   const gpTeamMap: Record<string, Record<string, string>> = {}
   for (const r of gamePlayerRows ?? []) {
     if (!gpTeamMap[r.league_game_id]) gpTeamMap[r.league_game_id] = {}
@@ -448,6 +454,6 @@ async function computeDailyBoxscore(leagueId: string, date: string) {
   // games 는 이미 대진 롤업 결과(= 경기)다. 슬롯 단위 원본은 내려보내지 않는다 —
   //   화면에 "슬롯별 보기" 가 없고(2026-08-23 요청), 응답만 두 배로 불린다.
   // 그 분기 누적 순위(그날까지) — 2026-11-04 운영진. 같은 캐시 항목 안에서 계산해 읽기 횟수를 늘리지 않는다.
-  const quarterStandings = await computeQuarterStandings(supabase, leagueId, date, identityResolver).catch(() => null)
+  const quarterStandings = await quarterStandingsP
   return { games: gameList, daily_stats: dailyStats, rolled_up: rolledUp, assist_links: assistLinks, quarter_standings: quarterStandings }
 }

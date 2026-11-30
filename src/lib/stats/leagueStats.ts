@@ -82,13 +82,53 @@ export async function computeLeagueStats(
     unit = 'round',
   } = opts
 
-  // 1) 선수 메타 + plus_one 플래그
-  const { data: allLeaguePlayers, error: playersErr } = await sb
+  // (2026-11-30 성능 점검) 서로 기다릴 필요가 없는 앞 조회들을 한 번에 출발시킨다 — 종전엔 선수 → 채점 룰 →
+  //   외부 팀 → 경기 → … → 맨 끝 팀 설정까지 차례로 기다려, 경기 기록 직후 캐시가 빈 첫 방문이 느렸다.
+  //   아래 각 블록의 설명은 그대로다(읽는 내용은 같고 출발 시점만 앞당겼다).
+  const teamScopeP = resolveTeamId(leagueId)
+  const playersP = teamScopeP.then(tid => sb
     .from('league_players')
     .select('id, name, number, position, plus_one, photo_url, is_guest')
     // 선수는 팀에 매달려 있다(087) — league_id 로 찾으면 **대회 묶음에서 0명**이 나와
     //   이름이 '알 수 없음' 으로, plus_one 이 꺼진 것으로 조용히 계산된다(2026-08-31 실측).
-    .eq('team_id', await resolveTeamId(leagueId))
+    .eq('team_id', tid))
+  const scoringRulesP = fetchScoringRules(sb, leagueId)
+  const externalTeamIdsP = fetchExternalTeamIds(sb, leagueId)
+  // 화면 표시용 소속 팀(이름·색) — 집계 수치에는 쓰지 않는다. 이름은 반드시 (team_id, quarter_id) 정체성으로 푼다(CLAUDE.md).
+  const identityP = loadIdentityResolver(sb, leagueId).catch(() => null)
+  // 출석률 분모의 「입단일」 재료(아래 firstEver) · 원래 있던 선수 목록(veterans) — 맨 끝에서 쓰지만 지금 출발
+  const narrowed = !!(from || to || quarterId || quarterIds)
+  const firstEverSrcP = narrowed
+    ? Promise.all([
+        getCachedLeagueEventIndex(leagueId).catch(() => null),
+        fetchAllPaged<{ id: string; date: string }>((f, t) => sb.from('league_games').select('id, date')
+          .eq('league_id', leagueId).eq('is_started', true).eq('is_exhibition', false).order('id').range(f, t)).catch(() => [] as { id: string; date: string }[]),
+      ])
+    : Promise.resolve(null)
+  const clubRowP = teamScopeP.then(tid => sb.from('teams').select('settings').eq('id', tid).maybeSingle())
+  // 아래에서 일찍 돌아가도(경기 0개) 처리되지 않은 거절로 남지 않게
+  for (const pr of [playersP, scoringRulesP, externalTeamIdsP, clubRowP] as PromiseLike<unknown>[]) Promise.resolve(pr).catch(() => {})
+
+  // 2) 대상 게임 ID 추출
+  let gQuery = sb
+    .from('league_games')
+    .select('id, plus_one_player_id, plus_one_extra_ids, plus_one_quarters, date, round_num, quarter_id')
+    .eq('league_id', leagueId)
+    .eq('is_started', true)
+    // 친선전(비공식 라운드)은 집계에서 제외한다. 039 는 "순위만 빼고 개인 스탯엔 포함"으로 시작했으나, 팀을 새로 짜서
+    // 치르는 비공식 경기의 기록이 시즌 스탯에 섞이면 같은 분기의 다른 선수와 비교가
+    // 성립하지 않는다(모집단이 다르다). 박스스코어·게임로그는 경기 단위 조회라 그대로 남는다.
+    .eq('is_exhibition', false)
+
+  if (quarterId) gQuery = gQuery.eq('quarter_id', quarterId)
+  else if (quarterIds && quarterIds.length > 0) gQuery = gQuery.in('quarter_id', quarterIds)
+  if (from) gQuery = gQuery.gte('date', from)
+  if (to)   gQuery = gQuery.lte('date', to)
+  const gamesP = Promise.resolve(gQuery)
+  gamesP.catch(() => {})
+
+  // 1) 선수 메타 + plus_one 플래그
+  const { data: allLeaguePlayers, error: playersErr } = await playersP
   // 조용히 넘기면 plusOneSet 이 비어 모든 플러스원 선수가 일반 선수로 채점되고, 이름/사진도 통째로 빠진다.
   if (playersErr) throw new Error(`computeLeagueStats: leagueId=${leagueId} league_players 조회 실패 — ${playersErr.message}`)
 
@@ -106,30 +146,15 @@ export async function computeLeagueStats(
 
   // 채점 룰 — 동호회마다 다르다(미라클은 plus_one +1, 자유투 ft_2pt 2점).
   // 이벤트 루프 밖에서 한 번만 읽는다.
-  const scoringRules: ScoringRules = await fetchScoringRules(sb, leagueId)
+  const scoringRules: ScoringRules = await scoringRulesP
 
   // 외부(상대) 팀 이벤트는 우리 팀 통계가 아니다. 이벤트가 team_id 를 직접 들고 있으므로
   // 선수 단위가 아니라 이벤트 단위로 거른다 — 같은 선수가 다른 경기에서 우리 팀으로
   // 뛰는 경우까지 정확히 처리된다.
-  const externalTeamIds = await fetchExternalTeamIds(sb, leagueId)
+  const externalTeamIds = await externalTeamIdsP
 
-  // 2) 대상 게임 ID 추출
-  let gQuery = sb
-    .from('league_games')
-    .select('id, plus_one_player_id, plus_one_extra_ids, plus_one_quarters, date, round_num, quarter_id')
-    .eq('league_id', leagueId)
-    .eq('is_started', true)
-    // 친선전(비공식 라운드)은 집계에서 제외한다. 039 는 "순위만 빼고 개인 스탯엔 포함"으로 시작했으나, 팀을 새로 짜서
-    // 치르는 비공식 경기의 기록이 시즌 스탯에 섞이면 같은 분기의 다른 선수와 비교가
-    // 성립하지 않는다(모집단이 다르다). 박스스코어·게임로그는 경기 단위 조회라 그대로 남는다.
-    .eq('is_exhibition', false)
 
-  if (quarterId) gQuery = gQuery.eq('quarter_id', quarterId)
-  else if (quarterIds && quarterIds.length > 0) gQuery = gQuery.in('quarter_id', quarterIds)
-  if (from) gQuery = gQuery.gte('date', from)
-  if (to)   gQuery = gQuery.lte('date', to)
-
-  const { data: games, error: gErr } = await gQuery
+  const { data: games, error: gErr } = await gamesP
   if (gErr) throw new Error(gErr.message)
 
   const gameIds = (games ?? []).map(g => g.id)
@@ -148,9 +173,6 @@ export async function computeLeagueStats(
   const gameToQuarter: Record<string, string | null> = {}
   for (const g of (games ?? [])) gameToQuarter[g.id] = ((g as Record<string, unknown>).quarter_id as string | null) ?? null
 
-  // 화면 표시용 소속 팀(이름·색) — 이벤트 페이지네이션과 겹쳐 받는다(직렬 대기 없음).
-  //   집계 수치에는 쓰지 않는다. 이름은 반드시 (team_id, quarter_id) 정체성으로 푼다(CLAUDE.md).
-  const identityP = loadIdentityResolver(sb, leagueId).catch(() => null)
 
   // 3) 이벤트 페이지네이션
   type EventRow = {
@@ -569,12 +591,9 @@ export async function computeLeagueStats(
   // 출석률 분모의 「입단일」 = 리그 전체 기록에서 처음 뛴 날(2026-11-30 운영진 — 기간 안 첫 출전으로 재면
   //   원래 있던 선수가 그 분기에 한 번만 나와도 100% 가 됐다). 기간을 좁힌 집계에서만 따로 찾는다.
   let firstEver: Record<string, string> | null = null
-  if (from || to || quarterId || quarterIds) {
-    const [idx, games] = await Promise.all([
-      getCachedLeagueEventIndex(leagueId).catch(() => null),
-      fetchAllPaged<{ id: string; date: string }>((f, t) => sb.from('league_games').select('id, date')
-        .eq('league_id', leagueId).eq('is_started', true).eq('is_exhibition', false).order('id').range(f, t)).catch(() => []),
-    ])
+  const firstEverSrc = await firstEverSrcP
+  if (firstEverSrc) {
+    const [idx, games] = firstEverSrc
     if (idx) {
       const dateOf = new Map(games.map(g => [g.id, g.date]))
       firstEver = {}
@@ -586,7 +605,7 @@ export async function computeLeagueStats(
     }
   }
   // 원래 있던 선수(기록 시스템 전 입단 — 운영진이 지정, teams.settings.veteran_player_ids)는 입단일 보정 없이 기간 전체가 분모(2026-11-30 운영진)
-  const { data: clubRow } = await sb.from('teams').select('settings').eq('id', await resolveTeamId(leagueId)).maybeSingle()
+  const { data: clubRow } = await clubRowP
   const veterans = new Set(((clubRow?.settings as { veteran_player_ids?: string[] } | null)?.veteran_player_ids) ?? [])
   const rows: PlayerStat[] = Object.values(statsMap)
     .filter(s => s.gp > 0 && (!playerId || s.player_id === playerId))

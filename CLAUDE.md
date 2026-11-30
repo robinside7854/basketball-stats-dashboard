@@ -532,6 +532,7 @@ PIN은 단톡방을 떠도는 4자리 공유 비밀이라, 그걸로 **영구 �
   계산 함수를 라우트 밖으로 옮겼다(라우트 파일은 다른 곳에서 가져다 쓸 수 없다): `lib/stats/teamInsights.ts` · `lib/stats/dailyBoxscore.ts` · `lib/highlights/reel.ts`. 묶음 항목은 2MB 한도 안(선수 카드 약 0.5MB 어림)이어야 저장된다 — 큰 재료를 묶음에 더할 때 크기를 먼저 어림한다.
   ⚠ 출전시간(`league_player_minutes`)은 미라클만 3,734줄 — 리그 전체를 읽을 땐 반드시 `fetchAllPaged`(1,000줄 상한에 조용히 잘려 출전일이 빠졌다, 캐시 키 v10).
   참가신청 GET(홈 카드, 캐시 없음)은 두 묶음 동시 조회 · 월렛 설정/판매 목록은 한 번 읽어 `passSaleNowFor(…, pre)` 로 넘긴다.
+  캐시가 빈 뒤 다시 계산하는 함수(`computeLeagueStats`·`leagueEventIndex` 의 `buildPacked`·`computeDailyBoxscore`)는 서로 기다릴 필요가 없는 조회를 처음에 같이 출발시킨다 — 새 조회를 더할 때 `await` 를 줄줄이 잇지 말 것. 나눠 읽기는 한 쪽씩 도는 반복문 대신 `fetchAllPaged`(6쪽씩 같이, 순서 보존).
 
 ### 역할 라벨(「플레이 스타일」)은 폐지 (2026-10-16) — 되살리지 말 것
 

@@ -16,6 +16,7 @@
 
 import { unstable_cache } from 'next/cache'
 import { createClient } from '@/lib/supabase/admin'
+import { fetchAllPaged } from '@/lib/supabase/paged'
 import { fetchExternalTeamIds } from '@/lib/league/externalPlayers'
 import { isAssistEvent, FIELD_SHOT_TYPES } from './boxLine'
 
@@ -39,30 +40,21 @@ export interface LeagueEventIndex {
   duoShotsOf(pid: string): DuoShot[]
 }
 
-const CHUNK = 1000
 
 async function buildPacked(leagueId: string): Promise<Packed> {
   const sb = createClient()
   const [externalTeamIds, gameIds] = await Promise.all([
     fetchExternalTeamIds(sb, leagueId),
-    (async () => {
-      const ids: string[] = []
-      for (let p = 0; ; p++) {
-        const { data, error } = await sb
-          .from('league_games')
-          .select('id')
-          .eq('league_id', leagueId)
-          .eq('is_started', true)
-          .eq('is_exhibition', false)
-          .order('id', { ascending: true })
-          .range(p * CHUNK, (p + 1) * CHUNK - 1)
-        if (error) throw new Error(`leagueEventIndex: league_games 조회 실패 — ${error.message}`)
-        if (!data || data.length === 0) break
-        for (const g of data as { id: string }[]) ids.push(g.id)
-        if (data.length < CHUNK) break
-      }
-      return ids
-    })(),
+    fetchAllPaged<{ id: string }>((f, t) => sb
+      .from('league_games')
+      .select('id')
+      .eq('league_id', leagueId)
+      .eq('is_started', true)
+      .eq('is_exhibition', false)
+      .order('id', { ascending: true })
+      .range(f, t))
+      .then(rows => rows.map(g => g.id))
+      .catch(e => { throw new Error(`leagueEventIndex: league_games 조회 실패 — ${e instanceof Error ? e.message : String(e)}`) }),
   ])
 
   const packed: Packed = { games: gameIds, players: [], teams: [], types: [], played: {}, duo: [] }
@@ -94,19 +86,20 @@ async function buildPacked(leagueId: string): Promise<Packed> {
   const shotTypes = new Set<string>(FIELD_SHOT_TYPES)
 
   type Row = { league_player_id: string | null; league_game_id: string; related_player_id: string | null; type: string; result: string | null; team_id: string | null; quarter: number | null }
-  for (let p = 0; ; p++) {
-    const { data, error } = await sb
-      .from('league_game_events')
-      .select('league_player_id, league_game_id, related_player_id, type, result, team_id, quarter')
-      .in('league_game_id', gameIds)
-      .not('league_player_id', 'is', null)
-      // ⚠ 정렬 없이 나눠 읽으면 페이지 사이에서 줄이 빠지거나 겹친다
-      .order('id', { ascending: true })
-      .range(p * CHUNK, (p + 1) * CHUNK - 1)
-    // 중간 실패를 「끝」으로 보면 뒷부분 경기가 통째로 빠진 채 캐시된다 — 실패는 던진다
-    if (error) throw new Error(`leagueEventIndex: league_game_events(p=${p}) 실패 — ${error.message}`)
-    if (!data || data.length === 0) break
-    for (const e of data as Row[]) {
+  // (2026-11-30 성능 점검) 한 쪽씩 차례로 받던 것(이벤트 2만 5천 줄 = 왕복 26번)을 fetchAllPaged(6쪽씩 같이)로.
+  //   ⚠ 순서가 결과를 바꾼다(「처음 본 팀」) — fetchAllPaged 는 쪽 순서대로 이어 붙여 id 순서가 그대로다.
+  //   중간 실패를 「끝」으로 보면 뒷부분 경기가 통째로 빠진 채 캐시된다 — fetchAllPaged 는 실패를 던진다.
+  const rows = await fetchAllPaged<Row>((f, t) => sb
+    .from('league_game_events')
+    .select('league_player_id, league_game_id, related_player_id, type, result, team_id, quarter')
+    .in('league_game_id', gameIds)
+    .not('league_player_id', 'is', null)
+    // ⚠ 정렬 없이 나눠 읽으면 페이지 사이에서 줄이 빠지거나 겹친다
+    .order('id', { ascending: true })
+    .range(f, t))
+    .catch(e => { throw new Error(`leagueEventIndex: league_game_events 실패 — ${e instanceof Error ? e.message : String(e)}`) })
+  {
+    for (const e of rows) {
       const g = gIdx.get(e.league_game_id)
       if (g === undefined) continue
       // 다이나믹 듀오 — 종전 라우트와 같이 외부 팀 거름 없이 야투 성공 + 어시스트
@@ -124,7 +117,6 @@ async function buildPacked(leagueId: string): Promise<Packed> {
       if (e.league_player_id && e.type !== 'sub_in' && e.type !== 'sub_out') markPlayed(e.league_player_id, g, e.team_id)
       if (e.related_player_id && isAssistEvent(e.type, e.result, e.related_player_id)) markPlayed(e.related_player_id, g, e.team_id)
     }
-    if (data.length < CHUNK) break
   }
   return packed
 }
