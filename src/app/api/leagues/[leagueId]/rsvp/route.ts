@@ -42,7 +42,28 @@ export async function GET(req: Request, { params }: Ctx) {
   if (!gameDate) return NextResponse.json({ enabled: true, window: null, capacity: rules.capacity, me: null, isAdmin, pass_sale_now: session ? await passSaleNowFor(sb, leagueId, session.pid) : null }, NO_STORE)
 
   // 「참가신청 마감」은 없앴다(2026-11-30 운영진) — 토요일 자동 마감·정산이 여기서 돌던 것도 뺐다.
-  let board = await loadRsvpBoard(sb, leagueId, gameDate)
+  // (2026-11-30 성능 점검) 홈 카드가 방문마다 부르는 화면이라 캐시가 없다 — 서로 기다릴 필요가 없는 조회는
+  //   한 번에 보내고, 월렛 설정·정규권 판매는 한 번만 읽어 아래에 넘긴다(종전엔 차례로 약 20번 왕복 · 월렛 설정 3번).
+  const thisWeek = !!win && win.gameDate === gameDate
+  const baseOpen = thisWeek && win!.phase === 'open'
+  const wantStandings = new URL(req.url).searchParams.get('standings') === '1'
+  const walletTeam = await resolveTeamId(leagueId)
+  const walletCfgP = loadWalletConfig(walletTeam)
+  const passSalesP = walletCfgP.then(cfg => cfg ? loadPassSales(sb, walletTeam) : [])
+  const [boardRes, pool, locked, standings, holdUntil, walletCfg, passSales, meRes] = await Promise.all([
+    loadRsvpBoard(sb, leagueId, gameDate),
+    // 지난 게스트(한 번 배치된 사람) — 어드민은 전부, 회원은 내가 부른 사람만
+    loadGuestPool(sb, leagueId, gameDate),
+    rosterLocked(sb, leagueId, gameDate),
+    // 단톡방 공유 카드용 분기 성적(?standings=1 — 참가 명단 화면만. 홈 카드는 읽지 않는다)
+    wantStandings ? loadIdentityResolver(sb, leagueId).then(r => computeQuarterStandings(sb, leagueId, gameDate, r)).catch(() => null) : Promise.resolve(null),
+    // 경기 달 정규권 판매 중이면 「판매 뒤 오픈」(2026-11-30 운영진) — 회원 참/불·게스트 신청이 막힌다
+    baseOpen ? passSaleHold(sb, leagueId, gameDate) : Promise.resolve(null),
+    walletCfgP,
+    passSalesP,
+    session ? sb.from('league_players').select('name').eq('id', session.pid).maybeSingle() : Promise.resolve({ data: null }),
+  ])
+  let board = boardRes
   // 이 기능 전에 「참」을 눌러 둔 정규 — 열어 볼 때 이번 달 팀으로 맞춘다(본인 줄만).
   const pending = session && board.entries.find(e => e.player_id === session.pid && e.answer === 'yes' && e.kind === 'regular' && !e.placed_team_id && e.suggested_team_id)
   if (pending && win?.gameDate === gameDate) {
@@ -51,48 +72,26 @@ export async function GET(req: Request, { params }: Ctx) {
     if (tid) board = { ...board, entries: board.entries.map(e => e.player_id === session!.pid ? { ...e, placed_team_id: tid, approved: true } : e) }
   }
   const mine = session ? board.entries.find(e => e.player_id === session.pid) ?? null : null
-  let myGuestIds: string[] = []
-  let myLabel: string | null = null
-  let myNameForGuests = ''
-  if (session) {
-    const { data: meRow } = await sb.from('league_players').select('name').eq('id', session.pid).maybeSingle()
-    const myName = (meRow as { name?: string } | null)?.name ?? ''
-    myLabel = inviterLabel(myName)
-    myNameForGuests = myName
-    myGuestIds = board.entries.filter(e => e.kind === 'guest' && isMyGuest({ invited_by: e.invited_by, label: e.answered_by }, { pid: session.pid, name: myName })).map(e => e.player_id)
-  }
-  // 지난 게스트(한 번 배치된 사람) — 어드민은 전부, 회원은 내가 부른 사람만
-  const pool = await loadGuestPool(sb, leagueId, gameDate)
+  const myNameForGuests = (meRes.data as { name?: string } | null)?.name ?? ''
+  const myGuestIds = session
+    ? board.entries.filter(e => e.kind === 'guest' && isMyGuest({ invited_by: e.invited_by, label: e.answered_by }, { pid: session.pid, name: myNameForGuests })).map(e => e.player_id)
+    : []
   // 게스트비를 포인트로 낼 때 보여 줄 가격·내 잔액(127)
-  const walletTeam = await resolveTeamId(leagueId)
-  const walletCfg = await loadWalletConfig(walletTeam)
   const guestPrice = walletCfg?.rules.guest_price ?? null
-  const myBalance = session && walletCfg ? await loadBalance(walletTeam, session.pid) : null
-  // 포인트 부족 미리 안내(「입금만 하면 자동 충전」 + 계좌) · 경기 달 정규권 판매 상태(134) — 2026-11-10 운영진
-  const [hookRes, passSales] = session && walletCfg
-    ? await Promise.all([sb.from('wallet_bank_hooks').select('team_id').eq('team_id', walletTeam).maybeSingle(), loadPassSales(sb, walletTeam)])
-    : [null, []]
   const gameMonth = `${gameDate.slice(0, 7)}-01`
   const sale = passSales.find(x => x.month === gameMonth) ?? null
   // 홈 판매 안내(2026-11-29 운영진 — 회원 전원에게) · 판매 중 우선, 없으면 열릴 예정 · 달 무관(다음 달 판매가 보통)
   const guestPool = isAdmin ? pool : session ? pool.filter(g => isMyGuest({ invited_by: g.inviter_id, label: g.inviter_label }, { pid: session.pid, name: myNameForGuests })) : []
-  // 내 구분·티켓은 답하기 전에도 보여야 한다(「비정규 티켓이 없어요」 안내)
-  let meKind: string | null = mine?.kind ?? null
-  let meTickets = mine?.tickets_left ?? 0
-  if (session && !mine) {
-    const probe = await loadRsvpBoardProbe(sb, leagueId, gameDate, session.pid)
-    meKind = probe.kind; meTickets = probe.tickets
-  }
-
-  const locked = await rosterLocked(sb, leagueId, gameDate)
-  // 단톡방 공유 카드용 분기 성적(?standings=1 — 참가 명단 화면만. 홈 카드는 읽지 않는다)
-  const standings = new URL(req.url).searchParams.get('standings') === '1'
-    ? await loadIdentityResolver(sb, leagueId).then(r => computeQuarterStandings(sb, leagueId, gameDate, r)).catch(() => null)
-    : null
-  const thisWeek = !!win && win.gameDate === gameDate
-  const baseOpen = thisWeek && win!.phase === 'open'
-  // 경기 달 정규권 판매 중이면 「판매 뒤 오픈」(2026-11-30 운영진) — 회원 참/불·게스트 신청이 막힌다
-  const holdUntil = baseOpen ? await passSaleHold(sb, leagueId, gameDate) : null
+  // 두 번째 묶음 — 내 잔액 · 입금 알림 연결(포인트 부족 미리 안내, 2026-11-10 운영진) · 답하기 전 내 구분·티켓 · 정규권 판매 띠
+  const [myBalance, hookRes, probe, passSaleNow] = await Promise.all([
+    session && walletCfg ? loadBalance(walletTeam, session.pid) : Promise.resolve(null),
+    session && walletCfg ? sb.from('wallet_bank_hooks').select('team_id').eq('team_id', walletTeam).maybeSingle() : Promise.resolve(null),
+    // 내 구분·티켓은 답하기 전에도 보여야 한다(「비정규 티켓이 없어요」 안내)
+    session && !mine ? loadRsvpBoardProbe(sb, leagueId, gameDate, session.pid) : Promise.resolve(null),
+    session ? passSaleNowFor(sb, leagueId, session.pid, { teamId: walletTeam, cfg: walletCfg, sales: passSales }) : Promise.resolve(null),
+  ])
+  const meKind: string | null = probe ? probe.kind : mine?.kind ?? null
+  const meTickets = probe ? probe.tickets : mine?.tickets_left ?? 0
   const phase = holdUntil ? 'waiting' : baseOpen ? 'open' : 'closed'
 
   return NextResponse.json({
@@ -118,7 +117,7 @@ export async function GET(req: Request, { params }: Ctx) {
     ticket_price: walletCfg?.rules.non_regular_price ?? null,
     wallet_bank: session ? walletCfg?.bank ?? null : null,
     auto_charge: !!hookRes?.data,
-    pass_sale_now: session ? await passSaleNowFor(sb, leagueId, session.pid) : null,
+    pass_sale_now: passSaleNow,
     pass_sale: sale ? { month: sale.month, state: sale.state, sold: sale.sold, capacity: sale.capacity, opens_at: sale.opens_at, closes_at: sale.closes_at } : null,
   }, NO_STORE)
 }
@@ -288,11 +287,15 @@ export async function DELETE(req: Request, { params }: Ctx) {
 
 /** 홈 정규권 판매 띠(2026-11-29 운영진) — 판매 중 우선, 없으면 열릴 예정 · 달 무관 · 내가 샀는지
  *  + 살 수 있는지(포인트·남은 비정규 티켓 할인) · 모자라면 최소 입금액과 보너스 안내 재료 */
-async function passSaleNowFor(sb: ReturnType<typeof createClient>, leagueId: string, pid: string) {
-  const teamId = await resolveTeamId(leagueId)
-  const cfg = await loadWalletConfig(teamId)
+//  pre = 같은 요청에서 이미 읽은 월렛 설정·판매 목록(다시 읽지 않게, 2026-11-30 성능 점검)
+async function passSaleNowFor(
+  sb: ReturnType<typeof createClient>, leagueId: string, pid: string,
+  pre?: { teamId: string; cfg: Awaited<ReturnType<typeof loadWalletConfig>>; sales: Awaited<ReturnType<typeof loadPassSales>> },
+) {
+  const teamId = pre?.teamId ?? await resolveTeamId(leagueId)
+  const cfg = pre ? pre.cfg : await loadWalletConfig(teamId)
   if (!cfg) return null
-  const sales = await loadPassSales(sb, teamId)
+  const sales = pre ? pre.sales : await loadPassSales(sb, teamId)
   const s = sales.find(x => x.state === 'open') ?? sales.find(x => x.state === 'upcoming') ?? null
   if (!s) return null
   const [{ data: mine }, balance, { count: tickets }, admin] = await Promise.all([

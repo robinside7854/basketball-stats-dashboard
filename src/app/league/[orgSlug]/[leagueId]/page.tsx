@@ -19,6 +19,7 @@ import type { RoundSummary, RoundTeamSummary, RoundGame } from '@/components/lea
 // 홈 순위표(NbaTeamStandings)는 2026-11-02 운영진 결정으로 뺐다 — 팀 순위는 「기록 → 팀」 탭. 되돌리기: docs/renewal-rollback.md R6
 import { type StandingRow } from '@/components/league/nba/NbaTeamStandings'
 import { HomeMeProvider } from '@/components/league/home/HomeMeContext'
+import { getCachedDailyBoxscore, homeDaySlim } from '@/lib/stats/dailyBoxscore'
 import { LastRoundTimeline } from '@/components/league/home/LastRound'
 import Link from 'next/link'
 import { ArrowRight, BookOpen } from 'lucide-react'
@@ -341,10 +342,14 @@ const getCachedHome = (leagueId: string, orgSlug: string) =>
         getCachedLeagueMeta(leagueId, orgSlug)(),
         getCachedRecentRounds(leagueId)(),
       ])
-      return { meta, recentRounds }
+      // 「지난 토요일 나」 재료 — 그날 박스스코어(리그 공용)를 줄여 같이 담는다(2026-11-30 성능 점검: 회원 홈이
+      //   브라우저에서 daily-boxscore 를 따로 불러 캐시 읽기가 2회였다). 내 줄 고르기는 여전히 브라우저에서(pid).
+      const latestDate = recentRounds[0]?.date ?? null
+      const latestDay = latestDate ? await getCachedDailyBoxscore(leagueId, latestDate).then(homeDaySlim).catch(() => null) : null
+      return { meta, recentRounds, latestDay }
     },
-    ['home-bundle-v2', leagueId, orgSlug],
-    { tags: [`league-${leagueId}`, `league-${leagueId}-games`], revalidate: 3600 },
+    ['home-bundle-v3', leagueId, orgSlug],
+    { tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 3600 },
   )
 
 export default async function LeagueDetailPage({
@@ -376,7 +381,7 @@ export default async function LeagueDetailPage({
   //   - 편집 API(events/games/players/quarters 등)가 `revalidateTag('league-${leagueId}[-games]')`
   //     로 무효화하므로 편집 반영 최대 지연은 순간(태그 무효화 후 다음 요청).
   const [
-    { meta: { league }, recentRounds },
+    { meta: { league }, recentRounds, latestDay },
     approvedSession,
     draftLive,
   ] = await Promise.all([
@@ -480,7 +485,7 @@ export default async function LeagueDetailPage({
           개인 데이터(내 경기 노랑 표시)는 HomeMeProvider 가 **브라우저에서** 받는다 —
           이 페이지의 나머지는 unstable_cache(사용자 공용)라 개인 값이 거기 섞이면 안 된다. */}
       {latestRound && (
-        <HomeMeProvider leagueId={leagueId} latestDate={latestRound.date} serverMember={isMember}>
+        <HomeMeProvider leagueId={leagueId} latestDate={latestRound.date} serverMember={isMember} initialDay={isMember ? latestDay : null}>
           <div className="space-y-4 lg:space-y-5">
             <LastRoundTimeline round={latestRound} orgSlug={orgSlug} leagueId={leagueId} />
             {/* 「결과 단톡방에 공유」(AdminDayShare)는 2026-11-09 운영진 결정으로 뺐다 — 박스스코어 안 공유로 쓴다 */}

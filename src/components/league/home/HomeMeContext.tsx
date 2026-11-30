@@ -111,8 +111,10 @@ function buildDay(date: string, pid: string, games: BoxGame[], daily: DailyRow[]
 }
 
 export function HomeMeProvider({
-  leagueId, latestDate, serverMember, children,
+  leagueId, latestDate, serverMember, initialDay = null, children,
 }: {
+  /** 홈 묶음이 실어 보낸 그날 박스스코어(줄인 것) — 있으면 따로 받지 않는다(2026-11-30 · 캐시 읽기 2→1) */
+  initialDay?: { games: BoxGame[]; daily_stats: DailyRow[] } | null
   leagueId: string
   /** 기록이 있는 최근 경기일(홈 「최근 라운드」 첫 카드) — 없으면 그날 줄은 받지 않는다 */
   latestDate: string | null
@@ -135,6 +137,11 @@ export function HomeMeProvider({
       setStatus('ready')
       return
     }
+    if (initialDay) {
+      setDay(buildDay(latestDate, pid, initialDay.games, initialDay.daily_stats))
+      setStatus('ready')
+      return
+    }
     getJson(`/api/leagues/${leagueId}/daily-boxscore?date=${latestDate}`).then(box => {
       if (!alive) return
       setDay(box
@@ -143,7 +150,7 @@ export function HomeMeProvider({
       setStatus(box ? 'ready' : 'error')
     })
     return () => { alive = false }
-  }, [leagueId, latestDate, pid])
+  }, [leagueId, latestDate, pid, initialDay])
 
   const value = useMemo<HomeMeState>(
     () => ({ isMember: !!pid, serverMember, status: pid ? status : 'idle', day }),

@@ -528,6 +528,10 @@ PIN은 단톡방을 떠도는 4자리 공유 비밀이라, 그걸로 **영구 �
   여러 기간·필터는 `getCachedLeagueStatsMany`/`loadPeriodStatsMany`(선수 탭 전체+분기 · 팀 탭 정체성 12개+미배정 · 선수 카드 분기표·분기 비교).
   ⚠ 한 화면에서 개별(`getCachedLeagueStats`)과 묶음을 섞어 부르면 항목이 둘이 돼 읽기도 두 배 — 한 화면이면 묶음 하나로.
 - 새 화면을 만들 때 `unstable_cache` 를 두 번 이상 읽으면 묶어라. 추이는 Vercel → Usage → ISR Reads(월 10% 안쪽이 목표).
+- **2026-11-30 성능 점검(외부 스킬 `static-audit` 방법 · 실측 하루 약 $0.03)**: 화면당 1회로 묶었다 — 선수 카드 `player-card-bundle-v1`(이벤트 색인·연속 기록·기간 스탯·분기 비교, 종전 4회) · 팀 탭 `team-identities?withInsights=1` → `team-tab-bundle-v1`(종전 team-insights 따로) · 하이라이트 모든 화면 `highlights-view-v1`(바로 재생 장면은 서버가 골라 `WeekReel initialReel`) · 스탯 탭 소속은 `roster-cards?affiliationOnly=1`(기록 안 읽음) · 홈 묶음 `home-bundle-v3` 에 그날 박스스코어 줄인 것(`homeDaySlim` → `HomeMeProvider initialDay`).
+  계산 함수를 라우트 밖으로 옮겼다(라우트 파일은 다른 곳에서 가져다 쓸 수 없다): `lib/stats/teamInsights.ts` · `lib/stats/dailyBoxscore.ts` · `lib/highlights/reel.ts`. 묶음 항목은 2MB 한도 안(선수 카드 약 0.5MB 어림)이어야 저장된다 — 큰 재료를 묶음에 더할 때 크기를 먼저 어림한다.
+  ⚠ 출전시간(`league_player_minutes`)은 미라클만 3,734줄 — 리그 전체를 읽을 땐 반드시 `fetchAllPaged`(1,000줄 상한에 조용히 잘려 출전일이 빠졌다, 캐시 키 v10).
+  참가신청 GET(홈 카드, 캐시 없음)은 두 묶음 동시 조회 · 월렛 설정/판매 목록은 한 번 읽어 `passSaleNowFor(…, pre)` 로 넘긴다.
 
 ### 역할 라벨(「플레이 스타일」)은 폐지 (2026-10-16) — 되살리지 말 것
 

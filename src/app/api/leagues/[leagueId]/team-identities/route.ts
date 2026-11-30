@@ -40,7 +40,9 @@ import { canViewLeague } from '@/lib/auth/guard'
 import { computeTeamForm, computeGamesBehind, type FormGame, type TeamForm } from '@/lib/stats/standings'
 import { gameDateRange } from '@/lib/league/currentQuarter'
 import { canViewStats } from '@/lib/auth/guard'
-import { getCachedLeagueStatsMany } from '@/lib/stats/cachedLeagueStats'
+import { unstable_cache } from 'next/cache'
+import { getCachedLeagueStatsMany, type CachedStatOpts } from '@/lib/stats/cachedLeagueStats'
+import { getCachedTeamInsights, type TeamInsightsResult } from '@/lib/stats/teamInsights'
 import { resolveTeamId } from '@/lib/league/teamScope'
 import { fetchExternalPlayerIds } from '@/lib/league/externalPlayers'
 import type { PlayerStat } from '@/types/league'
@@ -82,6 +84,12 @@ export async function GET(
   const sp = new URL(req.url).searchParams
   const quarterId = sp.get('quarterId')
   const withPlayers = sp.get('withPlayers') === '1'
+  // ?withInsights=1 — 팀 탭 「슛 유형」 재료(team-insights)를 같은 응답에 · 같은 캐시 항목에 담는다(2026-11-30 — 팀 탭 캐시 읽기 2→1)
+  const withInsights = sp.get('withInsights') === '1'
+  const insightsQid = quarterId && quarterId !== 'all' ? quarterId : null
+  const insightsOnly = (): Promise<TeamInsightsResult | null> => withInsights
+    ? getCachedTeamInsights(leagueId, insightsQid).then(r => ('error' in r ? null : r)).catch(() => null)
+    : Promise.resolve(null)
   // 선수 기록은 스탯 권한(승인 회원 · 편집 권한자)만 — /stats 라우트와 같은 문.
   //   권한이 없으면 401 이 아니라 팀 전적·경기(리그 열람 권한으로 보던 것)만 준다 — 공개 리그 방문자가
   //   순위·승패 흐름까지 통째로 못 보게 되는 것을 막는다(2026-10-26 리뷰). 화면은 선수 칸만 로그인 안내.
@@ -263,7 +271,7 @@ export async function GET(
     home_score: g.home_score, away_score: g.away_score, is_complete: true, is_exhibition: false,
   }))
   if (!withPlayers) return NextResponse.json({ identities })
-  if (playersLocked) return NextResponse.json({ identities, unassigned_players: [], games: outGamesOf(), players_locked: true })
+  if (playersLocked) return NextResponse.json({ identities, unassigned_players: [], games: outGamesOf(), players_locked: true, insights: await insightsOnly() })
 
   // ── withPlayers: 선수 기록 · 정규 명단 · 리더 · 비정규 · 경기 (한 응답) ──
   const allQids = [...new Set(identities.flatMap(id => id.quarter_ids))]
@@ -298,10 +306,24 @@ export async function GET(
       && (rg ? g.date >= rg.from && g.date <= rg.to : (g.quarter_id != null && qids.includes(g.quarter_id)))).length
   }
   // 정체성마다 하나씩(12개 안팎) + 미배정 분기 = 캐시 **1회**(2026-11-03 ISR Reads — 종전 13회)
-  const statsManyP = getCachedLeagueStatsMany(leagueId, [
+  const statOpts: CachedStatOpts[] = [
     ...identities.map(id => optsOf(id.team_id, id.quarter_ids)),
     ...(unassignedQid ? [rangeOf([unassignedQid]) ? optsOf(null, [unassignedQid]) : { quarterId: unassignedQid }] : []),
-  ]).then(rs => rs.map(r => r.players)).catch(() => null)
+  ]
+  // withInsights 면 선수 기록 묶음 + 슛 유형을 **캐시 항목 하나**로(안쪽 두 캐시는 이 묶음이 비었을 때만 읽힌다).
+  //   키 = 같은 기간·필터 목록 + 상세 지표 분기 — 둘 중 하나라도 다르면 다른 항목.
+  const bundleP: Promise<{ stats: Awaited<ReturnType<typeof getCachedLeagueStatsMany>>; insights: TeamInsightsResult | null }> = withInsights
+    ? unstable_cache(
+        async () => {
+          const [stats, ins] = await Promise.all([getCachedLeagueStatsMany(leagueId, statOpts), getCachedTeamInsights(leagueId, insightsQid)])
+          return { stats, insights: 'error' in ins ? null : ins }
+        },
+        ['team-tab-bundle', 'v1', leagueId, insightsQid ?? 'all', JSON.stringify(statOpts)],
+        { tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 3600 },
+      )()
+    : getCachedLeagueStatsMany(leagueId, statOpts).then(stats => ({ stats, insights: null }))
+  const statsManyP = bundleP.then(b => b.stats.map(r => r.players)).catch(() => null)
+  const insightsP = bundleP.then(b => b.insights).catch(() => null)
   const [statsMany, membershipRes, playersRes, leadersRes, externalIds] = await Promise.all([
     statsManyP,
     allQids.length > 0
@@ -346,5 +368,5 @@ export async function GET(
   const inIdentity = new Set(statsByIdentity.flat().map(p => p.player_id))
   const unassigned_players = unassignedBase.filter(p => !inIdentity.has(p.player_id))
 
-  return NextResponse.json({ identities: withData, unassigned_players, games: outGamesOf() })
+  return NextResponse.json({ identities: withData, unassigned_players, games: outGamesOf(), insights: await insightsP })
 }

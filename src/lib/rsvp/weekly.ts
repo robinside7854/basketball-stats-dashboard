@@ -132,7 +132,7 @@ export async function loadRsvpBoard(sb: SB, leagueId: string, gameDate: string):
   const q = await loadCurrentQuarter(sb, leagueId, gameDate)   // 경기일 기준 분기(분기가 바뀌는 주 대비)
   const inQuarter = !!q?.start_date && !!q?.end_date && gameDate >= q.start_date && gameDate <= q.end_date
 
-  const [rowsRes, playersRes, passRes, nonRegRes, memRes, monthMap, resolve, teamsRes, uniforms, leadersRes] = await Promise.all([
+  const [rowsRes, playersRes, passRes, nonRegRes, memRes, monthMap, resolve, teamsRes, uniforms, leadersRes, balRes, walletCfg] = await Promise.all([
     sb.from('weekly_rsvp').select('league_player_id, answer, approved, placed_team_id, ticket_id, guest_paid, guest_pay, guest_fee_ledger_id, answered_at, answered_by_label, invited_by_player_id')
       .eq('league_id', leagueId).eq('game_date', gameDate),
     // 선수는 팀 소유 — league_id 로 찾지 않는다(CLAUDE.md)
@@ -148,9 +148,8 @@ export async function loadRsvpBoard(sb: SB, leagueId: string, gameDate: string):
     loadMonthUniforms(sb, leagueId, month),
     q ? sb.from('league_team_quarter_leaders').select('team_id, leader_player_id').eq('quarter_id', q.id)
       : Promise.resolve({ data: [] as { team_id: string; leader_player_id: string }[] }),
-  ])
-  // 비정규 티켓이 없어도 포인트가 있으면 배치 때 자동 발행 — 그 판단용 잔액·가격(2026-11-10 운영진)
-  const [balRes, walletCfg] = await Promise.all([
+    // 비정규 티켓이 없어도 포인트가 있으면 배치 때 자동 발행 — 그 판단용 잔액·가격(2026-11-10 운영진)
+    //   (2026-11-30 점검) 위 조회들과 서로 기다릴 필요가 없어 같은 묶음으로 보낸다.
     sb.from('wallet_balances').select('league_player_id, balance').eq('team_id', teamId),
     loadWalletConfig(teamId),
   ])
@@ -423,8 +422,10 @@ export async function loadGuestPool(sb: SB, leagueId: string, gameDate: string):
   const teamId = await resolveTeamId(leagueId)
   const [{ data: guests }, { data: rows }] = await Promise.all([
     sb.from('league_players').select('id, name, position, birth_date, height_cm').eq('team_id', teamId).eq('is_guest', true),
-    sb.from('weekly_rsvp').select('league_player_id, game_date, placed_team_id, answered_by_label, answer, invited_by_player_id')
-      .eq('league_id', leagueId).lte('game_date', gameDate).order('game_date', { ascending: false }).limit(2000),
+    // 게스트 줄만 DB 에서 거른다(2026-11-30 점검 — 리그 전체 신청 기록을 최대 2,000줄 받아 화면에서 버렸다).
+    //   선수 표를 가리키는 칸이 셋이라 관계 이름을 꼭 적는다(CLAUDE.md — 안 적으면 조용히 빈 결과).
+    sb.from('weekly_rsvp').select('league_player_id, game_date, placed_team_id, answered_by_label, answer, invited_by_player_id, league_players!weekly_rsvp_league_player_id_fkey!inner(is_guest)')
+      .eq('league_id', leagueId).eq('league_players.is_guest', true).lte('game_date', gameDate).order('game_date', { ascending: false }).limit(2000),
   ])
   const g = new Map(((guests ?? []) as Array<{ id: string; name: string; position: string | null; birth_date: string | null; height_cm: number | null }>).map(x => [x.id, x]))
   const thisWeek = new Set<string>()

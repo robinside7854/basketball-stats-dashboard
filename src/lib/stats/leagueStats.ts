@@ -165,6 +165,18 @@ export async function computeLeagueStats(
     league_game_id: string
     video_timestamp: number | null
   }
+  // 출전시간은 이벤트와 서로 기다릴 필요가 없다 — 같이 출발시킨다(2026-11-30 점검).
+  //   ⚠ 1,000줄 상한: 미라클 출전시간은 3,734줄(2026-11-30)이라 한 번에 읽으면 뒤쪽이 조용히 빠져
+  //   「출전시간만 있는 날」(11명·17일)이 출전일에서 빠졌다 → 나눠 읽기.
+  type MinuteRow = { league_player_id: string | null; league_game_id: string; in_time: number | null; out_time: number | null }
+  const minutesP = fetchAllPaged<MinuteRow>((from, to) => sb
+    .from('league_player_minutes')
+    .select('league_player_id, league_game_id, in_time, out_time')
+    .in('league_game_id', gameIds)
+    .order('id', { ascending: true })
+    .range(from, to))
+  // 이벤트 조회가 먼저 실패해도 처리되지 않은 거절로 남지 않게
+  minutesP.catch(() => {})
   const events = await fetchAllPaged<EventRow>((from, to) => {
     let q = sb
       .from('league_game_events')
@@ -439,13 +451,12 @@ export async function computeLeagueStats(
   //   등장시키는 것은 별개 판단(0줄 스탯으로 노출할지)이라 `if (!s) continue` 로 범위를 지킨다 —
   //   gp 는 아래에서 gpMap 크기로 산출되므로, 이벤트 루프보다 먼저 이 매핑을 채워 둔다.
   const rosteredPairs: Record<string, Set<string>> = {}
-  const { data: minutesRows, error: minutesErr } = await sb
-    .from('league_player_minutes')
-    .select('league_player_id, league_game_id, in_time, out_time')
-    .in('league_game_id', gameIds)
   // 조용히 넘기면 이벤트가 없던 스틴트의 gp 보정이 빠져, 위 주석(Task 4)이 고친 문제가 도로 생긴다.
-  if (minutesErr) throw new Error(`computeLeagueStats: leagueId=${leagueId} league_player_minutes 조회 실패 — ${minutesErr.message}`)
-  for (const m of (minutesRows ?? []) as { league_player_id: string | null; league_game_id: string; in_time: number | null; out_time: number | null }[]) {
+  let minutesRows: MinuteRow[]
+  try { minutesRows = await minutesP } catch (e) {
+    throw new Error(`computeLeagueStats: leagueId=${leagueId} league_player_minutes 조회 실패 — ${e instanceof Error ? e.message : String(e)}`)
+  }
+  for (const m of minutesRows) {
     if (!m.league_player_id) continue
     const s = statsMap[m.league_player_id]
     if (!s) continue

@@ -72,6 +72,9 @@ export async function GET(
   const teamId = await resolveTeamId(leagueId)
   // ?quarterId= — 특정 분기(2026-11 운영진: 선수 탭에서 지난 분기도 보고 싶다). 없으면 지금 분기.
   const askedQ = new URL(req.url).searchParams.get('quarterId')
+  // ?affiliationOnly=1 — 소속 팀만(스탯 탭 「소속」 열, 2026-11-30 성능 점검). 기록 숫자를 안 읽으니 캐시 읽기 0회 —
+  //   스탯 탭은 서버가 이미 기록을 한 번 읽었다(종전엔 여기서 한 번 더 읽어 화면당 2회).
+  const affiliationOnly = new URL(req.url).searchParams.get('affiliationOnly') === '1'
   let q = await loadCurrentQuarter(sb, leagueId)
   if (askedQ && askedQ !== q?.id) {
     const { data: row } = await sb.from('league_quarters')
@@ -84,7 +87,7 @@ export async function GET(
 
   try {
     // 전체 + 분기를 캐시 항목 하나로(2026-11-03 ISR Reads — 종전 2회)
-    const statsPairP = loadPeriodStatsMany(leagueId, q ? ['all', quarterPeriod(q)] : ['all'])
+    const statsPairP = affiliationOnly ? Promise.resolve(null) : loadPeriodStatsMany(leagueId, q ? ['all', quarterPeriod(q)] : ['all'])
     const [playersRes, accountsRes, externalIds, statsPair] = await Promise.all([
       sb.from('league_players')
         .select('id, name, position, photo_url, is_guest, is_active, plus_one')
@@ -118,6 +121,13 @@ export async function GET(
       return id ? { id: id.team_id, name: id.display_name, color: id.color } : null
     }
 
+    if (affiliationOnly || !statsPair) {
+      if (playersRes.error) throw new Error(playersRes.error.message)
+      const out = (playersRes.data ?? [])
+        .filter(p => p.is_active !== false && !p.is_guest && !externalIds.has(p.id))
+        .map(p => ({ id: p.id as string, team: teamOf(p.id as string) }))
+      return NextResponse.json({ players: out })
+    }
     const allStats = statsPair[0]
     const quarterStats = q ? statsPair[1] ?? null : null
     if (playersRes.error) throw new Error(playersRes.error.message)

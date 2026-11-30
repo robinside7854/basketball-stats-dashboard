@@ -32,6 +32,7 @@ import HighlightsFeedChips, { type FeedKind, type FeedPlayerLabel } from '@/comp
 import { formatFeedDate } from '@/components/league/highlights/feedFormat'
 import FeedKeyed from '@/components/league/highlights/FeedKeyed'
 import WeekReel from '@/components/league/highlights/WeekReel'
+import { pickReel } from '@/lib/highlights/reel'
 import MyClipsCard, { MarkMyClipsSeen } from '@/components/league/highlights/MyClipsCard'
 import ClassicGameCard from '@/components/league/highlights/ClassicGameCard'
 import { loadRecentRounds, loadRoundDetail, loadPlayerHighlights, loadLeagueBestShots } from '@/lib/highlights/loader'
@@ -139,6 +140,39 @@ const getClassicsCached = (leagueId: string) =>
     { tags: [`league-${leagueId}`, `league-${leagueId}-games`], revalidate: 300 },
   )
 
+// ── 화면 하나 = 캐시 읽기 1회 (2026-11-30 성능 점검) ─────────────────────────
+//   종전엔 첫 화면이 날짜 목록 · 내 클립 · 바로 재생(브라우저에서 따로) = 3회, 날짜·선수·베스트샷·명경기 화면이 2~3회였다.
+//   위 캐시들을 이 묶음 하나로 감싼다 — 안쪽 캐시는 묶음이 비었을 때만 읽힌다. 키 = 화면 종류 + 날짜 + 선수 + (첫 화면만) 나.
+//   「나」 id 가 키에 들어가지만 내용은 그 선수의 공개 하이라이트(회원이면 누구나 보는 것)라 개인 정보가 아니다.
+type HighlightsView = { kind: FeedKind; date: string | null; playerId: string | null; meId: string | null }
+const getViewCached = (leagueId: string, v: HighlightsView) =>
+  unstable_cache(
+    async () => {
+      const home = v.kind === 'all' && !v.date && !v.playerId
+      const [landing, playerData, roundDetail, best, classics, mineData] = await Promise.all([
+        getLandingCached(leagueId)(),
+        v.kind === 'all' && v.playerId ? getPlayerCached(leagueId, v.playerId)() : Promise.resolve(null),
+        v.kind === 'all' && v.date ? getRoundCached(leagueId, v.date)() : Promise.resolve(null),
+        v.kind === 'best' ? getBestCached(leagueId)() : Promise.resolve(null),
+        v.kind === 'classics' ? getClassicsCached(leagueId)() : Promise.resolve(null),
+        home && v.meId ? getPlayerCached(leagueId, v.meId)().catch(() => null) : Promise.resolve(null),
+      ])
+      const latest = home ? landing.rounds.find(r => r.status === 'ready') ?? null : null
+      const reel = latest ? pickReel((await getRoundCached(leagueId, latest.date)()).clips) : null
+      return { landing, playerData, roundDetail, best, classics, mine: summarizeMyClips(mineData), reel }
+    },
+    ['highlights-view-v1', leagueId, v.kind, v.date ?? '', v.playerId ?? '', v.meId ?? ''],
+    {
+      tags: [
+        `league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`, `league-${leagueId}-pins`,
+        ...(v.playerId ? [`league-${leagueId}-players-${v.playerId}`] : []),
+        ...(v.meId ? [`league-${leagueId}-players-${v.meId}`] : []),
+      ],
+      // 명경기 안쪽 캐시가 5분이라 묶음도 그 화면만 5분(나머지는 1시간 — 무효화는 태그로 즉시)
+      revalidate: v.kind === 'classics' ? 300 : 3600,
+    },
+  )()
+
 // 선수 칩 이름 — 팀 소유 명단에서(league_id 로 찾으면 대회 묶음에서 0명). 캐시 밖, 한 행.
 async function loadPlayerLabel(leagueId: string, playerId: string): Promise<FeedPlayerLabel | null> {
   const sb = createClient()
@@ -192,14 +226,18 @@ export default async function HighlightsFeedPage({
   const meId = session?.pid ?? null
 
   // 날짜 시트 — 클립이 있는 날만. 비회원에게는 날짜 목록도 싣지 않는다(옛 랜딩과 같은 문).
-  const landing = approved ? await getLandingCached(leagueId)() : null
+  // 비회원은 베스트샷만 본다 — 그 밖의 화면은 아무것도 읽지 않는다(아래 StatGate)
+  const view = approved || kind === 'best'
+    ? await getViewCached(leagueId, { kind, date, playerId, meId: kind === 'all' && !date && !playerId ? meId : null })
+    : null
+  const landing = approved ? view?.landing ?? null : null
   const days = (landing?.rounds ?? []).filter(r => r.status === 'ready').map(r => ({ date: r.date, clips: r.clips_count }))
 
   // 선수 모드는 로더가 이름을 주므로 따로 묻지 않는다
   // 날짜·선수 고르기가 서로를 거른다(2026-11-10 운영진) — 날짜를 골랐으면 그날 장면이 있는 선수만,
   //   선수를 골랐으면 그 선수 장면이 있는 날만. 재료는 본문이 어차피 읽는 캐시 그대로(한 번씩만 읽는다).
-  const playerData = approved && kind === 'all' && playerId ? await getPlayerCached(leagueId, playerId)() : null
-  const roundDetail = approved && date ? await getRoundCached(leagueId, date)() : null
+  const playerData = approved ? view?.playerData ?? null : null
+  const roundDetail = approved ? view?.roundDetail ?? null : null
   const datePlayerIds = roundDetail ? roundDetail.players.map(p => p.id) : null
   const playerDates = playerData ? [...new Set(playerData.clips.map(c => c.game_date).filter((d): d is string => !!d))] : null
   const knownPlayer: FeedPlayerLabel | null = playerData
@@ -231,7 +269,7 @@ export default async function HighlightsFeedPage({
   let body: React.ReactNode
 
   if (kind === 'best') {
-    const detail = await getBestCached(leagueId)()
+    const detail = view?.best ?? await getBestCached(leagueId)()
     const pinner = playerId ? detail.players.find(p => p.id === playerId) ?? null : null
     if (detail.clips.length === 0) {
       body = (
@@ -268,7 +306,7 @@ export default async function HighlightsFeedPage({
       )
     }
   } else if (kind === 'classics') {
-    const games = await getClassicsCached(leagueId)()
+    const games = view?.classics ?? await getClassicsCached(leagueId)()
     body = (
       <>
         {/* 뽑는 기준은 ⓘ 안으로(리뉴얼 R4, 2026-10-31 — 종전엔 화면에 문단으로 적었다).
@@ -364,7 +402,7 @@ export default async function HighlightsFeedPage({
     }
   } else {
     // 날짜 카드 격자 첫 칸 — 내 클립이 있는 가장 최근 경기일과 그날 클립 수 (선수 피드와 같은 클립 정의)
-    const mine = meId ? summarizeMyClips(await getPlayerCached(leagueId, meId)().catch(() => null)) : null
+    const mine = view?.mine ?? null
     const lead = mine ? (
       <MyClipsCard
         leagueId={leagueId}
@@ -380,7 +418,7 @@ export default async function HighlightsFeedPage({
     body = (
       <>
         {lead}
-        {latest && <WeekReel leagueId={leagueId} date={latest.date} href={`${hl}?date=${latest.date}`} thumbVideoId={latest.thumb_video_id ?? null} />}
+        {latest && <WeekReel leagueId={leagueId} date={latest.date} href={`${hl}?date=${latest.date}`} thumbVideoId={latest.thumb_video_id ?? null} initialReel={view?.reel ?? null} />}
         <DayCards hl={hl} rounds={landing?.rounds ?? []} records={landing?.records ?? {}} />
       </>
     )

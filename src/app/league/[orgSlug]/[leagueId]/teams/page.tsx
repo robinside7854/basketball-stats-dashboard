@@ -1,7 +1,7 @@
 'use client'
 import { quarterSpanLabel } from '@/lib/format/quarterSpan'
 import { useOpenPlayerCard } from '@/contexts/PlayerCardContext'
-import TeamInsightView, { useTeamInsights } from '@/components/league/TeamInsightsSection'
+import TeamInsightView, { type TeamInsights as TeamInsightsData } from '@/components/league/TeamInsightsSection'
 import StatsGroupTabs from '@/components/league/StatsGroupTabs'
 import { QuarterChips } from '@/components/league/QuarterChips'
 import { useLeagueQuarter } from '@/contexts/LeagueQuarterContext'
@@ -763,7 +763,7 @@ function LeagueTeamsPageInner() {
     stat_gp?: number
   }
   type RegularPlayer = { id: string; name: string; number: number | null; position: string | null; photo_url: string | null }
-  type TeamsData = { identities: TeamIdentity[]; unassigned: PlayerStat[]; games: GridGame[]; locked: boolean }
+  type TeamsData = { identities: TeamIdentity[]; unassigned: PlayerStat[]; games: GridGame[]; locked: boolean; insights: TeamInsightsData | null }
 
   // 요청 정리(2026-10-26): 종전엔 /teams·/games·/stats·/leaders·/team-identities·정체성마다 /stats?teamId=·
   //   분기마다 /players·(전체면) 현재 분기 /stats 가 따로 나갔다(특정 분기 11회 · 「전체」 20회 안팎, 일부는 앞 응답을 기다림).
@@ -779,7 +779,7 @@ function LeagueTeamsPageInner() {
     if (!selectedQId || !quarterCtxReady) return
     let cancelled = false
     setStatus('loading')
-    const qs = new URLSearchParams({ withPlayers: '1' })
+    const qs = new URLSearchParams({ withPlayers: '1', withInsights: '1' })
     if (selectedQId !== 'all') qs.set('quarterId', selectedQId)
     else if (currentQuarterId) qs.set('unassignedQuarterId', currentQuarterId)
     fetch(`/api/leagues/${leagueId}/team-identities?${qs}`)
@@ -787,9 +787,9 @@ function LeagueTeamsPageInner() {
         if (cancelled) return
         if (r.status === 401) { setStatus('login'); return }
         if (!r.ok) { setStatus('error'); return }
-        const d = await r.json() as { identities?: TeamIdentity[]; unassigned_players?: PlayerStat[]; games?: GridGame[]; players_locked?: boolean }
+        const d = await r.json() as { identities?: TeamIdentity[]; unassigned_players?: PlayerStat[]; games?: GridGame[]; players_locked?: boolean; insights?: TeamInsightsData | null }
         if (cancelled) return
-        setData({ identities: d.identities ?? [], unassigned: d.unassigned_players ?? [], games: d.games ?? [], locked: d.players_locked === true })
+        setData({ identities: d.identities ?? [], unassigned: d.unassigned_players ?? [], games: d.games ?? [], locked: d.players_locked === true, insights: d.insights ?? null })
         setLoadedFor(selectedQId)
         setStatus('ok')
       })
@@ -886,10 +886,11 @@ function LeagueTeamsPageInner() {
   // ── 팀별 선수 스탯 · 팀 탭 (2026-08-13) ────────────────────────────
   // 한 번에 한 팀만 그려 세로 길이를 1/3 로 줄인다. 기본 선택은 순위 1위 팀(standings[0]).
   // 사용자가 고른 팀은 유지하되, 분기를 바꿔 그 팀이 사라지면 다시 1위로 폴백한다(파생값 — setState 루프 없음).
-  // 「어시스트 · 공격 유형」은 「더 보기」로 접어 둔다(2026-10-26) — 열 때만 받는다
+  // 「어시스트 · 공격 유형」은 「더 보기」로 접어 둔다(2026-10-26). 재료(insights)는 팀 대시보드 「슛 유형」이 첫 화면에서
+  //   쓰므로 team-identities 응답에 같이 받는다(2026-11-30 — 따로 부르던 team-insights 를 합쳐 캐시 읽기 2→1).
   const [teamView, setTeamView] = useState<'assist' | 'shots'>('assist')
   const [insightOpen, setInsightOpen] = useState(false)
-  const insights = useTeamInsights(leagueId, selectedQId, true)
+  const insights = dataLoading ? null : data?.insights ?? null
 
 
   // 주소의 `#team-<team_id>` 로 들어오면(홈 순위표 링크) 그 팀 카드로 내려가 상세를 펼친다.

@@ -155,10 +155,16 @@ function unpack(p: Packed): LeagueEventIndex {
 
 /** 리그 전체 이벤트 색인(캐시). ⚠ 키·콜백은 이 파일 한 곳에만 — 다른 곳에 같은 캐시를 또 만들지 말 것 */
 export async function getCachedLeagueEventIndex(leagueId: string): Promise<LeagueEventIndex> {
-  const packed = await unstable_cache(
+  return unpack(await getCachedLeagueEventPacked(leagueId))
+}
+
+/** 줄인 모양 그대로(캐시) — 선수 카드 묶음 캐시(detail 라우트, 2026-11-30)가 다른 재료와 한 항목에 담을 때 쓴다 */
+export function getCachedLeagueEventPacked(leagueId: string): Promise<LeagueEventPacked> {
+  return unstable_cache(
     () => buildPacked(leagueId),
     ['player-card-event-index-v1', leagueId],
     { tags: [`league-${leagueId}`, `league-${leagueId}-games`], revalidate: 3600 },
   )()
-  return unpack(packed)
 }
+export type LeagueEventPacked = Packed
+export { unpack as unpackLeagueEventIndex }

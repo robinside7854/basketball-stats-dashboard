@@ -242,9 +242,10 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   const [affMap, setAffMap] = useState<Map<string, { name: string; color: string } | null> | null>(null)
   useEffect(() => {
     if (!quarterReady) return
-    const q = selectedQuarterId && selectedQuarterId !== 'all' ? `?quarterId=${selectedQuarterId}` : ''
+    // 소속만 받는다(affiliationOnly — 기록 숫자를 다시 읽지 않아 캐시 읽기 0회, 2026-11-30)
+    const q = selectedQuarterId && selectedQuarterId !== 'all' ? `&quarterId=${selectedQuarterId}` : ''
     let off = false
-    fetch(`/api/leagues/${leagueId}/roster-cards${q}`).then(r => r.ok ? r.json() : null).then(d => {
+    fetch(`/api/leagues/${leagueId}/roster-cards?affiliationOnly=1${q}`).then(r => r.ok ? r.json() : null).then(d => {
       if (off || !d?.players) return
       setAffMap(new Map((d.players as { id: string; team: { name: string; color: string } | null }[]).map(p => [p.id, p.team])))
     }).catch(() => {})

@@ -13,33 +13,26 @@ import { track } from '@vercel/analytics'
 import HighlightsPlayer, { type HighlightsPlayerHandle } from '@/components/highlights/HighlightsPlayer'
 import type { HighlightClip } from '@/lib/highlights/types'
 import { formatFeedDate } from './feedFormat'
+import { pickReel } from '@/lib/highlights/reel'
 
-const REEL_MAX = 12
-
-function score(c: HighlightClip): number {
-  return (c.is_clutch ? 4 : 0) + (c.has_and_one ? 2 : 0) + (c.shot_type === 'shot_3p' ? 2 : 0) + (c.assist_player_id ? 1 : 0)
-}
-
-export default function WeekReel({ leagueId, date, href, thumbVideoId }: { leagueId: string; date: string; href: string; thumbVideoId: string | null }) {
-  const [clips, setClips] = useState<HighlightClip[] | null>(null)
+// initialReel = 서버가 골라 넘긴 장면(하이라이트 화면 묶음 캐시 — 2026-11-30). 있으면 따로 받지 않는다.
+export default function WeekReel({ leagueId, date, href, thumbVideoId, initialReel }: { leagueId: string; date: string; href: string; thumbVideoId: string | null; initialReel?: HighlightClip[] | null }) {
+  const [clips, setClips] = useState<HighlightClip[] | null>(initialReel ?? null)
   const [idx, setIdx] = useState(0)
   const [key, setKey] = useState(0)
   const ref = useRef<HighlightsPlayerHandle | null>(null)
 
   useEffect(() => {
+    if (initialReel) return
     let off = false
     fetch(`/api/leagues/${leagueId}/highlights/${date}`)
       .then(r => r.ok ? r.json() : null)
       .then((d: { clips?: HighlightClip[] } | null) => { if (!off) setClips(d?.clips ?? []) })
       .catch(() => { if (!off) setClips([]) })
     return () => { off = true }
-  }, [leagueId, date])
+  }, [leagueId, date, initialReel])
 
-  const reel = useMemo(() => {
-    const playable = (clips ?? []).filter(c => !!c.video_id && !c.shot_type.startsWith('ft_') && c.shot_type !== 'free_throw' && c.shot_type !== 'steal').map((c, i) => ({ c, i }))
-    const picked = [...playable].sort((a, b) => score(b.c) - score(a.c) || a.i - b.i).slice(0, REEL_MAX)
-    return picked.sort((a, b) => a.i - b.i).map(x => x.c)
-  }, [clips])
+  const reel = useMemo(() => pickReel(clips ?? []), [clips])
 
   const onImmersiveChange = useCallback((open: boolean) => { if (!open) { setIdx(0); setKey(k => k + 1) } }, [])
 
