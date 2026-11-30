@@ -347,7 +347,7 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
                     type="button" disabled={busyId === t.id} onClick={() => returnTicket(t)}
                     className="mm-press min-h-11 px-3 text-sm font-bold border border-[color:var(--mm-rule)] disabled:opacity-50"
                     style={{ color: 'var(--mm-ink)' }}
-                  >돌려주기 (포인트 환불)</button>
+                  >{t.kind === 'regular_pass' ? '돌려주기 (포인트 · 할인 티켓)' : '돌려주기 (포인트 환불)'}</button>
                 )}
               />
             </div>

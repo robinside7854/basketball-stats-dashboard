@@ -27,7 +27,7 @@ export const ADMIN_GUIDE: AdminSection[] = [
         kind: 'flow', steps: [
           { icon: 'bell', who: 'auto', when: '월 0시', title: '신청 열림', desc: '홈 맨 위에 참 / 불' },
           { icon: 'drag', who: 'admin', when: '월~금', title: '대기명단 배치', desc: '비정규·게스트를 팀으로' },
-          { icon: 'lock', who: 'auto', when: '토요일', title: '신청 마감', desc: '일정·빈 경기 칸 생김' },
+          { icon: 'lock', who: 'auto', when: '토요일', title: '신청 끝', desc: '회원 참·불 변경 끝' },
           { icon: 'pen', who: 'admin', when: '경기 뒤', title: '경기 기록', desc: '일정 탭 「기록하기」' },
           { icon: 'video', who: 'auto', when: '매일 밤', title: '영상 연결', desc: '유튜브 영상이 경기에 붙음' },
         ],
@@ -51,7 +51,7 @@ export const ADMIN_GUIDE: AdminSection[] = [
               { icon: 'check', who: 'member', title: '「참」' },
               { icon: 'list', who: 'auto', title: '대기명단' },
               { icon: 'drag', who: 'admin', title: '팀에 배치' },
-              { icon: 'ticket', who: 'auto', title: '마감 때 티켓 사용', desc: '없으면 포인트로 1장' },
+              { icon: 'ticket', who: 'auto', title: '배치 때 티켓 사용', desc: '없으면 포인트로 1장' },
             ],
           },
           {
@@ -59,7 +59,7 @@ export const ADMIN_GUIDE: AdminSection[] = [
               { icon: 'userPlus', who: 'member', title: '회원이 게스트 신청' },
               { icon: 'list', who: 'auto', title: '대기명단' },
               { icon: 'drag', who: 'admin', title: '팀에 배치' },
-              { icon: 'coins', who: 'auto', title: '게스트비 확인', desc: '포인트는 마감 때 · 입금은 자동' },
+              { icon: 'coins', who: 'auto', title: '게스트비 확인', desc: '포인트는 배치 때 · 입금은 자동' },
             ],
           },
         ],
@@ -70,17 +70,16 @@ export const ADMIN_GUIDE: AdminSection[] = [
           { icon: 'check', who: 'admin', title: '대신 참 · 불', desc: '정규 줄의 V / X 한 번 누르기' },
           { icon: 'userPlus', who: 'admin', title: '대신 참 넣기', desc: '비정규를 화면 아래 칸에서 골라 넣기' },
           { icon: 'undo', who: 'admin', title: '취소', desc: '배치를 풀어도 티켓은 회원 월렛에 남아요' },
-          { icon: 'lock', who: 'admin', title: '일찍 마감', desc: '「참가신청 마감하기」 · 5명 안 되는 팀이나 대기명단이 남으면 한 번 더 물어요' },
           { icon: 'ticket', title: '노란 표 = 비정규', desc: '팀 카드·대기명단 이름 옆 노란 표는 비정규 선수예요' },
           { icon: 'pen', title: '운영진 표시', desc: '「대신 참 넣기」로 넣은 비정규 · 대기명단에서만' },
           { icon: 'copy', who: 'admin', title: '단톡방 공유', desc: '「이미지 복사」→ 카톡에 붙여 넣기 · 「글 복사」 · 명단만' },
-          { icon: 'pen', who: 'admin', title: '마감 뒤 수정', desc: '일정 탭 날짜 카드 「참가 명단」 · 기록 시작 전까지', path: ['일정', '참가 명단'] },
+          { icon: 'pen', who: 'admin', title: '지난 주 명단 수정', desc: '일정 탭 날짜 카드 「참가 명단」 · 기록 시작 전까지', path: ['일정', '참가 명단'] },
         ],
       },
       {
         kind: 'status', title: '대기명단 이름 옆 표시', items: [
           { tone: 'ok', title: '티켓 N장', desc: '남은 티켓이 있어요', action: '그냥 배치하면 돼요' },
-          { tone: 'ok', title: '표시 없음', desc: '티켓은 없지만 포인트가 있어요', action: '마감 때 저절로 1장 사요' },
+          { tone: 'ok', title: '표시 없음', desc: '티켓은 없지만 포인트가 있어요', action: '배치하면 저절로 1장 사요' },
           { tone: 'bad', title: '포인트 부족', desc: '티켓도 포인트도 모자라요', action: '회원에게 충전을 부탁해요' },
         ],
       },
@@ -95,8 +94,8 @@ export const ADMIN_GUIDE: AdminSection[] = [
           { icon: 'bank', who: 'member', title: '모임통장 입금', desc: '본인 이름으로' },
           { icon: 'phone', who: 'auto', title: '입금 알림', desc: '어드민 폰이 온볼로' },
           { icon: 'wallet', who: 'auto', title: '포인트 충전', desc: '5만원↑ 10% 보너스' },
-          { icon: 'ticket', who: 'auto', title: '티켓 구매', desc: '티켓 없으면 마감 때' },
-          { icon: 'check', who: 'auto', title: '경기 참가', desc: '신청 마감 때 티켓 사용' },
+          { icon: 'ticket', who: 'auto', title: '티켓 구매', desc: '티켓 없으면 배치 때' },
+          { icon: 'check', who: 'auto', title: '경기 참가', desc: '팀 배치 때 티켓 사용' },
         ],
       },
       {
@@ -111,6 +110,7 @@ export const ADMIN_GUIDE: AdminSection[] = [
         kind: 'status', title: '이럴 때는', items: [
           { tone: 'warn', title: '회비가 포인트로 들어감', desc: '회원 이름으로 입금하면 충전으로 처리돼요', action: '보정으로 빼기(이유 적기)' },
           { tone: 'warn', title: '티켓을 포인트로 돌려줘야 함', desc: '취소해도 티켓은 회원에게 남는 게 기본이에요', action: '회원 이름 → 티켓 「돌려주기」' },
+          { tone: 'ok', title: '할인 정규권 반환', desc: '낸 포인트와 할인에 쓴 티켓이 같이 돌아가요', action: '회원 이름 → 정규권 「돌려주기」' },
         ],
       },
     ],
@@ -200,8 +200,8 @@ export const ADMIN_GUIDE: AdminSection[] = [
     blocks: [
       {
         kind: 'faq', faqs: [
-          { cat: '참가신청', q: '마감 때 「포인트 부족」이 떠요.', a: ['그 사람 포인트가 티켓값보다 모자란 거예요.', '충전되면 일정 탭에서 다시 배치하면 돼요.'] },
-          { cat: '참가신청', q: '마감 뒤에 한 명 더 넣어야 해요.', a: ['일정 탭 그 날짜 카드의 「참가 명단」 버튼으로 넣어요.', '기록이 시작되기 전까지만 돼요.'] },
+          { cat: '참가신청', q: '배치할 때 「포인트 부족」이 떠요.', a: ['그 사람 포인트가 티켓값보다 모자란 거예요.', '충전되면 다시 배치하면 돼요.'] },
+          { cat: '참가신청', q: '토요일에 한 명 더 넣어야 해요.', a: ['일정 탭 그 날짜 카드의 「참가 명단」 버튼으로 넣어요.', '기록이 시작되기 전까지만 돼요.'] },
           { cat: '참가신청', q: '배치를 취소하면 티켓은요?', a: ['회원 월렛에 티켓으로 남아요.', '다음에 나올 때 그 티켓을 써요.'] },
           { cat: '월렛', q: '입금했다는데 포인트가 안 들어갔대요.', a: ['「입금 매칭 불가」에서 그 입금을 찾아요.', '회원을 골라 「이 회원에게 충전」을 눌러요.'] },
           { cat: '월렛', q: '포인트를 현금으로 돌려 달래요.', a: ['회원이 월렛에서 「환불」을 요청해요.', '어드민은 송금하고 「송금했어요」를 눌러요.'] },

@@ -37,7 +37,6 @@ interface WalletRes {
   /** 운영진(팀 어드민)은 정규권 무료(136) */
   pass_free?: boolean
   /** 시험 계정 — 충전 창이 「무료 충전」(2026-11-15 CEO) */
-  test_free?: boolean
   me?: { balance: number; refundable: number; ledger: LedgerItem[]; requests: RequestItem[]; tickets: TicketItem[] } | null
 }
 
@@ -575,33 +574,15 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
       {/* ── 창: 충전 ── */}
       {/* 입금 알림이 연결돼 있으면 「입금만 하면 자동 충전」이 먼저, 충전 요청은 「다른 이름으로 입금했어요」 뒤로(2026-11-10 운영진) */}
       <Sheet open={sheet === 'charge'} onClose={() => { setSheet(null); setOtherName(false) }} title="충전하기" width="md">
-        {data.test_free ? (
-          // 시험 계정(2026-11-15 CEO) — 입금 없이 바로 충전, 내역에도 안 남는다
-          <div className="space-y-3">
-            <p className="px-3 py-2 text-sm font-bold break-keep" style={{ background: 'var(--mm-yellow-soft)', border: '1px solid var(--mm-yellow-strong)', borderRadius: 'var(--mm-radius-ctl)', color: 'var(--mm-ink)' }}>
-              시험 계정이에요. 입금 없이 바로 충전돼요.
-            </p>
-            <div className="grid grid-cols-4 gap-1.5">
-              {QUICK.map(q => (
-                <button key={q} type="button" onClick={() => setAmount(String(q))} className="mm-press min-h-11 px-1 text-sm font-bold border whitespace-nowrap" style={chip(typedAmount === q)}>
-                  {(q / 10000).toLocaleString()}만
-                </button>
-              ))}
-            </div>
-            <button type="button" disabled={busy || !(typedAmount > 0)}
-              onClick={async () => { if (await post({ action: 'charge', amount: typedAmount }, `${fmtP(typedAmount)} 충전했어요(시험 계정)`)) { setAmount(''); setSheet(null) } }}
-              className="mm-press w-full min-h-12 font-black disabled:opacity-50" style={BTN_PRIMARY}>
-              {typedAmount > 0 ? `${fmtP(typedAmount)} 무료 충전` : '금액을 골라 주세요'}
-            </button>
-          </div>
-        ) : data.auto_charge && !otherName ? (
+        {data.auto_charge && !otherName ? (
           <div className="space-y-3">
             <div className="px-4 py-4 text-center" style={{ background: 'var(--mm-yellow-soft)', border: '1px solid var(--mm-yellow-strong)', borderRadius: 'var(--mm-radius-card)' }}>
               <div className="text-lg font-black break-keep" style={{ color: 'var(--mm-ink)' }}>모임통장으로 입금만 하면<br />1분 안에 자동 충전돼요</div>
               {/* 한 줄 한 문장 — 「보내/도 돼요」처럼 어절 한가운데서 꺾이지 않게(2026-11-10 운영진) */}
               <div className="mt-1.5 text-sm break-keep space-y-0.5" style={{ color: 'var(--mm-ink-soft)' }}>
                 <div>꼭 <b style={{ color: 'var(--mm-ink)' }}>본인 이름{user?.name ? `(${user.name})` : ''}</b>으로 보내 주세요</div>
-                <div>충전 요청 불필요</div>
+                <div className="font-bold" style={{ color: 'var(--mm-live-bg)' }}>다른 이름 입금은 자동 충전 안 돼요</div>
+                <div>다른 이름이면 아래에서 알려 주세요</div>
               </div>
             </div>
             {data.bank && (

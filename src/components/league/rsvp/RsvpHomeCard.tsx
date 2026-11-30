@@ -1,6 +1,6 @@
 'use client'
 // 홈 맨 위 「이번 주 참가신청」 카드 (2026-11-09 운영진 — 월요일 00시가 되면 홈 상단에 뜨고, 거기서 바로 참/불)
-//   월~금: 참/불 버튼 + 지금 몇 명(정원 대비) · 마감(어드민이 누르거나 토요일)되면 안 보인다(다음 주는 월요일에 열린다).
+//   월~금: 참/불 버튼 + 지금 몇 명(정원 대비) · 신청 기간이 끝나면 UPCOMING(다음 주는 월요일에 열린다). 참가신청 마감은 2026-11-30 폐지.
 //   열고 닫는 것은 서버 시각 계산(lib/rsvp/weekly.ts) — 이 카드는 받은 window 를 그대로 그린다.
 //   비회원·참가신청을 안 쓰는 리그면 아무것도 그리지 않는다.
 //   홈은 내 참/불·게스트 신청만. 팀별 현황은 /rsvp(회원 보기 전용 · 어드민만 배치·수정).
@@ -36,7 +36,6 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
   // 정규권 판매 안내 — 참가신청 상태와 무관하게 회원 전원(2026-11-29 운영진)
   const banner = data?.pass_sale_now ? <PassSaleBanner sale={data.pass_sale_now ?? null} base={base} admin={isEditMode && !memberPreview} /> : null
   const wrap = (node: React.ReactNode) => <>{banner}{node}</>
-  // 마감되면(어드민 마감 · 경기일) 홈에서 사라진다 — 2026-11-09 운영진. 명단은 일정 탭에서.
   if (!data?.enabled || !data.window || (!data.me && !data.isAdmin)) return banner
   // 경기 달 정규권 판매 중 — 참가신청은 판매 마감 뒤 오픈(2026-11-30 운영진 「정규권 구매가 우선」)
   if (data.window.phase === 'waiting') {
@@ -56,7 +55,7 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
       </SectionCard>
     )
   }
-  // 이번 주인데 마감됐으면(운영진 마감·경기일) 참/불 대신 UPCOMING 만 — 종전엔 카드가 통째로 사라졌다(2026-11-26 운영진)
+  // 이번 주인데 신청 기간이 끝났으면(경기일) 참/불 대신 UPCOMING 만 — 종전엔 카드가 통째로 사라졌다(2026-11-26 운영진)
   const closedThisWeek = data.window.phase !== 'open' && !!data.window.opensAt
   if (data.window.phase !== 'open' && !closedThisWeek) return banner
   const win = data.window
@@ -176,14 +175,14 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
             </button>
           </div>
           <p className="text-xs mt-2" style={{ color: 'var(--mm-ink-soft)' }}>
-            {myTeam ? <>✅ <b style={{ color: 'var(--mm-ink)' }}>{myTeam.name}</b> 배치 완료.{open ? (locked && me.kind === 'non_regular' ? ' 불참 시 마감 전 「불」. 티켓은 월렛에 남음.' : ' 불참 시 마감 전 「불」 클릭.') : ''}</>
+            {myTeam ? <>✅ <b style={{ color: 'var(--mm-ink)' }}>{myTeam.name}</b> 배치 완료.{open ? (locked && me.kind === 'non_regular' ? ' 불참 시 「불」. 티켓은 월렛에 남음.' : ' 불참 시 「불」 클릭.') : ''}</>
               : me.answer === 'yes'
                 ? (me.kind === 'regular' ? '정규권 확인. 팀 배치 대기 중.'
                   : me.kind === 'guest' ? '대기명단 등록. 운영진이 팀 배치. 게스트비는 같은 통장으로.'
                     : me.tickets_left > 0 ? `대기명단 등록. 운영진이 팀 배치. 티켓 ${me.tickets_left}장 보유.`
-                      : canPayByPoints ? `대기명단 등록. 마감 때 포인트 ${(data.ticket_price ?? 0).toLocaleString()}P 차감.`
+                      : canPayByPoints ? `대기명단 등록. 배치 때 포인트 ${(data.ticket_price ?? 0).toLocaleString()}P 차감.`
                         : null)
-                : me.answer === 'no' ? '불참 완료. 마감 전 변경 가능.'
+                : me.answer === 'no' ? '불참 완료. 신청 기간 안 변경 가능.'
                   : open ? (me.kind === 'regular' ? '정규 멤버는 참·불 필수.' : '비정규는 나올 때만 「참」.') : '이번 주 미응답.'}
           </p>
           {me.kind === 'non_regular' && me.month_team_id && (() => {
@@ -206,6 +205,7 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
               {data.auto_charge ? (
                 <>
                   <div>본인 이름 입금 시 1분 안 자동 충전.</div>
+                  <div>다른 이름 입금은 자동 충전 안 됨.</div>
                   {data.wallet_bank && (
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <span className="font-bold">{data.wallet_bank}</span>
@@ -302,6 +302,7 @@ function PassSaleBanner({ sale, base, admin = false }: { sale: SaleNow; base: st
             </div>
           )}
           <div className="opacity-90">본인 이름 입금 시 1분 안 자동 충전.</div>
+          <div className="opacity-90">다른 이름 입금은 자동 충전 안 됨.</div>
           {sale.bank && (
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="font-bold">{sale.bank}</span>

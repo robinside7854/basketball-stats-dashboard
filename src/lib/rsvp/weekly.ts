@@ -1,7 +1,8 @@
 // 주간 참가신청 정본 (마이그레이션 124, 2026-11-09 운영진)
 //
 //   · 대상 경기 = 그 주 토요일(rsvp_rules.game_weekday). 월요일 00:00 ~ 금요일 23:59(KST) 「신청 중」,
-//     토요일은 「마감」(결과만 보인다), 일요일은 다음 주가 아직 안 열렸으므로 없음.
+//     토요일은 신청 끝(결과만 보인다), 일요일은 다음 주가 아직 안 열렸으므로 없음.
+//   · 티켓·게스트비는 팀에 배치되는 순간 빠진다(2026-11-30 운영진 — 「참가신청 마감」 폐지).
 //   · 정규 = 경기 달의 정규권(wallet_tickets regular_pass, active·used) / 게스트 = league_players.is_guest / 나머지 비정규.
 //   · 추천 팀 = 이번 달 정규 소속(명단 탭·홈 「이번 달 우리 팀」과 같은 규칙: 분기 정규 위에 달별 정규).
 //   ⚠ 이 판정들을 화면·라우트에서 다시 쓰지 말 것 — 홈 카드와 관리 화면이 서로 다른 사람 수를 보이게 된다.
@@ -12,7 +13,6 @@ import { loadClub } from '@/lib/club/settings'
 import { loadIdentityResolver } from '@/lib/stats/teamIdentity'
 import { loadMonthRoster, monthOf } from '@/lib/league/monthlyRoster'
 import { loadMonthUniforms, type Uniform } from '@/lib/league/uniformPhoto'
-import { ensureDateSlots } from '@/lib/league/videoSchedule'
 import { loadWalletConfig } from '@/lib/wallet/wallet'
 
 type SB = ReturnType<typeof createClient>
@@ -250,7 +250,7 @@ export async function autoPlaceRegular(sb: SB, leagueId: string, gameDate: strin
 export const AUTO_LABEL = '자동(이번 달 팀)'
 
 /**
- * 한 사람을 팀에 배치하거나(targetTeam) 배치를 푼다(null) — 어드민 「팀 배치」와 마감 자동 배치가 같은 한 벌을 쓴다.
+ * 한 사람을 팀에 배치하거나(targetTeam) 배치를 푼다(null) — 어드민 「팀 배치」와 정규 자동 배치가 같은 한 벌을 쓴다.
  *   · 비정규(정규권 없음·게스트 아님)를 처음 배치할 때 비정규 티켓 1장(wallet_use_ticket) → ticket_id.
  *     남은 티켓이 없으면 포인트로 한 장 자동 발행(wallet_buy_ticket) 후 사용 — 포인트도 모자라면 배치를 막는다(2026-11-10).
  *   · 이미 티켓을 쓴 사람은 팀을 옮겨도 다시 빠지지 않는다.
@@ -268,9 +268,8 @@ export async function placeEntry(
   if (!r) return { ok: false, error: '신청 기록이 없어요', status: 404 }
   if (targetTeam && r.answer !== 'yes') return { ok: false, error: '「참」인 사람만 배치할 수 있어요', status: 409 }
 
-  // 티켓·게스트비는 **신청 마감(인원 확정) 때** 빠진다(2026-11-10 운영진). 마감 전 배치는 자리만 정한다.
-  //   마감 뒤(일정 탭에서 고치기)에 새로 배치하면 그 자리에서 바로 빠진다.
-  const charge = opts.charge ?? !!(await loadClosure(sb, leagueId, gameDate))
+  // 티켓·게스트비는 **팀에 배치되는 순간** 빠진다(2026-11-30 운영진 — 마감 폐지). 배치를 풀면 티켓은 회원에게 되돌린다.
+  const charge = opts.charge ?? true
   let ticketId = r.ticket_id
   let ticket: string | null = null
   if (targetTeam && charge && !ticketId) {
@@ -346,7 +345,7 @@ export async function placeEntry(
  * 돌려준 값: 이번에 샀는지.
  */
 export async function prebuyTicketOnYes(sb: SB, leagueId: string, gameDate: string, playerId: string): Promise<boolean> {
-  // 2026-11-10 운영진: 티켓·게스트비는 신청 마감(인원 확정) 때만 빠진다 — 「참」 때 미리 사지 않는다.
+  // 「참」 때 미리 사지 않는다 — 티켓·게스트비는 팀에 배치될 때 빠진다(2026-11-30 운영진).
   void sb; void leagueId; void gameDate; void playerId
   return false
 }
@@ -393,72 +392,15 @@ export function inviterLabel(name: string): string {
   return `${name} 초대`
 }
 
-// ── 마감 (마이그레이션 126, 2026-11-09 운영진) ─────────────────────────────
-//   어드민이 「마감」을 누르거나 경기일(토)이 되면 마감. 마감 = 회원 참/불 끝 · 홈 카드 사라짐 ·
-//   정규 자동 배치 · 그 날짜를 일정에 넣고 빈 경기 칸 깔기. 명단 고치기는 일정 탭에서(기록 시작 전까지).
-
-export interface RsvpClosure { closed_at: string; closed_by_label: string | null }
-
-/** 그 주 마감 기록. 표가 없으면(마이그레이션 전) null — 시각 규칙만 쓴다. */
-export async function loadClosure(sb: SB, leagueId: string, gameDate: string): Promise<RsvpClosure | null> {
-  const { data, error } = await sb.from('weekly_rsvp_closures').select('closed_at, closed_by_label')
-    .eq('league_id', leagueId).eq('game_date', gameDate).maybeSingle()
-  if (error || !data) return null
-  return data as RsvpClosure
-}
+// ── 마감 폐지 (2026-11-30 운영진) ─────────────────────────────
+//   「참가신청 마감」(어드민 버튼 · 토요일 자동 마감)은 없앴다. 티켓·게스트비는 **팀에 배치되는 순간** 빠진다(placeEntry).
+//   weekly_rsvp_closures 표(126)와 지난 마감 기록은 그대로 둔다 — 읽는 곳은 videoSchedule 의 「지우지 않을 날짜」뿐.
+//   회원 참/불은 신청 기간(currentWindow — 월~금) 안에서만, 명단 잠금은 그날 기록이 시작될 때(rosterLocked).
 
 /** 그날 기록이 시작됐는가 — 그러면 참가 명단은 잠긴다(기록 명단이 이 명단을 따른다). */
 export async function rosterLocked(sb: SB, leagueId: string, gameDate: string): Promise<boolean> {
   const { data } = await sb.from('league_games').select('id').eq('league_id', leagueId).eq('date', gameDate).eq('is_started', true).limit(1)
   return (data ?? []).length > 0
-}
-
-export const SATURDAY_CLOSE_LABEL = '자동(경기일)'
-
-/**
- * 마감하기 — 여러 번 불러도 같다(이미 마감이면 기록만 그대로 두고 일정·배치를 다시 맞춘다).
- * 돌려준 값: 이번에 자동 배치한 정규 수 · 일정 칸 생성 실패 여부.
- */
-export async function closeWeek(sb: SB, leagueId: string, gameDate: string, label: string): Promise<{ ok: boolean; placed: number; unpaid?: string[]; error?: string }> {
-  const { error } = await sb.from('weekly_rsvp_closures')
-    .upsert({ league_id: leagueId, game_date: gameDate, closed_by_label: label }, { onConflict: 'league_id,game_date', ignoreDuplicates: true })
-  // 마감 표가 없어도(126 전) 정규 자동 배치·일정 넣기는 한다 — 결과에 실패만 알린다.
-  const closeErr = error?.message
-  const placed = await autoPlaceAtClose(sb, leagueId, gameDate)
-  const unpaid = await settleAtClose(sb, leagueId, gameDate, label)
-  // 일정 넣기 + 빈 경기 칸(정규일정 당 경기 수만큼). 이미 있으면 빠진 번호만 채운다.
-  await sb.from('league_schedule_dates').upsert({ league_id: leagueId, date: gameDate, is_skipped: false }, { onConflict: 'league_id,date' })
-  const { data: lg } = await sb.from('leagues').select('games_per_round').eq('id', leagueId).maybeSingle()
-  try {
-    await ensureDateSlots(sb, leagueId, gameDate, (lg as { games_per_round?: number | null } | null)?.games_per_round ?? 10)
-  } catch (e) {
-    return { ok: !closeErr, placed, unpaid, error: closeErr ?? (e instanceof Error ? e.message : '경기 칸을 만들지 못했어요') }
-  }
-  return closeErr ? { ok: false, placed, unpaid, error: closeErr } : { ok: true, placed, unpaid }
-}
-
-/**
- * 마감 정산 — 배치된 비정규는 티켓 1장(없으면 포인트로 자동 발행), 포인트로 내는 게스트는 게스트비(2026-11-10 운영진 「인원 확정 시」).
- * 이미 낸 사람은 건너뛴다(여러 번 불러도 한 번). 포인트가 모자라 못 낸 사람 이름을 돌려준다 — 배치는 그대로 둔다.
- */
-export async function settleAtClose(sb: SB, leagueId: string, gameDate: string, actor: string): Promise<string[]> {
-  const board = await loadRsvpBoard(sb, leagueId, gameDate)
-  const unpaid: string[] = []
-  for (const e of board.entries) {
-    if (e.answer !== 'yes' || !e.placed_team_id) continue
-    const needTicket = e.kind === 'non_regular' && !e.ticket_used
-    const needFee = e.kind === 'guest' && e.guest_pay === 'points' && !e.guest_fee_charged
-    if (!needTicket && !needFee) continue
-    const res = await placeEntry(sb, leagueId, gameDate, e.player_id, e.placed_team_id, actor, { charge: true, keepLabel: true, kind: e.kind, name: e.name })
-    if (!res.ok) unpaid.push(e.name)
-  }
-  return unpaid
-}
-
-/** 마감 취소 — 기록 전에만. 일정·배치는 그대로 둔다(다시 마감하면 이어서 맞춘다). */
-export async function reopenWeek(sb: SB, leagueId: string, gameDate: string): Promise<{ ok: boolean; error?: string }> {
-  const { error } = await sb.from('weekly_rsvp_closures').delete().eq('league_id', leagueId).eq('game_date', gameDate)
-  return error ? { ok: false, error: error.message } : { ok: true }
 }
 
 // ── 지난 게스트 다시 부르기 (2026-11-09 운영진) ─────────────────────────────

@@ -7,8 +7,7 @@
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react'
 import { toast } from 'sonner'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
-import Link from 'next/link'
-import { ChevronLeft, ChevronRight, Loader2, Wand2, Lock } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Loader2, Wand2 } from 'lucide-react'
 import SectionCard from '@/components/league/ui/SectionCard'
 import EmptyState from '@/components/league/ui/EmptyState'
 import { LoginTeaser } from '@/components/league/auth/PersonalDashboard'
@@ -56,7 +55,7 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
   if (!data) return <div className="flex justify-center py-12"><Loader2 className="animate-spin text-[color:var(--mm-muted)]" aria-label="불러오는 중" /></div>
   if (!data.enabled) return <EmptyState title="이 리그는 참가신청을 쓰지 않아요" framed />
   // 일정 탭 안(embedded): 그날 신청 기록이 하나도 없으면 아무것도 그리지 않는다
-  if (embedded && (data.entries ?? []).length === 0 && !data.closure) return <p className="text-sm py-2" style={{ color: 'var(--mm-muted)' }}>이 날짜에는 참가신청 기록이 없어요.</p>
+  if (embedded && (data.entries ?? []).length === 0) return <p className="text-sm py-2" style={{ color: 'var(--mm-muted)' }}>이 날짜에는 참가신청 기록이 없어요.</p>
   // 신청 현황 화면 — 회원은 보기만, 어드민만 배치·수정(2026-11-09 운영진). 참/불은 홈 카드에서.
   if (!data.me && !data.isAdmin) return <LoginTeaser />
   // 「회원 화면으로 보기」 중이면 운영진 손잡이를 감춘다(2026-11-24 — 남의 참석을 바꿀 수 있었다)
@@ -108,7 +107,7 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
 
           {/* 팀별 현황 — 단톡방 공지 캡처와 같은 모양(색 점 · 팀명 · 인원 · 이름 · 포지션). 어드민은 색 점으로 유니폼 색을 고른다. */}
           <RsvpTeamBoard leagueId={leagueId} gameDate={gameDate} teams={data.teams ?? []} yes={yes} entries={entries} admin={admin && !locked} onChanged={load}
-            myGuestIds={data.me?.my_guest_ids ?? []} canCancelGuests={data.window?.phase === 'open'} adminVote closed={!!data.closure} />
+            myGuestIds={data.me?.my_guest_ids ?? []} canCancelGuests={data.window?.phase === 'open'} adminVote closed={closed} />
 
           {/* 단톡방 공유 — 팀은 분기 순위 순, 팀 이름 아래 분기 성적(2026-11-11 운영진). 어드민만. */}
           {admin && <RsvpShareCard gameDate={gameDate} teams={data.teams ?? []} entries={entries} standings={data.standings ?? null} />}
@@ -117,7 +116,7 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
               종전의 「참 · 정규/비정규/게스트」 세로 목록과 불참·미응답 목록은 뺐다 — 팀 카드의 ✓ / ? / ✕ 와 대기명단이 같은 일을 한다. */}
           <div className={`grid gap-3 lg:gap-4 ${admin && !locked ? '@[40rem]:grid-cols-2' : ''} items-stretch`}>
             <SectionCard variant="standalone">
-              <BoxHead title="참가 인원" note={closed ? (data.closure?.closed_by_label ? `마감 · ${data.closure.closed_by_label}` : '마감') : waiting ? '정규권 판매 후 오픈' : '신청 중'} tone={closed ? 'muted' : 'live'} />
+              <BoxHead title="참가 인원" note={closed ? '신청 끝' : waiting ? '정규권 판매 후 오픈' : '신청 중'} tone={closed ? 'muted' : 'live'} />
               <div className="mt-2 flex items-baseline gap-1.5 tabular-nums">
                 <span className="font-black text-3xl leading-none" style={{ color: over ? 'var(--mm-live-bg)' : 'var(--mm-ink)' }}>{yes.length}</span>
                 <span className="text-base font-bold" style={{ color: 'var(--mm-muted)' }}>/ 정원 {data.capacity}명</span>
@@ -133,23 +132,6 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
                       style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}>
                       <Wand2 size={16} aria-hidden />정규 {unplacedRegular}명을 이번 달 팀(★)으로 한 번에
                     </button>
-                  )}
-                  {!closed ? (
-                    <button type="button" disabled={busy === 'close'}
-                      onClick={() => { const short = (data.teams ?? []).map(t => ({ name: t.name, n: yes.filter(e => e.placed_team_id === t.id).length })).filter(t => t.n < 5); if (short.length > 0 && !confirm(`5명이 안 되는 팀이 있어요.\n${short.map(t => `· ${t.name} ${t.n}명`).join('\n')}\n그래도 마감할까요? 마감 뒤에도 일정 탭에서 기록 전까지 배치할 수 있어요.`)) return; const waiting = yes.filter(e => !e.placed_team_id).length; if (waiting > 0 && !confirm(`아직 팀에 배치되지 않은 사람이 ${waiting}명 있어요(대기명단).\n그대로 마감해도 일정 탭에서 기록 전까지 배치할 수 있어요. 계속할까요?`)) return; if (confirm(`${dateLabel(gameDate)} 참가신청을 마감할까요?\n· 홈 화면 카드가 사라지고 회원은 참/불을 못 바꿔요\n· 배치된 사람의 티켓·게스트비가 이때 빠져요\n· 그날 일정과 빈 경기 칸이 만들어져요\n· 명단은 일정 탭에서 기록 전까지 고칠 수 있어요`)) void act({ action: 'close' }, 'close', '마감했어요 — 일정 탭에 그날 일정이 생겼어요') }}
-                      className="mm-press w-full min-h-11 text-sm font-black inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
-                      style={{ background: 'var(--mm-ink)', color: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-ctl)' }}>
-                      <Lock size={15} aria-hidden />참가신청 마감하기
-                    </button>
-                  ) : (
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {!embedded && <Link href={`${base}/schedule`} className="mm-press flex-1 min-h-11 px-3 text-sm font-bold inline-flex items-center justify-center gap-1 border border-[color:var(--mm-rule)]"
-                        style={{ color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}>일정 탭에서 보기<ChevronRight size={15} aria-hidden /></Link>}
-                      {data.can_reopen && (
-                        <button type="button" disabled={busy === 'reopen'} onClick={() => { if (confirm('마감을 취소하고 다시 신청을 받을까요? 홈 화면 카드가 다시 보여요.')) void act({ action: 'reopen' }, 'reopen', '마감을 취소했어요') }}
-                          className="mm-press min-h-11 px-3 text-sm font-bold underline disabled:opacity-50" style={{ color: 'var(--mm-muted)' }}>마감 취소</button>
-                      )}
-                    </div>
                   )}
                 </div>
               )}
