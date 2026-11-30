@@ -16,6 +16,7 @@ import { tovPct } from '@/lib/stats/advanced'
 import { fetchAllPaged } from '@/lib/supabase/paged'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/admin'
+import { getCachedLeagueEventIndex } from './leagueEventIndex'
 import type { PlayerStat } from '@/types/league'
 import { scorePoints, fetchScoringRules, type ScoringRules, isPlusOneFor, type GamePlusOne } from './scoring'
 import { fetchExternalTeamIds } from '@/lib/league/externalPlayers'
@@ -554,6 +555,25 @@ export async function computeLeagueStats(
       teamOf[pid] = ident ? { name: ident.display_name, color: ident.color } : null
     }
   }
+  // 출석률 분모의 「입단일」 = 리그 전체 기록에서 처음 뛴 날(2026-11-30 운영진 — 기간 안 첫 출전으로 재면
+  //   원래 있던 선수가 그 분기에 한 번만 나와도 100% 가 됐다). 기간을 좁힌 집계에서만 따로 찾는다.
+  let firstEver: Record<string, string> | null = null
+  if (from || to || quarterId || quarterIds) {
+    const [idx, games] = await Promise.all([
+      getCachedLeagueEventIndex(leagueId).catch(() => null),
+      fetchAllPaged<{ id: string; date: string }>((f, t) => sb.from('league_games').select('id, date')
+        .eq('league_id', leagueId).eq('is_started', true).eq('is_exhibition', false).order('id').range(f, t)).catch(() => []),
+    ])
+    if (idx) {
+      const dateOf = new Map(games.map(g => [g.id, g.date]))
+      firstEver = {}
+      for (const pid of Object.keys(statsMap)) {
+        let min: string | null = null
+        for (const gid of idx.playedBy(pid).keys()) { const d = dateOf.get(gid); if (d && (!min || d < min)) min = d }
+        if (min) firstEver[pid] = min
+      }
+    }
+  }
   const rows: PlayerStat[] = Object.values(statsMap)
     .filter(s => s.gp > 0 && (!playerId || s.player_id === playerId))
     .map(s => {
@@ -566,7 +586,7 @@ export async function computeLeagueStats(
       }
       // 출석률 분모 = 이 선수가 처음 뛴 날부터 열린 날 수(2026-11-27 운영진 — 늦게 들어온 선수가 손해 보지 않게)
       const myDates = [...(gpMap[s.player_id] ?? [])].sort()
-      const first = myDates[0]
+      const first = firstEver?.[s.player_id] ?? myDates[0]
       const rounds_since_join = first ? allRoundDates.filter(d => d >= first).length : 0
       return {
         ...s,

@@ -8,7 +8,7 @@
 //   팀·포지션 필터 칩(여러 개 고르기 — 같은 묶음 안은 「또는」, 팀과 포지션 사이는 「그리고」).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
-import { BadgeCheck, ChevronRight, Loader2, Pencil, Plus, Search, UserX, Users } from 'lucide-react'
+import { BadgeCheck, ChevronRight, Filter, Loader2, Pencil, Plus, Search, UserX, Users } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -178,6 +178,10 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
                   }}
                 />
               )}
+              {data && (
+                // 정렬도 고르기 상자 하나로 — 필터 칩과 같은 모양이라 헷갈렸다(2026-11-30 운영진)
+                <SortSelect label="정렬" value={order} options={ORDERS} onChange={k => setOrder(k as Order)} />
+              )}
               {isEditMode && (
                 <button
                   type="button"
@@ -188,7 +192,7 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
                     ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-chip)' }
                     : { background: 'var(--mm-panel)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}
                 >
-                  <Pencil size={15} aria-hidden />{editing ? '편집 닫기' : '편집'}
+                  <Pencil size={15} aria-hidden /><span className="hidden sm:inline">{editing ? '편집 닫기' : '편집'}</span><span className="sm:hidden">{editing ? '닫기' : '편집'}</span>
                 </button>
               )}
               {isEditMode && (
@@ -198,7 +202,7 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
                   className="mm-press inline-flex items-center gap-1 px-3 min-h-11 text-sm font-black whitespace-nowrap cursor-pointer transition-[filter] duration-200 hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
                   style={{ background: 'var(--mm-ink)', color: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-chip)' }}
                 >
-                  <Plus size={16} aria-hidden />선수 등록
+                  <Plus size={16} aria-hidden />등록
                 </button>
               )}
             </div>
@@ -206,6 +210,7 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
 
           {data && (
             <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 text-xs font-bold mr-0.5" style={{ color: 'var(--mm-muted)' }}><Filter size={13} aria-hidden />거르기</span>
               {data.teams.length > 0 && (
                 <div role="group" aria-label="팀" className="flex flex-wrap items-center gap-1.5">
                   {data.teams.map(t => (
@@ -236,25 +241,14 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
                   필터 풀기
                 </button>
               )}
-            </div>
-          )}
-
-          {data && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <div role="group" aria-label="정렬" className="mm-seg gap-1.5">
-              {ORDERS.map(o => (
-                <Chip key={o.key} as="button" size={isPhone ? 'sm' : 'md'} selected={order === o.key} onClick={() => setOrder(o.key)}>
-                  {o.label}
-                </Chip>
-              ))}
-              </div>
-              {/* 순위는 리더보드로 — 찾던 사람이 길을 잃지 않게 한 줄 */}
-              <Link href={`/league/${orgSlug}/${leagueId}/stats`} className="ml-auto inline-flex items-center gap-0.5 min-h-9 text-xs font-bold underline underline-offset-4"
+              <Link href={`/league/${orgSlug}/${leagueId}/stats`} className="hidden sm:inline-flex ml-auto items-center gap-0.5 min-h-9 text-xs font-bold underline underline-offset-4"
                 style={{ color: 'var(--mm-ink-soft)' }}>
                 기록 순위는 리더보드에서 <ChevronRight size={14} aria-hidden />
               </Link>
             </div>
           )}
+
+
         </div>
       </SectionCard>
 
@@ -339,16 +333,16 @@ function PlayerRow({ p, rank, label, main, sub, onOpen }: {
   const group = groupOfCard(p)
   return (
     <button type="button" onClick={onOpen} disabled={!onOpen}
-      className="mm-press w-full flex items-center gap-3 px-3 py-2.5 text-left cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--mm-yellow-strong)]"
+      className="mm-press w-full flex items-center gap-2.5 px-3 py-1.5 text-left cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--mm-yellow-strong)]"
       aria-label={`${p.name}${rank != null ? ` ${label} ${rank}위` : ''} 선수 카드 열기`}>
-      <span className="w-8 h-8 shrink-0 inline-flex items-center justify-center font-jersey font-black text-base tabular-nums"
+      <span className="w-7 h-7 shrink-0 inline-flex items-center justify-center font-jersey font-black text-sm tabular-nums"
         style={rank != null && rank <= 3
           ? { background: `var(--rank-${rank}-bg, var(--mm-yellow))`, color: `var(--rank-${rank}-fg, var(--mm-black))`, borderRadius: 'var(--mm-radius-chip)' }
           : { background: 'var(--mm-panel-alt)', color: rank == null ? 'var(--mm-muted)' : 'var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' }}>
         {rank ?? '–'}
       </span>
-      <Avatar src={p.photo_url} name={p.name} size={56} decorative />
-      <span className="flex flex-col min-w-0 flex-1 gap-1">
+      <Avatar src={p.photo_url} name={p.name} size={40} decorative />
+      <span className="flex flex-col min-w-0 flex-1 gap-0.5">
         <span className="font-black text-base leading-tight truncate" style={{ color: 'var(--mm-ink)' }}>{p.name}</span>
         <span className="flex flex-wrap gap-1">
           {group && (
