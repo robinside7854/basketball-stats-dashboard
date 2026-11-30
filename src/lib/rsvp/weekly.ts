@@ -19,7 +19,8 @@ type SB = ReturnType<typeof createClient>
 
 export interface RsvpRules { game_weekday: number; capacity: number }
 
-export type RsvpPhase = 'open' | 'closed'
+// waiting = 신청 기간이지만 경기 달 정규권 판매가 아직 안 끝남(2026-11-30 운영진 — 정규권 구매가 먼저)
+export type RsvpPhase = 'open' | 'closed' | 'waiting'
 export interface RsvpWindow {
   gameDate: string        // YYYY-MM-DD (그 주 경기일)
   opensAt: string         // YYYY-MM-DD (월요일)
@@ -83,6 +84,18 @@ export function currentWindow(rules: RsvpRules, now = new Date()): RsvpWindow | 
   const opensAt = addDays(gameDate, 1 - gw)
   const closesAt = addDays(gameDate, -1)
   return { gameDate, opensAt, closesAt, phase: weekday < gw ? 'open' : 'closed' }
+}
+
+/** 경기 달 정규권 판매가 아직 안 끝났으면 그 판매 마감 시각(ISO) — 그동안 회원 참가신청을 열지 않는다
+ *  (2026-11-30 운영진 「정규권 판매 마감 전엔 경기 참여를 열지 않는다 · 정규권 구매가 우선」). 판매 행이 없거나
+ *  기간이 끝났거나 조기 마감이면 null. 경기 달 = 판매 달이라 월초 첫 주에만 걸린다. 운영진 화면은 막지 않는다. */
+export async function passSaleHold(sb: SB, leagueId: string, gameDate: string, now = new Date()): Promise<string | null> {
+  const teamId = await resolveTeamId(leagueId)
+  const { data } = await sb.from('wallet_pass_sales').select('closes_at, closed_early_at')
+    .eq('team_id', teamId).eq('month', `${gameDate.slice(0, 7)}-01`).maybeSingle()
+  const s = data as { closes_at: string; closed_early_at: string | null } | null
+  if (!s || s.closed_early_at || now.getTime() >= Date.parse(s.closes_at)) return null
+  return s.closes_at
 }
 
 export async function loadRsvpRules(sb: SB, leagueId: string): Promise<RsvpRules | null> {

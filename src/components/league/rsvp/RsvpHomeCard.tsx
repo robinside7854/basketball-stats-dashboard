@@ -38,6 +38,24 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
   const wrap = (node: React.ReactNode) => <>{banner}{node}</>
   // 마감되면(어드민 마감 · 경기일) 홈에서 사라진다 — 2026-11-09 운영진. 명단은 일정 탭에서.
   if (!data?.enabled || !data.window || (!data.me && !data.isAdmin)) return banner
+  // 경기 달 정규권 판매 중 — 참가신청은 판매 마감 뒤 오픈(2026-11-30 운영진 「정규권 구매가 우선」)
+  if (data.window.phase === 'waiting') {
+    const until = data.window.hold_until ? new Date(data.window.hold_until) : null
+    const untilLabel = until
+      ? `${until.toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', weekday: 'short' })} ${until.toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false })}`
+      : null
+    return wrap(
+      <SectionCard variant="standalone" emphasized>
+        <div className="-mx-4 -mt-4 lg:-mx-6 lg:-mt-5 mb-3 px-4 lg:px-6 py-2 flex items-center justify-between gap-2 text-sm font-black"
+          style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)' }}>
+          <span className="tracking-[0.14em]">MATCHDAY</span><span className="whitespace-nowrap">{dateLabel(data.window.gameDate)}</span>
+        </div>
+        <h2 className="font-black text-xl leading-tight break-keep" style={{ color: 'var(--mm-ink)' }}>참가신청 오픈 전</h2>
+        <p className="text-sm mt-1.5 break-keep" style={{ color: 'var(--mm-ink-soft)' }}>정규권 판매 마감 후 오픈.</p>
+        {untilLabel && <p className="text-sm mt-0.5 break-keep" style={{ color: 'var(--mm-ink-soft)' }}>판매 마감 <b className="whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{untilLabel}</b></p>}
+      </SectionCard>
+    )
+  }
   // 이번 주인데 마감됐으면(운영진 마감·경기일) 참/불 대신 UPCOMING 만 — 종전엔 카드가 통째로 사라졌다(2026-11-26 운영진)
   const closedThisWeek = data.window.phase !== 'open' && !!data.window.opensAt
   if (data.window.phase !== 'open' && !closedThisWeek) return banner

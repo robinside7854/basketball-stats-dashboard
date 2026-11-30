@@ -17,7 +17,7 @@ import { createClient } from '@/lib/supabase/admin'
 import { resolveTeamId } from '@/lib/league/teamScope'
 import { getApprovedSession } from '@/lib/auth/guard'
 import { canEditLeague, getLeagueAdminSession } from '@/lib/auth/leagueAdmin'
-import { currentWindow, loadRsvpRules, loadRsvpBoard, autoPlaceRegular, AUTO_LABEL, inviterLabel, isMyGuest, placeEntry, loadClosure, closeWeek, rosterLocked, SATURDAY_CLOSE_LABEL, loadGuestPool, reinviteGuest, releaseGuestFee, prebuyTicketOnYes, settleAtClose, type RsvpRules } from '@/lib/rsvp/weekly'
+import { currentWindow, loadRsvpRules, loadRsvpBoard, autoPlaceRegular, AUTO_LABEL, inviterLabel, isMyGuest, placeEntry, loadClosure, closeWeek, rosterLocked, passSaleHold, SATURDAY_CLOSE_LABEL, loadGuestPool, reinviteGuest, releaseGuestFee, prebuyTicketOnYes, settleAtClose, type RsvpRules } from '@/lib/rsvp/weekly'
 import { loadWalletConfig, loadBalance } from '@/lib/wallet/wallet'
 import { computeQuarterStandings } from '@/lib/stats/quarterStandings'
 import { loadIdentityResolver } from '@/lib/stats/teamIdentity'
@@ -97,11 +97,14 @@ export async function GET(req: Request, { params }: Ctx) {
     : null
   const thisWeek = !!win && win.gameDate === gameDate
   // 어드민이 마감했으면 신청 기간 안이어도 「마감」 — 홈 카드가 사라지고 회원은 참/불을 못 바꾼다.
-  const phase = thisWeek && win!.phase === 'open' && !closure ? 'open' : 'closed'
+  const baseOpen = thisWeek && win!.phase === 'open' && !closure
+  // 경기 달 정규권 판매 중이면 「판매 뒤 오픈」(2026-11-30 운영진) — 회원 참/불·게스트 신청이 막힌다
+  const holdUntil = baseOpen ? await passSaleHold(sb, leagueId, gameDate) : null
+  const phase = holdUntil ? 'waiting' : baseOpen ? 'open' : 'closed'
 
   return NextResponse.json({
     enabled: true,
-    window: thisWeek ? { ...win!, phase } : { gameDate, opensAt: null, closesAt: null, phase: 'closed' },
+    window: thisWeek ? { ...win!, phase, hold_until: holdUntil } : { gameDate, opensAt: null, closesAt: null, phase: 'closed' },
     closure,
     locked,
     // 마감 취소는 신청 기간 안 · 기록 전에만(토요일 자동 마감은 되돌릴 수 없다)
@@ -149,8 +152,9 @@ export async function POST(req: Request, { params }: Ctx) {
   const sb = createClient()
   const rules = await loadRsvpRules(sb, leagueId)
   if (!rules) return NextResponse.json({ error: '참가신청을 쓰지 않는 리그예요' }, { status: 404 })
-  const win = await openWindow(sb, leagueId, rules)
-  if (!win) return NextResponse.json({ error: '참가신청이 마감됐어요 — 바꾸려면 어드민에게 말해 주세요' }, { status: 409 })
+  const ow = await openWindow(sb, leagueId, rules)
+  if ('error' in ow) return NextResponse.json({ error: ow.error }, { status: 409 })
+  const win = ow.win
 
   const body = await req.json().catch(() => ({})) as Record<string, unknown>
 
@@ -195,12 +199,14 @@ export async function POST(req: Request, { params }: Ctx) {
   return NextResponse.json({ ok: true, placed_team_id: placed, ticket_returned: ticketReturned, ticket_bought: ticketBought })
 }
 
-/** 회원이 참/불·게스트를 바꿀 수 있는 창 — 신청 기간 안이고 어드민이 마감하지 않았을 때만. */
+/** 회원이 참/불·게스트를 바꿀 수 있는 창 — 신청 기간 안이고 어드민이 마감하지 않았고, 경기 달 정규권 판매가 끝났을 때만. */
 async function openWindow(sb: ReturnType<typeof createClient>, leagueId: string, rules: RsvpRules) {
   const win = currentWindow(rules)
-  if (!win || win.phase !== 'open') return null
-  if (await loadClosure(sb, leagueId, win.gameDate)) return null
-  return win
+  const closedMsg = '참가신청 마감. 변경은 운영진에게.'
+  if (!win || win.phase !== 'open') return { error: closedMsg }
+  if (await loadClosure(sb, leagueId, win.gameDate)) return { error: closedMsg }
+  if (await passSaleHold(sb, leagueId, win.gameDate)) return { error: '정규권 판매 마감 후 참가신청 오픈.' }
+  return { win }
 }
 
 
@@ -272,8 +278,10 @@ export async function DELETE(req: Request, { params }: Ctx) {
   if (!guestId) return NextResponse.json({ error: 'guestId 필수' }, { status: 400 })
   const sb = createClient()
   const rules = await loadRsvpRules(sb, leagueId)
-  const win = rules ? await openWindow(sb, leagueId, rules) : null
-  if (!win) return NextResponse.json({ error: '신청이 마감돼 어드민에게 말해 주세요' }, { status: 409 })
+  if (!rules) return NextResponse.json({ error: '참가신청을 쓰지 않는 리그예요' }, { status: 404 })
+  const ow = await openWindow(sb, leagueId, rules)
+  if ('error' in ow) return NextResponse.json({ error: ow.error }, { status: 409 })
+  const win = ow.win
   const [{ data: me }, { data: row }] = await Promise.all([
     sb.from('league_players').select('name').eq('id', session.pid).maybeSingle(),
     sb.from('weekly_rsvp').select('id, answered_by_label, invited_by_player_id, ticket_id, league_players!weekly_rsvp_league_player_id_fkey!inner(is_guest)')

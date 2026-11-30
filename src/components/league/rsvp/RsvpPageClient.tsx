@@ -79,7 +79,9 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
 
 
 
-  const closed = data.window?.phase !== 'open'
+  // waiting = 정규권 판매 중이라 회원 신청만 잠김(운영진 화면은 그대로) — 마감과 다르다(2026-11-30)
+  const waiting = data.window?.phase === 'waiting'
+  const closed = !waiting && data.window?.phase !== 'open'
   const locked = !!data.locked
   const over = yes.length > data.capacity
   const unplacedRegular = yes.filter(e => e.kind === 'regular' && !e.placed_team_id && e.suggested_team_id).length
@@ -115,7 +117,7 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
               종전의 「참 · 정규/비정규/게스트」 세로 목록과 불참·미응답 목록은 뺐다 — 팀 카드의 ✓ / ? / ✕ 와 대기명단이 같은 일을 한다. */}
           <div className={`grid gap-3 lg:gap-4 ${admin && !locked ? '@[40rem]:grid-cols-2' : ''} items-stretch`}>
             <SectionCard variant="standalone">
-              <BoxHead title="참가 인원" note={closed ? (data.closure?.closed_by_label ? `마감 · ${data.closure.closed_by_label}` : '마감') : '신청 중'} tone={closed ? 'muted' : 'live'} />
+              <BoxHead title="참가 인원" note={closed ? (data.closure?.closed_by_label ? `마감 · ${data.closure.closed_by_label}` : '마감') : waiting ? '정규권 판매 후 오픈' : '신청 중'} tone={closed ? 'muted' : 'live'} />
               <div className="mt-2 flex items-baseline gap-1.5 tabular-nums">
                 <span className="font-black text-3xl leading-none" style={{ color: over ? 'var(--mm-live-bg)' : 'var(--mm-ink)' }}>{yes.length}</span>
                 <span className="text-base font-bold" style={{ color: 'var(--mm-muted)' }}>/ 정원 {data.capacity}명</span>

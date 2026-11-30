@@ -26,7 +26,7 @@ export interface RsvpEntryView {
 
 export interface RsvpRes {
   enabled: boolean
-  window: { gameDate: string; opensAt: string | null; closesAt: string | null; phase: 'open' | 'closed' } | null
+  window: { gameDate: string; opensAt: string | null; closesAt: string | null; phase: 'open' | 'closed' | 'waiting'; hold_until?: string | null } | null
   capacity: number
   isAdmin?: boolean
   /** 마감 기록(어드민 마감 · 경기일 자동 마감) — 126 */
