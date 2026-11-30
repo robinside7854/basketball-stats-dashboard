@@ -574,6 +574,9 @@ export async function computeLeagueStats(
       }
     }
   }
+  // 원래 있던 선수(기록 시스템 전 입단 — 운영진이 지정, teams.settings.veteran_player_ids)는 입단일 보정 없이 기간 전체가 분모(2026-11-30 운영진)
+  const { data: clubRow } = await sb.from('teams').select('settings').eq('id', await resolveTeamId(leagueId)).maybeSingle()
+  const veterans = new Set(((clubRow?.settings as { veteran_player_ids?: string[] } | null)?.veteran_player_ids) ?? [])
   const rows: PlayerStat[] = Object.values(statsMap)
     .filter(s => s.gp > 0 && (!playerId || s.player_id === playerId))
     .map(s => {
@@ -587,7 +590,7 @@ export async function computeLeagueStats(
       // 출석률 분모 = 이 선수가 처음 뛴 날부터 열린 날 수(2026-11-27 운영진 — 늦게 들어온 선수가 손해 보지 않게)
       const myDates = [...(gpMap[s.player_id] ?? [])].sort()
       const first = firstEver?.[s.player_id] ?? myDates[0]
-      const rounds_since_join = first ? allRoundDates.filter(d => d >= first).length : 0
+      const rounds_since_join = veterans.has(s.player_id) ? allRoundDates.length : first ? allRoundDates.filter(d => d >= first).length : 0
       return {
         ...s,
         dd2, td3, rounds_since_join,
