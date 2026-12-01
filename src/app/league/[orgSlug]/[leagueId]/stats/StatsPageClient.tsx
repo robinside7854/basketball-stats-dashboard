@@ -710,7 +710,6 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   const DD_NAME: Record<string, string> = { pts: '득점', reb: '리바', ast: '어시', stl: '스틸', blk: '블록' }
   type DetailItem = { label: string; value: string; share?: number }
   function advDetail(p: PlayerStat, key: AdvKey): DetailItem[] {
-    const pct = (m: number, a: number) => a > 0 ? `${m}/${a} · ${fmt1(m / a * 100)}%` : '—'
     if (key === 'dd2_total' || key === 'td3_total') {
       const combo = (key === 'dd2_total' ? p.dd_combo : p.td_combo) ?? {}
       const total = Object.values(combo).reduce((a, b) => a + b, 0)
@@ -724,28 +723,28 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
       return [
         { label: '속공 득점', value: `${fb}점` },
         { label: '속공 성공', value: `${p.fb_fgm ?? 0}개` },
-        { label: '전체 득점 중', value: p.pts > 0 ? `${fmt1(fb / p.pts * 100)}%` : '—', share: p.pts > 0 ? fb / p.pts : 0 },
+        { label: '득점 중', value: p.pts > 0 ? `${fmt1(fb / p.pts * 100)}%` : '—', share: p.pts > 0 ? fb / p.pts : 0 },
       ]
     }
     if (key === 'a1_total') return [{ label: '앤드원', value: `${p.and_one ?? 0}회` }, { label: '출전', value: `${p.gp}일` }]
     if (key === 'efg_pct') return [
-      { label: '야투', value: pct(p.fgm, p.fga) },
-      { label: '3점', value: pct(p.fg3m, p.fg3a) },
+      // 칸이 좁다 — 성공률은 이름 옆, 값은 성공/시도만
+      { label: p.fga > 0 ? `야투 ${Math.round(p.fgm / p.fga * 100)}%` : '야투', value: `${p.fgm}/${p.fga}` },
+      { label: p.fg3a > 0 ? `3점 ${Math.round(p.fg3m / p.fg3a * 100)}%` : '3점', value: `${p.fg3m}/${p.fg3a}` },
     ]
     return []
   }
+  // 한 줄만(2026-12-01 운영진 — 두 줄·삐져나옴 금지): 많은 순 앞 3칸, 칸 안은 이름 위 · 값 아래
   function AdvDetail({ p }: { p: PlayerStat }) {
-    const items = advDetail(p, advSortKey)
+    const items = advDetail(p, advSortKey).slice(0, 3)
     if (items.length === 0) return null
     return (
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-wrap gap-1.5">
+      <div className="grid gap-1.5 lg:max-w-[36rem]" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
         {items.map(it => (
-          <div key={it.label} className="px-2.5 py-1.5 rounded-lg min-w-0 lg:min-w-[8.5rem]"
+          <div key={it.label} className="px-2 py-1.5 rounded-lg min-w-0"
             style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
-            <div className="flex items-baseline justify-between gap-2 break-keep">
-              <span className="text-[12px] font-bold" style={{ color: 'var(--mm-ink-soft)' }}>{it.label}</span>
-              <span className="t-num text-[13px] font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{it.value}</span>
-            </div>
+            <div className="text-[12px] font-bold leading-tight break-keep" style={{ color: 'var(--mm-ink-soft)' }}>{it.label}</div>
+            <div className="t-num text-[13px] font-black mt-0.5 break-keep" style={{ color: 'var(--mm-ink)' }}>{it.value}</div>
             {it.share != null && (
               <div className="mt-1 h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--mm-rule)' }}>
                 <div className="h-full rounded-full" style={{ width: `${Math.round(it.share * 100)}%`, background: 'var(--mm-yellow-strong)' }} />
@@ -759,12 +758,13 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   function advCard(p: PlayerStat, adv: Record<AdvKey, number | null>, rank: number | null, opts: { pinned?: boolean; key?: string } = {}) {
     const sortCol = ADV_COLS.find(c => c.key === advSortKey)
     const items: CardItem[] = ADV_COLS
-      .filter(c => c.key !== advSortKey)
+      .filter(c => c.key !== advSortKey && advDetail(p, advSortKey).length === 0)
+      .slice(0, 4)
       .map(c => ({ key: c.key, label: c.label, value: fmtAdv(c.key, adv[c.key]) }))
     return (
       <MobileStatCard key={opts.key ?? p.player_id} rank={rank} p={p} ineligible={isIneligible(p)}
         bigLabel={sortCol?.label ?? ''} bigTerm={sortCol?.term ?? ''} bigValue={fmtAdv(advSortKey, adv[advSortKey])}
-        items={items} footer={advDetail(p, advSortKey).length > 0 ? <div className="mt-2"><AdvDetail p={p} /></div> : undefined} mine={isMe(p)} pinned={opts.pinned} note={opts.pinned ? myNote : undefined}
+        items={items} footer={advDetail(p, advSortKey).length > 0 ? <div className="mt-3 pt-2.5" style={{ borderTop: '1px solid var(--mm-rule)' }}><AdvDetail p={p} /></div> : undefined} mine={isMe(p)} pinned={opts.pinned} note={opts.pinned ? myNote : undefined}
         onOpen={() => setQuickViewPlayer({ id: p.player_id, name: p.name })} />
     )
   }
