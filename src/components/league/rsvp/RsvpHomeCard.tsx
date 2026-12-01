@@ -103,7 +103,10 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
 
   // 대기명단까지 전부 팀에 배치되면 참/불 대신 UPCOMING EVENT 바로가기(2026-11-26 운영진 — 마감 없이 명단만 보면 된다)
   const allPlaced = yes.length > 0 && yes.every(e => !!e.placed_team_id)
-  if (closedThisWeek || (allPlaced && !showVote)) {
+  // ⚠ 아직 답하지 않은 회원에게는 참/불을 그대로 보인다(2026-12-01 — 정규 몇 명이 「참」으로 자동 배치되는 순간
+  //   모두에게 UPCOMING 으로 바뀌어 나머지 회원이 참/불을 못 눌렀다).
+  const answered = !me || me.answer != null
+  if (closedThisWeek || (allPlaced && answered && !showVote)) {
     return wrap(
       <SectionCard variant="standalone" emphasized>
         <Link href={`${base}/rsvp`} className="mm-press flex items-center gap-3 -m-1 p-1">
