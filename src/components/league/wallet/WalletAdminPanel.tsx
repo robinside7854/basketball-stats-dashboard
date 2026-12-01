@@ -139,10 +139,17 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
     if (!confirm(`${openPlayer.name} 님 ${mon} 정규권을 대신 살까요?\n${openPlayer.name} 님 포인트에서 빠져요.\n남은 비정규 티켓이 있으면 할인에 써요.`)) return
     setBusyId('buy_pass')
     try {
-      const res = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'buy_pass_for', playerId: openPlayer.player_id, month: openSale.month }) })
-      const j = await res.json().catch(() => ({}))
+      const send = (credit: boolean) => fetch(api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'buy_pass_for', playerId: openPlayer.player_id, month: openSale.month, credit }) })
+      let res = await send(false)
+      let j = await res.json().catch(() => ({}))
+      // 포인트가 모자라면 외상으로 살지 묻는다 — 잔액이 마이너스(미납)가 되고, 입금하면 자동 충전으로 채워진다.
+      if (!res.ok && j.short) {
+        if (!confirm(`${openPlayer.name} 님 포인트가 모자라요.\n외상으로 살까요?\n잔액이 마이너스(미납)가 돼요.\n입금하면 자동 충전으로 채워져요.`)) return
+        res = await send(true)
+        j = await res.json().catch(() => ({}))
+      }
       if (!res.ok) { toast.error(j.error ?? '사지 못했어요'); return }
-      toast.success(`${mon} 정규권 구매 완료${j.free ? ' · 운영진 무료' : j.discount_tickets ? ` · 티켓 ${j.discount_tickets}장 할인` : ''}${j.team_name ? ` · ${j.team_name}` : j.assigned === 'none' ? ' · 팀 지정 필요' : ''}`)
+      toast.success(`${mon} 정규권 구매 완료${j.credit ? ' · 외상(미납)' : ''}${j.free ? ' · 운영진 무료' : j.discount_tickets ? ` · 티켓 ${j.discount_tickets}장 할인` : ''}${j.team_name ? ` · ${j.team_name}` : j.assigned === 'none' ? ' · 팀 지정 필요' : ''}`)
       await reopen()
     } finally { setBusyId(null) }
   }
@@ -311,12 +318,15 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
             const mon = `${Number(openSale.month.slice(5, 7))}월`
             const has = tickets.some(t => t.kind === 'regular_pass' && t.month === openSale.month && t.status !== 'returned')
             const full = openSale.sold >= openSale.capacity
+            const owing = openPlayer.balance < 0
             return (
               <div className="space-y-2 p-3 break-keep" style={{ background: 'var(--mm-panel-alt)' }}>
                 <div className="font-bold text-sm" style={{ color: 'var(--mm-ink)' }}>{mon} 정규권 대신 사기</div>
                 <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>회원 포인트로 구매. 남은 비정규 티켓은 할인에 자동 사용.</p>
+                <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>포인트가 모자라면 외상 가능. 입금 때 자동으로 채움.</p>
+                {owing && <p className="text-xs font-bold" style={{ color: 'var(--mm-live-bg)' }}>미납 {fmtP(-openPlayer.balance)}. 충전 후 구매 가능.</p>}
                 <button
-                  type="button" disabled={busyId === 'buy_pass' || has || full} onClick={buyPassFor}
+                  type="button" disabled={busyId === 'buy_pass' || has || full || owing} onClick={buyPassFor}
                   className="mm-press w-full min-h-11 font-black disabled:opacity-50"
                   style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)' }}
                 >{has ? `${mon} 정규권 이미 있음` : full ? `정원 마감 ${openSale.sold}/${openSale.capacity}` : `${mon} 정규권 사기 · 판매 ${openSale.sold}/${openSale.capacity}`}</button>
@@ -409,7 +419,7 @@ function MemberBalances({ data, query, setQuery, onlyShort, setOnlyShort, showEm
   onOpen: (m: Member) => void
 }) {
   const price = data.ticket_price ?? null
-  const isEmpty = (m: Member) => m.balance <= 0 && !(m.tickets ?? 0) && !m.pass
+  const isEmpty = (m: Member) => m.balance === 0 && !(m.tickets ?? 0) && !m.pass
   const isShort = (m: Member) => price != null && m.balance > 0 && m.balance < price && !(m.tickets ?? 0)
   const active = data.members.filter(m => !isEmpty(m))
   const empty = data.members.filter(isEmpty)
@@ -477,8 +487,8 @@ function MemberBalances({ data, query, setQuery, onlyShort, setOnlyShort, showEm
                     </span>
                   )}
                   <span className="ml-auto font-black text-sm tabular-nums whitespace-nowrap shrink-0"
-                    style={{ color: m.balance > 0 ? (sh ? 'var(--mm-live-bg)' : 'var(--mm-ink)') : 'var(--mm-muted)' }}>
-                    {m.balance.toLocaleString()}<span className="text-[12px] font-bold">P</span>
+                    style={{ color: m.balance < 0 ? 'var(--mm-live-bg)' : m.balance > 0 ? (sh ? 'var(--mm-live-bg)' : 'var(--mm-ink)') : 'var(--mm-muted)' }}>
+                    {m.balance < 0 && <span className="text-[12px] font-bold mr-0.5">미납</span>}{m.balance.toLocaleString()}<span className="text-[12px] font-bold">P</span>
                   </span>
                 </button>
               </li>

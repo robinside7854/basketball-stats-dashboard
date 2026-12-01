@@ -418,13 +418,16 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
               <div className="flex items-end justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-sm font-bold" style={{ color: 'var(--mm-muted)' }}>내 포인트</div>
-                  <div className="font-black text-[36px] leading-tight tabular-nums" style={{ color: 'var(--mm-ink)' }}>{fmtP(me.balance)}</div>
+                  <div className="font-black text-[36px] leading-tight tabular-nums" style={{ color: me.balance < 0 ? 'var(--mm-live-bg)' : 'var(--mm-ink)' }}>{fmtP(me.balance)}</div>
                 </div>
                 <div className="flex gap-1.5 shrink-0">
                   <button type="button" onClick={() => setSheet('refund')} className="mm-press min-h-11 px-3 text-sm font-bold" style={BTN_GHOST}>환불</button>
                   <button type="button" onClick={() => setSheet('charge')} className="mm-press min-h-11 px-4 text-sm font-black" style={BTN_PRIMARY}>충전</button>
                 </div>
               </div>
+              {me.balance < 0 && (
+                <div className="mt-1 text-sm font-bold break-keep" style={{ color: 'var(--mm-live-bg)' }}>미납 {(-me.balance).toLocaleString()}P. 입금하면 자동으로 채워져요.</div>
+              )}
               <div className="mt-1 text-xs" style={{ color: 'var(--mm-ink-soft)' }}>환불 가능 {me.refundable.toLocaleString()}원 · 유효기간 없음</div>
               {pending && (
                 <div className="mt-2 flex items-center justify-between gap-2 px-3 py-2" style={{ background: 'var(--mm-yellow-soft)', border: '1px solid var(--mm-yellow-strong)', borderRadius: 'var(--mm-radius-ctl)' }}>

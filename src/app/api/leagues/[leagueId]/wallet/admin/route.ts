@@ -327,16 +327,24 @@ export async function POST(req: Request, { params }: Ctx) {
     const { data: adminAcc } = await sb.from('league_user_accounts').select('id')
       .eq('league_id', leagueId).eq('league_player_id', playerId).eq('role', 'admin').limit(1).maybeSingle()
     const free = !!adminAcc
+    // 외상(2026-12-01 운영진) — 포인트가 모자라면 잔액을 마이너스(미납)로 두고 산다. 잔액이 이미 마이너스면 DB 가 막는다(미납이 쌓이지 않게).
+    const credit = !free && body.credit === true
     const { data, error } = await sb.rpc('wallet_buy_regular_pass', {
       p_team_id: teamId, p_player_id: playerId, p_month: month, p_use_tickets: free ? 0 : 10,
-      p_actor: `${actor} 대신 구매`,
-      ...(free ? { p_free: true } : {}),
+      p_actor: `${actor} 대신 구매${credit ? '(외상)' : ''}`,
+      ...(free ? { p_free: true } : credit ? { p_free: false, p_credit: true } : {}),
     })
-    if (error) return fail(error)
+    if (error) {
+      // 포인트 부족이면 화면이 「외상으로 살까요?」를 물을 수 있게 표시를 붙인다.
+      if (!credit && /포인트가 부족/.test(error.message)) {
+        return NextResponse.json({ error: '포인트가 모자라요', short: true }, { status: 409 })
+      }
+      return fail(error)
+    }
     const assign = await autoAssignAfterPass(sb, leagueId, playerId, month)
     const team_name = assign.team_id ? await teamNameInMonth(sb, leagueId, assign.team_id, month) : null
-    await logAudit({ req, action: 'wallet.pass.buy_for', targetTable: 'wallet_tickets', leagueId, teamId, detail: { player: playerId, month, free, discount_tickets: data ?? 0 } })
-    return NextResponse.json({ ok: true, free, discount_tickets: data ?? 0, team_name, assigned: assign.how }, { status: 201 })
+    await logAudit({ req, action: 'wallet.pass.buy_for', targetTable: 'wallet_tickets', leagueId, teamId, detail: { player: playerId, month, free, credit, discount_tickets: data ?? 0 } })
+    return NextResponse.json({ ok: true, free, credit, discount_tickets: data ?? 0, team_name, assigned: assign.how }, { status: 201 })
   }
 
   if (body.action === 'adjust') {
