@@ -38,13 +38,16 @@ function Box({ title, headline, children, wide = false }: { title: string; headl
 
 /** 아이콘 + 하루 평균 + 리그 순위(「3위 / 42명」) */
 function StatTile({ icon, label, value, rank, style }: { icon: React.ReactNode; label: string; value: number; rank: number; style: PlayStyle }) {
-  const rankText = style.ranked ? `${rank}위` : '순위 밖'
+  // 순위 자격(출전일)이 모자라면 「순위 밖」 대신 이유를 그대로(2026-12-01 운영진)
+  const rankText = style.ranked ? `${rank}위` : '출전 기준 미달'
   return (
     <div className="flex items-center gap-2 min-w-0">
       <span aria-hidden className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center" style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink)' }}>{icon}</span>
       <div className="min-w-0">
         <p className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>{label} <span className="tabular-nums">{value}</span></p>
-        <p className="font-jersey font-black tabular-nums leading-none mt-0.5" style={{ color: style.ranked && rank <= 3 ? 'var(--mm-yellow-strong)' : 'var(--mm-ink)', fontSize: '20px' }}>
+        <p className="font-jersey font-black tabular-nums leading-none mt-0.5" style={style.ranked
+          ? { color: rank <= 3 ? 'var(--mm-yellow-strong)' : 'var(--mm-ink)', fontSize: '20px' }
+          : { color: 'var(--mm-muted)', fontSize: '13px', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
           {rankText}{style.ranked && <span className="text-xs font-bold ml-1" style={{ color: 'var(--mm-muted)' }}>/ {style.pool_size}명</span>}
         </p>
       </div>
