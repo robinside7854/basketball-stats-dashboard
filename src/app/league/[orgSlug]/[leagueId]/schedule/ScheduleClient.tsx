@@ -6,7 +6,7 @@ import { useParams, useSearchParams } from 'next/navigation'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
-import { CalendarDays, Trash2, Loader2, BarChart2, ChevronDown, Pencil, Clock, MapPin, Users, CalendarOff, PenLine, ClipboardList } from 'lucide-react'
+import { CalendarDays, Trash2, Loader2, BarChart2, ChevronDown, Pencil, Clock, MapPin, Users, CalendarOff, PenLine, CheckCircle2, ClipboardList } from 'lucide-react'
 import { BasketballLoader } from '@/components/league/BasketballIcons'
 import EmptyState from '@/components/league/EmptyState'
 import SubTabLoadingSkeleton from '@/components/league/SubTabLoadingSkeleton'
@@ -556,16 +556,23 @@ function ScheduleContent({ venueDefaults }: { venueDefaults: VenueDefaults | nul
                 <div className="flex flex-wrap items-center gap-2">
                   {/* 기록 진입점 — 날짜 목록은 여기 하나다 (2026-10-11). 기록 화면에 따로 있던
                       날짜 목록을 걷어냈다. 오늘·지난 날짜에만 둔다(앞날은 기록할 것이 없다). */}
-                  {!sd.is_skipped && sd.date <= today && (
-                    <Link
-                      href={`/league/${orgSlug}/${leagueId}/record?date=${sd.date}`}
-                      className="inline-flex items-center gap-1.5 justify-center text-sm font-bold whitespace-nowrap px-3 py-2 min-h-[44px] transition-colors cursor-pointer"
-                      style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-yellow)' }}
-                    >
-                      <PenLine size={14} aria-hidden />
-                      기록하기
-                    </Link>
-                  )}
+                  {!sd.is_skipped && sd.date <= today && (() => {
+                    // 마감된 경기가 있는 날 = 「기록 완료」 표시(2026-12-01 운영진). 눌러 들어가면 그대로 기록 화면 — 다시 기록하기 가능
+                    const done = datesWithStats.has(sd.date)
+                    return (
+                      <Link
+                        href={`/league/${orgSlug}/${leagueId}/record?date=${sd.date}`}
+                        title={done ? '눌러서 다시 기록하기' : undefined}
+                        className="inline-flex items-center gap-1.5 justify-center text-sm font-bold whitespace-nowrap px-3 py-2 min-h-[44px] transition-colors cursor-pointer"
+                        style={done
+                          ? { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)' }
+                          : { background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-yellow)' }}
+                      >
+                        {done ? <CheckCircle2 size={14} aria-hidden style={{ color: 'var(--mm-win, #16a34a)' }} /> : <PenLine size={14} aria-hidden />}
+                        {done ? '기록 완료' : '기록하기'}
+                      </Link>
+                    )
+                  })()}
                   {!upcoming && boxscoreEl}
                   {!sd.is_skipped && (
                     <button
