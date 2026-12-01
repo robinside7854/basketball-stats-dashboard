@@ -82,6 +82,7 @@ export default function PassSaleBox({ leagueId }: { leagueId: string }) {
   }
 
   if (!sales) return null
+  const liveSale = sales.find(x => x.state === 'open' || x.state === 'upcoming') ?? null
   const btn = 'mm-press inline-flex items-center gap-1 min-h-10 px-3 text-sm font-bold'
   const input = 'mt-1 w-full min-h-11 px-3 border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-base'
 
@@ -92,9 +93,11 @@ export default function PassSaleBox({ leagueId }: { leagueId: string }) {
           <Crown size={18} style={{ color: '#D4AF37' }} aria-hidden />정규권 판매
         </h3>
         {!form && (
-          <button type="button" onClick={startNew} className={btn}
+          // 판매 중·판매 예정이 있으면 새로 열지 않는다(2026-12-01 운영진) — 고치기는 그 판매 줄의 「고치기」로
+          <button type="button" onClick={startNew} disabled={!!liveSale} className={`${btn} disabled:opacity-40 disabled:cursor-not-allowed`}
+            title={liveSale ? `${mon(liveSale.month)} 정규권 ${STATE[liveSale.state].t} — 마감 후 열기` : undefined}
             style={{ background: 'var(--mm-ink)', color: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-ctl)' }}>
-            판매 열기
+            {liveSale ? `${STATE[liveSale.state].t}` : '판매 열기'}
           </button>
         )}
       </div>
