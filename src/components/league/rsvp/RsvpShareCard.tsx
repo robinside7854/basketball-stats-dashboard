@@ -8,6 +8,7 @@ import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Copy, Image as ImageIcon, Loader2 } from 'lucide-react'
 import { positionShortOf } from '@/lib/league/positionGroup'
+import { Jersey } from '@/components/league/ui/Jersey'
 import { UNIFORM_FILL, dateLabel, type RsvpEntryView, type RsvpRes } from './rsvpTypes'
 
 type Team = NonNullable<RsvpRes['teams']>[number]
@@ -117,15 +118,15 @@ export default function RsvpShareCard({ gameDate, teams, entries, standings }: {
       <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
         <div ref={ref} style={{ width: 720, padding: 28, background: '#ffffff', color: '#111827', fontFamily: 'inherit', wordBreak: 'keep-all' }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
-            <div style={{ fontSize: 28, fontWeight: 900, letterSpacing: '-0.02em' }}>{title}</div>
-            <div style={{ fontSize: 16, fontWeight: 800, color: '#4b5563' }}>총 {total}명</div>
+            <div style={{ fontSize: 28, fontWeight: 900, letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>{title}</div>
+            <div style={{ fontSize: 16, fontWeight: 800, color: '#4b5563', whiteSpace: 'nowrap' }}>총 {total}명</div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.max(1, Math.min(3, rows.length))}, 1fr)`, gap: 14, marginTop: 18 }}>
             {rows.map(t => (
               <div key={t.id} style={{ border: '1.5px solid #e5e7eb', borderRadius: 14, padding: 14, display: 'flex', flexDirection: 'column' }}>
                 {/* 머리 = 색 점 · 팀 이름 · 순위 메달(2026-11-11 운영진 — 승무패 글줄이 읽기 어려웠다) */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ width: 18, height: 18, borderRadius: 999, background: UNIFORM_FILL[t.uniform ?? 'yellow'], boxShadow: 'inset 0 0 0 1.5px #d1d5db', flex: 'none' }} />
+                  <Jersey color={UNIFORM_FILL[t.uniform ?? 'yellow']} />
                   <span style={{ minWidth: 0, lineHeight: 1.1 }}>
                     <span style={{ display: 'block', fontSize: 10, fontWeight: 900, letterSpacing: '0.12em', color: '#9ca3af' }}>TEAM</span>
                     <span style={{ display: 'block', fontSize: 19, fontWeight: 900, whiteSpace: 'nowrap' }}>{t.name}</span>

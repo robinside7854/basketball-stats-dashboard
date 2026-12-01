@@ -8,19 +8,11 @@ import { Image as ImageIcon, Loader2, Crown } from 'lucide-react'
 import { positionShortOf } from '@/lib/league/positionGroup'
 import { copyNodeImage } from '@/lib/util/copyNodeImage'
 import { UNIFORM_FILL } from '@/components/league/rsvp/rsvpTypes'
+import { Jersey } from '@/components/league/ui/Jersey'
 import type { PassSale, PassBuyer } from '@/lib/wallet/passSales'
 
 const mon = (m: string) => `${Number(m.slice(5, 7))}월`
 
-/** 민소매 농구 유니폼 그림 — 그 달 유니폼 색(색 점보다 알아보기 쉽다, 2026-12-01 운영진). 흰색도 보이게 회색 테두리. */
-function Jersey({ color }: { color: string }) {
-  return (
-    <svg width="30" height="34" viewBox="0 0 30 34" aria-hidden style={{ flex: 'none' }}>
-      <path d="M8 1H11.5C12 6 13.4 8.2 15 8.2S18 6 18.5 1H22C22 7 24.5 11 28 12V33H2V12C5.5 11 8 7 8 1Z"
-        fill={color} stroke="#9ca3af" strokeWidth="1.3" strokeLinejoin="round" />
-    </svg>
-  )
-}
 
 export default function PassResultShare({ sale, buyers }: { sale: PassSale; buyers: PassBuyer[] }) {
   const ref = useRef<HTMLDivElement>(null)
