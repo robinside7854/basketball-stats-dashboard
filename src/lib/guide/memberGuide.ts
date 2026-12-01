@@ -60,7 +60,7 @@ export const MEMBER_GUIDE: GuideSection[] = [
         lines: [
           { t: '매주 월요일 홈 맨 위에 참 / 불이 열려요.', icon: 'bell', auto: true },
           { t: '금요일 밤까지 누를 수 있어요.', icon: 'clock' },
-          { t: '월초엔 정규권 판매가 끝나야 열려요.', icon: 'clock', tip: true },
+          { t: '월초엔 정규권 판매가 끝나거나 다 팔려야 열려요.', icon: 'clock', tip: true },
           { t: '정규 멤버는 「참」이면 바로 배정돼요.', icon: 'crown', auto: true },
           { t: '정규 멤버는 참·불을 꼭 눌러요.', icon: 'x' },
           { t: '비정규는 나올 때만 「참」을 눌러요.', icon: 'ticket' },

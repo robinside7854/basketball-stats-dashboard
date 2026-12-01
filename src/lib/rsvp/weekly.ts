@@ -91,10 +91,16 @@ export function currentWindow(rules: RsvpRules, now = new Date()): RsvpWindow | 
  *  기간이 끝났거나 조기 마감이면 null. 경기 달 = 판매 달이라 월초 첫 주에만 걸린다. 운영진 화면은 막지 않는다. */
 export async function passSaleHold(sb: SB, leagueId: string, gameDate: string, now = new Date()): Promise<string | null> {
   const teamId = await resolveTeamId(leagueId)
-  const { data } = await sb.from('wallet_pass_sales').select('closes_at, closed_early_at')
-    .eq('team_id', teamId).eq('month', `${gameDate.slice(0, 7)}-01`).maybeSingle()
-  const s = data as { closes_at: string; closed_early_at: string | null } | null
+  const month = `${gameDate.slice(0, 7)}-01`
+  const { data } = await sb.from('wallet_pass_sales').select('closes_at, closed_early_at, capacity')
+    .eq('team_id', teamId).eq('month', month).maybeSingle()
+  const s = data as { closes_at: string; closed_early_at: string | null; capacity: number } | null
   if (!s || s.closed_early_at || now.getTime() >= Date.parse(s.closes_at)) return null
+  // 정원이 다 차면 판매가 끝난 것으로 본다(2026-12-01 운영진 — 18명 다 샀는데 참가신청이 안 열렸다).
+  //   돌려준(returned) 표는 빼고 센다 — 누가 돌려주면 자리가 나서 다시 잠긴다.
+  const { count } = await sb.from('wallet_tickets').select('id', { count: 'exact', head: true })
+    .eq('team_id', teamId).eq('kind', 'regular_pass').eq('month', month).neq('status', 'returned')
+  if ((count ?? 0) >= s.capacity) return null
   return s.closes_at
 }
 
