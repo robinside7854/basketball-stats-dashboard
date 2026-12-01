@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Crown, Copy } from 'lucide-react'
 import type { PassSale, PassBuyer } from '@/lib/wallet/passSales'
+import PassResultShare from './PassResultShare'
 
 type Sale = PassSale & { buyers: PassBuyer[] }
 
@@ -178,6 +179,11 @@ export default function PassSaleBox({ leagueId }: { leagueId: string }) {
                   지난달 정규가 아니었던 {noTeam.length}명은 「명단 → 편집 → 달별 정규 멤버」에서 팀을 정해 주세요.
                 </p>
               )}
+              {/* 정원이 다 차면 팀별 결과를 단톡방용 그림으로(그 전엔 비활성, 2026-12-01 운영진) */}
+              <div className="mt-2 flex items-center gap-2 flex-wrap">
+                <PassResultShare sale={s} buyers={s.buyers} />
+                {s.sold < s.capacity && <span className="text-xs" style={{ color: 'var(--mm-muted)' }}>정원 마감 후 사용</span>}
+              </div>
             </li>
           )
         })}

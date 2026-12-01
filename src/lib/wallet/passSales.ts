@@ -14,7 +14,11 @@ export type PassSale = {
   id: string; month: string; opens_at: string; closes_at: string; capacity: number
   closed_early_at: string | null; sold: number; state: PassSaleState
 }
-export type PassBuyer = { player_id: string; name: string; team_id: string | null; team_name: string | null; bought_at: string }
+export type PassBuyer = {
+  player_id: string; name: string; team_id: string | null; team_name: string | null; bought_at: string
+  /** 결과 그림용(2026-12-01 운영진) — 포지션 · 그 달 팀 유니폼 색 */
+  position?: string | null; uniform?: 'yellow' | 'white' | 'black' | null
+}
 
 const SALE_COLS = 'id, month, opens_at, closes_at, capacity, closed_early_at'
 
@@ -83,19 +87,23 @@ export async function autoAssignAfterPass(
 
 /** 그 달 정규권을 산 사람 + 그 달 정규 팀(어드민 판매 칸) */
 export async function loadPassBuyers(sb: SupabaseClient, leagueId: string, teamId: string, month: string): Promise<PassBuyer[]> {
-  const [tRes, pRes, rows, resolve, q] = await Promise.all([
+  const [tRes, pRes, rows, resolve, q, uRes] = await Promise.all([
     sb.from('wallet_tickets').select('league_player_id, created_at').eq('team_id', teamId)
       .eq('kind', 'regular_pass').eq('month', month).neq('status', 'returned').order('created_at'),
-    sb.from('league_players').select('id, name').eq('team_id', teamId),
+    sb.from('league_players').select('id, name, position').eq('team_id', teamId),
     loadMonthRoster(sb, leagueId, month),
     loadIdentityResolver(sb, leagueId),
     quarterOfMonth(sb, leagueId, month),
+    sb.from('league_team_month_uniforms').select('team_id, uniform').eq('league_id', leagueId).eq('month', month),
   ])
   const nm = new Map((pRes.data ?? []).map(p => [p.id as string, p.name as string]))
+  const pos = new Map((pRes.data ?? []).map(p => [p.id as string, (p as { position?: string | null }).position ?? null]))
+  const uni = new Map(((uRes.data ?? []) as { team_id: string; uniform: 'yellow' | 'white' | 'black' }[]).map(u => [u.team_id, u.uniform]))
   return ((tRes.data ?? []) as { league_player_id: string; created_at: string }[]).map(t => {
     const r = rows.get(t.league_player_id)
     const team = r?.team_id && r.is_regular ? r.team_id : null
-    return { player_id: t.league_player_id, name: nm.get(t.league_player_id) ?? '알 수 없음', team_id: team, team_name: team ? resolve(team, q?.id)?.display_name ?? null : null, bought_at: t.created_at }
+    return { player_id: t.league_player_id, name: nm.get(t.league_player_id) ?? '알 수 없음', team_id: team, team_name: team ? resolve(team, q?.id)?.display_name ?? null : null, bought_at: t.created_at,
+      position: pos.get(t.league_player_id) ?? null, uniform: team ? uni.get(team) ?? null : null }
   })
 }
 
