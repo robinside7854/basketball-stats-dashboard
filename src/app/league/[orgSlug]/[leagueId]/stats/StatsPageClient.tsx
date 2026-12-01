@@ -952,26 +952,37 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
           onChange={setSelectedQuarterId}
         />
         {/* 팀 필터 — 여러 개 고르기 */}
-        {teamOptions.length > 1 && (
-          <div role="group" aria-label="팀" className="flex flex-wrap items-center gap-1.5">
-            {teamOptions.map(t => (
-              <Chip key={t.name} as="button" size="xs" selected={teamSel.has(t.name)}
-                onClick={() => setTeamSel(prev => { const n = new Set(prev); if (n.has(t.name)) n.delete(t.name); else n.add(t.name); return n })}>
-                <span className="inline-flex items-center gap-1.5">
-                  <span aria-hidden className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: t.color, boxShadow: swatchEdge(t.color) }} />
-                  {t.name}
-                </span>
-              </Chip>
-            ))}
-            {teamSel.size > 0 && (
-              <button type="button" onClick={() => setTeamSel(new Set())}
-                className="inline-flex items-center min-h-9 px-1 text-xs font-bold underline underline-offset-4 cursor-pointer"
-                style={{ color: 'var(--mm-ink-soft)' }}>
-                팀 전체
-              </button>
-            )}
-          </div>
-        )}
+        {teamOptions.length > 1 && (() => {
+          // 진짜 팀은 한 줄(긴 팀명도 꺾이지 않게) · 비정규·「팀 전체」는 아랫줄 (2026-12-01 운영진)
+          const chip = (t: { name: string; color: string }) => (
+            <Chip key={t.name} as="button" size="xs" selected={teamSel.has(t.name)} className="whitespace-nowrap"
+              onClick={() => setTeamSel(prev => { const n = new Set(prev); if (n.has(t.name)) n.delete(t.name); else n.add(t.name); return n })}>
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                <span aria-hidden className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: t.color, boxShadow: swatchEdge(t.color) }} />
+                {t.name}
+              </span>
+            </Chip>
+          )
+          const real = teamOptions.filter(t => t.name !== '비정규')
+          const extra = teamOptions.filter(t => t.name === '비정규')
+          return (
+            <div role="group" aria-label="팀" className="space-y-1.5">
+              {real.length > 0 && <div className="flex flex-nowrap items-center gap-1.5">{real.map(chip)}</div>}
+              {(extra.length > 0 || teamSel.size > 0) && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {extra.map(chip)}
+                  {teamSel.size > 0 && (
+                    <button type="button" onClick={() => setTeamSel(new Set())}
+                      className="inline-flex items-center min-h-8 px-1 text-xs font-bold underline underline-offset-4 cursor-pointer"
+                      style={{ color: 'var(--mm-ink-soft)' }}>
+                      팀 전체
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )
+        })()}
         {/* 2줄: 고급 지표 버튼 */}
         <div className="flex">{modeChips}</div>
       </SectionCard>
