@@ -123,7 +123,7 @@ export const ADMIN_GUIDE: AdminSection[] = [
           { icon: 'crown', who: 'admin', when: '월말', title: '정규권 판매 열기', desc: '월렛 어드민에서 기간과 정원 정하기' },
           { icon: 'copy', who: 'admin', title: '단톡방 안내', desc: '판매 칸 「안내 복사」 → 붙여 넣기' },
           { icon: 'users', who: 'auto', title: '같은 팀 자동', desc: '지난달 정규가 사면 그 팀으로' },
-          { icon: 'clock', who: 'auto', title: '참가신청 대기', desc: '판매 마감 전엔 그 달 첫 경기 신청이 잠겨요' },
+          { icon: 'clock', who: 'auto', title: '참가신청 대기', desc: '판매 마감·정원 다 차기 전엔 신청이 잠겨요' },
           { icon: 'pen', who: 'admin', title: '새 정규 팀 정하기', desc: '「팀 정해야 해요」인 사람 → 달별 정규 멤버' },
           { icon: 'shirt', who: 'admin', title: '유니폼 색', desc: '팀 칸 위 노랑 · 흰색 · 검정' },
         ],
