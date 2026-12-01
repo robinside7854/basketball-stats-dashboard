@@ -19,7 +19,7 @@ export interface H2HSide {
   totals: H2HTotals
 }
 
-export default function HeadToHeadBars({ a, b, centerSub }: { a: H2HSide; b: H2HSide; centerSub: string }) {
+export default function HeadToHeadBars({ a, b, centerSub, expanded = false }: { a: H2HSide; b: H2HSide; centerSub: string; expanded?: boolean }) {
   const colorA = a.color
   const colorB = b.color
   const A = a.totals
@@ -42,8 +42,10 @@ export default function HeadToHeadBars({ a, b, centerSub }: { a: H2HSide; b: H2H
   ]
 
   // 리뉴얼 R0 (2026-10-31): 처음엔 핵심 4줄(득점·리바운드·어시스트·야투율)만, 나머지는 「더 보기」.
-  const [showAll, setShowAll] = useState(false)
+  // 박스스코어 팀 비교는 늘 펼침(2026-12-01 운영진) — expanded
   const KEY_ROWS = new Set(['득점', '속공 득점', '리바운드', '어시스트', '야투율'])
+  const [showAllState, setShowAll] = useState(false)
+  const showAll = expanded || showAllState
   const shown = showAll ? items : items.filter(i => KEY_ROWS.has(i.label))
 
   return (

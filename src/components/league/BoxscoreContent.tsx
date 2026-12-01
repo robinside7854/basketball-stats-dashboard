@@ -874,10 +874,12 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
 
               {/* 상대 칩 — 팀을 골랐을 때만. 칩마다 그날 그 상대와의 전적 */}
               {opponents.length > 0 && (
-                <div className="flex items-center gap-1.5 flex-wrap" role="group" aria-label="상대 팀 필터">
-                  <span className="text-xs font-bold break-keep mr-0.5" style={{ color: 'var(--mm-muted)' }}>상대</span>
+                // 늘 한 줄(2026-12-01 운영진) — 전적은 팀 이름 아래 줄로
+                <div className="flex items-center gap-1.5" role="group" aria-label="상대 팀 필터">
+                  <span className="text-xs font-bold whitespace-nowrap shrink-0" style={{ color: 'var(--mm-muted)' }}>상대</span>
+                  <div className="mm-seg mm-seg-full gap-1.5 flex-1 min-w-0">
                   {[{ id: 'all', name: '전체', color: null as string | null, rec: '' }, ...opponents.map(o => ({
-                    id: o.id, name: `vs ${o.name}`, color: o.color,
+                    id: o.id, name: o.name, color: o.color,
                     rec: o.w + o.l + o.d > 0 ? `${o.w}승 ${o.l}패${o.d ? ` ${o.d}무` : ''}` : '',
                   }))].map(o => {
                     const on = oppFilter === o.id
@@ -887,17 +889,20 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                         type="button"
                         onClick={() => setOppFilter(o.id)}
                         aria-pressed={on}
-                        className="mm-press px-3 py-1.5 text-xs font-bold cursor-pointer min-h-11 inline-flex items-center gap-1.5 break-keep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
+                        className="mm-press px-1.5 py-1 text-[12px] font-bold cursor-pointer min-h-11 inline-flex flex-col items-center justify-center leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
                         style={on
                           ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)', border: '1px solid var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' }
                           : { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}
                       >
-                        {o.color && <span aria-hidden className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: o.color, boxShadow: swatchEdge(o.color) }} />}
-                        <span>{o.name}</span>
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                          {o.color && <span aria-hidden className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: o.color, boxShadow: swatchEdge(o.color) }} />}
+                          {o.name}
+                        </span>
                         {o.rec && <span className="font-semibold tabular-nums whitespace-nowrap" style={{ opacity: 0.75 }}>{o.rec}</span>}
                       </button>
                     )
                   })}
+                  </div>
                 </div>
               )}
 
@@ -1118,9 +1123,6 @@ function TeamComparePanel({ games }: { games: GameData[] }) {
 
       {/* 조합 버튼 — 팀 3개면 3쌍이 자연스럽게 grid-cols-3 */}
       <div>
-        <h2 className="text-base lg:text-lg font-black mb-2" style={{ color: 'var(--mm-ink)', letterSpacing: '-0.005em' }}>
-          이날 맞붙은 팀
-        </h2>
         <div
           className="grid gap-1.5"
           style={{ gridTemplateColumns: `repeat(auto-fit, minmax(180px, 1fr))` }}
@@ -1170,6 +1172,7 @@ function TeamComparePanel({ games }: { games: GameData[] }) {
         // 팀 탭 「누적 맞대결」과 같이 폭을 묶어 가운데로 — PC 전폭이면 항목명과 양끝 숫자가 너무 멀다
         <div className="max-w-3xl mx-auto">
           <HeadToHeadBars
+            expanded
             a={{ name: A.name, color: colorA, sub: '', totals: A }}
             b={{ name: B.name, color: colorB, sub: '', totals: B }}
             centerSub={`맞대결 ${h2h.gameCount}경기`}

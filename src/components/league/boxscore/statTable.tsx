@@ -272,32 +272,33 @@ export function ShotDonut({ parts, total }: { parts: { v: number; color: string 
   )
 }
 
-/** 슛 종류별 성공/시도·성공률·시도 비중 — 위 막대 = 시도 비중, 아래 칸 넷 */
+/** 슛 종류별 성공/시도·성공률·시도 비중 — 표 한 장(2026-12-01 운영진: 원형 차트 빼고 가로 넉넉히) */
 export function ShotBreakdown({ r }: { r: TotalLine }) {
   const types = shotTypesOf(r)
   const total = types.reduce((n, t) => n + t.a, 0)
   if (total === 0) return <p className="text-xs py-1" style={{ color: 'var(--mm-muted)' }}>야투 시도가 없어요</p>
+  const th = 'py-1.5 px-2 text-[12px] font-bold text-center whitespace-nowrap'
+  const td = 't-num py-1.5 px-2 text-sm font-bold text-center whitespace-nowrap'
   return (
-    <div className="flex items-center gap-2">
-      <ShotDonut parts={types.map((t, i) => ({ v: t.a, color: SHOT_COLORS[i] }))} total={total} />
-      <div className="grid grid-cols-4 gap-1 flex-1 min-w-0">
+    <table className="w-full" style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-chip)', borderCollapse: 'separate', borderSpacing: 0 }}>
+      <thead>
+        <tr style={{ color: 'var(--mm-muted)' }}>
+          <th className={th + ' text-left'}>종류</th><th className={th}>성공/시도</th><th className={th}>성공률</th><th className={th}>비중</th>
+        </tr>
+      </thead>
+      <tbody>
         {types.map((t, i) => (
-          <div key={t.label} className="text-center py-1 px-0.5 min-w-0 overflow-hidden" style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-chip)' }}>
-            <div className="flex items-center justify-center gap-1 text-[12px] font-semibold break-keep" style={{ color: 'var(--mm-muted)' }}>
-              <span className="w-2 h-2 shrink-0" style={{ background: SHOT_COLORS[i], borderRadius: 999 }} aria-hidden />{t.label}
-            </div>
-            <div className="t-num text-sm font-bold leading-tight" style={{ color: 'var(--mm-ink)' }}>{t.m}/{t.a}</div>
-            <div className="t-num text-[12px] font-semibold" style={{ color: 'var(--mm-ink-soft)' }}>
-              {t.a > 0 ? `${Math.round(t.m / t.a * 100)}%` : '—'}
-            </div>
-            {/* 「비중 23%」를 한 줄로 두면 폰 좁은 칸 밖으로 튀어나왔다(2026-11-27 운영진) — 글자와 숫자를 두 줄로 */}
-            <div className="t-num text-[12px] font-semibold leading-tight" style={{ color: 'var(--mm-muted)' }}>
-              <span className="block">비중</span><span className="block">{Math.round(t.a / total * 100)}%</span>
-            </div>
-          </div>
+          <tr key={t.label} style={{ borderTop: '1px solid var(--mm-rule)' }}>
+            <td className="py-1.5 px-2 text-[13px] font-semibold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
+              <span className="inline-block w-2 h-2 mr-1.5 align-middle" style={{ background: SHOT_COLORS[i], borderRadius: 999 }} aria-hidden />{t.label}
+            </td>
+            <td className={td} style={{ color: 'var(--mm-ink)' }}>{t.m}/{t.a}</td>
+            <td className={td} style={{ color: 'var(--mm-ink-soft)' }}>{t.a > 0 ? `${Math.round(t.m / t.a * 100)}%` : '—'}</td>
+            <td className={td} style={{ color: 'var(--mm-muted)' }}>{Math.round(t.a / total * 100)}%</td>
+          </tr>
         ))}
-      </div>
-    </div>
+      </tbody>
+    </table>
   )
 }
 
@@ -428,7 +429,6 @@ export function StatTable({ rows, showGP = false, ddKinds, onPlayerPick, total, 
                         <PlayerName row={rr} onPlayerPick={onPlayerPick} />
                         {isMe && <MeTag />}
                         <ClipLink row={rr} />
-                        <PlayerShareLink row={rr} />
                       </span>
                     </div>
                   </div>
@@ -602,7 +602,6 @@ export function MobileStatCards({ rows, showGP = false, ddKinds, onPlayerPick, h
                     <PlayerName row={rr} onPlayerPick={onPlayerPick} className="truncate min-w-0 leading-tight" />
                     {isMe && <MeTag />}
                     <ClipLink row={rr} />
-                        <PlayerShareLink row={rr} />
                   </span>
                   {(rr.team_name || showGP) && (
                     <span className="flex items-center gap-1.5 min-w-0 text-xs leading-tight mt-0.5" style={{ color: 'var(--mm-muted)' }}>
