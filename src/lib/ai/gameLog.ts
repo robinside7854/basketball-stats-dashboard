@@ -107,6 +107,8 @@ const rangeLabel = (r: Range) => (r.from || r.to ? `${r.from ?? '처음'}~${r.to
 
 function findPlayer(log: GameLog, name: string): string | null {
   const n = norm(name || '')
+  // 빈 이름은 못 찾은 것 — 빈 글자는 모든 이름에 「포함」돼 아무 선수나 골라졌다(2026-12-01)
+  if (n.length < 2) return null
   const all = Object.entries(log.names)
   return all.find(([, v]) => norm(v) === n)?.[0] ?? all.find(([, v]) => norm(v).includes(n) || n.includes(norm(v)))?.[0] ?? null
 }
@@ -120,9 +122,11 @@ function addTo(a: Agg, g: LogGame, tid: string, line: BoxLine) {
   a.n++; addBoxLine(a.s, line)
   const r = sideWon(g, tid); if (r === 'W') a.w++; else if (r === 'L') a.l++; else a.d++
 }
+const winRate = (c: Agg) => (c.n > 0 ? `${Math.round((c.w / c.n) * 100)}%` : '-')
 const statRows = (cols: Agg[]) => [
   ['경기 수', ...cols.map(c => `${c.n}경기`)],
   ['승패', ...cols.map(c => `${c.w}승 ${c.l}패${c.d ? ` ${c.d}무` : ''}`)],
+  ['승률', ...cols.map(winRate)],
   ['득점', ...cols.map(c => String(per(c.s.pts, c.n)))],
   ['리바운드', ...cols.map(c => String(per(c.s.reb, c.n)))],
   ['어시스트', ...cols.map(c => String(per(c.s.ast, c.n)))],
@@ -135,10 +139,11 @@ const statRows = (cols: Agg[]) => [
 
 export type ToolOut = { result: unknown; block?: Record<string, unknown> }
 
-/** ① 선수 맞대결 — A 가 B 와 같은 팀일 때 / B 를 상대할 때 / B 가 안 뛴 경기 (경기당) */
+/** ① 두 선수 — A 의 기록을 「B 와 한 팀」 / 「B 와 맞붙음」 / 「B 안 나옴」 경기로 나눔 (경기당) */
 function playerMatchup(log: GameLog, a: { player: string; other: string } & Range): ToolOut {
   const pa = findPlayer(log, a.player), pb = findPlayer(log, a.other)
-  if (!pa || !pb) return { result: { error: `선수를 찾지 못함: ${!pa ? a.player : a.other}` } }
+  if (!pa || !pb) return { result: { error: `선수를 찾지 못함: ${!pa ? a.player : a.other || '(상대 선수 이름 없음 — 한 선수의 상대별 전적은 opponents)'}` } }
+  if (pa === pb) return { result: { error: '같은 선수 둘 — 두 선수를 넣어야 함' } }
   const withB = agg(), vsB = agg(), noB = agg()
   for (const g of log.games) {
     if (!inRange(g.date, a)) continue
@@ -149,8 +154,8 @@ function playerMatchup(log: GameLog, a: { player: string; other: string } & Rang
   const A = log.names[pa], B = log.names[pb]
   const rows = statRows([withB, vsB, noB])
   return {
-    result: { 기간: rangeLabel(a), 선수: A, 비교: B, 표: rows },
-    block: { type: 'table', title: `${A} — ${B}와(과) 같은 팀 · 상대 · 없을 때 (경기당) · ${rangeLabel(a)}`, columns: ['항목', '같은 팀', `${B} 상대`, `${B} 없음`], rows },
+    result: { 기간: rangeLabel(a), 기록_주인: A, 기준_선수: B, 칸: [`${B}와 한 팀으로 뛴 경기`, `${B}와 상대 팀으로 맞붙은 경기`, `${B}가 안 나온 경기`], 표: rows },
+    block: { type: 'table', title: `${A} 선수 기록(경기당) — ${B} 선수와의 관계별 · ${rangeLabel(a)}`, columns: [`${A} 기록`, `${B}와 한 팀`, `${B}와 맞붙음`, `${B} 안 나옴`], rows },
   }
 }
 
@@ -252,12 +257,51 @@ function duo(log: GameLog, a: { player: string; min_games?: number } & Range): T
   }
 }
 
+/** ⑥ 상대 선수별 전적 — A 가 상대 팀에 B 가 있던 경기의 A 승률(평소 승률과 비교). 「나는 누구에게 약한가·강한가」 (2026-12-01) */
+function opponents(log: GameLog, a: { player: string; order?: string; min_games?: number } & Range): ToolOut {
+  const pid = findPlayer(log, a.player)
+  if (!pid) return { result: { error: `선수를 찾지 못함: ${a.player || '(이름 없음)'}` } }
+  const all = agg(), by = new Map<string, Agg>()
+  for (const g of log.games) {
+    if (!inRange(g.date, a)) continue
+    const me = g.lines[pid]; if (!me) continue
+    addTo(all, g, me[0], me[1])
+    for (const [oid, [tid]] of Object.entries(g.lines)) {
+      if (oid === pid || tid === me[0]) continue
+      const x = by.get(oid) ?? agg(); addTo(x, g, me[0], me[1]); by.set(oid, x)
+    }
+  }
+  const me = log.names[pid]
+  if (!all.n) return { result: { error: `${me} 선수 기록 없음(${rangeLabel(a)})` } }
+  const base = Math.round((all.w / all.n) * 100)
+  const strong = a.order === 'strong'
+  const pick = (minG: number) => [...by.entries()].filter(([o, x]) => x.n >= minG && log.names[o])
+    .map(([o, x]) => ({ name: log.names[o], x, wr: Math.round((x.w / x.n) * 100) }))
+  // 표본이 적은 상대는 뺀다 — 기본 5경기, 그 기준에 3명이 안 되면 3경기
+  let minG = a.min_games ?? 5
+  let list = pick(minG)
+  if (a.min_games == null && list.length < 3) { minG = 3; list = pick(minG) }
+  list.sort((p, q) => (strong ? q.wr - p.wr : p.wr - q.wr) || q.x.n - p.x.n)
+  list = list.slice(0, 10)
+  const myPts = per(all.s.pts, all.n)
+  const rows = list.map(({ name, x, wr }) => [
+    name, `${x.n}경기`, `${x.w}승 ${x.l}패${x.d ? ` ${x.d}무` : ''}`, `${wr}%`,
+    `${wr - base > 0 ? '+' : ''}${wr - base}%p`, `${per(x.s.pts, x.n)} (평소 ${myPts})`,
+  ])
+  const how = strong ? '내 승률 높은 순' : '내 승률 낮은 순'
+  return {
+    result: { 기간: rangeLabel(a), 선수: me, 평소: `${all.n}경기 ${all.w}승 ${all.l}패 · 승률 ${base}% · 득점 ${myPts}`, 기준: `상대 팀에 그 선수가 있던 경기 · ${minG}경기 이상 · ${how}`, 상대별: rows },
+    block: { type: 'table', title: `${me} 선수 — 상대 팀에 그 선수가 있을 때 (${how}) · 평소 승률 ${base}% · ${rangeLabel(a)} · ${minG}경기 이상`, columns: ['상대 선수', '맞붙은 경기', `${me} 승패`, `${me} 승률`, '평소보다', `${me} 득점`], rows },
+  }
+}
+
 const RANGE_PROPS = {
   from: { type: 'STRING', description: '시작 날짜 YYYY-MM-DD (없으면 처음부터)' },
   to: { type: 'STRING', description: '끝 날짜 YYYY-MM-DD (없으면 지금까지)' },
 }
 export const TOOL_DECLARATIONS = [
-  { name: 'player_matchup', description: '선수 A 의 경기당 기록을 선수 B 와 같은 팀일 때 · B 를 상대할 때 · B 가 안 뛴 경기로 나눠 비교', parameters: { type: 'OBJECT', properties: { player: { type: 'STRING' }, other: { type: 'STRING' }, ...RANGE_PROPS }, required: ['player', 'other'] } },
+  { name: 'player_matchup', description: '이름이 정해진 두 선수 A·B. A 의 경기당 기록을 B 와 한 팀 · B 와 맞붙음 · B 안 나옴 경기로 나눠 비교. other 에 반드시 두 번째 선수 이름. 상대가 누구인지 정해지지 않은 질문(「내가 약한 상대」 등)은 opponents', parameters: { type: 'OBJECT', properties: { player: { type: 'STRING' }, other: { type: 'STRING' }, ...RANGE_PROPS }, required: ['player', 'other'] } },
+  { name: 'opponents', description: '한 선수의 상대 선수별 전적 — 상대 팀에 그 선수가 있던 경기의 승률을 평소 승률과 비교. 「맞대결에서 밀리는·약한·천적」이면 order=weak, 「잘 이기는·강한」이면 order=strong', parameters: { type: 'OBJECT', properties: { player: { type: 'STRING' }, order: { type: 'STRING', enum: ['weak', 'strong'] }, min_games: { type: 'INTEGER', description: '최소 맞붙은 경기(기본 5)' }, ...RANGE_PROPS }, required: ['player'] } },
   { name: 'player_game_log', description: '선수의 날짜별(하루 합계) 기록, 최근 순. 흐름·부진·최근 폼 질문', parameters: { type: 'OBJECT', properties: { player: { type: 'STRING' }, last_days: { type: 'INTEGER', description: '최근 며칠(기본 8, 최대 15)' }, ...RANGE_PROPS }, required: ['player'] } },
   { name: 'team_matchup', description: '두 팀이 맞붙은 경기의 전적과 팀 경기당 기록. 팀 이름은 그 분기 이름', parameters: { type: 'OBJECT', properties: { team_a: { type: 'STRING' }, team_b: { type: 'STRING' }, ...RANGE_PROPS }, required: ['team_a', 'team_b'] } },
   { name: 'rankings', description: '기간별 선수 순위(경기당). stat: points·rebounds·assists·steals·blocks·turnovers·fg_pct·three_pct·ft_pct·threes_made', parameters: { type: 'OBJECT', properties: { stat: { type: 'STRING', enum: Object.keys(STAT) }, ascending: { type: 'BOOLEAN', description: '낮은 순이면 true' }, min_games: { type: 'INTEGER' }, ...RANGE_PROPS }, required: ['stat'] } },
@@ -273,12 +317,18 @@ export async function runTool(leagueId: string, name: string, args: Record<strin
     case 'team_matchup': return teamMatchup(log, a)
     case 'rankings': return rankings(log, a)
     case 'duo': return duo(log, a)
+    case 'opponents': return opponents(log, a)
     default: return { result: { error: `모르는 도구: ${name}` } }
   }
 }
 
 /** 질문 글만 보고 꼭 필요한 조회를 서버가 먼저 고른다(2026-11-29 — AI 가 도구를 안 부르고 「기록에 없음」이라 답했다) */
-export async function presetTools(leagueId: string, question: string): Promise<{ name: string; args: Record<string, unknown> }[]> {
+const VS = /맞대결|상대|전적|vs|이겨|이기|우위|밀리|밀려|약한|약해|천적|고전|강한|강해|먹잇감/i
+// 「강한 선수」는 「나에게 강한 = 내가 약한」으로 읽는다 — 내가 잘 이기는 쪽만 strong
+const orderOf = (q: string) => (/잘이기|이기는|내가강한|우위|먹잇감|압도/.test(q.replace(/\s/g, '')) ? 'strong' : 'weak')
+const ABOUT_ME = /(^|[^가-힣])(내가|나는|나한테|나보다|나랑|나와|내|나의|저는|제가|저랑|나)(?=[^가-힣]|$)/
+
+export async function presetTools(leagueId: string, question: string, myPlayerId?: string | null): Promise<{ name: string; args: Record<string, unknown> }[]> {
   const log = await getGameLog(leagueId)
   const q = norm(question)
   const found: { id: string; at: number; name: string }[] = []
@@ -297,6 +347,13 @@ export async function presetTools(leagueId: string, question: string): Promise<{
   } else if (found.length === 1) {
     if (/최근|흐름|폼|부진|요즘|경기별|날짜별/.test(question)) out.push({ name: 'player_game_log', args: { player: found[0].name } })
     if (/누구랑|누구와|같이|듀오|궁합|호흡/.test(question)) out.push({ name: 'duo', args: { player: found[0].name } })
+    else if (VS.test(question)) out.push({ name: 'opponents', args: { player: found[0].name, order: orderOf(question) } })
+  } else if (myPlayerId && log.names[myPlayerId] && ABOUT_ME.test(question)) {
+    // 「내가 …」 — 이름이 없으면 질문한 회원 본인 (2026-12-01)
+    const me = log.names[myPlayerId]
+    if (/누구랑|누구와|같이|듀오|궁합|호흡|팀동료|동료/.test(question)) out.push({ name: 'duo', args: { player: me } })
+    else if (VS.test(question)) out.push({ name: 'opponents', args: { player: me, order: orderOf(question) } })
+    else if (/최근|흐름|폼|부진|요즘|경기별|날짜별/.test(question)) out.push({ name: 'player_game_log', args: { player: me } })
   }
   return out
 }

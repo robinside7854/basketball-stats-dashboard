@@ -122,7 +122,9 @@ export async function POST(req: Request, { params }: Ctx) {
     '「분기별」 질문은 표에 있는 모든 분기를 각각 답한다(한 분기만 답하지 않는다). 분기마다 표 하나 또는 분기를 열로 둔 표.',
     '답은 질문이 원하는 깊이로 — 순위는 5~10명, 숫자 근거를 빠뜨리지 않는다. 블록은 1~5개.',
     '선수 공략·강점·약점 질문: 「질문 속 선수 · 리그 평균 대조」 표가 답 아래에 자동으로 붙는다 — 표를 다시 만들지 말고, 리그 평균보다 높은/낮은 항목과 공격 유형 비중을 짚어 points(강점·약점·공략·개선 태그, 4~6개, 각 줄에 「내 값 vs 리그 평균」 숫자)로 해석한다.',
-    '선수 둘 표(같은 팀 · 상대 · 없을 때)는 질문 뜻에 맞는 칸을 골라 해석한다 — 「같이·팀동료·호흡·궁합」이면 같은 팀 칸, 「맞대결·상대·전적·막는」이면 상대 칸, 뜻이 애매하면 두 칸을 다 짚는다.',
+    '두 선수 표(「한 팀」 = 두 사람이 같은 팀으로 뛴 경기 · 「맞붙음」 = 서로 상대 팀이던 경기 · 「안 나옴」 = 두 번째 선수가 그날 안 뛴 경기)는 질문 뜻에 맞는 칸을 골라 해석한다 — 「같이·팀동료·호흡·궁합」이면 한 팀 칸, 「맞대결·상대·전적·막는」이면 맞붙음 칸. 답에서도 이 세 이름으로 부른다(「같은 팀·상대·없을 때」라고 쓰지 않는다).',
+    '상대 선수별 표(opponents)는 「그 선수가 상대 팀에 있던 경기의 내 승률」이다 — 개인끼리 1:1 승부가 아니라 팀 승패다. 답에서 그 뜻을 한 줄로 밝히고, 평소 승률보다 얼마나 낮은지(높은지)를 근거로 든다. 맞붙은 경기가 적은 상대는 단정하지 않는다.',
+    '⚠ 질문이 원하는 것과 조회 결과가 어긋나면(예: 「약한 상대 3명」인데 한 선수와의 비교만 있음) 그 표로 억지로 답하지 말고, 무엇을 알 수 없는지 말한다.',
     '사람을 깎아내리지 않는다 — 약점은 「공략」·「개선」으로, 강점도 함께. 개인 정보·외모·나이 이야기 금지.',
     '득점에는 동호회 규칙(+1 보너스·자유투 1구 2점)이 섞여 있어 NBA 수치와 비교하지 않는다.',
   ].join('\n')
@@ -132,7 +134,7 @@ export async function POST(req: Request, { params }: Ctx) {
   const toolBlocks: Record<string, unknown>[] = []
   const toolNotes: string[] = []
   // 질문 글로 확실한 조회는 서버가 먼저 한다(선수 둘 = 맞대결 등)
-  const preset = await presetTools(leagueId, question).catch(() => [])
+  const preset = await presetTools(leagueId, question, g.s.pid).catch(() => [])
   for (const c of preset) {
     const o = await runTool(leagueId, c.name, c.args).catch(e => ({ result: { error: String(e) } }) as { result: unknown; block?: Record<string, unknown> })
     if (o.block) toolBlocks.push(o.block)
@@ -147,7 +149,7 @@ export async function POST(req: Request, { params }: Ctx) {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: '너는 농구 기록 조회 담당이다. 질문에 답하는 데 요약표만으로 부족하면(선수끼리 맞대결·같은 팀일 때, 경기별·날짜별 흐름, 팀 맞대결, 특정 기간 순위, 같이 뛴 동료 승률) 도구를 부른다. 「맞대결·상대·전적·같이 뛸 때·최근 흐름·순위·누구랑」이 들어간 질문은 반드시 부른다. 요약표로 충분하면 부르지 말고 「충분」이라고만 답한다. 날짜는 분기 표 머리의 기간을 쓴다.' }] },
+          systemInstruction: { parts: [{ text: '너는 농구 기록 조회 담당이다. 질문에 답하는 데 요약표만으로 부족하면(이름이 정해진 두 선수 비교, 한 선수의 상대 선수별 전적(약한·강한 상대), 경기별·날짜별 흐름, 팀 맞대결, 특정 기간 순위, 같이 뛴 동료 승률) 도구를 부른다. 「나·내가」는 질문한 회원 본인이다. player_matchup 은 두 이름이 다 있을 때만. 「맞대결·상대·전적·같이 뛸 때·최근 흐름·순위·누구랑」이 들어간 질문은 반드시 부른다. 요약표로 충분하면 부르지 말고 「충분」이라고만 답한다. 날짜는 분기 표 머리의 기간을 쓴다.' }] },
           contents: turns,
           tools: [{ functionDeclarations: TOOL_DECLARATIONS }],
           generationConfig: { temperature: 0, maxOutputTokens: 500 },
