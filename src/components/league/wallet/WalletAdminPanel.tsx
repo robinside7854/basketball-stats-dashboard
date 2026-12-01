@@ -61,6 +61,8 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
   const [adjAmount, setAdjAmount] = useState('')
   const [adjSign, setAdjSign] = useState<1 | -1>(1)
   const [adjMemo, setAdjMemo] = useState('')
+  // 지금 판매 중인 정규권 — 회원 창의 「대신 사기」(2026-12-01 운영진)
+  const [openSale, setOpenSale] = useState<{ month: string; sold: number; capacity: number } | null>(null)
   // 처리 내역 — 달별로 보기(2026-11-10 운영진) · 종류(전체·충전·환불)
   const [histMonth, setHistMonth] = useState(() => monthKey(new Date().toISOString()))
   const [histKind, setHistKind] = useState<'all' | 'charge' | 'refund'>('all')
@@ -117,11 +119,32 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
 
   async function openMember(m: AdminRes['members'][number]) {
     setOpenPlayer(m); setLedger(null); setTickets([]); setRefundable(0); setAdjAmount(''); setAdjMemo(''); setAdjSign(1)
-    const res = await fetch(`${api}?playerId=${m.player_id}`, { cache: 'no-store' })
+    const [res, saleRes] = await Promise.all([
+      fetch(`${api}?playerId=${m.player_id}`, { cache: 'no-store' }),
+      fetch(`${api}?sales=1`, { cache: 'no-store' }).catch(() => null),
+    ])
+    const sales = saleRes?.ok ? ((await saleRes.json()).sales ?? []) as Array<{ month: string; sold: number; capacity: number; state: string }> : []
+    const live = sales.find(x => x.state === 'open') ?? null
+    setOpenSale(live ? { month: live.month, sold: live.sold, capacity: live.capacity } : null)
     if (res.ok) {
       const j = await res.json() as { ledger: LedgerItem[]; tickets: TicketItem[]; refundable: number }
       setLedger(j.ledger); setTickets(j.tickets ?? []); setRefundable(j.refundable ?? 0)
     }
+  }
+
+  // 회원 대신 정규권 사기 — 그 회원의 남은 포인트로(남은 비정규 티켓 할인 자동 · 판매 기간·정원 그대로)
+  async function buyPassFor() {
+    if (!openPlayer || !openSale) return
+    const mon = `${Number(openSale.month.slice(5, 7))}월`
+    if (!confirm(`${openPlayer.name} 님 ${mon} 정규권을 대신 살까요?\n${openPlayer.name} 님 포인트에서 빠져요.\n남은 비정규 티켓이 있으면 할인에 써요.`)) return
+    setBusyId('buy_pass')
+    try {
+      const res = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'buy_pass_for', playerId: openPlayer.player_id, month: openSale.month }) })
+      const j = await res.json().catch(() => ({}))
+      if (!res.ok) { toast.error(j.error ?? '사지 못했어요'); return }
+      toast.success(`${mon} 정규권 구매 완료${j.free ? ' · 운영진 무료' : j.discount_tickets ? ` · 티켓 ${j.discount_tickets}장 할인` : ''}${j.team_name ? ` · ${j.team_name}` : j.assigned === 'none' ? ' · 팀 지정 필요' : ''}`)
+      await reopen()
+    } finally { setBusyId(null) }
   }
 
   async function reopen(delta = 0) {
@@ -284,6 +307,22 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
 
       <Sheet open={!!openPlayer} onClose={() => setOpenPlayer(null)} title={openPlayer ? `${openPlayer.name} · ${fmtP(openPlayer.balance)}` : ''}>
         <div className="space-y-4">
+          {openSale && openPlayer && (() => {
+            const mon = `${Number(openSale.month.slice(5, 7))}월`
+            const has = tickets.some(t => t.kind === 'regular_pass' && t.month === openSale.month && t.status !== 'returned')
+            const full = openSale.sold >= openSale.capacity
+            return (
+              <div className="space-y-2 p-3 break-keep" style={{ background: 'var(--mm-panel-alt)' }}>
+                <div className="font-bold text-sm" style={{ color: 'var(--mm-ink)' }}>{mon} 정규권 대신 사기</div>
+                <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>회원 포인트로 구매. 남은 비정규 티켓은 할인에 자동 사용.</p>
+                <button
+                  type="button" disabled={busyId === 'buy_pass' || has || full} onClick={buyPassFor}
+                  className="mm-press w-full min-h-11 font-black disabled:opacity-50"
+                  style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)' }}
+                >{has ? `${mon} 정규권 이미 있음` : full ? `정원 마감 ${openSale.sold}/${openSale.capacity}` : `${mon} 정규권 사기 · 판매 ${openSale.sold}/${openSale.capacity}`}</button>
+              </div>
+            )
+          })()}
           <div className="space-y-2 p-3" style={{ background: 'var(--mm-panel-alt)' }}>
             <div className="font-bold text-sm" style={{ color: 'var(--mm-ink)' }}>보정 (잘못 들어간 것 바로잡기)</div>
             <div className="flex gap-2">

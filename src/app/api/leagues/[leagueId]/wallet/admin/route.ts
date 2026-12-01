@@ -28,7 +28,7 @@ import {
 import { parseMimoText, previewMimo, applyMimo } from '@/lib/wallet/mimoImport'
 import { loadPassStatus } from '@/lib/wallet/passStatus'
 import { hashToken, newToken, parseSenderName, type BankEvent } from '@/lib/wallet/bankAuto'
-import { loadPassSales, loadPassBuyers } from '@/lib/wallet/passSales'
+import { loadPassSales, loadPassBuyers, autoAssignAfterPass, teamNameInMonth } from '@/lib/wallet/passSales'
 
 /** 충전 요청이 이만큼 기다리는데 그 뒤로 입금 알림이 하나도 없으면 「폰을 확인해 주세요」 */
 const STALE_HOURS = 2
@@ -313,6 +313,30 @@ export async function POST(req: Request, { params }: Ctx) {
     if (error) return fail(error)
     await logAudit({ req, action: 'wallet.ticket.return', targetTable: 'wallet_tickets', targetId: body.ticketId, leagueId, teamId })
     return NextResponse.json(data)
+  }
+
+  // 회원 대신 정규권 사기(2026-12-01 운영진) — 그 회원의 남은 포인트로, 회원이 직접 살 때와 같은 조건(판매 기간·정원·한 달 한 장 ·
+  //   남은 비정규 티켓 할인). 사는 사람이 운영진 계정이면 무료(136). 장부·티켓 행의 처리자는 「OO 대신 구매」로 남는다.
+  if (body.action === 'buy_pass_for') {
+    const playerId = typeof body.playerId === 'string' ? body.playerId : ''
+    const month = typeof body.month === 'string' ? body.month : ''
+    if (!playerId || !/^\d{4}-\d{2}-01$/.test(month)) return NextResponse.json({ error: '회원 · 달을 확인해 주세요' }, { status: 400 })
+    const { data: p } = await sb.from('league_players').select('id, is_guest').eq('id', playerId).eq('team_id', teamId).maybeSingle()
+    if (!p) return NextResponse.json({ error: '이 팀 회원이 아니에요' }, { status: 404 })
+    if ((p as { is_guest?: boolean }).is_guest) return NextResponse.json({ error: '게스트는 정규권을 살 수 없어요' }, { status: 409 })
+    const { data: adminAcc } = await sb.from('league_user_accounts').select('id')
+      .eq('league_id', leagueId).eq('league_player_id', playerId).eq('role', 'admin').limit(1).maybeSingle()
+    const free = !!adminAcc
+    const { data, error } = await sb.rpc('wallet_buy_regular_pass', {
+      p_team_id: teamId, p_player_id: playerId, p_month: month, p_use_tickets: free ? 0 : 10,
+      p_actor: `${actor} 대신 구매`,
+      ...(free ? { p_free: true } : {}),
+    })
+    if (error) return fail(error)
+    const assign = await autoAssignAfterPass(sb, leagueId, playerId, month)
+    const team_name = assign.team_id ? await teamNameInMonth(sb, leagueId, assign.team_id, month) : null
+    await logAudit({ req, action: 'wallet.pass.buy_for', targetTable: 'wallet_tickets', leagueId, teamId, detail: { player: playerId, month, free, discount_tickets: data ?? 0 } })
+    return NextResponse.json({ ok: true, free, discount_tickets: data ?? 0, team_name, assigned: assign.how }, { status: 201 })
   }
 
   if (body.action === 'adjust') {

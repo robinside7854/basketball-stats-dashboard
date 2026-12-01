@@ -115,6 +115,7 @@ export type AuditAction =
   | 'wallet.charge.approve'
   | 'wallet.charge.reject'
   | 'wallet.adjust'
+  | 'wallet.pass.buy_for'
   | 'wallet.refund.approve'
   | 'wallet.refund.reject'
   | 'wallet.ticket.use'
