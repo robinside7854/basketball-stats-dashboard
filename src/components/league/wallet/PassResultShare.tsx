@@ -4,7 +4,7 @@
 //   그림은 밝은 고정 색 · 폭 720(참가 명단 그림과 같은 모양). 순위·전적은 넣지 않는다(2026-11-26 운영진 방침).
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Image as ImageIcon, Loader2 } from 'lucide-react'
+import { Image as ImageIcon, Loader2, Crown } from 'lucide-react'
 import { positionShortOf } from '@/lib/league/positionGroup'
 import { copyNodeImage } from '@/lib/util/copyNodeImage'
 import { UNIFORM_FILL } from '@/components/league/rsvp/rsvpTypes'
@@ -12,11 +12,23 @@ import type { PassSale, PassBuyer } from '@/lib/wallet/passSales'
 
 const mon = (m: string) => `${Number(m.slice(5, 7))}월`
 
+/** 민소매 농구 유니폼 그림 — 그 달 유니폼 색(색 점보다 알아보기 쉽다, 2026-12-01 운영진). 흰색도 보이게 회색 테두리. */
+function Jersey({ color }: { color: string }) {
+  return (
+    <svg width="30" height="34" viewBox="0 0 30 34" aria-hidden style={{ flex: 'none' }}>
+      <path d="M8 1H11.5C12 6 13.4 8.2 15 8.2S18 6 18.5 1H22C22 7 24.5 11 28 12V33H2V12C5.5 11 8 7 8 1Z"
+        fill={color} stroke="#9ca3af" strokeWidth="1.3" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 export default function PassResultShare({ sale, buyers }: { sale: PassSale; buyers: PassBuyer[] }) {
   const ref = useRef<HTMLDivElement>(null)
   const [busy, setBusy] = useState(false)
   const full = sale.sold >= sale.capacity
   const byName = (a: PassBuyer, b: PassBuyer) => a.name.localeCompare(b.name, 'ko')
+  // 팀장은 늘 맨 위(2026-12-01 운영진)
+  const leaderFirst = (a: PassBuyer, b: PassBuyer) => (a.is_leader ? 0 : 1) - (b.is_leader ? 0 : 1) || byName(a, b)
 
   const teamMap = new Map<string, { id: string; name: string; uniform: PassBuyer['uniform']; members: PassBuyer[] }>()
   for (const b of buyers) {
@@ -26,7 +38,7 @@ export default function PassResultShare({ sale, buyers }: { sale: PassSale; buye
     teamMap.set(b.team_id, t)
   }
   const teams = [...teamMap.values()].sort((a, b) => a.name.localeCompare(b.name, 'ko'))
-  teams.forEach(t => t.members.sort(byName))
+  teams.forEach(t => t.members.sort(leaderFirst))
   const noTeam = buyers.filter(b => !b.team_id).sort(byName)
   const title = `${mon(sale.month)} 정규 멤버`
 
@@ -58,15 +70,15 @@ export default function PassResultShare({ sale, buyers }: { sale: PassSale; buye
         <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
           <div ref={ref} style={{ width: 720, padding: 28, background: '#ffffff', color: '#111827', fontFamily: 'inherit', wordBreak: 'keep-all' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
-              <div style={{ fontSize: 28, fontWeight: 900, letterSpacing: '-0.02em' }}>{title}</div>
-              <div style={{ fontSize: 16, fontWeight: 800, color: '#4b5563' }}>정규권 마감 {sale.sold}/{sale.capacity}명</div>
+              <div style={{ fontSize: 28, fontWeight: 900, letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>{title}</div>
+              <div style={{ fontSize: 16, fontWeight: 800, color: '#4b5563', whiteSpace: 'nowrap' }}>정규권 마감 {sale.sold}/{sale.capacity}명</div>
             </div>
             {teams.length > 0 && (
               <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 14, marginTop: 18 }}>
                 {teams.map(t => (
                   <div key={t.id} style={{ border: '1.5px solid #e5e7eb', borderRadius: 14, padding: 14, display: 'flex', flexDirection: 'column' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ width: 18, height: 18, borderRadius: 999, background: UNIFORM_FILL[t.uniform ?? 'yellow'], boxShadow: 'inset 0 0 0 1.5px #d1d5db', flex: 'none' }} />
+                      <Jersey color={UNIFORM_FILL[t.uniform ?? 'yellow']} />
                       <span style={{ minWidth: 0, lineHeight: 1.1 }}>
                         <span style={{ display: 'block', fontSize: 10, fontWeight: 900, letterSpacing: '0.12em', color: '#9ca3af' }}>TEAM</span>
                         <span style={{ display: 'block', fontSize: 19, fontWeight: 900, whiteSpace: 'nowrap' }}>{t.name}</span>
@@ -78,7 +90,8 @@ export default function PassResultShare({ sale, buyers }: { sale: PassSale; buye
                         const pos = positionShortOf(m.position ?? null)
                         return (
                           <div key={m.player_id} style={{ display: 'flex', alignItems: 'baseline', gap: 6, fontSize: 16 }}>
-                            <span style={{ fontWeight: 800 }}>{m.name}</span>
+                            <span style={{ fontWeight: 800, whiteSpace: 'nowrap' }}>{m.name}</span>
+                            {m.is_leader && <Crown size={15} color="#D4AF37" fill="#D4AF37" aria-label="팀장" style={{ alignSelf: 'center', flex: 'none' }} />}
                             {pos && <span style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 700, color: '#6b7280' }}>{pos}</span>}
                           </div>
                         )

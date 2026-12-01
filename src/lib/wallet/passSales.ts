@@ -18,6 +18,8 @@ export type PassBuyer = {
   player_id: string; name: string; team_id: string | null; team_name: string | null; bought_at: string
   /** 결과 그림용(2026-12-01 운영진) — 포지션 · 그 달 팀 유니폼 색 */
   position?: string | null; uniform?: 'yellow' | 'white' | 'black' | null
+  /** 그 달이 든 분기의 팀장(league_team_quarter_leaders) — 결과 그림 맨 위 · 왕관 */
+  is_leader?: boolean
 }
 
 const SALE_COLS = 'id, month, opens_at, closes_at, capacity, closed_early_at'
@@ -96,6 +98,10 @@ export async function loadPassBuyers(sb: SupabaseClient, leagueId: string, teamI
     quarterOfMonth(sb, leagueId, month),
     sb.from('league_team_month_uniforms').select('team_id, uniform').eq('league_id', leagueId).eq('month', month),
   ])
+  const { data: lRows } = q
+    ? await sb.from('league_team_quarter_leaders').select('leader_player_id').eq('quarter_id', q.id)
+    : { data: [] as { leader_player_id: string }[] }
+  const leaders = new Set(((lRows ?? []) as { leader_player_id: string }[]).map(l => l.leader_player_id))
   const nm = new Map((pRes.data ?? []).map(p => [p.id as string, p.name as string]))
   const pos = new Map((pRes.data ?? []).map(p => [p.id as string, (p as { position?: string | null }).position ?? null]))
   const uni = new Map(((uRes.data ?? []) as { team_id: string; uniform: 'yellow' | 'white' | 'black' }[]).map(u => [u.team_id, u.uniform]))
@@ -103,7 +109,7 @@ export async function loadPassBuyers(sb: SupabaseClient, leagueId: string, teamI
     const r = rows.get(t.league_player_id)
     const team = r?.team_id && r.is_regular ? r.team_id : null
     return { player_id: t.league_player_id, name: nm.get(t.league_player_id) ?? '알 수 없음', team_id: team, team_name: team ? resolve(team, q?.id)?.display_name ?? null : null, bought_at: t.created_at,
-      position: pos.get(t.league_player_id) ?? null, uniform: team ? uni.get(team) ?? null : null }
+      position: pos.get(t.league_player_id) ?? null, uniform: team ? uni.get(team) ?? null : null, is_leader: leaders.has(t.league_player_id) }
   })
 }
 
