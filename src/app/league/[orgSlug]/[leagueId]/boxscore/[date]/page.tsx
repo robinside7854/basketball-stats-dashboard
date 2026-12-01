@@ -106,7 +106,7 @@ export default async function BoxscorePage({
               className="font-black break-keep"
               style={{ color: 'var(--mm-ink)', fontSize: 'clamp(20px, 5vw, 28px)', letterSpacing: '-0.005em', lineHeight: 1.15 }}
             >
-              {formatKorean(date)} 박스스코어
+              {date} 박스스코어
             </h1>
             <p
               className="text-xs font-bold mt-1"

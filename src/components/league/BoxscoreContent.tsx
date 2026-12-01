@@ -25,7 +25,7 @@ import { PenLine } from 'lucide-react'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { tallyDayRecord, identityKeyOf } from '@/lib/stats/dayRecord'
 
-import { type DdMap, ddMapOf, type PlayerPick, DdLegend, type PlayerRow, type GameData, type DailyStat, type TeamAgg, MyIdCtx, MINE_OUTLINE, MeTag, PlayerName, ringOf, sumLine, type TotalOpts, type QuarterStandings, withRanks, RankBadge, StatTable, MobileStatCards } from '@/components/league/boxscore/statTable'
+import { type DdMap, ddMapOf, type PlayerPick, type PlayerRow, type GameData, type DailyStat, type TeamAgg, MyIdCtx, MINE_OUTLINE, MeTag, PlayerName, ringOf, sumLine, type TotalOpts, type QuarterStandings, withRanks, RankBadge, StatTable, MobileStatCards } from '@/components/league/boxscore/statTable'
 type BoxTab = 'result' | 'players'
 const BOX_TABS: readonly BoxTab[] = ['result', 'players']
 // 마지막으로 본 탭 — 같은 탭 세션 안에서 다른 날짜 박스스코어로 넘어가도 이어진다(2026-10-15)
@@ -197,7 +197,6 @@ function GameBoxscore({ game, onPlayerPick }: { game: GameData; onPlayerPick?: P
           </section>
         )
       })}
-      {dd.size > 0 && <DdLegend />}
     </div>
   )
 }
@@ -322,45 +321,35 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
 
   useEffect(() => { load() }, [load])
 
-  const completedCount = games.filter(g => g.is_complete).length
-  const recordedCount = games.filter(g => g.is_started || g.is_complete).length  // 실제 진행된 경기 (미사용 슬롯 제외)
 
   const myLine = myId ? dailyStats.find(r => r.player_id === myId) ?? null : null
 
   return (
     <MyIdCtx.Provider value={myId}>
     <div className="mm-brand overflow-hidden" style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)', boxShadow: 'var(--mm-edge-light), var(--mm-shadow-sm)' }}>
-      {/* 요약 서브헤더 — 경기 수 (이미지 공유 버튼은 2026-11-02 뺐다) */}
-      <div
-        className="shrink-0 px-4 lg:px-6 py-2.5 flex items-center justify-between gap-2"
-        style={{ background: 'var(--mm-panel)', borderBottom: '1px solid var(--mm-rule)' }}
-      >
-        {/* 날짜는 페이지 제목에 이미 있다 — 여기선 경기 수만 (2026-10-12) */}
-        <div className="min-w-0 flex-1">
-          <p id="daily-boxscore-title" className="text-sm tabular-nums" style={{ color: 'var(--mm-ink-soft)' }}>
-            {/* 회원 화면이라 운영 용어(슬롯·미사용 슬롯)는 쓰지 않는다 (2026-10-11) */}
-            <span className="font-bold" style={{ color: 'var(--mm-ink)' }}>{recordedCount}경기</span>
-            {recordedCount - completedCount > 0 && <span style={{ color: 'var(--mm-muted)' }}> · 기록 중 {recordedCount - completedCount}</span>}
-          </p>
-        </div>
-      </div>
-
       {/* 「이날의 주인공」은 2026-11-08 운영진 결정으로 뺐다(최다 득점자 = 주인공이라는 기준이 모호). 되돌리기: renewal-rollback M37 */}
 
       {/* 내 기록 한 줄 (2026-10-26 점검 MVP 1) — 그날 뛰었으면 표를 뒤지지 않아도 위에서 바로 보인다 */}
       {!loading && myLine && (
+        // 요약 숫자 대신 「내 기록으로 바로 가기」(2026-12-01 운영진) — 선수 기록 탭을 열고 보이는 내 카드·줄로 내려간다
         <button
           type="button"
-          onClick={() => setActiveTab('players')}
+          onClick={() => {
+            setActiveTab('players')
+            setTeamFilter('all')
+            const go = (n: number) => {
+              const el = Array.from(document.querySelectorAll<HTMLElement>('[data-me="true"]')).find(x => x.offsetParent !== null)
+              if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+              else if (n > 0) setTimeout(() => go(n - 1), 80)
+            }
+            setTimeout(() => go(10), 30)
+          }}
           className="mm-press w-full shrink-0 px-4 lg:px-6 py-2 flex items-center gap-2.5 min-h-11 text-left cursor-pointer"
           style={{ background: 'var(--mm-panel)', borderBottom: '1px solid var(--mm-rule)', outline: MINE_OUTLINE, outlineOffset: -2 }}
         >
           <MeTag />
-          <span className="text-sm font-black tabular-nums min-w-0 flex-1" style={{ color: 'var(--mm-ink)', wordBreak: 'keep-all' }}>
-            {myLine.pts}점 · {myLine.reb}리바 · {myLine.ast}어시
-            <span className="font-bold" style={{ color: 'var(--mm-ink-soft)' }}> · {myLine.gp}경기</span>
-          </span>
-          <span className="text-xs font-bold shrink-0" style={{ color: 'var(--mm-ink-soft)' }}>선수 기록 →</span>
+          <span className="text-sm font-black min-w-0 flex-1 break-keep" style={{ color: 'var(--mm-ink)' }}>내 기록으로 바로 가기</span>
+          <span aria-hidden className="text-base font-black shrink-0" style={{ color: 'var(--mm-ink-soft)' }}>↓</span>
         </button>
       )}
 
@@ -860,7 +849,7 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                     onClick={() => setTeamFilter('all')}
                     aria-pressed={teamFilter === 'all'}
                     type="button"
-                    className="mm-press px-2.5 py-1.5 text-[12px] font-bold transition-colors duration-200 cursor-pointer min-h-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
+                    className="mm-press px-2 py-1.5 text-[12px] font-bold whitespace-nowrap transition-colors duration-200 cursor-pointer min-h-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
                     style={teamFilter === 'all'
                       ? { background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)', borderRadius: 'var(--mm-radius-chip)' }
                       : { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}
@@ -871,7 +860,7 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                       onClick={() => setTeamFilter(t.id)}
                       aria-pressed={teamFilter === t.id}
                       type="button"
-                      className="mm-press px-2.5 py-1.5 text-[12px] font-bold transition-colors duration-200 cursor-pointer min-h-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
+                      className="mm-press px-2 py-1.5 text-[12px] font-bold whitespace-nowrap transition-colors duration-200 cursor-pointer min-h-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
                       style={teamFilter === t.id
                         // 팀 컬러가 흰색 등 밝은 색이면 하드코딩 '#fff' 텍스트가 사라진다 →
                         // 배경 밝기에 맞춰 textOnBg 로 대비색 자동 결정 (2026-08-08 핫픽스).
@@ -923,7 +912,6 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                       <MobileStatCards rows={filteredStats} showGP ddKinds={shownDd} onPlayerPick={pickPlayer} total={dayTotal} totalOpts={totalOpts} />
                     </div>
                     {/* 약어는 처음 보는 사람에게 읽히지 않는다 — 표 바로 아래 한 줄 범례 */}
-                    {shownDd.size > 0 && <DdLegend />}
                   </>
                 )
                 : <EmptyState variant="compact" icon={UserX} title="스탯 없음" framed />}
