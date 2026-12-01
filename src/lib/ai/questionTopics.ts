@@ -63,6 +63,9 @@ export function followUps(question: string, calls: Call[], me?: string | null): 
       else if (other) add(`${other} 강점과 약점`)
     } else if (c.name === 'duo') {
       add(mine ? '내가 유독 밀리는 상대' : null); add(mine ? '요즘 내 흐름' : null)
+    } else if (c.name === 'rankings') {
+      // 순위 → 같은 주제의 다른 순위 (2026-12-01)
+      for (const x of TOPICS.find(t => t.key === 'rank')?.qs ?? []) add(x)
     } else if (c.name === 'player_game_log') {
       add(mine ? '내 약점과 개선점' : null); add(mine ? '내 강점 살리는 법' : null)
     }

@@ -339,6 +339,25 @@ export async function runTool(leagueId: string, name: string, args: Record<strin
 }
 
 /** 질문 글만 보고 꼭 필요한 조회를 서버가 먼저 고른다(2026-11-29 — AI 가 도구를 안 부르고 「기록에 없음」이라 답했다) */
+/** 순위 질문이면 순위 항목(STAT 키), 아니면 null */
+export function rankStatOf(question: string): string | null {
+  const q = question.replace(/\s/g, '')
+  if (!/순위|랭킹|1위|top|톱|가장많|제일많|누가제일|누가가장/i.test(q)) return null
+  // 공략 질문(「득점 1위 막는 법」)·분기마다 나눠 묻는 질문은 순위 표 하나로 답하지 않는다
+  if (/막는|막을|공략|수비법|분기별/.test(q)) return null
+  if (/3점(슛)?(성공률|률|확률)/.test(q)) return 'three_pct'
+  if (/자유투/.test(q)) return 'ft_pct'
+  if (/야투(성공)?률|야투율|필드골/.test(q)) return 'fg_pct'
+  if (/3점/.test(q)) return 'threes_made'
+  if (/리바/.test(q)) return 'rebounds'
+  if (/어시/.test(q)) return 'assists'
+  if (/스틸/.test(q)) return 'steals'
+  if (/블록|블락/.test(q)) return 'blocks'
+  if (/턴오버/.test(q)) return 'turnovers'
+  if (/득점|점수/.test(q)) return 'points'
+  return null
+}
+
 const VS = /맞대결|상대|전적|vs|이겨|이기|우위|밀리|밀려|약한|약해|천적|고전|강한|강해|먹잇감/i
 // 「강한 선수」는 「나에게 강한 = 내가 약한」으로 읽는다 — 내가 잘 이기는 쪽만 strong
 const orderOf = (q: string) => (/잘이기|이기는|내가강한|우위|먹잇감|압도/.test(q.replace(/\s/g, '')) ? 'strong' : 'weak')
@@ -361,6 +380,12 @@ export async function presetTools(leagueId: string, question: string, myPlayerId
   const push = (name: string, args: Record<string, unknown>) => out.push({ name, args: { ...args, ...range } })
   const me = myPlayerId ? log.names[myPlayerId] : undefined
   const aboutMe = !!me && ABOUT_ME.test(question)
+  // 순위 질문 — 서버가 순위 조회를 먼저 한다(2026-12-01 — 「이번 분기 득점 순위」에 AI 가 조회 없이 한 줄만 답했다)
+  const rankStat = rankStatOf(question)
+  if (rankStat && found.length === 0) {
+    push('rankings', { stat: rankStat, ascending: /적은|낮은|최저|하위/.test(question) })
+    return out
+  }
   if (found.length >= 2) {
     push('player_matchup', { player: found[0].name, other: found[1].name })
     if (/같이|팀동료|동료|호흡|궁합|한팀|같은팀/.test(question)) push('duo', { player: found[0].name })
