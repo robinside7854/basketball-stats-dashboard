@@ -7,7 +7,8 @@ import { createClient } from '@/lib/supabase/admin'
 import { getApprovedSession } from '@/lib/auth/guard'
 import { featureOnForLeague } from '@/lib/club/settings'
 import { buildLeagueContext, buildPlayerBlocks } from '@/lib/ai/leagueContext'
-import { TOOL_DECLARATIONS, runTool, presetTools } from '@/lib/ai/gameLog'
+import { TOOL_DECLARATIONS, runTool, presetTools, pickablePlayers } from '@/lib/ai/gameLog'
+import { followUps, incompleteQuestion } from '@/lib/ai/questionTopics'
 import { getClubName } from '@/lib/league/clubName'
 
 export const maxDuration = 60
@@ -60,10 +61,14 @@ export async function GET(_req: Request, { params }: Ctx) {
   const { leagueId } = await params
   const g = await guard(leagueId)
   if (g.err) return g.err
-  const { data } = await createClient().from('ai_chat_history')
-    .select('id, question, answer, created_at').eq('league_id', leagueId).eq('account_id', g.s.uid)
-    .order('created_at', { ascending: false }).limit(KEEP)
-  return NextResponse.json({ history: data ?? [], ready: !!process.env.GEMINI_API_KEY, limit: DAILY_LIMIT })
+  const [{ data }, players] = await Promise.all([
+    createClient().from('ai_chat_history')
+      .select('id, question, answer, created_at').eq('league_id', leagueId).eq('account_id', g.s.uid)
+      .order('created_at', { ascending: false }).limit(KEEP),
+    // 질문 단추의 선수 고르기 목록(2026-12-01) — 나는 빼고
+    pickablePlayers(leagueId, g.s.pid).catch(() => [] as string[]),
+  ])
+  return NextResponse.json({ history: data ?? [], ready: !!process.env.GEMINI_API_KEY, limit: DAILY_LIMIT, players })
 }
 
 export async function POST(req: Request, { params }: Ctx) {
@@ -74,7 +79,8 @@ export async function POST(req: Request, { params }: Ctx) {
   if (!key) return NextResponse.json({ error: 'AI 분석 준비 중' }, { status: 503 })
   const body = await req.json().catch(() => ({})) as { question?: string }
   const question = (body.question ?? '').trim().slice(0, 500)
-  if (question.length < 2) return NextResponse.json({ error: '질문을 적어 주세요' }, { status: 400 })
+  const short = incompleteQuestion(question)
+  if (short) return NextResponse.json({ error: short }, { status: 400 })
 
   const sb = createClient()
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString()
@@ -133,11 +139,13 @@ export async function POST(req: Request, { params }: Ctx) {
   type GPart = { text?: string; thought?: boolean; functionCall?: { name: string; args?: Record<string, unknown> } }
   const toolBlocks: Record<string, unknown>[] = []
   const toolNotes: string[] = []
+  const usedCalls: { name: string; args: Record<string, unknown>; block?: Record<string, unknown> }[] = []
   // 질문 글로 확실한 조회는 서버가 먼저 한다(선수 둘 = 맞대결 등)
   const preset = await presetTools(leagueId, question, g.s.pid).catch(() => [])
   for (const c of preset) {
     const o = await runTool(leagueId, c.name, c.args).catch(e => ({ result: { error: String(e) } }) as { result: unknown; block?: Record<string, unknown> })
     if (o.block) toolBlocks.push(o.block)
+    usedCalls.push({ name: c.name, args: c.args, block: o.block })
     toolNotes.push(`### ${c.name}(${JSON.stringify(c.args)})\n${JSON.stringify(o.result)}`)
   }
   if (!preset.length) {
@@ -164,6 +172,7 @@ export async function POST(req: Request, { params }: Ctx) {
       turns.push({ role: 'user', parts: calls.map((c, i) => ({ functionResponse: { name: c.name, response: { content: outs[i].result } } })) })
       outs.forEach((o, i) => {
         if (o.block) toolBlocks.push(o.block)
+        usedCalls.push({ name: calls[i].name, args: calls[i].args ?? {}, block: o.block })
         toolNotes.push(`### ${calls[i].name}(${JSON.stringify(calls[i].args ?? {})})\n${JSON.stringify(o.result)}`)
       })
     }
@@ -223,10 +232,13 @@ export async function POST(req: Request, { params }: Ctx) {
   if (!answer) return NextResponse.json({ error: 'AI 응답 없음 · 질문을 바꿔 다시' }, { status: 502 })
 
   const extra = [...toolBlocks, ...(toolBlocks.length ? [] : pb.blocks)]
-  if (extra.length) {
+  // 이어서 물어보기(2026-12-01) — 조회한 것으로 서버가 정한다(AI 비용 없음)
+  const follow = followUps(question, usedCalls, await presetMeName(leagueId, g.s.pid))
+  if (extra.length || follow.length) {
     try {
-      const a = JSON.parse(answer) as { blocks?: unknown[] }
+      const a = JSON.parse(answer) as { blocks?: unknown[]; follow?: string[] }
       a.blocks = [...(a.blocks ?? []), ...extra]
+      if (follow.length) a.follow = follow
       answer = JSON.stringify(a)
     } catch {}
   }
@@ -242,4 +254,11 @@ export async function POST(req: Request, { params }: Ctx) {
   const drop = (old ?? []).filter(o => o.created_at < since).map(o => o.id)
   if (drop.length) await sb.from('ai_chat_history').delete().in('id', drop)
   return NextResponse.json({ item: row })
+}
+
+/** 질문한 회원 이름(기록 표 기준) — 이어서 물어보기가 「나」 질문을 알아보는 데 쓴다 */
+async function presetMeName(leagueId: string, pid: string | null | undefined): Promise<string | null> {
+  if (!pid) return null
+  const { data } = await createClient().from('league_players').select('name').eq('id', pid).maybeSingle()
+  return (data?.name as string | undefined) ?? null
 }

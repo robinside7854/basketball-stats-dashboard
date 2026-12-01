@@ -4,13 +4,18 @@ import { useEffect, useRef, useState } from 'react'
 import { track } from '@vercel/analytics'
 import AnswerView, { answerToText } from './AnswerView'
 import { toast } from 'sonner'
-import { Sparkles, Send, LogIn, Copy } from 'lucide-react'
+import { Sparkles, Send, LogIn, Copy, CornerDownRight, X, UserRound } from 'lucide-react'
+import { TOPICS, ALL_TOPIC_QS, needsPlayer, fillPlayer, incompleteQuestion } from '@/lib/ai/questionTopics'
 import { useCurrentUser } from '@/contexts/LeagueAuthContext'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 
 type Item = { id: string; question: string; answer: string; created_at: string; pending?: boolean }
 
-const EXAMPLES = ['내 약점과 개선점', '우리 팀 약점 3가지', '득점 1위 선수 막는 법', '내 강점 살리는 법']
+/** 답에 붙은 「이어서 물어보기」(서버가 정함) */
+function followOf(raw: string): string[] {
+  try { const a = JSON.parse(raw) as { follow?: unknown }; return Array.isArray(a.follow) ? a.follow.filter((x): x is string => typeof x === 'string').slice(0, 3) : [] } catch { return [] }
+}
+const chipStyle = { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }
 
 export default function AnalysisChat({ leagueId }: { leagueId: string }) {
   const { user, loading } = useCurrentUser()
@@ -20,6 +25,10 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const [topic, setTopic] = useState(TOPICS[0].key)
+  const [players, setPlayers] = useState<string[]>([])
+  const [picking, setPicking] = useState<string | null>(null) // 빈칸 질문 — 선수 고르는 중
+  const [find, setFind] = useState('')
   const endRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -28,6 +37,7 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
       if (!d) return
       setItems([...(d.history as Item[])].reverse())
       setReady(!!d.ready)
+      setPlayers(Array.isArray(d.players) ? d.players : [])
     }).catch(() => {})
   }, [leagueId, user])
 
@@ -35,8 +45,11 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
 
   async function ask(text: string) {
     const question = text.trim()
-    if (question.length < 2 || busy) return
-    setBusy(true); setErr(null); setQ('')
+    if (busy) return
+    const short = incompleteQuestion(question)
+    if (short) { setErr(short); return }
+    const via = ALL_TOPIC_QS.includes(question) ? 'topic' : (followOf(items[items.length - 1]?.answer ?? '').includes(question) ? 'follow' : (picking ? 'player' : 'typed'))
+    setBusy(true); setErr(null); setQ(''); setPicking(null); setFind('')
     const tmp: Item = { id: 'tmp', question, answer: '', created_at: new Date().toISOString(), pending: true }
     setItems(prev => [...prev, tmp].slice(-10))
     const r = await fetch(`/api/leagues/${leagueId}/ai/chat`, {
@@ -45,7 +58,8 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
     const d = r ? await r.json().catch(() => ({})) : {}
     setBusy(false)
     // 사용 측정(2026-11-29) — 질문 글은 싣지 않는다(개인 정보). 예시 단추인지·성공했는지만
-    track('ai_question', { example: EXAMPLES.includes(question), ok: !!(r?.ok && d.item) })
+    //   via = 주제 단추 · 선수 고르기 · 이어서 물어보기 · 직접 입력 (2026-12-01)
+    track('ai_question', { example: via !== 'typed', via, ok: !!(r?.ok && d.item) })
     if (!r?.ok || !d.item) {
       setItems(prev => prev.filter(i => i.id !== 'tmp'))
       setErr(d.error ?? 'AI 응답 실패 · 잠시 뒤 다시'); setQ(question); return
@@ -74,7 +88,9 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
           <Sparkles size={20} aria-hidden style={{ color: 'var(--mm-ink)' }} />
           <h1 className="text-xl font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>AI 분석</h1>
         </div>
-        <p className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>기록 기반 · 참고용 · 최근 10개 저장 · 질문은 서비스 개선에 쓰여요</p>
+        <p className="text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>경기 기록 숫자로 답해요.</p>
+        <p className="text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>전술 그림·영상 판단은 못 해요.</p>
+        <p className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>참고용 · 최근 10개 저장 · 질문은 서비스 개선에 쓰여요</p>
       </div>
       {!ready && (
         <p className="px-3 py-2 text-sm font-bold" style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', borderRadius: 'var(--mm-radius-chip)' }}>
@@ -84,9 +100,9 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
 
       <div className="flex flex-col gap-3 min-h-[40dvh]">
         {items.length === 0 && (
-          <p className="text-sm py-6 text-center" style={{ color: 'var(--mm-muted)' }}>선수 공략법·팀 약점을 물어보세요.</p>
+          <p className="text-sm py-6 text-center" style={{ color: 'var(--mm-muted)' }}>아래 주제를 골라 눌러 보세요.</p>
         )}
-        {items.map(it => (
+        {items.map((it, idx) => (
           <div key={it.id} className="flex flex-col gap-2">
             <div className="self-end max-w-[85%] px-3 py-2 text-sm font-bold whitespace-pre-wrap"
               style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: '16px 16px 4px 16px' }}>{it.question}</div>
@@ -106,18 +122,67 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
                 </>
               )}
             </div>
+            {idx === items.length - 1 && !it.pending && !busy && followOf(it.answer).length > 0 && (
+              <div className="flex flex-col gap-1.5">
+                <p className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>이어서 물어보기</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {followOf(it.answer).map(x => (
+                    <button key={x} type="button" disabled={!ready} onClick={() => ask(x)}
+                      className="inline-flex items-center gap-1 min-h-9 px-3 text-sm font-bold cursor-pointer disabled:opacity-50 text-left"
+                      style={{ ...chipStyle, background: 'var(--mm-panel)' }}>
+                      <CornerDownRight size={14} aria-hidden className="shrink-0" />{x}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         ))}
         <div ref={endRef} />
       </div>
 
       {err && <p className="text-sm font-bold" role="alert" style={{ color: 'var(--mm-live-bg)' }}>{err}</p>}
-      <div className="flex flex-wrap gap-1.5">
-        {EXAMPLES.map(x => (
-          <button key={x} type="button" disabled={busy || !ready} onClick={() => ask(x)}
-            className="min-h-9 px-3 text-xs font-bold cursor-pointer disabled:opacity-50"
-            style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}>{x}</button>
-        ))}
+      {/* 주제별 질문 단추(2026-12-01) — 주제 하나에 4개 이하 · {p} 는 선수 고르기 */}
+      <div className="flex flex-col gap-2">
+        <div className="mm-seg gap-1" role="tablist" aria-label="질문 주제">
+          {TOPICS.map(t => {
+            const on = t.key === topic
+            return (
+              <button key={t.key} type="button" role="tab" aria-selected={on} onClick={() => { setTopic(t.key); setPicking(null) }}
+                className="min-h-9 px-2 text-sm font-black cursor-pointer whitespace-nowrap"
+                style={on ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)', border: '1px solid var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' } : chipStyle}>{t.label}</button>
+            )
+          })}
+        </div>
+        {picking ? (
+          <div className="flex flex-col gap-2 p-2" style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }}>
+            <div className="flex items-center gap-2">
+              <p className="flex-1 text-sm font-black" style={{ color: 'var(--mm-ink)' }}>「{fillPlayer(picking, 'OO')}」 · 선수 고르기</p>
+              <button type="button" aria-label="닫기" onClick={() => { setPicking(null); setFind('') }}
+                className="inline-flex items-center justify-center w-9 h-9 cursor-pointer" style={{ color: 'var(--mm-muted)' }}><X size={18} aria-hidden /></button>
+            </div>
+            <input value={find} onChange={e => setFind(e.target.value)} placeholder="이름 찾기" aria-label="이름 찾기"
+              className="min-h-10 px-3 text-base outline-none" style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }} />
+            <div className="flex flex-wrap gap-1.5 max-h-56 overflow-y-auto">
+              {players.filter(n => n.replace(/\s/g, '').includes(find.replace(/\s/g, ''))).map(n => (
+                <button key={n} type="button" disabled={busy || !ready} onClick={() => ask(fillPlayer(picking, n))}
+                  className="min-h-9 px-3 text-sm font-bold cursor-pointer whitespace-nowrap disabled:opacity-50" style={chipStyle}>{n}</button>
+              ))}
+              {players.length === 0 && <p className="text-sm" style={{ color: 'var(--mm-muted)' }}>선수 목록을 불러오지 못했어요. 이름을 직접 적어 주세요.</p>}
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-wrap gap-1.5">
+            {(TOPICS.find(t => t.key === topic)?.qs ?? []).map(x => (
+              <button key={x} type="button" disabled={busy || !ready}
+                onClick={() => (needsPlayer(x) ? (players.length ? setPicking(x) : setQ(fillPlayer(x, ''))) : ask(x))}
+                className="inline-flex items-center gap-1 min-h-9 px-3 text-sm font-bold cursor-pointer disabled:opacity-50" style={chipStyle}>
+                {needsPlayer(x) && <UserRound size={14} aria-hidden className="shrink-0" />}
+                {needsPlayer(x) ? fillPlayer(x, 'OO') : x}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <form onSubmit={e => { e.preventDefault(); void ask(q) }}
         className="sticky bottom-[calc(64px+env(safe-area-inset-bottom,0px))] lg:bottom-4 flex gap-2 p-2"

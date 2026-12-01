@@ -9,7 +9,7 @@ import { createClient } from '@/lib/supabase/admin'
 import { fetchAllPaged } from '@/lib/supabase/paged'
 import { resolveTeamId } from '@/lib/league/teamScope'
 import { loadIdentityResolver } from '@/lib/stats/teamIdentity'
-import { gameDateRange } from '@/lib/league/currentQuarter'
+import { gameDateRange, pickCurrentQuarter } from '@/lib/league/currentQuarter'
 import { loadLeagueQuarters } from '@/lib/league/loadQuarters'
 import { fetchExternalTeamIds } from '@/lib/league/externalPlayers'
 import { scorePoints, fetchScoringRules, isPlusOneFor, type GamePlusOne } from '@/lib/stats/scoring'
@@ -22,7 +22,11 @@ export type LogGame = {
   /** 선수 id → [팀 id, 한 줄] */
   lines: Record<string, [string, BoxLine]>
 }
-export type GameLog = { games: LogGame[]; names: Record<string, string> }
+export type GameLog = {
+  games: LogGame[]; names: Record<string, string>
+  /** 지금 분기 기간 — 「이번 분기」 질문용(2026-12-01) */
+  current?: { from: string; to: string; label: string } | null
+}
 
 async function build(leagueId: string): Promise<GameLog> {
   const sb = createClient()
@@ -39,7 +43,7 @@ async function build(leagueId: string): Promise<GameLog> {
     loadLeagueQuarters(sb, leagueId),
   ])
   if (error) throw new Error(error.message)
-  if (!games?.length) return { games: [], names: {} }
+  if (!games?.length) return { games: [], names: {}, current: null }
   const ids = games.map(g => g.id as string)
   type Ev = { id: number | string; video_timestamp: number | null; league_game_id: string; league_player_id: string; related_player_id: string | null; team_id: string | null; type: string; result: string | null; quarter: number | null }
   const [events, gpRows, { data: mem }, { data: players }] = await Promise.all([
@@ -61,6 +65,9 @@ async function build(leagueId: string): Promise<GameLog> {
   const qOf = (g: { date: unknown; quarter_id: unknown }) =>
     ranges.find(x => x.r && (g.date as string) >= x.r.from && (g.date as string) <= x.r.to)?.id ?? (g.quarter_id as string | null)
   const fb = fastBreakIds(events)
+  const cq = pickCurrentQuarter(qs)
+  const cr = cq ? gameDateRange({ ...cq, label: '' }) : null
+  const current = cq && cr ? { ...cr, label: `${cq.quarter}분기` } : null
 
   const out = new Map<string, LogGame>()
   const gById = new Map(games.map(g => [g.id as string, g]))
@@ -88,16 +95,25 @@ async function build(leagueId: string): Promise<GameLog> {
     applyEventToBoxLine(lineOf(lg, e.league_player_id, tid), e.type, e.result, pts, fb.has(String(e.id)))
     if (isAssistEvent(e.type, e.result, e.related_player_id)) lineOf(lg, e.related_player_id!, tid).ast++
   }
-  return { games: [...out.values()], names }
+  return { games: [...out.values()], names, current }
 }
 
 export function getGameLog(leagueId: string): Promise<GameLog> {
-  return unstable_cache(() => build(leagueId), ['ai-game-log', leagueId, 'v1'], {
+  return unstable_cache(() => build(leagueId), ['ai-game-log', leagueId, 'v2'], {
     tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 3600,
   })()
 }
 
-// ── 도구 다섯 개 ─────────────────────────────────────────────
+/** 질문 단추의 선수 고르기 목록 — 3경기 이상 뛴 선수(게스트 대부분 빠짐), 이름순 (2026-12-01) */
+export async function pickablePlayers(leagueId: string, exceptId?: string | null): Promise<string[]> {
+  const log = await getGameLog(leagueId)
+  const n = new Map<string, number>()
+  for (const g of log.games) for (const pid of Object.keys(g.lines)) n.set(pid, (n.get(pid) ?? 0) + 1)
+  return [...n.entries()].filter(([pid, c]) => c >= 3 && pid !== exceptId && log.names[pid])
+    .map(([pid]) => log.names[pid]).sort((a, b) => a.localeCompare(b, 'ko'))
+}
+
+// ── 조회 도구 ─────────────────────────────────────────────
 const norm = (x: string) => x.normalize('NFC').replace(/\s/g, '').toLowerCase()
 const pct = (m: number, a: number) => (a > 0 ? `${Math.round((m / a) * 100)}%(${m}/${a})` : '-')
 const per = (n: number, g: number) => (g > 0 ? Math.round((n / g) * 10) / 10 : 0)
@@ -340,20 +356,27 @@ export async function presetTools(leagueId: string, question: string, myPlayerId
   }
   found.sort((a, b) => a.at - b.at)
   const out: { name: string; args: Record<string, unknown> }[] = []
+  // 「이번 분기」 → 지금 분기 기간으로 (2026-12-01 — 이어서 묻기 단추가 쓴다)
+  const range = /이번\s*분기|지금\s*분기/.test(question) && log.current ? { from: log.current.from, to: log.current.to } : {}
+  const push = (name: string, args: Record<string, unknown>) => out.push({ name, args: { ...args, ...range } })
+  const me = myPlayerId ? log.names[myPlayerId] : undefined
+  const aboutMe = !!me && ABOUT_ME.test(question)
   if (found.length >= 2) {
-    out.push({ name: 'player_matchup', args: { player: found[0].name, other: found[1].name } })
-    if (/같이|팀동료|동료|호흡|궁합|한팀|같은팀/.test(question)) out.push({ name: 'duo', args: { player: found[0].name } })
-    else if (/맞대결|상대|전적|vs|이겨|우위/i.test(question)) out.push({ name: 'player_matchup', args: { player: found[1].name, other: found[0].name } })
+    push('player_matchup', { player: found[0].name, other: found[1].name })
+    if (/같이|팀동료|동료|호흡|궁합|한팀|같은팀/.test(question)) push('duo', { player: found[0].name })
+    else if (/맞대결|상대|전적|vs|이겨|우위/i.test(question)) push('player_matchup', { player: found[1].name, other: found[0].name })
+  } else if (found.length === 1 && aboutMe && found[0].name !== me && /맞대결|상대|전적|같이|vs/i.test(question)) {
+    // 「OO와 나의 맞대결」 — 나 vs 그 선수 (2026-12-01)
+    push('player_matchup', { player: me, other: found[0].name })
   } else if (found.length === 1) {
-    if (/최근|흐름|폼|부진|요즘|경기별|날짜별/.test(question)) out.push({ name: 'player_game_log', args: { player: found[0].name } })
-    if (/누구랑|누구와|같이|듀오|궁합|호흡/.test(question)) out.push({ name: 'duo', args: { player: found[0].name } })
-    else if (VS.test(question)) out.push({ name: 'opponents', args: { player: found[0].name, order: orderOf(question) } })
-  } else if (myPlayerId && log.names[myPlayerId] && ABOUT_ME.test(question)) {
+    if (/최근|흐름|폼|부진|요즘|경기별|날짜별/.test(question)) push('player_game_log', { player: found[0].name })
+    if (/누구랑|누구와|같이|듀오|궁합|호흡/.test(question)) push('duo', { player: found[0].name })
+    else if (VS.test(question)) push('opponents', { player: found[0].name, order: orderOf(question) })
+  } else if (aboutMe) {
     // 「내가 …」 — 이름이 없으면 질문한 회원 본인 (2026-12-01)
-    const me = log.names[myPlayerId]
-    if (/누구랑|누구와|같이|듀오|궁합|호흡|팀동료|동료/.test(question)) out.push({ name: 'duo', args: { player: me } })
-    else if (VS.test(question)) out.push({ name: 'opponents', args: { player: me, order: orderOf(question) } })
-    else if (/최근|흐름|폼|부진|요즘|경기별|날짜별/.test(question)) out.push({ name: 'player_game_log', args: { player: me } })
+    if (/누구랑|누구와|같이|듀오|궁합|호흡|팀동료|동료/.test(question)) push('duo', { player: me })
+    else if (VS.test(question)) push('opponents', { player: me, order: orderOf(question) })
+    else if (/최근|흐름|폼|부진|요즘|경기별|날짜별/.test(question)) push('player_game_log', { player: me })
   }
   return out
 }
