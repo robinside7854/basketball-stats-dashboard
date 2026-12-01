@@ -13,7 +13,8 @@ import { Share2, Check } from 'lucide-react'
 import { toast } from 'sonner'
 
 // label 이 있으면 글자 버튼(이용 가이드의 「가이드 공유」 — 2026-11-10 운영진), 없으면 아이콘만.
-export default function ShareLeagueButton({ leagueName, label }: { leagueName: string; label?: string }) {
+// compact = 홈 머리 줄(인스타·가이드 오른쪽)의 40px 네모 — 옆 버튼과 같은 모양(2026-12-01 운영진)
+export default function ShareLeagueButton({ leagueName, label, compact = false }: { leagueName: string; label?: string; compact?: boolean }) {
   const [copied, setCopied] = useState(false)
 
   async function share() {
@@ -48,15 +49,16 @@ export default function ShareLeagueButton({ leagueName, label }: { leagueName: s
       onClick={share}
       aria-label={label ? `${label} — 링크 공유` : '이 팀 페이지 링크 공유'}
       title="링크 공유"
-      className={`shrink-0 inline-flex items-center justify-center gap-1.5 min-w-[44px] min-h-[44px] cursor-pointer transition-colors hover:bg-[color:var(--mm-panel-alt)] ${label ? 'px-3 text-sm lg:text-base font-bold whitespace-nowrap' : ''}`}
+      className={`shrink-0 inline-flex items-center justify-center gap-1.5 ${compact ? 'w-9 h-9 sm:w-10 sm:h-10' : 'min-w-[44px] min-h-[44px]'} cursor-pointer transition-colors hover:bg-[color:var(--mm-panel-alt)] ${label ? 'px-3 text-sm lg:text-base font-bold whitespace-nowrap' : ''}`}
       style={{
         border: '1px solid var(--mm-rule)',
+        ...(compact ? { background: 'var(--mm-panel)' } : {}),
         color: copied ? 'var(--mm-positive)' : 'var(--mm-ink-soft)',
         borderRadius: 'var(--mm-radius-ctl)',
         transitionDuration: 'var(--mm-motion-fast)',
       }}
     >
-      {copied ? <Check size={20} aria-hidden /> : <Share2 size={20} aria-hidden />}
+      {copied ? <Check size={compact ? 18 : 20} aria-hidden /> : <Share2 size={compact ? 18 : 20} aria-hidden />}
       {label && <span>{label}</span>}
     </button>
   )
