@@ -1,6 +1,6 @@
 'use client'
 import { useOpenPlayerCard } from '@/contexts/PlayerCardContext'
-import { useState, useEffect, useMemo, useRef, Suspense } from 'react'
+import { Fragment, useState, useEffect, useMemo, useRef, Suspense } from 'react'
 import { useParams, useSearchParams, useRouter } from 'next/navigation'
 import { Trophy, TrendingUp, ChevronUp, ChevronDown, ChevronsUpDown, Users, ArrowDown, ArrowUp, RotateCw, FlaskConical } from 'lucide-react'
 import { useOptionalCurrentUser } from '@/contexts/LeagueAuthContext'
@@ -706,6 +706,56 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   }
   const fmtAdv = (k: AdvKey, v: number | null) =>
     v == null ? '—' : (k === 'a1_total' || k === 'dd2_total' || k === 'td3_total' || k === 'fb_total') ? String(v) : k === 'fb_pg' ? fmt1(v) : k === 'at_ratio' ? v.toFixed(2) : `${fmt1(v)}%`
+  // 고르면 선수 아래에 「그 지표가 어떻게 나왔나」(2026-12-01 운영진) — 더블더블은 어떤 항목 조합으로 몇 번인지
+  const DD_NAME: Record<string, string> = { pts: '득점', reb: '리바', ast: '어시', stl: '스틸', blk: '블록' }
+  type DetailItem = { label: string; value: string; share?: number }
+  function advDetail(p: PlayerStat, key: AdvKey): DetailItem[] {
+    const pct = (m: number, a: number) => a > 0 ? `${m}/${a} · ${fmt1(m / a * 100)}%` : '—'
+    if (key === 'dd2_total' || key === 'td3_total') {
+      const combo = (key === 'dd2_total' ? p.dd_combo : p.td_combo) ?? {}
+      const total = Object.values(combo).reduce((a, b) => a + b, 0)
+      return Object.entries(combo).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({
+        label: k.split('+').map(c => DD_NAME[c] ?? c).join('+'), value: `${n}회`, share: total > 0 ? n / total : 0,
+      }))
+    }
+    if (key === 'at_ratio') return [{ label: '어시스트', value: String(p.ast) }, { label: '턴오버', value: String(p.tov) }]
+    if (key === 'fb_pg' || key === 'fb_total') {
+      const fb = p.fb_pts ?? 0
+      return [
+        { label: '속공 득점', value: `${fb}점` },
+        { label: '속공 성공', value: `${p.fb_fgm ?? 0}개` },
+        { label: '전체 득점 중', value: p.pts > 0 ? `${fmt1(fb / p.pts * 100)}%` : '—', share: p.pts > 0 ? fb / p.pts : 0 },
+      ]
+    }
+    if (key === 'a1_total') return [{ label: '앤드원', value: `${p.and_one ?? 0}회` }, { label: '출전', value: `${p.gp}일` }]
+    if (key === 'efg_pct') return [
+      { label: '야투', value: pct(p.fgm, p.fga) },
+      { label: '3점', value: pct(p.fg3m, p.fg3a) },
+    ]
+    return []
+  }
+  function AdvDetail({ p }: { p: PlayerStat }) {
+    const items = advDetail(p, advSortKey)
+    if (items.length === 0) return null
+    return (
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-wrap gap-1.5">
+        {items.map(it => (
+          <div key={it.label} className="px-2.5 py-1.5 rounded-lg min-w-0 lg:min-w-[8.5rem]"
+            style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
+            <div className="flex items-baseline justify-between gap-2 break-keep">
+              <span className="text-[12px] font-bold" style={{ color: 'var(--mm-ink-soft)' }}>{it.label}</span>
+              <span className="t-num text-[13px] font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{it.value}</span>
+            </div>
+            {it.share != null && (
+              <div className="mt-1 h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--mm-rule)' }}>
+                <div className="h-full rounded-full" style={{ width: `${Math.round(it.share * 100)}%`, background: 'var(--mm-yellow-strong)' }} />
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    )
+  }
   function advCard(p: PlayerStat, adv: Record<AdvKey, number | null>, rank: number | null, opts: { pinned?: boolean; key?: string } = {}) {
     const sortCol = ADV_COLS.find(c => c.key === advSortKey)
     const items: CardItem[] = ADV_COLS
@@ -714,7 +764,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     return (
       <MobileStatCard key={opts.key ?? p.player_id} rank={rank} p={p} ineligible={isIneligible(p)}
         bigLabel={sortCol?.label ?? ''} bigTerm={sortCol?.term ?? ''} bigValue={fmtAdv(advSortKey, adv[advSortKey])}
-        items={items} mine={isMe(p)} pinned={opts.pinned} note={opts.pinned ? myNote : undefined}
+        items={items} footer={advDetail(p, advSortKey).length > 0 ? <div className="mt-2"><AdvDetail p={p} /></div> : undefined} mine={isMe(p)} pinned={opts.pinned} note={opts.pinned ? myNote : undefined}
         onOpen={() => setQuickViewPlayer({ id: p.player_id, name: p.name })} />
     )
   }
@@ -841,8 +891,10 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     )
   }
   function advRow(p: PlayerStat, adv: Record<AdvKey, number | null>, rank: number | null, pinned = false) {
+    const hasDetail = advDetail(p, advSortKey).length > 0
     return (
-      <tr key={pinned ? 'mine' : p.player_id}
+      <Fragment key={pinned ? 'mine' : p.player_id}>
+      <tr
         className="group transition-colors hover:bg-[color:var(--mm-panel-alt)]"
         style={rowStyle(p, pinned)}>
         {rankCell(rank)}
@@ -859,6 +911,13 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
           )
         })}
       </tr>
+      {hasDetail && (
+        <tr style={rowStyle(p, pinned)}>
+          <td />
+          <td colSpan={3 + ADV_COLS.length} className="pb-2 pt-0 pr-3"><AdvDetail p={p} /></td>
+        </tr>
+      )}
+      </Fragment>
     )
   }
 

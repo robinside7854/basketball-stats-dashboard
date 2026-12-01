@@ -24,7 +24,7 @@ import { estimatePlayerGameSeconds, minutesFromStartToEnd } from './estimateMinu
 import { resolveTeamId } from '@/lib/league/teamScope'
 import { loadIdentityResolver } from './teamIdentity'
 import { isAssistEvent, FIELD_SHOT_TYPES } from './boxLine'
-import { doubleDoubleKind, type DdStatLine } from './doubleDouble'
+import { doubleDoubleKind, doubleDoubleCategories, type DdStatLine } from './doubleDouble'
 import { fastBreakIds } from './fastBreak'
 
 export type LeagueStatsUnit = 'round'
@@ -612,10 +612,13 @@ export async function computeLeagueStats(
     .map(s => {
       const meta = metaMap[s.player_id] ?? {}
       let dd2 = 0, td3 = 0
+      const dd_combo: Record<string, number> = {}, td_combo: Record<string, number> = {}
       for (const line of Object.values(dayLines[s.player_id] ?? {})) {
         const k = doubleDoubleKind(line)
-        if (k === 'TD') td3++
-        else if (k === 'DD') dd2++
+        if (!k) continue
+        const combo = doubleDoubleCategories(line).join('+')
+        if (k === 'TD') { td3++; td_combo[combo] = (td_combo[combo] ?? 0) + 1 }
+        else { dd2++; dd_combo[combo] = (dd_combo[combo] ?? 0) + 1 }
       }
       // 출석률 분모 = 이 선수가 처음 뛴 날부터 열린 날 수(2026-11-27 운영진 — 늦게 들어온 선수가 손해 보지 않게)
       const myDates = [...(gpMap[s.player_id] ?? [])].sort()
@@ -623,7 +626,7 @@ export async function computeLeagueStats(
       const rounds_since_join = veterans.has(s.player_id) ? allRoundDates.length : first ? allRoundDates.filter(d => d >= first).length : 0
       return {
         ...s,
-        dd2, td3, rounds_since_join,
+        dd2, td3, dd_combo, td_combo, rounds_since_join,
         tov_pct: tovPct(s),
         name:     ((meta as Record<string,unknown>).name as string) ?? '알 수 없음',
         number:   ((meta as Record<string,unknown>).number as number | null) ?? null,
