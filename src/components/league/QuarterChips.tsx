@@ -21,7 +21,7 @@ export function QuarterChips({
         type="button"
         onClick={() => onChange(id)}
         aria-pressed={active}
-        className="min-w-0 px-1 sm:px-3.5 py-2 text-sm font-semibold transition-colors cursor-pointer mm-press min-h-[44px] whitespace-nowrap tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+        className="min-w-0 px-1 sm:px-3 py-1.5 text-[12px] sm:text-sm font-semibold transition-colors cursor-pointer mm-press min-h-9 whitespace-nowrap tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
         style={active
           ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)', border: '1px solid var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' }
           : { background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }
@@ -30,7 +30,7 @@ export function QuarterChips({
         {label}
         {isCurrent && (
           <span
-            className="ml-1.5 inline-block w-1.5 h-1.5 rounded-full align-middle"
+            className="ml-1 inline-block w-1.5 h-1.5 rounded-full align-middle"
             style={{ background: active ? 'var(--mm-yellow)' : 'var(--mm-yellow-strong)' }}
             aria-hidden
           />
@@ -40,9 +40,8 @@ export function QuarterChips({
   }
 
   return (
-    // 가로 스크롤 없이 한 줄에 같은 폭으로 — 칸이 모자라면 다음 줄로 넘어간다(운영진 2026-10-19).
-    //   375px 에서 「전체」+ 분기 4개(5칸)가 한 줄에 들어간다. 넓은 화면은 칸을 늘리지 않고 줄바꿈만 한다.
-    <div className="grid gap-1.5 sm:flex sm:flex-wrap sm:gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(58px, 1fr))' }}>
+    // 필터는 늘 한 줄(2026-12-01 운영진 「4분기만 다음 줄로 밀렸다」) — 칸을 똑같이 나눠 한 줄에, 보조 기능이라 한 단계 작게.
+    <div className="mm-seg w-full sm:w-auto gap-1 sm:gap-1.5">
       {chip('all', allLabel)}
       {quarters.map(q => chip(q.id, q.label, q.isCurrent))}
     </div>
