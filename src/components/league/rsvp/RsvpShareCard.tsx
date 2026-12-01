@@ -82,19 +82,14 @@ export default function RsvpShareCard({ gameDate, teams, entries, standings }: {
     } finally { setBusy(false) }
   }
 
-  const btn = 'mm-press inline-flex items-center justify-center gap-1.5 min-h-11 px-3 text-sm font-bold border'
-  const btnStyle = { borderColor: 'var(--mm-rule)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }
-
+  // 누를 수 있는 단추임이 한눈에 보이게 노란 바탕 + 진한 테두리 · 옆 「단톡방 공유」 글자는 단추로 오해받아 단추 안으로 넣었다(2026-12-01 운영진)
   return (
     <div className="break-keep">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-black mr-1" style={{ color: 'var(--mm-ink)' }}>단톡방 공유</span>
-        <span className="mm-seg gap-2">
-        <button type="button" onClick={copyImage} disabled={busy || total === 0} className={`${btn} disabled:opacity-50`} style={btnStyle}>
-          {busy ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <ImageIcon size={15} aria-hidden />}이미지 복사
-        </button>
-        </span>
-      </div>
+      <button type="button" onClick={copyImage} disabled={busy || total === 0}
+        className="mm-press inline-flex items-center justify-center gap-1.5 min-h-11 px-4 text-sm font-black whitespace-nowrap disabled:opacity-50"
+        style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1.5px solid var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}>
+        {busy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <ImageIcon size={16} aria-hidden />}단톡방용 이미지 복사
+      </button>
 
       {/* 그림 원본 — 화면 밖에 그려 두고 저장할 때만 찍는다(고정 폭 720 · 밝은 고정 색) */}
       <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
