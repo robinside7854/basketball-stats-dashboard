@@ -9,7 +9,7 @@
 //     ✓ 참(맨 위) · ? 아직 답 안 함 · ✕ 불참. 게스트는 「이름(나이) / 포지션 / 신장」.
 import { useState, type DragEvent } from 'react'
 import { toast } from 'sonner'
-import { GripVertical, Check, X, HelpCircle, Crown, Ticket } from 'lucide-react'
+import { GripVertical, Check, X, HelpCircle, Crown, Ticket, CheckCircle2 } from 'lucide-react'
 import { positionShortOf } from '@/lib/league/positionGroup'
 import { UNIFORM_FILL, UNIFORM_NAME, KIND_LABEL, guestLine, type RsvpEntryView, type RsvpRes } from './rsvpTypes'
 
@@ -395,8 +395,14 @@ export default function RsvpTeamBoard({
           const guests = waiting.filter(m => m.kind === 'guest')
           const Col = ({ title, rows }: { title: string; rows: RsvpEntryView[] }) => (
             <div className="min-w-0">
-              <div className="text-sm font-black" style={{ color: 'var(--mm-ink-soft)' }}>{title} <span className="tabular-nums" style={{ color: 'var(--mm-muted)' }}>{rows.length}명</span></div>
-              {rows.length === 0 ? <p className="text-sm mt-1" style={{ color: 'var(--mm-muted)' }}>없어요</p> : (
+              {/* 「0명 · 없어요」 글자가 칸마다 되풀이돼 시끄러웠다(2026-12-01 운영진) — 비면 초록 체크만 */}
+              <div className="flex items-center gap-1 text-sm font-black" style={{ color: 'var(--mm-ink-soft)' }}>
+                {title}
+                {rows.length > 0
+                  ? <span className="tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{rows.length}명</span>
+                  : <CheckCircle2 size={15} aria-label="대기 없음" style={{ color: '#059669' }} />}
+              </div>
+              {rows.length === 0 ? null : (
                 <ul className="mt-1 divide-y [&>li]:py-1.5" style={{ borderColor: "var(--mm-rule)" }}>{rows.map(m => <Person key={m.player_id} m={m} showKind={false} />)}</ul>
               )}
             </div>
@@ -405,12 +411,17 @@ export default function RsvpTeamBoard({
             <div className={`${card} col-span-full`} style={cardStyle(WAIT, true)} {...dropProps(WAIT)}>
               <div className="flex items-baseline justify-between gap-2 flex-wrap">
                 <b className="font-black text-lg" style={{ color: 'var(--mm-ink)' }}>대기명단 <span className="text-sm font-normal" style={{ color: 'var(--mm-muted)' }}>어드민이 팀 수요에 맞춰 배치해요</span></b>
-                <span className="text-sm tabular-nums" style={{ color: 'var(--mm-muted)' }}>{waiting.length}명</span>
+                {waiting.length > 0
+                  ? <span className="text-sm tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{waiting.length}명</span>
+                  : <CheckCircle2 size={20} aria-label="대기 없음 · 모두 배치" style={{ color: '#059669' }} />}
               </div>
-              <div className="mt-2 grid gap-3 @[40rem]:grid-cols-2">
-                <Col title="비정규" rows={nonReg} />
-                <Col title="게스트" rows={guests} />
-              </div>
+              {/* 아무도 없으면 비정규·게스트 칸을 통째로 접는다 — 끌어다 놓을 자리(어드민)는 카드 전체가 받는다 */}
+              {waiting.length > 0 && (
+                <div className="mt-2 grid gap-3 @[40rem]:grid-cols-2">
+                  <Col title="비정규" rows={nonReg} />
+                  <Col title="게스트" rows={guests} />
+                </div>
+              )}
             </div>
           )
         })()}
