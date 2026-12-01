@@ -271,7 +271,9 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   useEffect(() => {
     if (legacyRecords) router.replace(`/league/${orgSlug}/${leagueId}/records`)
   }, [legacyRecords, router, orgSlug, leagueId])
-  const [advSortKey, setAdvSortKey] = useState<AdvKey>('at_ratio')
+  const [advSortKey, setAdvSortKeyRaw] = useState<AdvKey>('at_ratio')
+  // 옛 「속공 누적」 기억값은 속공 득점으로(2026-12-01)
+  const setAdvSortKey = (k: AdvKey) => setAdvSortKeyRaw(k === 'fb_total' ? 'fb_pg' : k)
   const [advSortDir, setAdvSortDir] = useState<'asc'|'desc'>('desc')
   const [viewMode, setViewMode] = useState<ViewMode>('avg')
   // 「전체 순위 | 같은 포지션」 (2026-10-17) — 같은 포지션이면 그 그룹 선수만 모아 같은 규칙으로 순위를 다시 센다.
@@ -479,8 +481,8 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   const ADV_COLS: { key: AdvKey; label: string; term: string; desc: string }[] = [
     { key: 'at_ratio',  label: '어시/턴오버', term: 'A/T',  desc: '어시스트/턴오버 비율' },
     // 속공(2026-11-14 운영진 — 메인 지표가 아니라 고급으로). 정의 fastBreak.ts
-    { key: 'fb_pg',     label: '속공 득점',   term: '속공', desc: '하루 평균 속공 득점 · 수비 리바·스틸·상대 득점 뒤 10초 안에 넣은 득점' },
-    { key: 'fb_total',  label: '속공 누적',   term: '속공', desc: '속공 득점 누적' },
+    // 속공 득점 하나(2026-12-01 운영진 — 누적 칸과 합침): 하루 평균 보기면 하루 평균, 누적 보기면 누적
+    { key: 'fb_pg',     label: '속공 득점',   term: '속공', desc: '속공 득점 · 수비 리바·스틸·상대 득점 뒤 10초 안에 넣은 득점' },
     // 2026-11-04 운영진 — 하루 합계 기준 「그런 날」 수(트리플더블인 날은 더블더블에 안 셈)
     { key: 'dd2_total', label: '더블더블',    term: '더블더블', desc: '더블더블 날 수 · 하루 합계로 득점·리바·어시·스틸·블록 중 2개가 두 자릿수' },
     { key: 'td3_total', label: '트리플더블',  term: '트리플더블', desc: '트리플더블 날 수 · 하루 합계로 3개 이상이 두 자릿수' },
@@ -494,7 +496,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     return {
       // 턴오버 0 이면 나눌 수 없다 — 「99」로 1위에 앉히지 않고 null(화면 「—」, 정렬 맨 뒤, TOP 5 제외)
       at_ratio:  p.tov > 0 ? +(p.ast / p.tov).toFixed(2) : null,
-      fb_pg:     p.fbpg ?? (p.gp > 0 ? +((p.fb_pts ?? 0) / p.gp).toFixed(1) : 0),
+      fb_pg:     viewMode === 'avg' ? (p.fbpg ?? (p.gp > 0 ? +((p.fb_pts ?? 0) / p.gp).toFixed(1) : 0)) : (p.fb_pts ?? 0),
       fb_total:  p.fb_pts ?? 0,
       a1_total:  a1,
       dd2_total: p.dd2 ?? 0,
@@ -623,7 +625,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
         id: p.player_id,
         name: p.name,
         photo_url: p.photo_url,
-        value: isCount ? String(val) : isRatio ? val.toFixed(2) : advSortKey === 'fb_pg' ? fmt1(val) : `${fmt1(val)}%`,
+        value: isCount ? String(val) : isRatio ? val.toFixed(2) : advSortKey === 'fb_pg' ? (viewMode === 'avg' ? fmt1(val) : String(val)) : `${fmt1(val)}%`,
       })),
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -705,7 +707,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     )
   }
   const fmtAdv = (k: AdvKey, v: number | null) =>
-    v == null ? '—' : (k === 'a1_total' || k === 'dd2_total' || k === 'td3_total' || k === 'fb_total') ? String(v) : k === 'fb_pg' ? fmt1(v) : k === 'at_ratio' ? v.toFixed(2) : `${fmt1(v)}%`
+    v == null ? '—' : (k === 'a1_total' || k === 'dd2_total' || k === 'td3_total' || k === 'fb_total') ? String(v) : k === 'fb_pg' ? (viewMode === 'avg' ? fmt1(v) : String(v)) : k === 'at_ratio' ? v.toFixed(2) : `${fmt1(v)}%`
   // 고르면 선수 아래에 「그 지표가 어떻게 나왔나」(2026-12-01 운영진) — 더블더블은 어떤 항목 조합으로 몇 번인지
   const DD_NAME: Record<string, string> = { pts: '득점', reb: '리바', ast: '어시', stl: '스틸', blk: '블록' }
   type DetailItem = { label: string; value: string; share?: number }
@@ -961,10 +963,10 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
       <div className="flex items-center gap-2 lg:hidden">
         <select aria-label="정렬 기준 (TOP 5 함께 바뀜)" value={sortOpts.active} onChange={e => pickSort(e.target.value)}
           className={selectCls} style={selectStyle}>
-          {sortOpts.cols.filter(c => !c.more).map(c => <option key={c.key} value={c.key}>{c.label} 순</option>)}
+          {sortOpts.cols.filter(c => !c.more).map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
           {sortOpts.cols.some(c => c.more) && (
             <optgroup label="더 보기">
-              {sortOpts.cols.filter(c => c.more).map(c => <option key={c.key} value={c.key}>{c.label} 순</option>)}
+              {sortOpts.cols.filter(c => c.more).map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
             </optgroup>
           )}
         </select>
