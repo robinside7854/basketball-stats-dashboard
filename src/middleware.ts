@@ -118,6 +118,13 @@ export async function middleware(request: NextRequest) {
   const leagueMatch = pathname.match(/^\/league\/([^/]+)\/([^/]+)(\/.*)?$/)
   if (leagueMatch) {
     const [, orgSlug, leagueIdOrSlug, rest = ''] = leagueMatch
+    // 공유 미리보기 그림·아이콘은 넘기지 않고 바로 준다(2026-12-01) — 카카오톡이 그림 주소의 301 을 따라가지 않아
+    //   단톡방 링크 카드의 썸네일이 빈 회색 칸으로 떴다. 페이지는 UUID 주소로 그림을 가리키므로 여기서 막히면 안 된다.
+    if (UUID_RE.test(leagueIdOrSlug) && /\/(opengraph-image|twitter-image|icon|apple-icon)[^/]*$/.test(rest)) {
+      const passResp = NextResponse.next()
+      passResp.headers.set('x-mw-league', 'uuid-image-pass')
+      return passResp
+    }
     if (UUID_RE.test(leagueIdOrSlug)) {
       // UUID → 예쁜 slug URL 로 redirect
       const slug = await lookupSlugForUuid(orgSlug, leagueIdOrSlug)
