@@ -22,7 +22,30 @@ export default function PlayerCard({ player, onEdit, onDelete, onDetail }: Props
 
   return (
     <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl overflow-hidden hover:border-[color:var(--mm-yellow)] transition-colors">
-      <button onClick={onDetail} className="w-full flex text-left hover:bg-[var(--mm-panel-alt)]/40 transition-colors cursor-pointer">
+      {/* 폰(sm 아래) = 한 줄 목록(미라클 명단과 같은 모양, 2026-12-01) — 2칸 카드는 이름이 「이종 / 묵」으로 꺾였다 */}
+      <button onClick={onDetail} className="sm:hidden w-full flex items-center gap-3 px-3 py-2.5 text-left active:bg-[var(--mm-panel-alt)] cursor-pointer">
+        <span className="w-12 h-12 rounded-full shrink-0 overflow-hidden bg-[var(--mm-panel-alt)] flex items-center justify-center">
+          {player.photo_url
+            // eslint-disable-next-line @next/next/no-img-element
+            ? <img src={player.photo_url} alt="" className="w-full h-full object-cover" loading="lazy" decoding="async" />
+            : <span className="text-lg font-black text-[var(--mm-yellow-strong)]">{player.number}</span>}
+        </span>
+        <span className="flex-1 min-w-0">
+          <span className="flex items-center gap-1.5 flex-wrap">
+            <span className="text-sm font-black font-mono text-[var(--mm-yellow-strong)] whitespace-nowrap">#{player.number}</span>
+            <span className="text-base font-bold text-[var(--mm-ink)] whitespace-nowrap">{player.name}</span>
+            {player.is_pro && <span className="text-xs bg-[var(--mm-yellow)] text-[var(--mm-black)] px-1.5 py-0.5 rounded font-bold shrink-0">선출</span>}
+          </span>
+          <span className="mt-0.5 flex items-center gap-1.5 flex-wrap text-[13px] text-[var(--mm-muted)]">
+            {positions.length > 0 && <span className="font-semibold text-[var(--mm-ink-soft)] whitespace-nowrap">{positions.join(' · ')}</span>}
+            {player.height_cm && <span className="whitespace-nowrap">{player.height_cm}cm</span>}
+            {age !== null && <span className="whitespace-nowrap">만 {age}세</span>}
+          </span>
+        </span>
+        <ChevronRight size={18} className="shrink-0 text-[var(--mm-muted)]" aria-hidden="true" />
+      </button>
+
+      <button onClick={onDetail} className="hidden sm:flex w-full text-left hover:bg-[var(--mm-panel-alt)]/40 transition-colors cursor-pointer">
         {/* 좌측 4:5 이미지 */}
         <div className="w-24 shrink-0 bg-[var(--mm-panel-alt)] overflow-hidden flex items-center justify-center" style={{ aspectRatio: '4/5' }}>
           {player.photo_url
@@ -37,7 +60,7 @@ export default function PlayerCard({ player, onEdit, onDelete, onDetail }: Props
           <div className="space-y-1.5">
             <div className="text-2xl font-black font-mono text-[var(--mm-yellow-strong)] leading-none">#{player.number}</div>
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-lg font-bold text-[var(--mm-ink)] leading-tight">{player.name}</span>
+              <span className="text-lg font-bold text-[var(--mm-ink)] leading-tight break-keep">{player.name}</span>
               {player.is_pro && <span className="text-xs bg-[var(--mm-yellow)] text-[var(--mm-black)] px-1.5 py-0.5 rounded font-bold shrink-0">선출</span>}
             </div>
             {positions.length > 0 && (
@@ -51,9 +74,9 @@ export default function PlayerCard({ player, onEdit, onDelete, onDetail }: Props
             )}
             {(player.height_cm || age !== null) && (
               <p className="text-sm text-[var(--mm-muted)]">
-                {player.height_cm && `${player.height_cm}cm`}
+                {player.height_cm && <span className="whitespace-nowrap">{player.height_cm}cm</span>}
                 {player.height_cm && age !== null && ' · '}
-                {age !== null && `만 ${age}세`}
+                {age !== null && <span className="whitespace-nowrap">만 {age}세</span>}
               </p>
             )}
           </div>

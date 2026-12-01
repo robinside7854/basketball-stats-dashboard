@@ -993,7 +993,9 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
-[class*="line-clamp-"] {
+/* 선택 상자(SelectTrigger)는 클래스 안에 「line-clamp-1」(자식용 변형)이 들어 있어 여기 걸리면 block 이 돼
+   화살표가 글자 아래로 떨어졌다(2026-12-01 파란날개 폰) — 제외한다. */
+[class*="line-clamp-"]:not([data-slot="select-trigger"]) {
   -webkit-line-clamp: unset;
   line-clamp: none;
   display: block;

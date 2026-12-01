@@ -296,7 +296,8 @@ export default function StatsPage() {
         <div className="flex items-center gap-3 flex-wrap">
           <Select value={selectedTId} onValueChange={v => setSelectedTId(v ?? '')}>
             <SelectTrigger className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)] w-full sm:w-52">
-              <SelectValue />
+              {/* 값(id)이 아니라 이름을 보인다 — 비워 두면 「all」이 그대로 찍혔다 */}
+              <SelectValue>{selectedTId === 'all' ? '전체 경기' : (() => { const t = tournaments.find(x => x.id === selectedTId); return t ? `${t.name} (${t.year})` : undefined })()}</SelectValue>
             </SelectTrigger>
             <SelectContent className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)]">
               <SelectItem value="all">전체 경기</SelectItem>
@@ -380,11 +381,11 @@ export default function StatsPage() {
           <details className="group mb-3 rounded-xl border border-[var(--mm-rule)] bg-[var(--mm-panel)]">
             <summary className="flex items-center gap-2 min-h-11 px-3 text-sm font-medium text-[var(--mm-ink)] cursor-pointer list-none [&::-webkit-details-marker]:hidden rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)]">
               <HelpCircle size={16} className="text-[var(--mm-muted)] shrink-0" aria-hidden />
-              지표 설명
-              <span className="text-xs font-normal text-[var(--mm-muted)]">{helpKeys.map(k => statDef(k)?.short ?? k).join(' · ')}</span>
+              <span className="whitespace-nowrap">지표 설명</span>
+              <span className="text-xs font-normal text-[var(--mm-muted)] break-keep">{helpKeys.map(k => statDef(k)?.short ?? k).join(' · ')}</span>
               <ChevronDown size={16} className="ml-auto text-[var(--mm-muted)] shrink-0 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
             </summary>
-            <dl className="px-3 pb-3 space-y-3 border-t border-[var(--mm-rule)]/60 pt-3">
+            <dl className="px-3 pb-3 space-y-3 break-keep border-t border-[var(--mm-rule)]/60 pt-3">
               {helpKeys.map(k => {
                 const def = statDef(k)
                 if (!def) return null
@@ -402,11 +403,12 @@ export default function StatsPage() {
           </details>
           {/* 모바일 정렬 칩 + 카드뷰 (md 미만) */}
           <div className="md:hidden">
-            <div className="px-1 pb-2 overflow-x-auto">
-              <div className="flex gap-1.5 whitespace-nowrap">
+            {/* 정렬 칩 — 가로 밀기 대신 줄바꿈(2026-12-01 폰 최적화 · 가로 스크롤 금지 규칙) */}
+            <div className="px-1 pb-2">
+              <div className="flex flex-wrap gap-1.5">
                 {cols.filter(c => c.key !== 'player_name' && c.key !== 'player_number').map(col => (
                   <button key={col.key as string} onClick={() => setSortKey(col.key)}
-                    className={`px-2.5 py-1 text-xs font-bold rounded-md transition-colors shrink-0 cursor-pointer ${
+                    className={`px-2.5 min-h-8 text-xs font-bold rounded-md transition-colors shrink-0 cursor-pointer whitespace-nowrap ${
                       sortKey === col.key ? 'bg-[var(--mm-ink)] text-[var(--mm-panel)]' : 'bg-[var(--mm-panel-alt)] text-[var(--mm-muted)] hover:text-[var(--mm-ink)]'
                     }`}>
                     {col.label}{sortKey === col.key ? ' ↓' : ''}

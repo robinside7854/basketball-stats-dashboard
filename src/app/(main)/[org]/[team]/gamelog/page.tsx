@@ -95,6 +95,24 @@ export default function GameLogPage() {
     if (!selectedTId) return
     fetch(`/api/games?tournamentId=${selectedTId}`).then(r => r.json()).then(setGames)
   }, [selectedTId])
+
+  // 처음 열면 가장 최근 대회 → 그 대회의 가장 최근 경기를 고른다(2026-12-01 폰 최적화 — 빈 화면부터 보였다).
+  //   주소에 경기(?game=)가 있으면 위 effect 가 고르므로 건드리지 않는다. 한 번만 한다(사용자가 비우면 그대로).
+  const autoPickRef = useRef<'idle' | 'tournament' | 'done'>('idle')
+  useEffect(() => {
+    if (autoPickRef.current !== 'idle' || tournaments.length === 0) return
+    if (new URLSearchParams(window.location.search).get('game') || selectedTId) { autoPickRef.current = 'done'; return }
+    const latest = [...tournaments].sort((a, b) => (b.year - a.year) || String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')))[0]
+    autoPickRef.current = 'tournament'
+    setSelectedTId(latest.id)
+  }, [tournaments, selectedTId])
+  useEffect(() => {
+    if (autoPickRef.current !== 'tournament' || games.length === 0 || selectedGId) return
+    autoPickRef.current = 'done'
+    // 같은 날 여러 경기(8강·4강·결승)면 나중에 등록한 경기 — 날짜만 보면 8강이 골라졌다
+    const last = [...games].sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')))[0]
+    setSelectedGId(last.id)
+  }, [games, selectedGId])
   useEffect(() => {
     if (!selectedGId) return
     fetchEvents()
@@ -214,7 +232,7 @@ export default function GameLogPage() {
 
       <div className="flex flex-wrap gap-3 mb-6">
         <Select value={selectedTId} onValueChange={v => { setSelectedTId(v ?? ''); setSelectedGId(''); setCurrentPlayId(null) }}>
-          <SelectTrigger className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)] w-full sm:w-52 cursor-pointer">
+          <SelectTrigger className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)] w-full sm:w-52 h-auto! min-h-9 whitespace-normal break-keep text-left *:data-[slot=select-value]:line-clamp-none cursor-pointer">
             <SelectValue placeholder="대회 선택">
               {selectedTId ? (() => { const t = tournaments.find(t => t.id === selectedTId); return t ? `${t.name} (${t.year})` : undefined })() : undefined}
             </SelectValue>
@@ -224,7 +242,7 @@ export default function GameLogPage() {
           </SelectContent>
         </Select>
         <Select value={selectedGId} onValueChange={v => { setSelectedGId(v ?? ''); setCurrentPlayId(null) }} disabled={!selectedTId}>
-          <SelectTrigger className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)] w-full sm:w-52 cursor-pointer">
+          <SelectTrigger className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)] w-full sm:w-52 h-auto! min-h-9 whitespace-normal break-keep text-left *:data-[slot=select-value]:line-clamp-none cursor-pointer">
             <SelectValue placeholder="경기 선택">
               {selectedGId ? (() => { const g = games.find(g => g.id === selectedGId); return g ? `${g.date} vs ${g.opponent}` : undefined })() : undefined}
             </SelectValue>
@@ -290,7 +308,7 @@ export default function GameLogPage() {
                       {activeEvent.related_player && <span className="text-[var(--mm-ink-soft)]"> · 어시스트 {activeEvent.related_player.name}</span>}
                     </>
                   ) : (
-                    <span className="text-[var(--mm-muted)]">아래 목록에서 장면을 누르면 그 순간부터 재생돼요</span>
+                    <span className="text-[var(--mm-muted)] break-keep">장면을 누르면 그 순간부터 재생.</span>
                   )}
                 </p>
                 <button
@@ -378,12 +396,12 @@ export default function GameLogPage() {
                     {e.video_timestamp != null ? formatTimestamp(e.video_timestamp) : '--:--'}
                   </button>
                   <span className="text-sm">{EVENT_ICONS[e.type] || '•'}</span>
-                  <div className="flex-1 text-sm">
-                    {e.player && <span className="font-medium text-[var(--mm-ink)]">[{e.player.number}] {e.player.name}</span>}
+                  <div className="flex-1 min-w-0 text-sm break-keep">
+                    {e.player && <span className="font-medium text-[var(--mm-ink)] whitespace-nowrap">[{e.player.number}] {e.player.name}</span>}
                     {' '}
                     <span className="text-[var(--mm-ink-soft)]">{EVENT_LABELS[e.type]}</span>
                     {e.result && <span className={`ml-2 font-bold ${e.result === 'made' ? 'text-green-400' : 'text-red-400'}`}>{e.result === 'made' ? '✓' : '✗'}</span>}
-                    {e.related_player && <span className="text-[var(--mm-muted)] text-xs ml-2">(어시스트: {e.related_player.name})</span>}
+                    {e.related_player && <span className="text-[var(--mm-muted)] text-xs ml-2 whitespace-nowrap">(어시스트 {e.related_player.name})</span>}
                     {e.type === 'opp_score' && <span className="ml-2 text-red-400">+{e.points}점</span>}
                     {isActive && <span className="ml-2 text-xs font-bold text-[var(--mm-yellow-strong)]">지금 장면</span>}
                   </div>

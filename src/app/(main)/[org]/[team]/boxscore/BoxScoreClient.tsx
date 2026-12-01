@@ -247,6 +247,11 @@ function KeyStatSummary({ boxScores, teamTotals, onPlayer, gp, teamGp }: {
   )
 }
 
+// 가장 최근 대회 — 연도 → 등록 시각 순(목록 API 는 연도로만 정렬한다)
+function latestTournament(ts: Tournament[]): Tournament {
+  return [...ts].sort((a, b) => (b.year - a.year) || String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')))[0]
+}
+
 export default function BoxScoreClient() {
   const team = useTeam()
   const { isEditMode } = useEditMode()
@@ -317,6 +322,13 @@ export default function BoxScoreClient() {
   const [gameSummaries, setGameSummaries] = useState<GameSummary[]>([])
 
   useEffect(() => { fetch(`/api/tournaments?team=${team}`).then(r => r.json()).then(setTournaments) }, [team])
+
+  // 처음 열면 가장 최근 대회를 고른다(2026-12-01 폰 최적화 — 「대회를 선택하면…」 빈 화면부터 보였다).
+  //   공유 링크(?t=)로 들어오면 위 effect 가 이미 골라 두므로 건드리지 않는다.
+  useEffect(() => {
+    if (selectedTId || tournaments.length === 0) return
+    setSelectedTId(latestTournament(tournaments).id)
+  }, [tournaments, selectedTId])
 
   useEffect(() => {
     if (!selectedTId) return
@@ -435,7 +447,7 @@ export default function BoxScoreClient() {
             setGameData({})
           }}
         >
-          <SelectTrigger className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)] min-w-52 max-w-xs w-auto">
+          <SelectTrigger className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)] w-full sm:w-auto sm:min-w-52 sm:max-w-xs h-auto! min-h-9 whitespace-normal break-keep text-left *:data-[slot=select-value]:line-clamp-none">
             <SelectValue placeholder="대회 선택">{selT ? `${selT.name} (${selT.year})` : undefined}</SelectValue>
           </SelectTrigger>
           <SelectContent className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)]">

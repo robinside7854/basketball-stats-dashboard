@@ -56,7 +56,7 @@ export default async function TeamHighlightsLandingPage({
             className="text-xs lg:text-sm mt-1 font-bold uppercase"
             style={{ color: 'var(--mm-muted)', letterSpacing: '0.16em' }}
           >
-            {meta.label} · 대회별 득점 하이라이트 · 선수·유형별 필터
+            <span className="whitespace-nowrap">{meta.label}</span> · <span className="whitespace-nowrap">대회별 득점 하이라이트</span> · <span className="whitespace-nowrap">선수·유형별 필터</span>
           </p>
         </div>
       </div>

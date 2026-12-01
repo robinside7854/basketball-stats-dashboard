@@ -93,9 +93,9 @@ function GameRecordCard({ icon: Icon, title, value, unit, record, onClick }: {
       <div className="text-2xl font-black font-mono text-[var(--mm-ink)] mb-2">
         {value}<span className="text-xs font-sans font-normal text-[var(--mm-muted)] ml-1">{unit}</span>
       </div>
-      <div className="text-xs space-y-0.5">
+      <div className="text-xs space-y-0.5 break-keep">
         <div className="flex items-center gap-1 flex-wrap">
-          <span className="text-[var(--mm-ink-soft)]">{record.date}</span>
+          <span className="text-[var(--mm-ink-soft)] whitespace-nowrap">{record.date}</span>
           {record.round && <span className="text-[var(--mm-muted)]">· {record.round}</span>}
         </div>
         <div className="text-[var(--mm-ink-soft)]">
@@ -213,21 +213,21 @@ export default function TeamHomePage() {
 
           {/* 미완료 경기 알림 */}
           {incompleteCount > 0 && (
-            <div className="flex items-center justify-between gap-3 bg-[var(--mm-yellow-soft)] border border-[color:var(--mm-yellow)]/40 rounded-xl px-4 py-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[var(--mm-yellow-soft)] border border-[color:var(--mm-yellow)]/40 rounded-xl px-4 py-3 break-keep">
               <div className="flex items-center gap-2.5 min-w-0">
                 <AlertTriangle size={20} className="shrink-0 text-[var(--mm-yellow-strong)]" aria-hidden />
                 <div>
                   <p className="text-sm font-semibold text-[var(--mm-yellow-strong)]">
-                    기록 미완료 경기 {incompleteCount}경기
+                    기록 미완료 <span className="whitespace-nowrap">{incompleteCount}경기</span>
                   </p>
                   <p className="text-xs text-[var(--mm-yellow-strong)] mt-0.5">
-                    승/패/승률은 기록 완료된 경기({seasonRecord.total}경기)만 반영됩니다
+                    승패·승률은 기록 끝난 <span className="whitespace-nowrap">{seasonRecord.total}경기</span>만 반영.
                   </p>
                 </div>
               </div>
               <Link
                 href={`/${org}/${team}/record`}
-                className="shrink-0 text-xs font-bold bg-[var(--mm-yellow)] hover:bg-[color:var(--mm-yellow-strong)] text-[var(--mm-black)] px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap"
+                className="shrink-0 self-end sm:self-auto text-xs font-bold bg-[var(--mm-yellow)] hover:bg-[color:var(--mm-yellow-strong)] text-[var(--mm-black)] px-3 min-h-9 inline-flex items-center rounded-lg transition-colors whitespace-nowrap"
               >
                 기록하러 가기 →
               </Link>
@@ -238,8 +238,9 @@ export default function TeamHomePage() {
           {recentGames.length > 0 && (
             <div>
               <h2 className="text-lg font-semibold mb-3 text-[var(--mm-ink)]">최근 경기</h2>
-              <div className="flex gap-3 overflow-x-auto pb-2">
-                {recentGames.map(g => {
+              {/* 가로 밀기 대신 격자 — 폰 2칸(4경기) · 태블릿·PC 5칸(2026-12-01 폰 최적화) */}
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 [&>*:nth-child(5)]:hidden sm:[&>*:nth-child(5)]:block">
+                {[...recentGames].reverse().map(g => {  // 최신 경기가 맨 앞(격자라 왼쪽 위부터 읽는다)
                   const isWin = g.our_score > g.opponent_score
                   const isDraw = g.our_score === g.opponent_score
                   return (
@@ -254,15 +255,15 @@ export default function TeamHomePage() {
                         round: g.round,
                         tournament_name: g.tournament?.name ?? null,
                       })}
-                      className={`shrink-0 bg-[var(--mm-panel)] border rounded-xl p-4 w-44 text-center cursor-pointer hover:shadow-[0_10px_36px_-8px_rgba(0,0,0,0.20)] transition-shadow
+                      className={`min-w-0 bg-[var(--mm-panel)] border rounded-xl p-3 sm:p-4 text-center cursor-pointer hover:shadow-[0_10px_36px_-8px_rgba(0,0,0,0.20)] transition-shadow
                         ${isWin ? 'border-[#10B981]/50' : isDraw ? 'border-[var(--mm-rule)]' : 'border-[#EF4444]/50'}`}
                     >
                       <div className={`text-xs font-bold mb-2 px-2 py-0.5 rounded-full inline-block
                         ${isWin ? 'bg-[rgba(16,185,129,0.12)] text-[var(--mm-positive)]' : isDraw ? 'bg-[var(--mm-panel-alt)] text-[var(--mm-neutral-strong)]' : 'bg-[rgba(220,38,38,0.12)] text-[var(--mm-negative)]'}`}>
                         {isWin ? '승' : isDraw ? '무' : '패'}
                       </div>
-                      <div className="text-xs text-[var(--mm-muted)] mb-1">{g.date}</div>
-                      <div className="text-xs text-[var(--mm-ink)] mb-2 truncate font-medium">vs {g.opponent}</div>
+                      <div className="text-xs text-[var(--mm-muted)] mb-1 whitespace-nowrap">{g.date}</div>
+                      <div className="text-xs text-[var(--mm-ink)] mb-2 font-medium break-keep">vs {g.opponent}</div>
                       <div className="text-xl font-black font-mono text-[var(--mm-ink)]">
                         {g.our_score}
                         <span className="text-[var(--mm-muted)] mx-1 font-sans font-normal text-sm">-</span>
