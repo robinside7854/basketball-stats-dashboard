@@ -106,7 +106,8 @@ export default async function BoxscorePage({
               className="font-black break-keep"
               style={{ color: 'var(--mm-ink)', fontSize: 'clamp(20px, 5vw, 28px)', letterSpacing: '-0.005em', lineHeight: 1.15 }}
             >
-              {date} 박스스코어
+              {/* 날짜는 한 덩어리 — 「2026-11-」에서 꺾였다(2026-12-01). 좁으면 「박스스코어」만 아랫줄로 */}
+              <span className="whitespace-nowrap">{date}</span>{' '}<span className="whitespace-nowrap">박스스코어</span>
             </h1>
             <p
               className="text-xs font-bold mt-1"
