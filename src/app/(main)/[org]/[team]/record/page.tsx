@@ -223,6 +223,9 @@ function RecordPageInner() {
     setCurrentGame(game)
     setGameStarted(false)
     setGameComplete(game?.is_complete ?? false)
+    // 새 경기는 무조건 1쿼터부터 — 앞 경기의 4쿼터가 남아 있었다(2026-12-02).
+    // 이미 기록된 경기는 아래 출전기록으로 마지막 쿼터를 다시 맞춘다.
+    setCurrentQuarter(1)
     setStarterIds([])
     resetLineup()
     setMinutes([])
