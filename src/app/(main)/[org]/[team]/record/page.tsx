@@ -6,6 +6,7 @@ import { sortJerseyNum } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import YouTubePlayer from '@/components/record/YouTubePlayer'
+import SeekBar from '@/components/record/VideoSeekBar'
 import EventInputPad from '@/components/record/EventInputPad'
 import SubstitutionPanel from '@/components/record/SubstitutionPanel'
 import LiveStatsPanel from '@/components/record/LiveStatsPanel'
@@ -850,7 +851,24 @@ function RecordPageInner() {
                 youtubeUrl={currentGame.youtube_url || ''}
                 startOffset={currentGame.youtube_start_offset}
                 resumeAt={ytResumeAt}
+                bareOnMobile
               />
+              {/* 폰: 유튜브 막대를 끄고 영상 밖에서 조작한다(미라클 기록기와 같은 방식, 2026-12-02) */}
+              {currentGame.youtube_url && (
+                <div className="lg:hidden flex flex-wrap gap-1 pt-1.5 bg-[var(--mm-ground)]" role="group" aria-label="영상 조작">
+                  <SeekBar />
+                  {([[-10, '−10'], [-5, '−5']] as const).map(([d, t]) => (
+                    <button key={d} type="button" onClick={() => seekRelative(d)} aria-label={`${-d}초 뒤로`}
+                      className="flex-1 min-h-11 rounded-lg border border-[var(--mm-rule)] text-sm font-bold text-[var(--mm-ink)] cursor-pointer">{t}</button>
+                  ))}
+                  <button type="button" onClick={togglePlay} aria-label="재생/일시정지"
+                    className="flex-1 min-h-11 rounded-lg border border-[var(--mm-rule)] text-[var(--mm-ink)] inline-flex items-center justify-center cursor-pointer"><PlayCircle size={24} aria-hidden /></button>
+                  {([[5, '+5'], [10, '+10']] as const).map(([d, t]) => (
+                    <button key={d} type="button" onClick={() => seekRelative(d)} aria-label={`${d}초 앞으로`}
+                      className="flex-1 min-h-11 rounded-lg border border-[var(--mm-rule)] text-sm font-bold text-[var(--mm-ink)] cursor-pointer">{t}</button>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* 모바일 탭 — 영상은 항상 표시, 아래 영역만 기록/스탯 전환 */}
