@@ -553,7 +553,7 @@ export default function BoxScoreClient() {
                   ) : (
                     <>
                       <div className="flex justify-end mb-2">
-                        <ShareBoxscoreButton label="이 경기 공유" query={{ t: g.tournament_id, g: g.id }} title={`vs ${g.opponent} ${g.our_score}:${g.opponent_score}`} />
+                        <ShareBoxscoreButton label="이 경기 공유" query={{ t: g.tournament_id, g: g.id }} />
                       </div>
                       <KeyStatSummary boxScores={boxScores} teamTotals={teamTotals} onPlayer={setPlayerModal} />
                       <h4 className="text-sm font-bold text-[var(--mm-ink)] mb-2">전체 박스스코어</h4>
@@ -751,6 +751,13 @@ export default function BoxScoreClient() {
             <div className="text-center py-16 text-[var(--mm-muted)]">기록된 데이터가 없습니다</div>
           )}
 
+          {/* 대회 기록 공유는 맨 위(2026-12-02 운영진 — 표 아래라 찾기 어려웠다) */}
+          {selectedTId && seasonScores.length > 0 && (
+            <div className="flex justify-end mb-2">
+              <ShareBoxscoreButton label="대회 기록 공유" query={{ t: selectedTId, view: 'season' }} />
+            </div>
+          )}
+
           {gameSummaries.length > 0 && (
             <div className="mb-6">
               <p className="text-xs text-[var(--mm-muted)] mb-2 font-semibold uppercase tracking-wide">상대별 팀 스탯</p>
@@ -826,11 +833,6 @@ export default function BoxScoreClient() {
 
           {seasonSorted.length > 0 && (
             <div>
-              {selectedTId && (
-                <div className="flex justify-end mb-2">
-                  <ShareBoxscoreButton label="대회 기록 공유" query={{ t: selectedTId, view: 'season' }} title={selT?.name} />
-                </div>
-              )}
               <KeyStatSummary boxScores={seasonScores} teamTotals={seasonTotals} onPlayer={setPlayerModal} gp teamGp={totalGames} />
               <h4 className="text-sm font-bold text-[var(--mm-ink)] mb-2">전체 기록</h4>
               {/* 버튼 위치가 모드에 따라 움직이지 않게 — 왼쪽 글자는 모드와 무관하게 고정하고 줄바꿈하지 않는다.

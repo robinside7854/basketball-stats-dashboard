@@ -5,14 +5,15 @@ import { Share2, Check } from 'lucide-react'
 
 // 박스스코어 공유 버튼 (2026-10-05) — 휴대폰은 공유 시트(카톡 등)를 바로 띄우고,
 // 공유 시트가 없는 PC 는 링크를 복사한다. 미리보기 카드는 boxscore/page.tsx 의 generateMetadata.
-export default function ShareBoxscoreButton({ query, label, title }: { query: Record<string, string>; label: string; title?: string }) {
+// 주소만 넘긴다 — 제목을 같이 넘기면 카톡에 「대회명 - 링크」 글이 붙는다(2026-12-02 운영진: 미리보기 카드만).
+export default function ShareBoxscoreButton({ query, label }: { query: Record<string, string>; label: string }) {
   const [copied, setCopied] = useState(false)
 
   async function share() {
     const url = `${window.location.origin}${window.location.pathname}?${new URLSearchParams(query)}`
     const coarse = window.matchMedia?.('(pointer: coarse)').matches
     if (coarse && typeof navigator.share === 'function') {
-      try { await navigator.share({ url, title }); return } catch (e) {
+      try { await navigator.share({ url }); return } catch (e) {
         if (e instanceof DOMException && e.name === 'AbortError') return // 사용자가 닫음
       }
     }
