@@ -114,8 +114,8 @@ function MobileStatBody({ cells, s, quarters, fmt = String }: {
 // 「상대별 팀 스탯」 고정 열 (2026-10-06) — 폰에서 가로로 밀면 상대 이름이 사라져 어느 경기 줄인지 알 수 없었다.
 //   상대(7rem) · 결과 두 칸을 왼쪽에 고정한다. 결과 칸의 left 는 상대 칸 폭과 같아야 한다(둘을 같이 고칠 것).
 //   고정 칸은 배경이 투명하면 밀려 들어온 숫자가 비쳐 보이므로 반드시 배경색을 준다.
-const OPP_COL = 'sticky left-0 z-10 w-28 min-w-28 max-w-28'
-const RES_COL = 'sticky left-28 z-10 shadow-[2px_0_0_var(--mm-rule)]'
+const OPP_COL = 'sticky left-0 z-10 w-16 min-w-16 max-w-16 md:w-28 md:min-w-28 md:max-w-28'
+const RES_COL = 'sticky left-16 md:left-28 z-10 shadow-[2px_0_0_var(--mm-rule)]'
 
 // 「상대별 팀 스탯」 아래 합계 줄 (2026-10-05 · 경기당 평균 줄은 사용자 요청으로 뺐다) — 종전엔 경기별 줄만 있어 대회 전체 팀 기록을 볼 수 없었다.
 //   위 줄들과 같은 원천(game_summaries)을 더한다 — 다른 원천(선수 합계)을 쓰면 표 안에서 숫자가 어긋날 수 있다.
@@ -136,22 +136,25 @@ function SummaryFoot({ games }: { games: GameSummary[] }) {
     const made = (m: string, a: string) => `${sum[m]}-${sum[a]}`
     return (
       <tr className="font-bold bg-[var(--mm-panel-alt)] border-t-2 border-[var(--mm-ink)]">
-        <td className={`${OPP_COL} bg-[var(--mm-panel-alt)] px-2 py-1.5 text-left text-[var(--mm-ink)] whitespace-nowrap`}>{label}</td>
-        <td className={`${RES_COL} bg-[var(--mm-panel-alt)] px-2 py-1.5 whitespace-nowrap`}>
+        <td className={`${OPP_COL} bg-[var(--mm-panel-alt)] px-1.5 md:px-2 py-1.5 text-left text-[var(--mm-ink)]`}>
+          <div className="whitespace-nowrap">합계</div>
+          <div className="text-[12px] text-[var(--mm-muted)] font-normal leading-tight whitespace-nowrap">{label}</div>
+        </td>
+        <td className={`${RES_COL} bg-[var(--mm-panel-alt)] px-1.5 md:px-2 py-1.5 whitespace-nowrap`}>
           {/* 두 줄 — 한 줄이면 고정 열이 넓어져 폰에서 밀어 볼 칸이 줄어든다 */}
           <div className="text-[var(--mm-ink)]">{w}승 {l}패{d ? ` ${d}무` : ''}</div>
-          <div className="text-[10px] text-[var(--mm-muted)] font-normal leading-tight">{ourPts}-{oppPts}</div>
+          <div className="text-[12px] text-[var(--mm-muted)] font-normal leading-tight">{ourPts}-{oppPts}</div>
         </td>
         <td className="px-2 py-1.5 text-[var(--mm-yellow-strong)]">{v('pts')}</td>
-        {qSum.map((q, i) => <td key={i} className="px-2 py-1.5 text-[var(--mm-ink)]">{q || '-'}</td>)}
+        {qSum.map((q, i) => <td key={i} className="hidden md:table-cell px-2 py-1.5 text-[var(--mm-ink)]">{q || '-'}</td>)}
         <td className="px-2 py-1.5 text-[var(--mm-ink)] whitespace-nowrap">{made('fgm', 'fga')}</td>
         <td className="px-2 py-1.5"><Pct val={pctOf(sum.fgm, sum.fga)} kind="fg" /></td>
         <td className="px-2 py-1.5 text-[var(--mm-ink)] whitespace-nowrap">{made('fg3m', 'fg3a')}</td>
         <td className="px-2 py-1.5"><Pct val={pctOf(sum.fg3m, sum.fg3a)} kind="fg3" /></td>
         <td className="px-2 py-1.5 text-[var(--mm-ink)] whitespace-nowrap">{made('ftm', 'fta')}</td>
         <td className="px-2 py-1.5"><Pct val={pctOf(sum.ftm, sum.fta)} kind="ft" /></td>
-        <td className="px-2 py-1.5">{v('oreb')}</td>
-        <td className="px-2 py-1.5">{v('dreb')}</td>
+        <td className="hidden md:table-cell px-2 py-1.5">{v('oreb')}</td>
+        <td className="hidden md:table-cell px-2 py-1.5">{v('dreb')}</td>
         <td className="px-2 py-1.5">{v('reb')}</td>
         <td className="px-2 py-1.5 text-[var(--mm-ink)]">{v('ast')}</td>
         <td className="px-2 py-1.5 text-green-400">{v('stl')}</td>
@@ -163,7 +166,7 @@ function SummaryFoot({ games }: { games: GameSummary[] }) {
   if (n === 0) return null
   return (
     <tfoot>
-      {row(`합계 (${n}경기)`)}
+      {row(`${n}경기`)}
     </tfoot>
   )
 }
@@ -232,7 +235,7 @@ function KeyStatSummary({ boxScores, teamTotals, onPlayer, gp, teamGp }: {
               </tr>
             ))}
             <tr className="border-t-2 border-[var(--mm-ink)] bg-[var(--mm-panel-alt)] font-bold">
-              <td className="sticky left-0 bg-[var(--mm-panel-alt)] px-2 py-1.5 text-left whitespace-nowrap text-[var(--mm-ink)]">팀 합계</td>
+              <td className="sticky left-0 bg-[var(--mm-panel-alt)] px-1.5 md:px-2 py-1.5 text-left whitespace-nowrap text-[var(--mm-ink)]">팀 합계</td>
               {gp && <td className="px-1.5 md:px-2 py-1.5 text-[var(--mm-muted)]">{teamGp ?? '-'}</td>}
               {SUMMARY_COLS.map(c => (
                 <td key={c.key} className="px-1.5 md:px-2 py-1.5">
@@ -734,22 +737,22 @@ export default function BoxScoreClient() {
                 <table className="w-full text-xs text-center border-collapse">
                   <thead>
                     <tr className="bg-[var(--mm-panel-alt)] text-[var(--mm-muted)]">
-                      <th className={`${OPP_COL} bg-[var(--mm-panel-alt)] px-2 py-1.5 text-left border-b border-[var(--mm-rule)]`}>상대</th>
-                      <th className={`${RES_COL} bg-[var(--mm-panel-alt)] px-2 py-1.5 border-b border-[var(--mm-rule)]`}>결과</th>
+                      <th className={`${OPP_COL} bg-[var(--mm-panel-alt)] px-1.5 md:px-2 py-1.5 text-left border-b border-[var(--mm-rule)]`}>상대</th>
+                      <th className={`${RES_COL} bg-[var(--mm-panel-alt)] px-1.5 md:px-2 py-1.5 border-b border-[var(--mm-rule)]`}>결과</th>
                       <th className="px-2 py-1.5 border-b border-[var(--mm-rule)] text-[var(--mm-yellow-strong)]">PTS</th>
-                      <th className="px-2 py-1.5 border-b border-[var(--mm-rule)]">Q1</th>
-                      <th className="px-2 py-1.5 border-b border-[var(--mm-rule)]">Q2</th>
-                      <th className="px-2 py-1.5 border-b border-[var(--mm-rule)]">Q3</th>
-                      <th className="px-2 py-1.5 border-b border-[var(--mm-rule)]">Q4</th>
-                      <th className="px-2 py-1.5 border-b border-[var(--mm-rule)]">OT</th>
+                      <th className="hidden md:table-cell px-2 py-1.5 border-b border-[var(--mm-rule)]">Q1</th>
+                      <th className="hidden md:table-cell px-2 py-1.5 border-b border-[var(--mm-rule)]">Q2</th>
+                      <th className="hidden md:table-cell px-2 py-1.5 border-b border-[var(--mm-rule)]">Q3</th>
+                      <th className="hidden md:table-cell px-2 py-1.5 border-b border-[var(--mm-rule)]">Q4</th>
+                      <th className="hidden md:table-cell px-2 py-1.5 border-b border-[var(--mm-rule)]">OT</th>
                       <th className="px-2 py-1.5 border-b border-[var(--mm-rule)]">FG</th>
                       <th className="px-2 py-1.5 border-b border-[var(--mm-rule)]">FG%</th>
                       <th className="px-2 py-1.5 border-b border-[var(--mm-rule)]">3P</th>
                       <th className="px-2 py-1.5 border-b border-[var(--mm-rule)]">3P%</th>
                       <th className="px-2 py-1.5 border-b border-[var(--mm-rule)]">FT</th>
                       <th className="px-2 py-1.5 border-b border-[var(--mm-rule)]">FT%</th>
-                      <th className="px-2 py-1.5 border-b border-[var(--mm-rule)]">OR</th>
-                      <th className="px-2 py-1.5 border-b border-[var(--mm-rule)]">DR</th>
+                      <th className="hidden md:table-cell px-2 py-1.5 border-b border-[var(--mm-rule)]">OR</th>
+                      <th className="hidden md:table-cell px-2 py-1.5 border-b border-[var(--mm-rule)]">DR</th>
                       <th className="px-2 py-1.5 border-b border-[var(--mm-rule)]">REB</th>
                       <th className="px-2 py-1.5 border-b border-[var(--mm-rule)] text-[var(--mm-ink)]">AST</th>
                       <th className="px-2 py-1.5 border-b border-[var(--mm-rule)] text-green-400">STL</th>
@@ -765,17 +768,17 @@ export default function BoxScoreClient() {
                       return (
                         <tr key={g.game_id} className="border-b border-[var(--mm-rule)] hover:bg-[var(--mm-panel-alt)]">
                           {/* 날짜 열은 뺐다(사용자 요청) — 날짜는 눌러 둔 채(title)로만 남긴다 */}
-                          <td className={`${OPP_COL} bg-[var(--mm-ground)] px-2 py-1.5 text-left font-medium`} title={g.date}>
-                            <div className="truncate">{g.opponent}</div>
-                            {g.round && <div className="text-[10px] text-[var(--mm-muted)] font-normal leading-tight">{g.round}</div>}
+                          <td className={`${OPP_COL} bg-[var(--mm-ground)] px-1.5 md:px-2 py-1.5 text-left font-medium`} title={g.date}>
+                            <div className="break-keep [overflow-wrap:anywhere] leading-tight">{g.opponent}</div>
+                            {g.round && <div className="text-[12px] text-[var(--mm-muted)] font-normal leading-tight">{g.round}</div>}
                           </td>
-                          <td className={`${RES_COL} bg-[var(--mm-ground)] px-2 py-1.5 font-bold whitespace-nowrap`}>
-                            <span className={won ? 'text-[var(--mm-positive)]' : 'text-[var(--mm-negative)]'}>{won ? 'W' : 'L'}</span>
-                            <span className="text-[var(--mm-muted)] ml-1">{g.our_score}-{g.opponent_score}</span>
+                          <td className={`${RES_COL} bg-[var(--mm-ground)] px-1.5 md:px-2 py-1.5 font-bold whitespace-nowrap`}>
+                            <div className={won ? 'text-[var(--mm-positive)]' : 'text-[var(--mm-negative)]'}>{won ? '승' : '패'}</div>
+                            <div className="text-[12px] text-[var(--mm-muted)] font-normal leading-tight">{g.our_score}-{g.opponent_score}</div>
                           </td>
                           <td className="px-2 py-1.5 font-bold text-[var(--mm-yellow-strong)]">{g.totals.pts ?? 0}</td>
                           {[1,2,3,4,5].map(q => (
-                            <td key={q} className="px-2 py-1.5 text-[var(--mm-muted)]">{g.team_quarter_pts[q] || '-'}</td>
+                            <td key={q} className="hidden md:table-cell px-2 py-1.5 text-[var(--mm-muted)]">{g.team_quarter_pts[q] || '-'}</td>
                           ))}
                           <td className="px-2 py-1.5 text-[var(--mm-ink)]">{g.totals.fgm ?? 0}-{g.totals.fga ?? 0}</td>
                           <td className="px-2 py-1.5"><Pct val={fgPct} kind="fg" /></td>
@@ -783,8 +786,8 @@ export default function BoxScoreClient() {
                           <td className="px-2 py-1.5"><Pct val={fg3Pct} kind="fg3" /></td>
                           <td className="px-2 py-1.5 text-[var(--mm-ink)]">{g.totals.ftm ?? 0}-{g.totals.fta ?? 0}</td>
                           <td className="px-2 py-1.5"><Pct val={(g.totals.fta ?? 0) > 0 ? Math.round(((g.totals.ftm ?? 0) / g.totals.fta!) * 1000) / 10 : 0} kind="ft" /></td>
-                          <td className="px-2 py-1.5">{g.totals.oreb ?? 0}</td>
-                          <td className="px-2 py-1.5">{g.totals.dreb ?? 0}</td>
+                          <td className="hidden md:table-cell px-2 py-1.5">{g.totals.oreb ?? 0}</td>
+                          <td className="hidden md:table-cell px-2 py-1.5">{g.totals.dreb ?? 0}</td>
                           <td className="px-2 py-1.5">{g.totals.reb ?? 0}</td>
                           <td className="px-2 py-1.5 text-[var(--mm-ink)]">{g.totals.ast ?? 0}</td>
                           <td className="px-2 py-1.5 text-green-400">{g.totals.stl ?? 0}</td>
