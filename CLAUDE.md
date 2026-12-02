@@ -973,6 +973,7 @@ PIN은 단톡방을 떠도는 4자리 공유 비밀이라, 그걸로 **영구 �
 - `agents/security-reviewer.md` — PIN 인증·RLS·암호화 코드 점검 subagent
 - `skills/ui-ux-pro-max/` — UI/UX 디자인 인텔리전스
 - `skills/static-audit/`(보안·성능 점검) · `skills/intended-vs-implemented/`(규칙 vs 코드 대조) · `skills/derive-tests/`(시험 목록 뽑기) — 2026-11-30 외부 저장소 phuryn/product-engineering(MIT)에서 **이 셋만** 복사했다. 꾸러미 전체는 설치하지 않는다(마이그레이션 실행 방식·배포 승인·디자인 규칙이 이 저장소 규칙과 부딪친다). 각 SKILL.md 맨 위 「온볼 적용 메모」가 이 저장소용 자리 바꾸기(의도 문서 = CLAUDE.md, 보고서 = `docs/audits/`)다. 원본이 바뀌어도 자동으로 따라가지 않는다 — 고칠 때는 메모 아래 원문을 건드리지 말고 메모에 적는다.
+- `skills/impeccable/`(디자인 점검·다듬기) — 2026-12-02 pbakaus/impeccable(Apache 2.0)에서 **스킬 폴더만** 복사. `/impeccable critique|audit|distill…` 로 부를 때만 켜진다(저절로 안 켜짐). 공식 설치(`npx impeccable install`)·자동 검사 훅·외부 전송은 **들이지 않았다**(`.impeccable/config.json` 에서 끔). 같은 날 검토한 Hallmark 는 홍보 사이트용·우리 디자인 규칙과 충돌이라 설치하지 않았다.
 
 ## 메모리 참조
 
