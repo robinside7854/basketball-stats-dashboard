@@ -12,7 +12,7 @@ import { LeagueEditModeProvider, useLeagueEditMode } from '@/contexts/LeagueEdit
 import { LeagueQuarterProvider } from '@/contexts/LeagueQuarterContext'
 import { LeagueAuthProvider, useCurrentUser } from '@/contexts/LeagueAuthContext'
 import { PlayerCardProvider } from '@/contexts/PlayerCardContext'
-import { Unlock, Home, Calendar, PlayCircle, LogIn, User as UserIcon, UserPlus, Settings, Sun, Moon, Users } from 'lucide-react'
+import { Unlock, Home, Calendar, PlayCircle, LogIn, User as UserIcon, UserPlus, Settings, Sun, Moon, ChartColumn } from 'lucide-react'
 import { Toaster } from '@/components/ui/sonner'
 import { Basketball } from '@/components/league/BasketballIcons'
 import type { Quarter } from '@/types/league'
@@ -364,7 +364,7 @@ function BottomNav({ orgSlug, leagueId }: { orgSlug: string; leagueId: string })
   const mainTabs: { href: string; label: string; Icon: typeof Home; ariaLabel?: string }[] = [
     // 2026-11-24 운영진: 경기 · 스탯 · 홈(가운데, 둥근 큰 단추) · 하이라이트 · 프로필
     { href: `${base}/schedule`,    label: '경기',     Icon: Calendar },
-    { href: `${base}/players`,     label: '스탯',     Icon: Users },
+    { href: `${base}/players`,     label: '스탯',     Icon: ChartColumn },  // 막대그래프(2026-12-02 운영진 — 사람 모양은 명단처럼 보였다)
     { href: base,                  label: '홈',      Icon: Home },
     ...(clubFeatures.youtube ? [{ href: `${base}/highlights`, label: '하이라이트', Icon: PlayCircle }] : []),
     { href: `${base}/me`,          label: user ? '프로필' : '가입하기', Icon: user ? UserIcon : UserPlus, ariaLabel: meAriaLabel },

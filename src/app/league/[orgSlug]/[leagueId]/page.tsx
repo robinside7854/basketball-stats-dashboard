@@ -22,7 +22,7 @@ import { HomeMeProvider } from '@/components/league/home/HomeMeContext'
 import { getCachedDailyBoxscore, homeDaySlim } from '@/lib/stats/dailyBoxscore'
 import { LastRoundTimeline } from '@/components/league/home/LastRound'
 import Link from 'next/link'
-import { ArrowRight, BookOpen } from 'lucide-react'
+import { BookOpen } from 'lucide-react'
 import DraftInProgressBanner from '@/components/league/home/DraftInProgressBanner'
 import { getApprovedSession, isLeaguePrivateGated } from '@/lib/auth/guard'
 import { fetchLeagueMode } from '@/lib/league/competitions'
@@ -500,16 +500,9 @@ export default async function LeagueDetailPage({
 
       {/* 하이라이트 · 마일스톤 탭은 2026-10-26 뺐다(점검 MVP 3) — 클러치샷·마일스톤이 대부분의 주에 빈 카드였는데
           홈에서 가장 무거운 계산(24일치 경기·이벤트 전체 스캔)이었다. 그날 클립은 위 경기일 카드·「지난 토요일 나」의
-          하이라이트 버튼이, 전체 모음은 하이라이트 탭이 맡는다. */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-        <Link
-          href={`/league/${orgSlug}/${leagueId}/highlights`}
-          className="mm-press inline-flex items-center gap-1 min-h-[44px] text-sm font-black"
-          style={{ color: 'var(--mm-ink)' }}
-        >
-          하이라이트 모아 보기 <ArrowRight size={15} aria-hidden />
-        </Link>
-      </div>
+          하이라이트 버튼이, 전체 모음은 하이라이트 탭이 맡는다.
+          맨 아래 「하이라이트 모아 보기」 링크도 2026-12-02 운영진 결정으로 뺐다 — 홈의 하이라이트 길은
+          「내 하이라이트」·「하이라이트」 단추 둘(+ 하단 메뉴). */}
     </div>
   )
 }

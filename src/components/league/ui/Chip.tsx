@@ -6,7 +6,7 @@
 //   같은 뜻은 같은 모양이어야 한 서비스로 읽힌다.
 // 규칙
 //   · 선택 상태는 노랑(--mm-yellow) 하나. 검정 반전은 쓰지 않는다(사용자 결정 — 액센트는 노랑).
-//   · 버튼 칩은 터치 높이를 지킨다 — sm 36px · md 44px.
+//   · 버튼 칩은 터치 높이를 지킨다 — 모든 크기 44px(2026-12-02 운영진). xs·sm 은 글씨·여백만 작다.
 //   · 색은 --mm-* 토큰만 — 라이트/다크가 토큰에서 갈린다.
 
 import type { CSSProperties, ReactNode } from 'react'
@@ -64,7 +64,7 @@ export default function Chip(props: ChipProps) {
   if (props.as === 'button') {
     const { onClick, selected = false, disabled = false, ariaLabel } = props
     // xs = 필터 같은 보조 칩(2026-11-30 운영진 「메인이 아닌 서포트 기능은 더 작게」)
-    const sizeCls = size === 'xs' ? 'min-h-8 px-2.5 text-[12px] gap-1' : size === 'sm' ? 'min-h-9 px-3 text-xs gap-1' : 'min-h-11 px-4 text-sm gap-1.5'
+    const sizeCls = size === 'xs' ? 'min-h-11 px-2.5 text-[12px] gap-1' : size === 'sm' ? 'min-h-11 px-3 text-xs gap-1' : 'min-h-11 px-4 text-sm gap-1.5'
     const style: CSSProperties = selected
       ? { background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-yellow)', boxShadow: 'var(--mm-shadow-sm)' }
       : { background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)' }

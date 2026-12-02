@@ -78,7 +78,7 @@ export function Pager({ page, total, size, onChange }: { page: number; total: nu
     if (i === 0 || i === pages - 1 || Math.abs(i - page) <= 1) nums.push(i)
     else if (nums[nums.length - 1] !== 'gap') nums.push('gap')
   }
-  const btn = 'mm-press inline-flex items-center justify-center min-w-9 min-h-9 px-2 text-sm font-bold tabular-nums disabled:opacity-30'
+  const btn = 'mm-press inline-flex items-center justify-center min-w-11 min-h-11 px-2 text-sm font-bold tabular-nums disabled:opacity-30'
   return (
     <nav aria-label="쪽 넘기기" className="mt-2 flex items-center justify-center gap-1 flex-wrap">
       <button type="button" className={btn} disabled={page === 0} onClick={() => onChange(page - 1)} aria-label="앞 쪽" style={{ color: 'var(--mm-ink-soft)' }}>‹</button>

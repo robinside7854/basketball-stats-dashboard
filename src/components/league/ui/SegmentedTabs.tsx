@@ -70,7 +70,7 @@ export default function SegmentedTabs<K extends string>({
     select(enabled[next].key, true)
   }
 
-  const tabCls = size === 'sm' ? 'min-h-9 px-3 text-xs' : 'min-h-11 px-4 text-sm lg:text-base'
+  const tabCls = size === 'sm' ? 'min-h-11 px-3 text-xs' : 'min-h-11 px-4 text-sm lg:text-base'
 
   return (
     <div className={`max-w-full overflow-x-auto scrollbar-hide ${className}`} style={{ scrollbarWidth: 'none' }}>

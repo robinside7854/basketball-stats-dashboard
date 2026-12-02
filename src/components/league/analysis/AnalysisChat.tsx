@@ -128,7 +128,7 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
                 <div className="flex flex-wrap gap-1.5">
                   {followOf(it.answer).map(x => (
                     <button key={x} type="button" disabled={!ready} onClick={() => ask(x)}
-                      className="inline-flex items-center gap-1 min-h-9 px-3 text-sm font-bold cursor-pointer disabled:opacity-50 text-left"
+                      className="inline-flex items-center gap-1 min-h-11 px-3 text-sm font-bold cursor-pointer disabled:opacity-50 text-left"
                       style={{ ...chipStyle, background: 'var(--mm-panel)' }}>
                       <CornerDownRight size={14} aria-hidden className="shrink-0" />{x}
                     </button>
@@ -149,7 +149,7 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
             const on = t.key === topic
             return (
               <button key={t.key} type="button" role="tab" aria-selected={on} onClick={() => { setTopic(t.key); setPicking(null) }}
-                className="min-h-9 px-2 text-sm font-black cursor-pointer whitespace-nowrap"
+                className="min-h-11 px-2 text-sm font-black cursor-pointer whitespace-nowrap"
                 style={on ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)', border: '1px solid var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' } : chipStyle}>{t.label}</button>
             )
           })}
@@ -166,7 +166,7 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
             <div className="flex flex-wrap gap-1.5 max-h-56 overflow-y-auto">
               {players.filter(n => n.replace(/\s/g, '').includes(find.replace(/\s/g, ''))).map(n => (
                 <button key={n} type="button" disabled={busy || !ready} onClick={() => ask(fillPlayer(picking, n))}
-                  className="min-h-9 px-3 text-sm font-bold cursor-pointer whitespace-nowrap disabled:opacity-50" style={chipStyle}>{n}</button>
+                  className="min-h-11 px-3 text-sm font-bold cursor-pointer whitespace-nowrap disabled:opacity-50" style={chipStyle}>{n}</button>
               ))}
               {players.length === 0 && <p className="text-sm" style={{ color: 'var(--mm-muted)' }}>선수 목록을 불러오지 못했어요. 이름을 직접 적어 주세요.</p>}
             </div>
@@ -176,7 +176,7 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
             {(TOPICS.find(t => t.key === topic)?.qs ?? []).map(x => (
               <button key={x} type="button" disabled={busy || !ready}
                 onClick={() => (needsPlayer(x) ? (players.length ? setPicking(x) : setQ(fillPlayer(x, ''))) : ask(x))}
-                className="inline-flex items-center gap-1 min-h-9 px-3 text-sm font-bold cursor-pointer disabled:opacity-50" style={chipStyle}>
+                className="inline-flex items-center gap-1 min-h-11 px-3 text-sm font-bold cursor-pointer disabled:opacity-50" style={chipStyle}>
                 {needsPlayer(x) && <UserRound size={14} aria-hidden className="shrink-0" />}
                 {needsPlayer(x) ? fillPlayer(x, 'OO') : x}
               </button>

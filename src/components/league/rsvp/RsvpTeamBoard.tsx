@@ -11,6 +11,7 @@ import { useState, type DragEvent } from 'react'
 import { toast } from 'sonner'
 import { GripVertical, Check, X, HelpCircle, Crown, Ticket, CheckCircle2 } from 'lucide-react'
 import { positionShortOf } from '@/lib/league/positionGroup'
+import Sheet from '@/components/league/ui/Sheet'
 import { UNIFORM_FILL, UNIFORM_NAME, KIND_LABEL, guestLine, type RsvpEntryView, type RsvpRes } from './rsvpTypes'
 
 type Team = NonNullable<RsvpRes['teams']>[number]
@@ -47,6 +48,10 @@ export default function RsvpTeamBoard({
   const [picking, setPicking] = useState<string | null>(null)
   const [over, setOver] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // 티켓 되돌리기 물음(2026-12-02 운영진) — 「확인/취소」 창이 헷갈려 두 단추 창으로. 창을 닫으면 아무것도 안 한다(null).
+  const [ticketAsk, setTicketAsk] = useState<{ name: string; resolve: (v: boolean | null) => void } | null>(null)
+  const askReturnTicket = (name: string) => new Promise<boolean | null>(resolve => setTicketAsk({ name, resolve }))
+  const answerTicket = (v: boolean | null) => { ticketAsk?.resolve(v); setTicketAsk(null) }
   const waiting = yes.filter(e => !e.placed_team_id)
 
   async function setUniform(teamId: string, uniform: Uni | null) {
@@ -65,7 +70,9 @@ export default function RsvpTeamBoard({
     if ((e.placed_team_id ?? null) === target) return
     let returnTicket = false
     if (!target && e.ticket_used) {
-      returnTicket = confirm(`${e.name} 님을 대기명단으로 돌려요.\n쓴 비정규 티켓 1장을 회원 월렛에 되돌려 둘까요? (다음에 쓸 수 있어요)\n(확인 = 되돌려 둠 · 취소 = 그대로 둠, 다시 배치해도 또 빠지지 않아요)`)
+      const r = await askReturnTicket(e.name)
+      if (r === null) return
+      returnTicket = r
     }
     if (target && e.kind === 'non_regular' && !e.ticket_used && !confirm(`${e.name} 님을 배치하면 비정규 티켓 1장이 빠져요. 계속할까요?`)) return
     setBusy(true)
@@ -103,7 +110,8 @@ export default function RsvpTeamBoard({
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ date: gameDate, playerId: e.player_id, ...body }),
       }).then(async r => ({ ok: r.ok, j: await r.json().catch(() => ({})) }))
       if (e.kind !== 'guest' && e.placed_team_id && e.ticket_used) {
-        const returnTicket = confirm('쓴 비정규 티켓 1장을 회원 월렛에 되돌려 둘까요? (다음에 쓸 수 있어요)\n(확인 = 되돌려 둠 · 취소 = 사용한 것으로 둠)')
+        const returnTicket = await askReturnTicket(e.name)
+        if (returnTicket === null) return
         const r1 = await post({ action: 'place', teamId: null, returnTicket })
         if (!r1.ok) { toast.error(r1.j.error ?? '배치를 풀지 못했어요'); return }
       }
@@ -426,6 +434,18 @@ export default function RsvpTeamBoard({
           )
         })()}
       </div>
+      <Sheet open={!!ticketAsk} onClose={() => answerTicket(null)} title="쓴 티켓 처리" width="md">
+        <p className="text-sm break-keep" style={{ color: 'var(--mm-ink-soft)' }}>
+          <b className="whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{ticketAsk?.name}</b> 님 비정규 티켓 1장.
+        </p>
+        <div className="mm-seg mm-seg-full gap-2 mt-4">
+          <button type="button" onClick={() => answerTicket(true)} className="min-h-11 rounded-[10px] px-3 font-bold text-sm whitespace-nowrap"
+            style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)' }}>티켓 돌려주기</button>
+          <button type="button" onClick={() => answerTicket(false)} className="min-h-11 rounded-[10px] px-3 font-bold text-sm border whitespace-nowrap"
+            style={{ borderColor: 'var(--mm-rule)', color: 'var(--mm-ink)', background: 'var(--mm-panel)' }}>사용한 걸로 두기</button>
+        </div>
+        <p className="text-xs mt-3 break-keep" style={{ color: 'var(--mm-muted)' }}>돌려준 티켓은 회원 월렛에 남아요.</p>
+      </Sheet>
     </div>
   )
 }

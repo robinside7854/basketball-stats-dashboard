@@ -17,6 +17,7 @@ import GuestRequestSheet from './GuestRequestSheet'
 export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; base: string }) {
   const { memberPreview, isEditMode } = useLeagueEditMode()
   const [data, setData] = useState<RsvpRes | null>(null)
+  const [failed, setFailed] = useState(false)
   const [showVote, setShowVote] = useState(false)   // UPCOMING 카드에서 「참·불 바꾸기」를 눌렀을 때만 참/불 화면
   const [busy, setBusy] = useState(false)
   // 화면이 다시 그려지기 전의 빠른 두 번 누르기도 막는다(버튼 disabled 는 다음 그리기부터 먹는다)
@@ -29,6 +30,8 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
 
   const load = useCallback(async () => {
     const res = await fetch(api, { cache: 'no-store' }).catch(() => null)
+    // 실패를 말없이 삼키지 않는다(2026-12-02 운영진) — 연결 끊김·서버 오류만 실패로 본다(비회원 401·403 은 종전대로 안 그림)
+    setFailed(!res || res.status >= 500)
     if (res?.ok) setData(await res.json())
   }, [api])
   useEffect(() => { void load() }, [load])
@@ -36,6 +39,13 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
   // 정규권 판매 안내 — 참가신청 상태와 무관하게 회원 전원(2026-11-29 운영진)
   const banner = data?.pass_sale_now ? <PassSaleBanner sale={data.pass_sale_now ?? null} base={base} admin={isEditMode && !memberPreview} /> : null
   const wrap = (node: React.ReactNode) => <>{banner}{node}</>
+  if (failed && !data) return (
+    <SectionCard variant="standalone">
+      <p className="font-bold break-keep" style={{ color: 'var(--mm-ink)' }}>참가신청 불러오기 실패.</p>
+      <button type="button" onClick={() => void load()} className="mt-2 min-h-11 px-4 rounded-[10px] font-bold text-sm border"
+        style={{ borderColor: 'var(--mm-rule)', color: 'var(--mm-ink)', background: 'var(--mm-panel)' }}>다시 시도</button>
+    </SectionCard>
+  )
   if (!data?.enabled || !data.window || (!data.me && !data.isAdmin)) return banner
   // 경기 달 정규권 판매 중 — 참가신청은 판매 마감 뒤 오픈(2026-11-30 운영진 「정규권 구매가 우선」)
   if (data.window.phase === 'waiting') {

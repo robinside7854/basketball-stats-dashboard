@@ -1,27 +1,36 @@
 ---
 version: alpha
-name: 미라클모닝 (Miracle Morning) — Light
+name: 미라클모닝 (Miracle Morning) — 우드톤
 description: 농구팀 스탯 대시보드 캐주얼 브랜드(2026-08-06 전환). 노랑 / 검정 / 화이트. globals.css 의 :root (라이트 모드) 토큰과 1:1 대응.
 colors:
   # ── 표면 (surface) ──
-  ground: "#FAF7F0"
-  panel: "#FFFFFF"
-  panel-alt: "#F3EFE6"
-  rule: "#E7E1D5"
+  # 2026-12-02 갱신: 리그 화면은 「우드톤」(2026-11-27) — globals.css 끝 `html:has(.mm-shell)` 블록과 1:1.
+  ground: "#E9C48E"   # 나무 바닥
+  panel: "#FFF8EC"    # 크림 카드
+  panel-alt: "#F6E9D2"
+  rule: "#E2CBA4"
   # ── 전경 (foreground) ──
-  ink: "#1C1A17"
-  ink-soft: "#3D3A34"
-  muted: "#6B665C"
+  ink: "#1B2A4A"      # 남색 글자
+  ink-soft: "#3B2414"
+  muted: "#6B4A2A"
   white: "#FFFFFF"
   # ── 키 컬러 (agent 자동생성 방지) ──
-  primary: "#1C1A17"
-  secondary: "#F2B53C"
+  primary: "#1B2A4A"
+  secondary: "#F2C230"
   tertiary: "#EA580C"
   # ── 브랜드 옐로우 ──
-  yellow: "#F2B53C"
-  yellow-strong: "#8A6410"
-  yellow-soft: "#FDF3DC"
-  black: "#1C1A17"
+  yellow: "#F2C230"
+  yellow-strong: "#1B2A4A"   # 우드톤에서는 남색(노랑 위 글자·초점 테)
+  yellow-soft: "#FBEBB5"
+  black: "#1B2A4A"
+  # ── 우드톤 그림자 받침(--mm-shadow-*) ──
+  wood-shadow: "#B07A44"
+  wood-shadow-deep: "#9A5A26"
+  # ── 초록 글씨(2026-12-02 대비 점검 — #059669 는 크림 위 3.57이라 바꿈) ──
+  positive-text: "#047857"
+  # ── 하이라이트 스코어 버그(중계 띠, 2026-11-11) ──
+  scorebug-bg: "#1D2738"
+  scorebug-score: "#2B3D66"
   # ── 경기 결과 (텍스트 전용) ──
   live: "#C4362B"
   live-bg: "#C4362B"
@@ -133,13 +142,49 @@ typography:
     fontWeight: 600
     lineHeight: 1.4
     letterSpacing: 0.02em
+  # ── 실제 화면 글씨 크기 단계(2026-12-02 등록 — 검사기 실측 12px 67곳 · 28px 24곳 …) ──
+  #    최소는 12px(2026-11-15 운영진). 10·11px 는 등록하지 않는다 — 회원 화면에 나오면 고칠 대상이다
+  #    (기록 화면·입력 패드·CEO 콘솔·파란날개·공유 그림 안 글자는 예외라 검사기에 남아 있어도 된다).
+  size-12:
+    fontFamily: Pretendard Variable
+    fontSize: 12px
+  size-14:
+    fontFamily: Pretendard Variable
+    fontSize: 14px
+  size-16:
+    fontFamily: Pretendard Variable
+    fontSize: 16px
+  size-18:
+    fontFamily: Pretendard Variable
+    fontSize: 18px
+  size-20:
+    fontFamily: Pretendard Variable
+    fontSize: 20px
+  size-22:
+    fontFamily: Pretendard Variable
+    fontSize: 22px
+  size-24:
+    fontFamily: Pretendard Variable
+    fontSize: 24px
+  size-26:
+    fontFamily: Pretendard Variable
+    fontSize: 26px
+  size-28:
+    fontFamily: Pretendard Variable
+    fontSize: 28px
+  size-32:
+    fontFamily: Pretendard Variable
+    fontSize: 32px
+  size-36:
+    fontFamily: Pretendard Variable
+    fontSize: 36px
 spacing:
   xs: 4px
   sm: 8px
   md: 16px
   lg: 24px
   xl: 32px
-  touch-target: 44px
+  touch-target: 44px   # 칩·작은 탭·쪽 넘김도 44px(2026-12-02 운영진). 보이는 모양이 작은 것은 누르는 영역만 넓힌다
   # 2026-09-18 여백 통일: 모바일 좌우 여백은 셸의 px-4(16px) 하나뿐이다.
   #   카드·표를 -mx-2 로 밖으로 밀어 8/12/16px 세 종류가 공존하던 것을 정리했다.
   card-pad: px-4 py-4 lg:px-6 lg:py-5   # SectionCard pad="base" 기본값
@@ -147,6 +192,11 @@ spacing:
   tab-gap: mb-4 lg:mb-5                 # 탭바 아래
   container-max: 1600px                 # 헤더 바와 본문이 같은 폭
 rounded:
+  # 2026-12-02: 실제 코드에 많이 쓰는 작은 둥글기를 등록(검사기 실측 4px 86곳 · 3px 18곳 · 6px 5곳 · 2px 4곳).
+  hair: 2px       # 이름 단추 초점 테 같은 아주 작은 모서리
+  mini: 3px       # 작은 표시(+N 배지 등)
+  tag: 4px        # 사진 위 표시 · 작은 태그 · 스코어 버그 안쪽
+  soft: 6px       # 작은 상자
   ctl: 10px       # var(--mm-radius-ctl) — 버튼 · 인풋 · 작은 컨트롤
   card: 14px      # var(--mm-radius-card) — 카드 · 섹션
   chip: 999px     # var(--mm-radius-chip) — 알약형 칩 · 뱃지 · LIVE
@@ -250,6 +300,8 @@ components:
 # DESIGN.md — 미라클모닝 농구 대시보드 (Light)
 
 ## Overview
+
+> **2026-12-02 갱신** — 색 값을 지금 리그 화면인 「우드톤」(2026-11-27)으로 바꿨다(정본은 globals.css 끝 우드톤 블록). 실제 코드에 많이 쓰는 글씨 크기 단계(12~36px)·작은 둥글기(2·3·4·6px)·초록 글씨·스코어 버그 색을 등록했다. 칩·작은 탭·쪽 넘김의 누르는 칸은 44px. 아래 본문 중 「웜 아이보리·검정」 이야기는 우드톤 이전 기록이다. 근거 `docs/audits/2026-12-impeccable-ui-review.md`.
 
 **캐주얼 스포츠 대시보드 (2026-08-06 전환).** 이전 버전("Architectural Sports Editorial")은
 방송 그래픽 톤 — 순백 표면, 900 굵기 대문자 헤딩, 클러치/마일스톤을 단색 채움 + 흰 텍스트로
