@@ -90,7 +90,14 @@ export default function YouTubePlayer({ youtubeUrl, startOffset, resumeAt, bareO
 
   return (
     <div className="relative rounded-xl overflow-hidden aspect-video bg-black">
-      <div ref={playerRef} className="w-full h-full" />
+      {/* 폰(bareOnMobile): 재생기를 위아래 30%씩 더 크게 그리고 잘라 낸다(2026-12-02 운영진).
+          유튜브는 멈추면 제목·공유·추천 썸네일·로고를 재생기 가장자리에 띄우는데, 그게 영상 아래 점수판을 가렸다.
+          영상은 폭에 맞춰 가운데 그려지므로 보이는 칸과 꼭 맞고, 가장자리 표시들은 잘린 검은 띠 쪽으로 빠진다. */}
+      <div className={bareOnMobile
+        ? 'absolute inset-x-0 -top-[30%] h-[160%] lg:inset-0 lg:top-0 lg:h-full [&_iframe]:w-full [&_iframe]:h-full'
+        : 'w-full h-full [&_iframe]:w-full [&_iframe]:h-full'}>
+        <div ref={playerRef} className="w-full h-full" />
+      </div>
       {/* 폰: 영상 위 터치를 막아 유튜브 조작 막대·추천 칸이 뜨지 않게 — 재생·이동은 아래 우리 버튼으로 */}
       {bareOnMobile && <div aria-hidden className="absolute inset-0 lg:hidden" />}
     </div>

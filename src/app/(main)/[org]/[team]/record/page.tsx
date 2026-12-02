@@ -37,6 +37,10 @@ function fmtDeletedAt(iso: string): string {
   }
 }
 
+function sumOpp(events?: { type: string; points?: number | null }[]) {
+  return (events ?? []).reduce((a, e) => a + (e.type === 'opp_score' ? (e.points ?? 0) : 0), 0)
+}
+
 export default function RecordPage() {
   const { isEditMode, openPinModal } = useEditMode()
 
@@ -75,6 +79,8 @@ function RecordPageInner() {
   const [starterIds, setStarterIds] = useState<string[]>([])
   const [statsRefresh, setStatsRefresh] = useState(0)
   const [teamPts, setTeamPts] = useState(0)
+  // 상대 점수 = 「상대팀 +N」 기록 합(영상 점수판과 맞춰 보는 용도, 2026-12-02)
+  const [oppPts, setOppPts] = useState(0)
   const [mobileTab, setMobileTab] = useState<'record' | 'view'>('record')
   const [tournamentsFetched, setTournamentsFetched] = useState(false)
 
@@ -255,6 +261,7 @@ function RecordPageInner() {
     })
     fetch(`/api/stats/${selectedGId}`).then(r => r.json()).then(d => {
       setTeamPts(d?.teamTotals?.pts ?? 0)
+      setOppPts(sumOpp(d?.events))
     }).catch(() => {})
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedGId, games])
@@ -290,6 +297,7 @@ function RecordPageInner() {
     if (selectedGId) {
       const d = await fetch(`/api/stats/${selectedGId}`).then(r => r.json()).catch(() => null)
       if (d?.teamTotals?.pts != null) setTeamPts(d.teamTotals.pts)
+      if (d?.events) setOppPts(sumOpp(d.events))
     }
   }, [fetchMinutes, selectedGId])
 
@@ -841,7 +849,31 @@ function RecordPageInner() {
       )}
 
       {currentGame ? (
-        <div className="lg:grid lg:grid-cols-3 lg:gap-4">
+        <div className={`lg:grid lg:grid-cols-3 lg:gap-4 ${currentGame.youtube_url ? 'pb-44 lg:pb-0' : ''}`}>
+          {/* 폰: 영상 조작·점수 줄을 화면 맨 아래 고정 — 오른손 엄지 자리(2026-12-02 운영진).
+              유튜브 막대는 꺼 두었으므로 이동·재생은 여기서 한다. 점수는 영상 점수판과 맞춰 보는 용도. */}
+          {currentGame.youtube_url && (
+            <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-[var(--mm-rule)] bg-[var(--mm-panel)] px-2 pt-1.5"
+              style={{ paddingBottom: 'calc(6px + env(safe-area-inset-bottom, 0px))' }} role="group" aria-label="영상 조작">
+              <div className="flex items-center justify-center gap-2 font-bold tabular-nums">
+                <span className="rounded bg-[var(--mm-ink)] px-1.5 text-[12px] text-[var(--mm-panel)]">{currentQuarter <= 4 ? `${currentQuarter}Q` : 'OT'}</span>
+                <span className="text-sm text-[var(--mm-ink-soft)] whitespace-nowrap">파란날개</span>
+                <span className="text-2xl font-black text-[var(--mm-yellow-strong)]">{teamPts}</span>
+                <span className="text-[var(--mm-muted)]">:</span>
+                <span className="text-2xl font-black text-[var(--mm-ink)]">{oppPts}</span>
+                <span className="text-sm text-[var(--mm-ink-soft)] whitespace-nowrap">{currentGame.opponent || '상대'}</span>
+              </div>
+              <SeekBar />
+              <div className="flex gap-1">
+                {([[-10, '−10'], [-5, '−5'], [5, '+5'], [10, '+10']] as const).map(([d, t]) => (
+                  <button key={d} type="button" onClick={() => seekRelative(d)} aria-label={d < 0 ? `${-d}초 뒤로` : `${d}초 앞으로`}
+                    className="flex-1 min-h-12 rounded-lg border border-[var(--mm-rule)] text-sm font-bold text-[var(--mm-ink)] cursor-pointer">{t}</button>
+                ))}
+                <button type="button" onClick={togglePlay} aria-label="재생/일시정지"
+                  className="flex-[1.6] min-h-12 rounded-lg bg-[var(--mm-ink)] text-[var(--mm-panel)] inline-flex items-center justify-center cursor-pointer"><PlayCircle size={28} aria-hidden /></button>
+              </div>
+            </div>
+          )}
           {/* 모바일: display:contents → 영상 sticky의 기준이 그리드 전체가 되어 기록 중에도 항상 보임 */}
           <div className="contents lg:block lg:col-span-2 lg:space-y-3">
             {/* 영상 — 모바일에서 상단 고정 (영상 없으면 모바일에서는 숨김) */}
@@ -853,22 +885,6 @@ function RecordPageInner() {
                 resumeAt={ytResumeAt}
                 bareOnMobile
               />
-              {/* 폰: 유튜브 막대를 끄고 영상 밖에서 조작한다(미라클 기록기와 같은 방식, 2026-12-02) */}
-              {currentGame.youtube_url && (
-                <div className="lg:hidden flex flex-wrap gap-1 pt-1.5 bg-[var(--mm-ground)]" role="group" aria-label="영상 조작">
-                  <SeekBar />
-                  {([[-10, '−10'], [-5, '−5']] as const).map(([d, t]) => (
-                    <button key={d} type="button" onClick={() => seekRelative(d)} aria-label={`${-d}초 뒤로`}
-                      className="flex-1 min-h-11 rounded-lg border border-[var(--mm-rule)] text-sm font-bold text-[var(--mm-ink)] cursor-pointer">{t}</button>
-                  ))}
-                  <button type="button" onClick={togglePlay} aria-label="재생/일시정지"
-                    className="flex-1 min-h-11 rounded-lg border border-[var(--mm-rule)] text-[var(--mm-ink)] inline-flex items-center justify-center cursor-pointer"><PlayCircle size={24} aria-hidden /></button>
-                  {([[5, '+5'], [10, '+10']] as const).map(([d, t]) => (
-                    <button key={d} type="button" onClick={() => seekRelative(d)} aria-label={`${d}초 앞으로`}
-                      className="flex-1 min-h-11 rounded-lg border border-[var(--mm-rule)] text-sm font-bold text-[var(--mm-ink)] cursor-pointer">{t}</button>
-                  ))}
-                </div>
-              )}
             </div>
 
             {/* 모바일 탭 — 영상은 항상 표시, 아래 영역만 기록/스탯 전환 */}
