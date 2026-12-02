@@ -112,7 +112,9 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
   }
 
   // 대기명단까지 전부 팀에 배치되면 참/불 대신 UPCOMING EVENT 바로가기(2026-11-26 운영진 — 마감 없이 명단만 보면 된다)
-  const allPlaced = yes.length > 0 && yes.every(e => !!e.placed_team_id)
+  // 2026-12-02 운영진: 배치 여부가 아니라 「참」 신청자가 정원(18명)에 닿으면 UPCOMING — 비정규가 대기명단에 있어도 신청자로 센다.
+  //   그 전에는 신청 기간(토요일 0시 전까지) 내내 농구공 참/불 카드가 기본이다.
+  const allPlaced = data.capacity > 0 && yes.length >= data.capacity
   // ⚠ 아직 답하지 않은 회원에게는 참/불을 그대로 보인다(2026-12-01 — 정규 몇 명이 「참」으로 자동 배치되는 순간
   //   모두에게 UPCOMING 으로 바뀌어 나머지 회원이 참/불을 못 눌렀다).
   const answered = !me || me.answer != null
