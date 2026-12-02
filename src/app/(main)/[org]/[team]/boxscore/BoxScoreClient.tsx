@@ -65,7 +65,7 @@ function Pct({ val, kind, suffix = '' }: { val: number; kind?: PctKind; suffix?:
 type ShotLine = Pick<PlayerBoxScore, 'fgm' | 'fga' | 'fg_pct' | 'fg3m' | 'fg3a' | 'fg3_pct' | 'ftm' | 'fta' | 'ft_pct'>
 
 function MobileStatBody({ cells, s, quarters, fmt = String }: {
-  cells: { label: string; value: React.ReactNode }[]
+  cells: { label: string; value: React.ReactNode; sub?: React.ReactNode }[]
   s: ShotLine
   // 성공/시도 숫자 표기 — 경기당 평균 모드에서 소수 한 자리
   fmt?: (v: number) => string
@@ -79,11 +79,12 @@ function MobileStatBody({ cells, s, quarters, fmt = String }: {
   ]
   return (
     <>
-      <div className="grid grid-cols-4 gap-x-1 gap-y-2 pt-2 border-t border-[var(--mm-rule)]/60">
+      <div className="grid grid-cols-3 gap-x-1 gap-y-2 pt-2 border-t border-[var(--mm-rule)]/60">
         {cells.map(c => (
           <div key={c.label} className="text-center">
             <div className="text-xs text-[var(--mm-muted)]">{c.label}</div>
             <div className="text-sm font-bold tabular-nums text-[var(--mm-ink)]">{c.value}</div>
+            {c.sub != null && <div className="text-[12px] text-[var(--mm-muted)] tabular-nums whitespace-nowrap">{c.sub}</div>}
           </div>
         ))}
       </div>
@@ -473,12 +474,7 @@ export default function BoxScoreClient() {
           const boxScores = (!isLoading && gData) ? gData.boxScores : []
           const teamTotals = (!isLoading && gData) ? gData.teamTotals : {}
           const quarterPts = (!isLoading && gData) ? gData.quarterPts : {}
-          const teamQuarterPts: Record<number, number> = {}
-          for (const pMap of Object.values(quarterPts)) for (const [q, v] of Object.entries(pMap)) teamQuarterPts[+q] = (teamQuarterPts[+q] || 0) + v
-          // 연장 칸은 이 경기에 연장 득점이 있을 때만 — 폰 폭에서 매번 빈 OT 칸을 두지 않는다
-          const hasOT = (teamQuarterPts[5] || 0) > 0
-          const quarterCells = (m?: Record<number, number>) =>
-            (hasOT ? [1, 2, 3, 4, 5] : [1, 2, 3, 4]).map(q => ({ label: q === 5 ? 'OT' : `Q${q}`, value: m?.[q] || 0 }))
+          // 폰 카드의 쿼터 득점 줄은 2026-12-02 뺐다(지표가 많다 — 운영진). 쿼터 득점은 PC 표에만.
 
           const sorted = [...boxScores].sort((a, b) => {
             if (sortKey === 'player_number') {
@@ -558,10 +554,9 @@ export default function BoxScoreClient() {
                               </div>
                             </div>
                             <MobileStatBody s={s} cells={[
-                              { label: 'REB', value: s.reb }, { label: 'AST', value: s.ast }, { label: 'STL', value: s.stl }, { label: 'BLK', value: s.blk },
-                              { label: 'TOV', value: s.tov }, { label: 'PF', value: s.pf }, { label: 'OR/DR', value: `${s.oreb}/${s.dreb}` },
-                              { label: 'TS%', value: s.ts_pct > 0 ? s.ts_pct.toFixed(1) : '-' },
-                            ]} quarters={quarterCells(quarterPts[s.player_id])} />
+                              { label: 'REB', value: s.reb, sub: `공 ${s.oreb} · 수 ${s.dreb}` }, { label: 'AST', value: s.ast }, { label: 'STL', value: s.stl },
+                              { label: 'BLK', value: s.blk }, { label: 'TOV', value: s.tov }, { label: 'PF', value: s.pf },
+                            ]} />
                           </button>
                         ))}
                         {/* 팀 합계 — PC 표 맨 아래 줄과 같은 숫자 */}
@@ -580,12 +575,10 @@ export default function BoxScoreClient() {
                               ftm: teamTotals.ftm ?? 0, fta: teamTotals.fta ?? 0, ft_pct: pctOf(teamTotals.ftm, teamTotals.fta),
                             }}
                             cells={[
-                              { label: 'REB', value: teamTotals.reb ?? 0 }, { label: 'AST', value: teamTotals.ast ?? 0 },
-                              { label: 'STL', value: teamTotals.stl ?? 0 }, { label: 'BLK', value: teamTotals.blk ?? 0 },
-                              { label: 'TOV', value: teamTotals.tov ?? 0 }, { label: 'PF', value: teamTotals.pf ?? 0 },
-                              { label: 'OR/DR', value: `${teamTotals.oreb ?? 0}/${teamTotals.dreb ?? 0}` },
+                              { label: 'REB', value: teamTotals.reb ?? 0, sub: `공 ${teamTotals.oreb ?? 0} · 수 ${teamTotals.dreb ?? 0}` },
+                              { label: 'AST', value: teamTotals.ast ?? 0 }, { label: 'STL', value: teamTotals.stl ?? 0 },
+                              { label: 'BLK', value: teamTotals.blk ?? 0 }, { label: 'TOV', value: teamTotals.tov ?? 0 }, { label: 'PF', value: teamTotals.pf ?? 0 },
                             ]}
-                            quarters={quarterCells(teamQuarterPts)}
                           />
                         </div>
                       </div>
@@ -847,9 +840,8 @@ export default function BoxScoreClient() {
                       </div>
                     </div>
                     <MobileStatBody s={s} fmt={fmtN} cells={[
-                      { label: 'REB', value: fmtN(s.reb) }, { label: 'AST', value: fmtN(s.ast) }, { label: 'STL', value: fmtN(s.stl) }, { label: 'BLK', value: fmtN(s.blk) },
-                      { label: 'TOV', value: fmtN(s.tov) }, { label: 'PF', value: fmtN(s.pf) }, { label: 'OR/DR', value: `${fmtN(s.oreb)}/${fmtN(s.dreb)}` },
-                      { label: 'TS%', value: s.ts_pct > 0 ? s.ts_pct.toFixed(1) : '-' },
+                      { label: 'REB', value: fmtN(s.reb), sub: `공 ${fmtN(s.oreb)} · 수 ${fmtN(s.dreb)}` }, { label: 'AST', value: fmtN(s.ast) }, { label: 'STL', value: fmtN(s.stl) },
+                      { label: 'BLK', value: fmtN(s.blk) }, { label: 'TOV', value: fmtN(s.tov) }, { label: 'PF', value: fmtN(s.pf) },
                     ]} />
                   </button>
                 ))}
