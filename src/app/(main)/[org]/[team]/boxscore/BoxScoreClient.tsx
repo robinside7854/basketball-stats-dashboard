@@ -114,8 +114,9 @@ function MobileStatBody({ cells, s, quarters, fmt = String }: {
 // 「상대별 팀 스탯」 고정 열 (2026-10-06) — 폰에서 가로로 밀면 상대 이름이 사라져 어느 경기 줄인지 알 수 없었다.
 //   상대(7rem) · 결과 두 칸을 왼쪽에 고정한다. 결과 칸의 left 는 상대 칸 폭과 같아야 한다(둘을 같이 고칠 것).
 //   고정 칸은 배경이 투명하면 밀려 들어온 숫자가 비쳐 보이므로 반드시 배경색을 준다.
-const OPP_COL = 'sticky left-0 z-10 w-16 min-w-16 max-w-16 md:w-28 md:min-w-28 md:max-w-28'
-const RES_COL = 'sticky left-16 md:left-28 z-10 shadow-[2px_0_0_var(--mm-rule)]'
+// 폰: 상대 이름 한 줄(폭은 이름만큼) · 고정은 상대 칸만 — 결과 칸은 함께 밀린다(2026-12-02 운영진)
+const OPP_COL = 'sticky left-0 z-10 whitespace-nowrap md:whitespace-normal shadow-[2px_0_0_var(--mm-rule)] md:shadow-none md:w-28 md:min-w-28 md:max-w-28'
+const RES_COL = 'md:sticky md:left-28 md:z-10 md:shadow-[2px_0_0_var(--mm-rule)]'
 
 // 「상대별 팀 스탯」 아래 합계 줄 (2026-10-05 · 경기당 평균 줄은 사용자 요청으로 뺐다) — 종전엔 경기별 줄만 있어 대회 전체 팀 기록을 볼 수 없었다.
 //   위 줄들과 같은 원천(game_summaries)을 더한다 — 다른 원천(선수 합계)을 쓰면 표 안에서 숫자가 어긋날 수 있다.
@@ -789,7 +790,7 @@ export default function BoxScoreClient() {
                         <tr key={g.game_id} className="border-b border-[var(--mm-rule)] hover:bg-[var(--mm-panel-alt)]">
                           {/* 날짜 열은 뺐다(사용자 요청) — 날짜는 눌러 둔 채(title)로만 남긴다 */}
                           <td className={`${OPP_COL} bg-[var(--mm-ground)] px-1.5 md:px-2 py-1.5 text-left font-medium`} title={g.date}>
-                            <div className="break-keep [overflow-wrap:anywhere] leading-tight">{g.opponent}</div>
+                            <div className="whitespace-nowrap md:whitespace-normal leading-tight">{g.opponent}</div>
                             {g.round && <div className="text-[12px] text-[var(--mm-muted)] font-normal leading-tight">{g.round}</div>}
                           </td>
                           <td className={`${RES_COL} bg-[var(--mm-ground)] px-1.5 md:px-2 py-1.5 font-bold whitespace-nowrap`}>
