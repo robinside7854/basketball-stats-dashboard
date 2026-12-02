@@ -24,7 +24,7 @@ const DOW_OPTIONS = [
 ]
 const STATUS_OPTIONS = [
   { value: 'upcoming', label: '예정', color: 'text-[color:var(--mm-yellow-strong)]' },
-  { value: 'active', label: '진행 중', color: 'text-[#059669]' },
+  { value: 'active', label: '진행 중', color: 'text-[#047857]' },
   { value: 'completed', label: '완료', color: 'text-[color:var(--mm-muted)]' },
 ]
 

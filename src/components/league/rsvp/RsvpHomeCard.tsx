@@ -107,7 +107,7 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
       background: on ? (a === 'yes' ? 'var(--mm-yellow)' : 'var(--mm-ink)') : 'var(--mm-panel)',
       // 고르기 전에도 참 = 초록 · 불 = 빨강으로 표시(바탕은 칠하지 않음) — 2026-11-09 운영진
       color: on ? (a === 'yes' ? 'var(--mm-black)' : 'var(--mm-panel)') : (a === 'yes' ? '#047857' : 'var(--mm-live-bg)'),
-      border: `2px solid ${on ? (a === 'yes' ? 'var(--mm-black)' : 'var(--mm-ink)') : (a === 'yes' ? '#05966966' : 'color-mix(in srgb, var(--mm-live-bg) 40%, transparent)')}`,
+      border: `2px solid ${on ? (a === 'yes' ? 'var(--mm-black)' : 'var(--mm-ink)') : (a === 'yes' ? '#04785766' : 'color-mix(in srgb, var(--mm-live-bg) 40%, transparent)')}`,
     }
   }
 

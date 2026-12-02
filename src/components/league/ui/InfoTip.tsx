@@ -31,7 +31,7 @@ export default function InfoTip({ text, label = '설명 보기' }: { text: strin
         <span
           role="tooltip"
           className="absolute z-30 top-full left-1/2 -translate-x-1/2 mt-1.5 w-56 max-w-[72vw] p-2.5 rounded-md text-xs leading-relaxed font-normal normal-case tracking-normal text-left"
-          style={{ background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', boxShadow: '0 8px 28px -8px rgba(0,0,0,0.3)' }}
+          style={{ background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', boxShadow: 'var(--mm-shadow-md)' }}
         >
           {text}
         </span>

@@ -427,7 +427,7 @@ function BottomNav({ orgSlug, leagueId }: { orgSlug: string; leagueId: string })
               <Link key={href} href={href} aria-label="홈" aria-current={active ? 'page' : undefined}
                 className="mm-press relative flex-1 min-w-0 flex flex-col items-center justify-center min-h-[56px]">
                 <span className="-mt-6 flex items-center justify-center w-12 h-12 rounded-full"
-                  style={{ background: active ? 'var(--mm-yellow)' : 'var(--mm-black)', color: active ? '#1C1A17' : '#fff', boxShadow: 'var(--mm-shadow-md), 0 0 0 4px var(--mm-panel)' }}>
+                  style={{ background: active ? 'var(--mm-yellow)' : 'var(--mm-black)', color: active ? 'var(--mm-black)' : '#fff', boxShadow: 'var(--mm-shadow-md), 0 0 0 4px var(--mm-panel)' }}>
                   <Icon size={22} strokeWidth={2.5} />
                 </span>
                 {/* 글자 「홈」은 뺐다 — 아이콘만(2026-11-29 운영진) */}

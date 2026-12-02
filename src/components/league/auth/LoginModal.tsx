@@ -46,7 +46,7 @@ export default function LoginModal({ leagueId, onClose, initialStep = 'intro' }:
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
       <div
         className="relative z-10 w-full max-w-md bg-[color:var(--mm-panel)] rounded-md overflow-hidden flex flex-col"
-        style={{ border: '1px solid var(--mm-yellow)', boxShadow: '0 24px 60px -12px rgba(0,0,0,0.55)' }}
+        style={{ border: '1px solid var(--mm-yellow)', boxShadow: 'var(--mm-shadow-lg)' }}
       >
         {/* 헤더 */}
         <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid var(--mm-rule)' }}>

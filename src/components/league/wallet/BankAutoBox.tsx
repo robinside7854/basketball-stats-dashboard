@@ -13,9 +13,9 @@ type Ev = { id: string; raw_text: string; amount: number | null; status: 'matche
 type State = { ready: boolean; connected?: boolean; created_at?: string | null; last_used_at?: string | null; events?: Ev[] }
 
 const STATUS: Record<Ev['status'], { t: string; c: string }> = {
-  matched: { t: '요청 자동 승인', c: '#059669' },
-  charged: { t: '입금 자동 충전', c: '#059669' },
-  guest_fee: { t: '게스트비 확인', c: '#059669' },
+  matched: { t: '요청 자동 승인', c: '#047857' },
+  charged: { t: '입금 자동 충전', c: '#047857' },
+  guest_fee: { t: '게스트비 확인', c: '#047857' },
   unmatched: { t: '매칭 불가', c: 'var(--mm-live-bg)' },
   ambiguous: { t: '매칭 불가(여러 명)', c: 'var(--mm-live-bg)' },
   ignored: { t: '입금 아님·중복', c: 'var(--mm-muted)' },
@@ -87,7 +87,7 @@ export default function BankAutoBox({ leagueId, members = [], onCharged }: { lea
     <details id="bank" className="mt-1 scroll-mt-20 break-keep" open={open} onToggle={e => setOpen((e.target as HTMLDetailsElement).open)}>
       <summary className="cursor-pointer font-black text-lg min-h-11 flex flex-wrap items-center gap-2" style={{ color: 'var(--mm-ink)' }}>
         카카오뱅크 입금 자동 승인
-        <span className="text-xs font-bold px-1.5 whitespace-nowrap" style={{ color: st.connected ? '#059669' : 'var(--mm-muted)', border: '1px solid currentColor', borderRadius: 'var(--mm-radius-chip)' }}>
+        <span className="text-xs font-bold px-1.5 whitespace-nowrap" style={{ color: st.connected ? '#047857' : 'var(--mm-muted)', border: '1px solid currentColor', borderRadius: 'var(--mm-radius-chip)' }}>
           {st.connected ? '켜짐' : '꺼짐'}
         </span>
         {unresolved.length > 0 && <span className="text-xs font-black px-1.5 whitespace-nowrap" style={{ background: 'var(--mm-live-bg)', color: '#fff', borderRadius: 'var(--mm-radius-chip)' }}>매칭 불가 {unresolved.length}</span>}

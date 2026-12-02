@@ -160,9 +160,9 @@ export default function RsvpTeamBoard({
         className="mm-press inline-flex items-center justify-center w-7 h-7 border text-xs font-black disabled:opacity-50"
         style={{
           // 고르지 않은 쪽도 V = 초록 · X = 빨강 아이콘(바탕은 비움) — 2026-11-09 운영진
-          borderColor: cur === a ? (a === 'yes' ? '#059669' : 'var(--mm-live-bg)') : (a === 'yes' ? '#05966966' : 'color-mix(in srgb, var(--mm-live-bg) 40%, transparent)'),
-          background: cur === a ? (a === 'yes' ? '#059669' : 'var(--mm-live-bg)') : 'var(--mm-panel)',
-          color: cur === a ? '#fff' : (a === 'yes' ? '#059669' : 'var(--mm-live-bg)'),
+          borderColor: cur === a ? (a === 'yes' ? '#047857' : 'var(--mm-live-bg)') : (a === 'yes' ? '#04785766' : 'color-mix(in srgb, var(--mm-live-bg) 40%, transparent)'),
+          background: cur === a ? (a === 'yes' ? '#047857' : 'var(--mm-live-bg)') : 'var(--mm-panel)',
+          color: cur === a ? '#fff' : (a === 'yes' ? '#047857' : 'var(--mm-live-bg)'),
           borderRadius: 'var(--mm-radius-chip)',
         }}>
         {a === 'yes' ? <Check size={14} aria-hidden /> : <X size={14} aria-hidden />}
@@ -193,7 +193,7 @@ export default function RsvpTeamBoard({
   })
 
   const Mark = ({ kind }: { kind: 'yes' | 'unknown' | 'no' }) => kind === 'yes'
-    ? <Check size={14} aria-label="참" className="self-center shrink-0" style={{ color: '#059669' }} />
+    ? <Check size={14} aria-label="참" className="self-center shrink-0" style={{ color: '#047857' }} />
     : kind === 'no'
       ? <X size={14} aria-label="불참" className="self-center shrink-0" style={{ color: 'var(--mm-live-bg)' }} />
       : <HelpCircle size={14} aria-label="아직 답 안 함" className="self-center shrink-0" style={{ color: 'var(--mm-muted)' }} />
@@ -268,7 +268,7 @@ export default function RsvpTeamBoard({
         // 게스트비를 부른 회원 포인트로 — 배치될 때 자동으로 빠지고 풀리면 돌려준다(127). 어드민이 누를 것 없음.
         <span className="inline-flex items-center gap-0.5 min-h-8 px-1.5 text-xs font-black whitespace-nowrap border self-center"
           title={m.guest_fee_charged ? '부른 회원 포인트로 게스트비 입금 완료(자동)' : '팀에 배치하면 부른 회원 포인트에서 빠지고 입금 완료로 바뀌어요'}
-          style={{ borderColor: m.guest_fee_charged ? '#059669' : 'var(--mm-rule)', background: m.guest_fee_charged ? '#059669' : 'transparent', color: m.guest_fee_charged ? '#fff' : 'var(--mm-muted)', borderRadius: 'var(--mm-radius-chip)' }}>
+          style={{ borderColor: m.guest_fee_charged ? '#047857' : 'var(--mm-rule)', background: m.guest_fee_charged ? '#047857' : 'transparent', color: m.guest_fee_charged ? '#fff' : 'var(--mm-muted)', borderRadius: 'var(--mm-radius-chip)' }}>
           {/* 배치되면 자동 「입금✓」(통장 입금 확인과 같은 모양) — 2026-11-09 운영진 */}
           {m.guest_fee_charged ? <>입금<Check size={12} strokeWidth={3} aria-hidden /><span className="font-bold opacity-80"> 포인트</span></> : '포인트 · 배치 때'}
         </span>
@@ -279,7 +279,7 @@ export default function RsvpTeamBoard({
           title={m.guest_paid ? '게스트비 입금 확인됨 — 누르면 취소' : '게스트비 입금 확인하면 누르기'}
           aria-label={`${m.name} 게스트비 ${m.guest_paid ? '입금 확인됨' : '입금 미확인'}`}
           className="mm-press inline-flex items-center gap-0.5 min-h-8 px-1.5 text-xs font-black whitespace-nowrap border disabled:opacity-50 self-center"
-          style={{ borderColor: m.guest_paid ? '#059669' : 'var(--mm-rule)', background: m.guest_paid ? '#059669' : 'transparent', color: m.guest_paid ? '#fff' : 'var(--mm-muted)', borderRadius: 'var(--mm-radius-chip)' }}>
+          style={{ borderColor: m.guest_paid ? '#047857' : 'var(--mm-rule)', background: m.guest_paid ? '#047857' : 'transparent', color: m.guest_paid ? '#fff' : 'var(--mm-muted)', borderRadius: 'var(--mm-radius-chip)' }}>
           입금{m.guest_paid && <Check size={12} strokeWidth={3} aria-hidden />}
         </button>
       )}
@@ -300,7 +300,7 @@ export default function RsvpTeamBoard({
         // 팀에 배치된 뒤에는 정규와 같은 ✓ / ✕ 모양(2026-11-10 운영진 「배치된 이후에는 통일」) — ✓ 는 지금 상태, ✕ = 참가 취소
         <span className="ml-auto inline-flex gap-1 self-center">
           <span aria-label={`${m.name} 참`} className="inline-flex items-center justify-center w-7 h-7 border"
-            style={{ borderColor: '#059669', background: '#059669', color: '#fff', borderRadius: 'var(--mm-radius-chip)' }}><Check size={14} aria-hidden /></span>
+            style={{ borderColor: '#047857', background: '#047857', color: '#fff', borderRadius: 'var(--mm-radius-chip)' }}><Check size={14} aria-hidden /></span>
           <button type="button" disabled={busy} onClick={() => adminCancel(m)} aria-label={`${m.name} 참가 취소`}
             className="mm-press inline-flex items-center justify-center w-7 h-7 border disabled:opacity-50"
             style={{ borderColor: 'color-mix(in srgb, var(--mm-live-bg) 40%, transparent)', background: 'var(--mm-panel)', color: 'var(--mm-live-bg)', borderRadius: 'var(--mm-radius-chip)' }}>
@@ -408,7 +408,7 @@ export default function RsvpTeamBoard({
                 {title}
                 {rows.length > 0
                   ? <span className="tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{rows.length}명</span>
-                  : <CheckCircle2 size={15} aria-label="대기 없음" style={{ color: '#059669' }} />}
+                  : <CheckCircle2 size={15} aria-label="대기 없음" style={{ color: '#047857' }} />}
               </div>
               {rows.length === 0 ? null : (
                 <ul className="mt-1 divide-y [&>li]:py-1.5" style={{ borderColor: "var(--mm-rule)" }}>{rows.map(m => <Person key={m.player_id} m={m} showKind={false} />)}</ul>
@@ -421,7 +421,7 @@ export default function RsvpTeamBoard({
                 <b className="font-black text-lg" style={{ color: 'var(--mm-ink)' }}>대기명단 <span className="text-sm font-normal" style={{ color: 'var(--mm-muted)' }}>어드민이 팀 수요에 맞춰 배치해요</span></b>
                 {waiting.length > 0
                   ? <span className="text-sm tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{waiting.length}명</span>
-                  : <CheckCircle2 size={20} aria-label="대기 없음 · 모두 배치" style={{ color: '#059669' }} />}
+                  : <CheckCircle2 size={20} aria-label="대기 없음 · 모두 배치" style={{ color: '#047857' }} />}
               </div>
               {/* 아무도 없으면 비정규·게스트 칸을 통째로 접는다 — 끌어다 놓을 자리(어드민)는 카드 전체가 받는다 */}
               {waiting.length > 0 && (

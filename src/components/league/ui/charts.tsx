@@ -41,7 +41,7 @@ const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1))
 
 const TOOLTIP_STYLE: React.CSSProperties = {
   background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 4,
-  color: 'var(--mm-ink)', boxShadow: '0 10px 24px -8px rgba(0,0,0,0.25)',
+  color: 'var(--mm-ink)', boxShadow: 'var(--mm-shadow-md)',
 }
 
 function Tooltip({ x, width, children }: { x: number; width: number; children: React.ReactNode }) {

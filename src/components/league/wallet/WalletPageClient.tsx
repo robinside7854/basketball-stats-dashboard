@@ -176,7 +176,7 @@ const kstTime = (iso: string) => new Date(iso).toLocaleTimeString('ko-KR', { tim
 
 function RowIcon({ tone }: { tone: Row['tone'] }) {
   const map = {
-    in: { Icon: ArrowDownLeft, bg: '#05966918', fg: GREEN },
+    in: { Icon: ArrowDownLeft, bg: '#04785718', fg: GREEN },
     out: { Icon: ArrowUpRight, bg: 'var(--mm-panel-alt)', fg: 'var(--mm-ink-soft)' },
     ticket: { Icon: Ticket, bg: 'var(--mm-yellow-soft)', fg: 'var(--mm-ink)' },
     pass: { Icon: Ticket, bg: '#1a1a1a', fg: GOLD },

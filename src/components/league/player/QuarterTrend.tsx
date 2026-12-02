@@ -38,7 +38,7 @@ export default function QuarterTrend({ rows }: { rows: QuarterTableRow[] }) {
         {METRICS.map(c => (
           <button key={c.key} type="button" onClick={() => setKey(c.key)}
             className="text-xs font-bold px-2.5 py-1 cursor-pointer"
-            style={{ borderRadius: 'var(--mm-radius-chip)', background: key === c.key ? 'var(--mm-yellow)' : 'var(--mm-panel-alt)', color: key === c.key ? '#1C1A17' : 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)' }}>
+            style={{ borderRadius: 'var(--mm-radius-chip)', background: key === c.key ? 'var(--mm-yellow)' : 'var(--mm-panel-alt)', color: key === c.key ? 'var(--mm-black)' : 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)' }}>
             {c.label}
           </button>
         ))}

@@ -31,6 +31,18 @@ colors:
   # ── 하이라이트 스코어 버그(중계 띠, 2026-11-11) ──
   scorebug-bg: "#1D2738"
   scorebug-score: "#2B3D66"
+  scorebug-sub: "#5B6577"     # 아랫줄 화살표·보조 글자
+  # ── 일부러 고정한 색(2026-12-02 등록 — 우드톤 변수로 바꾸면 뜻이 사라진다) ──
+  #    정규권 = 「검정·금색 카드」(2026-11-09 운영진) · 유니폼 = 실제 옷 색 · 기록 화면 홈/원정 = 운영진 도구의 편 구분
+  pass-black: "#111111"
+  pass-black-card: "#1A1A1A"
+  pass-gold: "#D4AF37"
+  pass-gold-bright: "#E8B931"
+  pass-gold-line: "#C9A227"
+  pass-gold-text: "#F3D36B"
+  uniform-yellow: "#F2B705"
+  side-home: "#3B82F6"
+  side-away: "#EF4444"
   # ── 경기 결과 (텍스트 전용) ──
   live: "#C4362B"
   live-bg: "#C4362B"

@@ -97,12 +97,12 @@ export default function ImmersiveControls({
           <SkipBack size={24} fill="currentColor" aria-hidden />
         </TapButton>
         {finished ? (
-          <TapButton onClick={onRestart} label="처음 클립부터 다시 재생" className={`${ROUND} h-16 px-5 gap-2 text-sm font-bold`} style={{ background: '#fff', color: '#111' }}>
+          <TapButton onClick={onRestart} label="처음 클립부터 다시 재생" className={`${ROUND} h-16 px-5 gap-2 text-sm font-bold`} style={{ background: '#fff', color: 'var(--mm-ink)' }}>
             <RotateCcw size={20} aria-hidden />
             처음부터
           </TapButton>
         ) : (
-          <TapButton onClick={onTogglePlay} label={playing ? '일시정지' : '재생'} className={`${ROUND} w-16 h-16 landscape:w-12 landscape:h-12`} style={{ background: '#fff', color: '#111' }}>
+          <TapButton onClick={onTogglePlay} label={playing ? '일시정지' : '재생'} className={`${ROUND} w-16 h-16 landscape:w-12 landscape:h-12`} style={{ background: '#fff', color: 'var(--mm-ink)' }}>
             {playing ? <Pause size={28} fill="currentColor" aria-hidden /> : <Play size={28} fill="currentColor" className="ml-0.5" aria-hidden />}
           </TapButton>
         )}

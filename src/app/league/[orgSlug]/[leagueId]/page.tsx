@@ -86,7 +86,7 @@ async function computeRecentRounds(
       away_score: g.away_score as number | null,
       is_complete: g.is_complete as boolean,
       is_exhibition: g.is_exhibition as boolean,
-    }))).teams.map(t => ({ ...t, color: t.color ?? '#9ca3af' }))
+    }))).teams.map(t => ({ ...t, color: t.color ?? '#6B4A2A' }))
     // 그날 경기를 슬롯 순서로 — 홈 「지난 토요일」 타임라인(2026-10-12). 위 집계와 같은 행·같은 resolver 라
     //   추가 쿼리가 없다. 친선전은 위 조회에서 이미 빠졌다(정규전은 대진 롤업이 일어나지 않으므로 슬롯 = 경기).
     const games: RoundGame[] = [...(roundGames ?? [])]

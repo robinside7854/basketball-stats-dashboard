@@ -149,7 +149,7 @@ function Matchups({ teams, games }: { teams: BoardTeam[]; games: BoardGame[] }) 
             <div className="mt-1.5 flex h-3 rounded-full overflow-hidden" style={{ background: 'var(--mm-panel-alt)' }}>
               <span style={{ width: `${aw / n * 100}%`, background: a.color, boxShadow: swatchEdge(a.color), opacity: lead === b ? 0.45 : 1 }} />
               {/* 무승부 = 옅은 회색 빗금(2026-11-14 — 비어 있어 다크 모드에서 안 보였다 · 흰 팀과 겹치지 않게 빗금) */}
-              <span title={`${d}무`} style={{ width: `${d / n * 100}%`, background: 'repeating-linear-gradient(135deg, #9ca3af 0 3px, #6b7280 3px 6px)' }} />
+              <span title={`${d}무`} style={{ width: `${d / n * 100}%`, background: 'repeating-linear-gradient(135deg, var(--mm-rule) 0 3px, var(--mm-muted) 3px 6px)' }} />
               <span style={{ width: `${bw / n * 100}%`, background: b.color, boxShadow: swatchEdge(b.color), opacity: lead === a ? 0.45 : 1 }} />
             </div>
           </div>

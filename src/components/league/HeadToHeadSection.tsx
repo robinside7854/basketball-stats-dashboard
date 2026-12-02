@@ -99,7 +99,7 @@ export default function HeadToHeadSection({ leagueId, quarterId, myTeamKey = nul
                     <span className="opacity-70 shrink-0">vs</span>
                     <span className="truncate min-w-0">{p.b.name}</span>
                     {focusKey && <span className="shrink-0 tabular-nums tracking-normal">{p.a.wins}승{p.draws ? ` ${p.draws}무` : ''} {p.b.wins}패</span>}
-                    <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: hex(p.b.color, '#2563eb'), boxShadow: swatchEdge(hex(p.b.color, '#2563eb')) }} />
+                    <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: hex(p.b.color, '#1B2A4A'), boxShadow: swatchEdge(hex(p.b.color, '#1B2A4A')) }} />
                   </button>
                 )
               })}
@@ -108,7 +108,7 @@ export default function HeadToHeadSection({ leagueId, quarterId, myTeamKey = nul
             <div className="max-w-3xl mx-auto space-y-4">
             <HeadToHeadBars
               a={{ name: active.a.name, color: hex(active.a.color, '#C4362B'), sub: `${active.a.wins}승`, totals: active.a.totals }}
-              b={{ name: active.b.name, color: hex(active.b.color, '#2563eb'), sub: `${active.b.wins}승`, totals: active.b.totals }}
+              b={{ name: active.b.name, color: hex(active.b.color, '#1B2A4A'), sub: `${active.b.wins}승`, totals: active.b.totals }}
               centerSub={`맞대결 ${active.games}경기${active.draws > 0 ? ` · ${active.draws}무` : ''}`}
             />
             </div>

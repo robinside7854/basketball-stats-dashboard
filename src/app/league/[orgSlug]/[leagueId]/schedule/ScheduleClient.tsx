@@ -568,7 +568,7 @@ function ScheduleContent({ venueDefaults }: { venueDefaults: VenueDefaults | nul
                           ? { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)' }
                           : { background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-yellow)' }}
                       >
-                        {done ? <CheckCircle2 size={14} aria-hidden style={{ color: 'var(--mm-win, #16a34a)' }} /> : <PenLine size={14} aria-hidden />}
+                        {done ? <CheckCircle2 size={14} aria-hidden style={{ color: '#047857' }} /> : <PenLine size={14} aria-hidden />}
                         {done ? '기록 완료' : '기록하기'}
                       </Link>
                     )

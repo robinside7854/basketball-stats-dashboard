@@ -27,7 +27,7 @@ function when(iso: string): string {
 }
 const STATE: Record<PassSale['state'], { t: string; c: string }> = {
   upcoming: { t: '판매 예정', c: 'var(--mm-ink-soft)' },
-  open: { t: '판매 중', c: '#059669' },
+  open: { t: '판매 중', c: '#047857' },
   closed: { t: '마감', c: 'var(--mm-muted)' },
 }
 

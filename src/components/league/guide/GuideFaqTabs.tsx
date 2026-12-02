@@ -29,7 +29,7 @@ export default function GuideFaqTabs({ faqs }: { faqs: GuideFaq[] }) {
         {list.map((f, j) => (
           <li key={f.q} className="p-3 md:p-4" style={{ border: '1px solid var(--mm-rule)', borderRadius: '10px' }}>
             <p className={`flex gap-2 font-bold ${lineCls}`} style={{ color: 'var(--mm-ink)' }}>
-              <span className="shrink-0 font-black" style={{ color: 'var(--mm-yellow-strong, #b8860b)' }}>Q{j + 1}.</span>
+              <span className="shrink-0 font-black" style={{ color: 'var(--mm-yellow-strong)' }}>Q{j + 1}.</span>
               <span>{f.q}</span>
             </p>
             <div className="mt-2 flex gap-2 p-3" style={{ background: 'var(--mm-panel-alt)', borderRadius: '8px' }}>

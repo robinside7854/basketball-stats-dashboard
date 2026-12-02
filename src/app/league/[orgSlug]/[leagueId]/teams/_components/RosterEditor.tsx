@@ -581,7 +581,7 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
     if (!m?.team_id || !m.is_regular) return null
     const ov = teamOverrides[todayQ.id]?.[m.team_id]
     const team = teams.find(t => t.id === m.team_id)
-    return { teamId: m.team_id, name: ov?.name ?? team?.name ?? '팀', color: ov?.color ?? team?.color ?? '#888888' }
+    return { teamId: m.team_id, name: ov?.name ?? team?.name ?? '팀', color: ov?.color ?? team?.color ?? '#6B4A2A' }
   }
 
 

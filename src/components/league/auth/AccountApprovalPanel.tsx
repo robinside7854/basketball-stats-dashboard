@@ -48,7 +48,7 @@ const STATUS_LABEL: Record<Status, string> = {
 }
 const STATUS_COLOR: Record<Status, { bg: string; fg: string }> = {
   pending:  { bg: 'var(--mm-yellow)', fg: 'var(--mm-black)' },
-  approved: { bg: '#059669', fg: '#fff' },
+  approved: { bg: '#047857', fg: '#fff' },
   rejected: { bg: '#C4362B', fg: '#fff' },
   disabled: { bg: '#57534E', fg: '#fff' },
 }
@@ -296,7 +296,7 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
                     onClick={() => act(r, 'approve')}
                     disabled={busyId === r.id}
                     className="inline-flex items-center gap-1 text-xs font-black px-3 min-h-11 cursor-pointer disabled:opacity-50"
-                    style={{ background: '#059669', color: '#fff', borderRadius: '3px' }}
+                    style={{ background: '#047857', color: '#fff', borderRadius: '3px' }}
                   >
                     <Check size={14} aria-hidden />승인
                   </button>

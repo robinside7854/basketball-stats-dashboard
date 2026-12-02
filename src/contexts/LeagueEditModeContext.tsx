@@ -86,7 +86,7 @@ export function LeagueEditModeProvider({ children }: { children: React.ReactNode
         <button type="button" onClick={() => setMemberPreview(false)} aria-label="운영진 화면으로 돌아가기"
           className="fixed right-3 bottom-20 lg:bottom-6 z-[90] inline-flex items-center p-0.5 text-sm font-bold cursor-pointer"
           style={{ background: 'var(--mm-black)', borderRadius: 999, boxShadow: 'var(--mm-shadow-lg)' }}>
-          <span className="px-3 py-1" style={{ background: 'var(--mm-yellow)', color: '#1C1A17', borderRadius: 999 }}>회원</span>
+          <span className="px-3 py-1" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 999 }}>회원</span>
           <span className="px-3 py-1" style={{ color: '#fff' }}>운영진</span>
         </button>
       )}

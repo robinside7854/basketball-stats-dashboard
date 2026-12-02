@@ -13,7 +13,7 @@ interface Row {
 }
 
 const LABEL: Record<Row['status'], { t: string; c: string }> = {
-  ok: { t: '옮길 수 있음', c: '#059669' },
+  ok: { t: '옮길 수 있음', c: '#047857' },
   already: { t: '옮김', c: 'var(--mm-ink-soft)' },
   empty: { t: '잔액·티켓 없음', c: 'var(--mm-muted)' },
   not_found: { t: '온볼에 없는 이름', c: 'var(--mm-live-bg)' },
