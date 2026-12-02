@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import Image from 'next/image'
+import { useFocusTrap } from '@/hooks/useFocusTrap'
 import { Loader2, X, Crown, Pencil, Camera, Flame, Medal, Film, ShieldCheck, Lock, LogIn, ChevronDown, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { compressImage } from '@/lib/util/imageCompress'
@@ -129,6 +130,8 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
   // 뷰 모드에서 아바타 클릭 시 라이트박스 확대
   const [photoLightboxOpen, setPhotoLightboxOpen] = useState(false)
+  // Tab 이 카드 뒤 화면으로 새지 않게(2026-12 점검) — 사진 크게 보기가 위에 뜨면 잠시 놓는다
+  const trapRef = useFocusTrap(!photoLightboxOpen)
 
   // 스와이프-투-디스미스: 헤더에서 아래로 100px+ 드래그 시 close.
   // 드래그 중에는 모달을 손가락 따라 이동시켜 자연스러운 피드백.
@@ -414,6 +417,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
   return (
     <>
     <div className="fixed inset-0 z-50 flex items-center justify-center sm:p-4 mm-fade-in"
+      ref={trapRef}
       onClick={e => { if (e.target === e.currentTarget) onClose() }}
       role="dialog"
       aria-modal="true"

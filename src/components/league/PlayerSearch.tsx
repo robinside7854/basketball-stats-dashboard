@@ -3,6 +3,7 @@ import { useOpenPlayerCard } from '@/contexts/PlayerCardContext'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Search, X, User as UserIcon } from 'lucide-react'
 import { createPortal } from 'react-dom'
+import { useFocusTrap } from '@/hooks/useFocusTrap'
 import type { LeaguePlayer } from '@/types/league'
 import { positionLabelOf } from '@/lib/league/positionGroup'
 
@@ -51,6 +52,7 @@ const MAX_RESULTS = 8
 
 export default function PlayerSearch({ leagueId }: { leagueId: string }) {
   const [open, setOpen] = useState(false)
+  const trapRef = useFocusTrap(open)  // Tab 이 창 뒤 메뉴로 새지 않게(2026-12 점검)
   const [query, setQuery] = useState('')
   const [players, setPlayers] = useState<Candidate[] | null>(null)
   const [loadError, setLoadError] = useState(false)
@@ -155,6 +157,7 @@ export default function PlayerSearch({ leagueId }: { leagueId: string }) {
       {/* 창은 body 로 띄운다(2026-11-27 운영진) — 상단 메뉴 안에 두면 메뉴의 흐림 효과 때문에 메뉴 칸만 흐려지고 아래 화면은 그대로였다 */}
       {open && typeof document !== 'undefined' && createPortal(
         <div
+          ref={trapRef}
           className="fixed inset-0 z-[70] flex items-start justify-center px-4 pt-[10vh] mm-fade-in"
           role="dialog"
           aria-modal="true"

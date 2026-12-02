@@ -18,7 +18,7 @@ export const ICONS: Record<IconKey, LucideIcon> = {
   play: PlayCircle, expand: Maximize2, clock: Clock, gift: Gift, idea: Lightbulb, user: User, trophy: Trophy,
 }
 
-export const GREEN = '#059669'
+export const GREEN = '#047857'
 export const WHO: Record<Who, { label: string; Icon: LucideIcon; fg: string; bg: string; edge: string; dot: string; dotFg: string }> = {
   auto: { label: '자동', Icon: Zap, fg: GREEN, bg: `color-mix(in srgb, ${GREEN} 9%, var(--mm-panel))`, edge: `color-mix(in srgb, ${GREEN} 45%, transparent)`, dot: GREEN, dotFg: '#fff' },
   admin: { label: '어드민', Icon: Hand, fg: 'var(--mm-ink)', bg: 'var(--mm-yellow-soft)', edge: 'var(--mm-yellow-strong)', dot: 'var(--mm-yellow)', dotFg: 'var(--mm-black)' },

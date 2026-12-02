@@ -12,6 +12,7 @@ import { X, Loader2, User } from 'lucide-react'
 import type { ClassicGame } from '@/lib/stats/classicGames'
 import PlayerName from '@/components/league/ui/PlayerName'
 import { usePlayerCardOpen } from '@/contexts/PlayerCardContext'
+import { useFocusTrap } from '@/hooks/useFocusTrap'
 
 interface BoxRow {
   player_id: string
@@ -31,6 +32,8 @@ export default function ClassicBoxscoreModal({ leagueId, game, onClose }: Props)
 
   // ESC 로 닫기 — 팝업은 키보드로도 빠져나갈 수 있어야 한다. 이름을 눌러 선수 카드가 위에 떠 있으면 카드만 닫는다.
   const cardOpen = usePlayerCardOpen()
+  // Tab 이 팝업 뒤 화면으로 새지 않게(2026-12 점검) — 선수 카드가 위에 뜨면 카드가 초점을 가져간다
+  const trapRef = useFocusTrap(!cardOpen)
   useEffect(() => {
     if (cardOpen) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -59,6 +62,7 @@ export default function ClassicBoxscoreModal({ leagueId, game, onClose }: Props)
 
   return (
     <div
+      ref={trapRef}
       className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center sm:p-4"
       role="dialog"
       aria-modal="true"

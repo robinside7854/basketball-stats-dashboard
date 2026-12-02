@@ -120,7 +120,7 @@ export function LedgerList({ rows, monthFilter = false }: { rows: LedgerItem[]; 
             <div className="text-xs" style={{ color: 'var(--mm-muted)' }}>{fmtWhen(r.created_at)}</div>
           </div>
           <div className="shrink-0 text-right">
-            <div className="font-black tabular-nums whitespace-nowrap" style={{ color: r.amount > 0 ? '#059669' : 'var(--mm-ink)' }}>{fmtSigned(r.amount)}</div>
+            <div className="font-black tabular-nums whitespace-nowrap" style={{ color: r.amount > 0 ? '#047857' : 'var(--mm-ink)' }}>{fmtSigned(r.amount)}</div>
             <div className="text-xs tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>잔액 {fmtP(r.balance_after)}</div>
           </div>
         </li>
@@ -133,7 +133,7 @@ export function LedgerList({ rows, monthFilter = false }: { rows: LedgerItem[]; 
 
 const STATUS_STYLE: Record<RequestItem['status'], { bg: string; fg: string }> = {
   pending: { bg: 'var(--mm-yellow)', fg: 'var(--mm-black)' },
-  approved: { bg: '#059669', fg: '#fff' },
+  approved: { bg: '#047857', fg: '#fff' },
   rejected: { bg: '#C4362B', fg: '#fff' },
   cancelled: { bg: 'var(--mm-panel-alt)', fg: 'var(--mm-ink-soft)' },
 }
@@ -245,7 +245,7 @@ export function ticketTitle(t: TicketItem): string {
 }
 
 const TICKET_STATUS: Record<TicketItem['status'], { label: string; bg: string; fg: string }> = {
-  active: { label: '사용 가능', bg: '#059669', fg: '#fff' },
+  active: { label: '사용 가능', bg: '#047857', fg: '#fff' },
   used: { label: '사용함', bg: 'var(--mm-panel-alt)', fg: 'var(--mm-ink-soft)' },
   returned: { label: '돌려받음', bg: 'var(--mm-panel-alt)', fg: 'var(--mm-ink-soft)' },
 }

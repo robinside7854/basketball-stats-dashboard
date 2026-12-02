@@ -20,7 +20,7 @@ function BoxHead({ title, note, tone = 'muted' }: { title: string; note?: string
   return (
     <div className="flex items-baseline justify-between gap-2 flex-wrap">
       <span className="text-sm font-black" style={{ color: 'var(--mm-ink)' }}>{title}</span>
-      {note && <span className="text-xs font-bold" style={{ color: tone === 'live' ? '#059669' : 'var(--mm-muted)' }}>{note}</span>}
+      {note && <span className="text-xs font-bold" style={{ color: tone === 'live' ? '#047857' : 'var(--mm-muted)' }}>{note}</span>}
     </div>
   )
 }

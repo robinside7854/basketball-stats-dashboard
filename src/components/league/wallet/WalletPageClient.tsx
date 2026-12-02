@@ -59,7 +59,7 @@ function saleLine(s: PassSaleLite | undefined, month?: string): string {
 }
 
 const QUICK = [10_000, 30_000, 50_000, 100_000]
-const GREEN = '#059669'
+const GREEN = '#047857'
 const GOLD = '#D4AF37'
 
 function bonusOf(amount: number, r?: Rules): number {

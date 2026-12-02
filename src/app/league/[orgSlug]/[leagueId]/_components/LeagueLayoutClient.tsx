@@ -487,7 +487,7 @@ function RecordAwareContainer({
   if (isRecord) {
     return <main id="mm-main" tabIndex={-1} key={pathname} className={`mm-rec-main px-3 py-3 outline-none ${enter}`}>{children}</main>
   }
-  return <main id="mm-main" tabIndex={-1} key={pathname} className={`max-w-[1280px] mx-auto px-4 lg:px-6 py-6 outline-none ${enter}`}>{children}</main>
+  return <main id="mm-main" tabIndex={-1} key={pathname} className={`max-w-[1280px] mx-auto px-4 lg:px-6 pt-6 pb-20 lg:pb-6 outline-none ${enter}`}>{children}</main>
 }
 
 /** 진행 중 드래프트 여부를 레이아웃 state 로 올려 준다 — 어드민(편집 모드)일 때만 조회(useActiveDraft) */

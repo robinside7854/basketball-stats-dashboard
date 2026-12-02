@@ -48,7 +48,7 @@ export default function PlayerName({ id, name, className, children, ariaLabel, h
         /\btext-(center|right|left)\b/.test(className ?? '') ? '' : 'text-left',
         'underline-offset-2 decoration-[color:var(--mm-muted)] hover:underline focus-visible:underline',
         'rounded-[2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]',
-        hitArea ? "relative after:absolute after:-inset-y-2 after:-inset-x-1 after:content-['']" : '',
+        hitArea ? "relative after:absolute after:-inset-y-3 after:-inset-x-1 after:content-['']" : '',
         className ?? '',
       ].join(' ')}
     >

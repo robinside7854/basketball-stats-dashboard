@@ -119,7 +119,8 @@ export default function StatHelpTooltip({ statKey, size = 14, className, ariaLab
         onBlur={() => setOpen(false)}
         aria-label={ariaLabel ?? `${koOnly(def.long)} 설명`}
         title={koOnly(def.long)}
-        className={className}
+        // 누르는 영역만 44px 가까이(보이는 크기는 그대로, 2026-12 점검)
+        className={["relative after:absolute after:-inset-[13px] after:content-['']", className ?? ''].join(' ')}
         style={{
           display: 'inline-flex',
           alignItems: 'center',
