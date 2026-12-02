@@ -195,6 +195,12 @@ function KeyStatSummary({ boxScores, teamTotals, onPlayer, gp, teamGp }: {
   teamGp?: number
 }) {
   const rows = [...boxScores].sort((a, b) => b.pts - a.pts || sortJerseyNum(a.player_number, b.player_number))
+  // 폰은 두 묶음을 번갈아 본다(2026-12-02 운영진 — 8칸이라 가로로 길었다): 기본 = 기록(개수), 누르면 슈팅(성공률).
+  //   PC(md↑)는 종전대로 8칸 모두.
+  const [view, setView] = useState<'vol' | 'shot'>('vol')
+  const toggle = () => setView(v => (v === 'vol' ? 'shot' : 'vol'))
+  const colVis = (c: { kind?: PctKind }) => ((c.kind ? view === 'vol' : view === 'shot') ? 'hidden md:table-cell ' : '')
+  const madeAtt: Record<string, [keyof PlayerBoxScore, keyof PlayerBoxScore]> = { fg_pct: ['fgm', 'fga'], fg3_pct: ['fg3m', 'fg3a'], ft_pct: ['ftm', 'fta'] }
   const best = Object.fromEntries(SUMMARY_COLS.map(c => [c.key, Math.max(0, ...rows.map(r => r[c.key]))])) as Record<string, number>
   const team: Record<string, number> = {
     pts: teamTotals.pts ?? 0, reb: teamTotals.reb ?? 0, ast: teamTotals.ast ?? 0, stl: teamTotals.stl ?? 0, blk: teamTotals.blk ?? 0,
@@ -202,51 +208,65 @@ function KeyStatSummary({ boxScores, teamTotals, onPlayer, gp, teamGp }: {
   }
   return (
     <div className="mb-4">
-      <h4 className="text-sm font-bold text-[var(--mm-ink)] mb-2">주요 기록 요약</h4>
-      <div className="overflow-x-auto rounded-xl border border-[var(--mm-rule)] bg-[var(--mm-panel)]">
+      <div className="flex items-center gap-2 mb-1">
+        <h4 className="text-sm font-bold text-[var(--mm-ink)] flex-1">주요 기록 요약</h4>
+        <div className="md:hidden mm-seg gap-1" role="group" aria-label="보기">
+          {([['vol', '기록'], ['shot', '슈팅']] as const).map(([k, t]) => (
+            <button key={k} type="button" onClick={() => setView(k)} aria-pressed={view === k}
+              className={`min-h-9 px-3 rounded-lg text-xs font-bold cursor-pointer ${view === k ? 'bg-[var(--mm-ink)] text-[var(--mm-panel)]' : 'border border-[var(--mm-rule)] text-[var(--mm-ink-soft)]'}`}>{t}</button>
+          ))}
+        </div>
+      </div>
+      <p className="md:hidden text-[12px] text-[var(--mm-muted)] mb-2 break-keep">
+        {view === 'vol' ? '기본은 득점·리바·어시·스틸·블록이에요. 숫자를 누르면 슈팅 성공률로 바뀌어요.' : '야투·3점·자유투 성공률이에요. 숫자를 누르면 기록으로 돌아가요.'}
+      </p>
+      <div className="overflow-x-auto md:overflow-x-auto rounded-xl border border-[var(--mm-rule)] bg-[var(--mm-panel)]">
         <table className="w-full text-xs md:text-sm text-center border-collapse tabular-nums">
           <thead>
             <tr className="bg-[var(--mm-panel-alt)] text-[var(--mm-muted)]">
-              <th className="sticky left-0 bg-[var(--mm-panel-alt)] px-2 py-2 text-left font-medium whitespace-nowrap">선수</th>
-              {gp && <th className="px-1.5 md:px-2 py-2 font-medium whitespace-nowrap">경기</th>}
-              {SUMMARY_COLS.map(c => <th key={c.key} className="px-1.5 md:px-2 py-2 font-medium whitespace-nowrap">{c.label}</th>)}
+              <th className="sticky left-0 bg-[var(--mm-panel-alt)] px-1.5 md:px-2 py-2 text-left font-medium whitespace-nowrap">선수</th>
+              {gp && <th className="hidden md:table-cell px-1 md:px-2 py-2 font-medium whitespace-nowrap">경기</th>}
+              {SUMMARY_COLS.map(c => <th key={c.key} className={`${colVis(c)}px-1 md:px-2 py-2 font-medium whitespace-nowrap`}>{c.label}</th>)}
             </tr>
           </thead>
           <tbody>
             {rows.map(r => (
               <tr key={r.player_id} className="border-t border-[var(--mm-rule)]">
-                <td className="sticky left-0 bg-[var(--mm-panel)] px-2 py-1.5 text-left whitespace-nowrap">
-                  <button onClick={() => onPlayer(r.player_id)} className="font-medium text-[var(--mm-ink)] hover:text-[var(--mm-yellow-strong)] hover:underline underline-offset-2 cursor-pointer inline-block max-w-[5.5rem] md:max-w-none truncate align-bottom">
+                <td className="sticky left-0 bg-[var(--mm-panel)] px-1.5 md:px-2 py-1.5 text-left whitespace-nowrap">
+                  <button onClick={() => onPlayer(r.player_id)} className="font-medium text-[var(--mm-ink)] hover:text-[var(--mm-yellow-strong)] hover:underline underline-offset-2 cursor-pointer whitespace-nowrap">
                     {r.player_name}
                   </button>
+                  {gp && <div className="md:hidden text-[12px] text-[var(--mm-muted)] leading-tight">{r.games_played ?? 0}경기</div>}
                 </td>
-                {gp && <td className="px-1.5 md:px-2 py-1.5 text-[var(--mm-muted)]">{r.games_played ?? '-'}</td>}
+                {gp && <td className="hidden md:table-cell px-1 md:px-2 py-1.5 text-[var(--mm-muted)]">{r.games_played ?? '-'}</td>}
                 {SUMMARY_COLS.map(c => {
                   const v = r[c.key]
                   const top = v > 0 && v === best[c.key]
                   return (
-                    <td key={c.key} className={`px-1.5 md:px-2 py-1.5 ${top ? 'font-black' : ''}`}>
+                    <td key={c.key} onClick={toggle} className={`${colVis(c)}px-1 md:px-2 py-1.5 cursor-pointer md:cursor-auto ${top ? 'font-black' : ''}`}>
                       {c.kind
                         ? (top ? <span className="text-[var(--mm-yellow-strong)]">{v.toFixed(1)}</span> : <Pct val={v} kind={c.kind} />)
                         : <span className={top ? 'text-[var(--mm-yellow-strong)]' : v ? 'text-[var(--mm-ink)]' : 'text-[var(--mm-muted)]'}>{v}</span>}
+                      {c.kind && <div className="md:hidden text-[12px] font-normal text-[var(--mm-muted)] whitespace-nowrap">{Number(r[madeAtt[c.key][0]] ?? 0)}/{Number(r[madeAtt[c.key][1]] ?? 0)}</div>}
                     </td>
                   )
                 })}
               </tr>
             ))}
             <tr className="border-t-2 border-[var(--mm-ink)] bg-[var(--mm-panel-alt)] font-bold">
-              <td className="sticky left-0 bg-[var(--mm-panel-alt)] px-1.5 md:px-2 py-1.5 text-left whitespace-nowrap text-[var(--mm-ink)]">팀 합계</td>
-              {gp && <td className="px-1.5 md:px-2 py-1.5 text-[var(--mm-muted)]">{teamGp ?? '-'}</td>}
+              <td className="sticky left-0 bg-[var(--mm-panel-alt)] px-1 md:px-2 py-1.5 text-left whitespace-nowrap text-[var(--mm-ink)]">팀 합계</td>
+              {gp && <td className="hidden md:table-cell px-1 md:px-2 py-1.5 text-[var(--mm-muted)]">{teamGp ?? '-'}</td>}
               {SUMMARY_COLS.map(c => (
-                <td key={c.key} className="px-1.5 md:px-2 py-1.5">
+                <td key={c.key} onClick={toggle} className={`${colVis(c)}px-1 md:px-2 py-1.5 cursor-pointer md:cursor-auto`}>
                   {c.kind ? <Pct val={team[c.key]} kind={c.kind} /> : <span className="text-[var(--mm-ink)]">{team[c.key]}</span>}
+                  {c.kind && <div className="md:hidden text-[12px] font-normal text-[var(--mm-muted)] whitespace-nowrap">{Number(teamTotals[madeAtt[c.key][0]] ?? 0)}/{Number(teamTotals[madeAtt[c.key][1]] ?? 0)}</div>}
                 </td>
               ))}
             </tr>
           </tbody>
         </table>
       </div>
-      <p className="text-[11px] text-[var(--mm-muted)] mt-1">득점순{gp ? ' · 대회 누적' : ''} · 노란 굵은 숫자 = {gp ? '대회' : '이 경기'} 항목별 1위 · 선수 이름을 누르면 상세 기록</p>
+      <p className="text-[12px] text-[var(--mm-muted)] mt-1 break-keep">득점순{gp ? ' · 대회 누적' : ''} · 노란 굵은 숫자 = {gp ? '대회' : '이 경기'} 항목별 1위 · 선수 이름을 누르면 상세 기록</p>
     </div>
   )
 }
