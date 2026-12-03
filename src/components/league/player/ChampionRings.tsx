@@ -36,26 +36,24 @@ export default function ChampionRings({ leagueId, history, className = '' }: { l
     const c = champs.find(x => x.quarter_id === h.quarter_id && !x.pending)
     const t = c?.teams.find(t => t.name === h.team_name)
     if (!c || !t) return []
-    const games = t.W + t.L + t.D
-    return [{ label: c.label, team: t.name, rate: games > 0 ? Math.round((t.W / games) * 1000) / 10 : 0, rec: `${t.W}승 ${t.L}패${t.D ? ` ${t.D}무` : ''}` }]
+    return [{ label: c.label, team: t.name, rec: `${t.W}승 ${t.L}패${t.D ? ` ${t.D}무` : ''}` }]
   })
-  if (rings.length === 0) return null
+  // 2026-12-03 운영진: 「분기 우승반지」 · 한 줄 · 위 분기 아래 반지(승률 없음) · 없으면 「없음」
   return (
     <div className={`rounded-sm px-2.5 py-2 ${className}`} style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
-      <p className="text-xs font-black mb-1.5 break-keep" style={{ color: 'var(--mm-yellow-strong)' }}>
-        우승 반지 <span className="tabular-nums whitespace-nowrap">{rings.length}개</span>
+      <p className="text-xs font-black break-keep" style={{ color: 'var(--mm-yellow-strong)' }}>
+        분기 우승반지 <span className="tabular-nums whitespace-nowrap" style={rings.length ? undefined : { color: 'var(--mm-muted)' }}>{rings.length ? `${rings.length}개` : '없음'}</span>
       </p>
-      <ul className="flex flex-wrap gap-x-3 gap-y-2">
-        {rings.map(r => (
-          <li key={r.label} className="flex items-center gap-1.5" title={`${r.label} ${r.team} 우승 · ${r.rec}`}>
-            <Ring />
-            <span className="flex flex-col leading-tight">
+      {rings.length > 0 && (
+        <ul className="flex flex-nowrap gap-3 mt-1.5" aria-label="분기 우승반지">
+          {rings.map(r => (
+            <li key={r.label} className="flex flex-col items-center" title={`${r.label} ${r.team} 우승 · ${r.rec}`}>
               <span className="text-xs font-black tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{r.label}</span>
-              <span className="text-xs tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>승률 {r.rate}%</span>
-            </span>
-          </li>
-        ))}
-      </ul>
+              <Ring />
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

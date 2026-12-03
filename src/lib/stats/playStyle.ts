@@ -153,8 +153,8 @@ export function buildPlayStyle(
   const headline: StyleTag[] = []
   if (fga > 0) {
     const zs: [string, number][] = [['레이업', me.lu_a], ['골밑슛', me.ds_a], ['미드레인지', me.md_a], ['3점슛', me.fg3a]]
-    const [zl, zn] = zs.reduce((a, b) => (b[1] > a[1] ? b : a))
-    headline.push({ key: 'h-off', label: `${zl} ${Math.round((zn / fga) * 100)}%`, side: 'offense' })
+    const [zl] = zs.reduce((a, b) => (b[1] > a[1] ? b : a))
+    headline.push({ key: 'h-off', label: zl, side: 'offense' })
   }
   if (myReb > 0) {
     const rl = rebLean === 'offense' ? '공격 리바 적극' : rebLean === 'defense' ? '수비 리바 위주'
