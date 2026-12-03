@@ -1741,7 +1741,7 @@ export default function DraftPortalClient({
         && showLottery && (
         <BodyPortal><DraftLotteryShow
           host={state.host ?? null}
-          leaders={Object.fromEntries((state.leaders ?? []).map(l => [l.team_id, { name: l.leader_player_name ?? null, photo_url: l.leader_photo_url ?? null }]))}
+          leaders={Object.fromEntries((state.leaders ?? []).map(l => [l.team_id, { id: l.leader_player_id, name: l.leader_player_name ?? null, photo_url: l.leader_photo_url ?? null }]))}
           order={state.draft.draft_order}
           odds={state.draft.lottery_odds}
           teams={state.teams ?? []}

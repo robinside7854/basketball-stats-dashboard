@@ -11,7 +11,7 @@ import { playDrumroll, playLotteryHorn, playBeep, primeAudio } from '@/lib/draft
 import { teamInk, teamAccentOnDark } from '@/lib/util/contrastColor'
 
 interface Team { id: string; name: string; color: string }
-export interface ShowPerson { name: string | null; photo_url: string | null }
+export interface ShowPerson { id?: string | null; name: string | null; photo_url: string | null }
 
 interface Props {
   order: string[]
@@ -215,7 +215,7 @@ export default function DraftLotteryShow({
                     </span>
                   )}
                   <div className="relative w-full max-w-[170px] aspect-square">
-                    <Sprite src={`ld${(seatIdx % 3) + 1}-${mood === 'happy' ? 'cheer' : mood}`}
+                    <Sprite src={`${PLAYER_ART.has(leaders[s.id]?.id ?? '') ? `p-${leaders[s.id]?.id}` : `ld${(seatIdx % 3) + 1}`}-${mood === 'happy' ? 'cheer' : mood}`}
                       frame={mood === 'nervous' ? loopFrame(t, 9)
                         : mood === 'slump' ? Math.min(8, Math.floor((t - endAt) / 120))
                         : (() => { const f = Math.floor((t - cheerAt(rank ?? 1)) / 110); return f < 9 ? Math.max(0, f) : 5 + ((f - 9) % 4) })()} />
@@ -273,6 +273,12 @@ export default function DraftLotteryShow({
 }
 
 const ART = '/draft-show'
+/** 본인 캐릭터가 그려진 선수(PixelLab, public/draft-show/p-<id>-<동작>.png) — 없으면 자리별 기본 캐릭터 */
+const PLAYER_ART = new Set([
+  'de588497-78ed-472c-b3b0-f2b43c63e506',
+  'c20c022d-4e05-455b-a6ab-5e8e643ad5a0',
+  '3679abf1-4fcb-4213-ae91-11d18ba21643',
+])
 const loopFrame = (t: number, n: number) => Math.floor(Math.max(0, t) / 125) % n
 
 /** PixelLab 동작 그림(가로 9칸 띠)에서 한 칸을 보인다 */
