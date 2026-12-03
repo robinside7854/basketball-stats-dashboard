@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react'
+import { ChevronUp, ChevronDown } from 'lucide-react'
 import type { LeaguePlayer } from '@/types/league'
 import dynamic from 'next/dynamic'
 import { accentOrInk } from '@/lib/util/contrastColor'
@@ -130,7 +130,7 @@ export default function LeagueStatsPanel({
   }
 
   function sortIcon(col: SortCol) {
-    if (col !== sortCol) return <ChevronsUpDown size={14} className="inline ml-0.5 opacity-30" />
+    if (col !== sortCol) return null
     return sortDir === 'desc'
       ? <ChevronDown size={14} className="inline ml-0.5" />
       : <ChevronUp size={14} className="inline ml-0.5" />

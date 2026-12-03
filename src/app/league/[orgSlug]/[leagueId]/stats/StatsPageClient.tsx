@@ -2,7 +2,7 @@
 import { useOpenPlayerCard } from '@/contexts/PlayerCardContext'
 import { Fragment, useState, useEffect, useMemo, useRef, Suspense } from 'react'
 import { useParams, useSearchParams, useRouter } from 'next/navigation'
-import { Trophy, TrendingUp, ChevronUp, ChevronDown, ChevronsUpDown, Users, ArrowDown, ArrowUp, RotateCw, FlaskConical } from 'lucide-react'
+import { Trophy, TrendingUp, ChevronUp, ChevronDown, Users, ArrowDown, ArrowUp, RotateCw, FlaskConical } from 'lucide-react'
 import { useOptionalCurrentUser } from '@/contexts/LeagueAuthContext'
 import StatsSkeleton from '@/components/league/stats/StatsSkeleton'
 import TopFiveSlot, { type TopFivePlayer } from '@/components/league/stats/TopFiveSlot'
@@ -112,7 +112,7 @@ function SortHeader({ term, label, active, dir, onSort }: { term: string; label:
         {label}
         {active
           ? (dir === 'desc' ? <ChevronDown size={14} className="ml-0.5" aria-hidden /> : <ChevronUp size={14} className="ml-0.5" aria-hidden />)
-          : <ChevronsUpDown size={14} className="ml-0.5 opacity-50" aria-hidden />}
+          : null /* 고르지 않은 열은 표시 없음(2026-12-03 — 머리글이 두 줄로 밀렸다) */}
       </button>
     </StatHeader>
   )

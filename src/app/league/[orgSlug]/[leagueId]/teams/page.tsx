@@ -8,7 +8,7 @@ import { useLeagueQuarter } from '@/contexts/LeagueQuarterContext'
 import { useState, useEffect, useMemo, useRef, Suspense, type ReactNode } from 'react'
 import Image from 'next/image'
 import { useParams, useSearchParams, useRouter, usePathname } from 'next/navigation'
-import { Crown, ChevronUp, ChevronDown, ChevronsUpDown,  Pencil, ArrowDown } from 'lucide-react'
+import { Crown, ChevronUp, ChevronDown,  Pencil, ArrowDown } from 'lucide-react'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { useOptionalCurrentUser } from '@/contexts/LeagueAuthContext'
 import dynamic from 'next/dynamic'
@@ -180,7 +180,7 @@ function subText(p: PlayerStat, key: string): string | null {
 const qualifies = (p: PlayerStat, key: string) => !isPctStatKey(key) || meetsAttemptMin(p, key)
 
 function SortIcon({ active, dir }: { active: boolean; dir: 'asc'|'desc' }) {
-  if (!active) return <ChevronsUpDown size={14} className="inline ml-0.5 opacity-30" />
+  if (!active) return null
   return dir === 'desc'
     ? <ChevronDown size={14} className="inline ml-0.5" style={{ color: 'var(--mm-ink)' }} />
     : <ChevronUp   size={14} className="inline ml-0.5" style={{ color: 'var(--mm-ink)' }} />

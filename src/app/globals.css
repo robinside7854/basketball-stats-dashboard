@@ -915,7 +915,8 @@
    ⚠ 새 표를 만들 때 overflow-x-auto 로 감싸지 말고 이걸 붙인다. 열이 너무 많으면 성공/시도 + % 를 한 칸으로 합친다. */
 .mm-fit { width: 100%; table-layout: fixed; }
 .mm-fit :is(th, td) { padding-left: 0.25rem; padding-right: 0.25rem; }
-.mm-fit thead th { white-space: normal; word-break: keep-all; overflow-wrap: normal; line-height: 1.25; vertical-align: bottom; } /* 머리글도 단어째로만 넘긴다(2026-11-08 — 「득/점」 꺾임) */
+.mm-fit thead th { white-space: normal; word-break: keep-all; overflow-wrap: normal; line-height: 1.25; vertical-align: middle; } /* 머리글도 단어째로만 넘긴다(2026-11-08 — 「득/점」 꺾임) */
+.mm-fit tbody :is(td, th), .mm-fit tfoot :is(td, th) { vertical-align: middle; } /* 칸 글자는 늘 가운데(2026-12-03 운영진) */
 /* 칸 안 줄바꿈 (2026-11-08 고침): 띄어쓰기·<wbr>(성공/시도의 「/」 뒤) 에서만 넘긴다.
    종전엔 overflow-wrap: anywhere 라 칸이 조금만 모자라도 「28.3%」가 「28.3 / %」처럼 **숫자 한가운데서** 꺾였다
    (PC 선수 카드 분기표). 이제 숫자는 통째로 한 줄 — 대신 칸이 정말 모자라면 넘치므로, 새 열을 더하면

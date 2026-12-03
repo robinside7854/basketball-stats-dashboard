@@ -1,6 +1,6 @@
 'use client'
 import { useState, createContext, useContext, Fragment } from 'react'
-import { ChevronDown, ChevronUp, ChevronsUpDown, Flame, Hand } from 'lucide-react'
+import { ChevronDown, ChevronUp, Flame, Hand } from 'lucide-react'
 import { accentOrInk } from '@/lib/util/contrastColor'
 import { doubleDoubleKind } from '@/lib/stats/doubleDouble'
 import Avatar from '@/components/league/ui/Avatar'
@@ -399,7 +399,7 @@ export function StatTable({ rows, showGP = false, ddKinds, onPlayerPick, total, 
                       <span className="whitespace-nowrap">{c.label}</span>
                       {isActive
                         ? (sortDir === 'desc' ? <ChevronDown size={14} aria-hidden /> : <ChevronUp size={14} aria-hidden />)
-                        : <ChevronsUpDown size={14} className="opacity-30" aria-hidden />}
+                        : null}
                     </button>
                   ) : c.label}
                 </th>
