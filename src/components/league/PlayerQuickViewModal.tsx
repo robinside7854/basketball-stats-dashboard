@@ -921,8 +921,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
             )}
 
             {/* 미니 탭 — 요약 / 기록 / 플레이스타일 / 커리어 하이 */}
-            <PlayerMiniTabs active={shownTab} onChange={changeTab} available={availableTabs} topOffset={actionBarH}
-              period={selectedQuarterId ? (quarters.find(q => q.id === selectedQuarterId) ? quarterLabel(quarters.find(q => q.id === selectedQuarterId)!) : '분기') : '전체'} />
+            <PlayerMiniTabs active={shownTab} onChange={changeTab} available={availableTabs} topOffset={actionBarH} />
 
             {/* 고른 기간을 받는 중이거나 실패 — 모든 탭 공통(요약은 아래 자기 자리에서 같은 처리) */}
             {shownTab !== 'summary' && !activeDetail && (quarterLoading ? (

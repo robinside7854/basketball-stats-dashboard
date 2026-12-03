@@ -10,7 +10,7 @@ export type PlayerTabKey = 'summary' | 'records' | 'style' | 'duo' | 'career'
 export const PLAYER_TABS: { key: PlayerTabKey; label: string }[] = [
   { key: 'summary', label: '요약' },
   { key: 'records', label: '기록 추이' },
-  { key: 'style',   label: '플레이 스타일' },
+  { key: 'style',   label: '플레이스타일' },
   { key: 'duo',     label: '듀오' },  // 다이나믹 듀오 — 플레이스타일에서 따로 뺐다(2026-12-03 운영진)
   // 「커리어 하이」 탭은 리뉴얼 R3(2026-10-31)에서 요약 「더 보기」 안으로 옮겼다 — 탭 4 → 3
 ]
@@ -46,7 +46,7 @@ export default function PlayerMiniTabs({
       aria-label="선수 카드 섹션"
     >
       <div className="flex items-center gap-1.5">
-      <div className={`flex-1 min-w-0 grid gap-1.5 ${tabs.length <= 2 ? 'grid-cols-2' : tabs.length === 3 ? 'grid-cols-3' : 'grid-cols-4'}`}>
+      <div className="flex-1 min-w-0 flex gap-1.5">
         {tabs.map(t => {
           const isActive = t.key === active
           return (
@@ -55,7 +55,7 @@ export default function PlayerMiniTabs({
               role="tab"
               aria-selected={isActive}
               onClick={() => onChange(t.key)}
-              className="min-w-0 px-1 min-h-[44px] text-xs font-black leading-tight break-keep text-center cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow)] focus-visible:ring-offset-1"
+              className="flex-[1_1_auto] whitespace-nowrap px-1.5 min-h-[44px] text-xs font-black leading-tight break-keep text-center cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow)] focus-visible:ring-offset-1"
               style={isActive
                 ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)', border: '1px solid var(--mm-ink)', letterSpacing: '0.01em' }
                 : { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', letterSpacing: '0.01em' }
