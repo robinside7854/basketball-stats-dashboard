@@ -1155,7 +1155,7 @@ export default function DraftPortalClient({
         const team = state?.teams.find(t => t.id === latest.team_id)
         const head = [latest.is_auto ? 'auto_pick' : null, teamClip(latest.team_id, team?.name)]
         // 1라운드는 이름을 감췄다가 약 8초 뒤에 공개한다 — 목소리도 그때 이름을 부른다
-        if (latest.round_number === 1) { say(...head); sayLater(8300, `player_${latest.player_id}`) }
+        if (latest.round_number === 1) sayLater(7300, ...head, `player_${latest.player_id}`)  // 팀·이름을 한 문장으로 — 이름 공개에 맞춘다
         else say(...head, `player_${latest.player_id}`)
       }
     }

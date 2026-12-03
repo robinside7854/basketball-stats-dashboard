@@ -231,7 +231,7 @@ export default function DraftPickModal({
           <p className="text-center text-base text-[var(--mm-muted)] py-10">해당하는 선수가 없습니다</p>
         ) : (
           <div
-            className="grid grid-cols-1 gap-x-2 gap-y-3 sm:[grid-template-columns:repeat(var(--dpm-cols),minmax(0,1fr))]"
+            className="grid [grid-template-columns:repeat(var(--dpm-cols),minmax(0,1fr))] gap-x-1.5 gap-y-3 sm:gap-x-2 sm:[grid-template-columns:repeat(var(--dpm-cols),minmax(0,1fr))]"
             style={{ '--dpm-cols': groups.length } as React.CSSProperties}
           >
             {groups.map(g => {
@@ -240,7 +240,7 @@ export default function DraftPickModal({
               return (
               // scroll-mt: 모바일에서 그룹으로 튈 때 머리띠가 상단 고정 영역에 가리지 않게.
               // 위쪽 얇은 구분선은 모바일(세로 스택)에서만 — sm 이상은 열이 나란히라 선이 노이즈다.
-              <div key={g.key} id={`dpm-group-${g.key}`} className="min-w-0 scroll-mt-2 border-t border-[var(--mm-rule)] pt-2 sm:border-t-0 sm:pt-0">
+              <div key={g.key} id={`dpm-group-${g.key}`} className="min-w-0 scroll-mt-2">
                 {/* 포지션 머리띠 — 색 + 아이콘 + 코드 + 인원. 색만으로 구분하지 않도록
                     코드 글자와 아이콘을 항상 함께 둔다(색각 이상·흑백 프린트 대비). */}
                 <div
@@ -262,7 +262,7 @@ export default function DraftPickModal({
                           type="button"
                           onClick={() => onSelect(isSel ? null : p.id)}
                           aria-pressed={isSel}
-                          className={`w-full min-h-11 px-2 rounded-md border flex items-center gap-1.5 text-sm font-bold text-left cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)] ${
+                          className={`w-full min-h-11 px-1.5 sm:px-2 rounded-md border flex items-center gap-1.5 text-sm font-bold text-left cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)] ${
                             isSel ? 'border-transparent' : 'bg-[var(--mm-panel)] border-[var(--mm-rule)] text-[var(--mm-ink)] hover:border-[var(--mm-yellow)]'
                           }`}
                           // 좌측 4px 은 포지션 색 — 행 하나만 봐도 어느 열의 선수인지 알 수 있다.
@@ -271,9 +271,9 @@ export default function DraftPickModal({
                             ...(isSel ? { backgroundColor: color, color: onColor, boxShadow: `inset 0 0 0 1px ${ink.border}` } : null),
                           }}
                         >
-                          <span className="truncate min-w-0">{p.name}</span>
+                          <span className="whitespace-nowrap min-w-0">{p.name}</span>
                           <span
-                            className="ml-auto shrink-0 px-1.5 py-0.5 rounded text-xs font-black font-mono tabular-nums"
+                            className="hidden sm:inline ml-auto shrink-0 px-1.5 py-0.5 rounded text-xs font-black font-mono tabular-nums"
                             style={isSel
                               ? { backgroundColor: 'rgba(0,0,0,0.18)', color: onColor }
                               : { backgroundColor: meta.color, color: meta.ink }}
@@ -304,10 +304,10 @@ export default function DraftPickModal({
                                 disabled={confirming}
                                 tabIndex={isSel ? 0 : -1}
                                 aria-hidden={!isSel}
-                                className="w-full min-h-11 rounded-md text-base font-black cursor-pointer disabled:cursor-not-allowed disabled:bg-[var(--mm-panel-alt)] disabled:text-[var(--mm-muted)] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
+                                className="w-full min-h-11 rounded-md text-sm sm:text-base font-black whitespace-nowrap cursor-pointer disabled:cursor-not-allowed disabled:bg-[var(--mm-panel-alt)] disabled:text-[var(--mm-muted)] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
                                 style={confirming ? undefined : { backgroundColor: color, color: onColor, boxShadow: `inset 0 0 0 1px ${ink.border}` }}
                               >
-                                {confirming ? '픽 등록 중...' : `${p.name} 픽 확정`}
+                                {confirming ? '등록 중' : <><span className="hidden sm:inline">{p.name} </span>픽 확정</>}
                               </button>
                               <button
                                 type="button"
