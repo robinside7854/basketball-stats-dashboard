@@ -143,7 +143,7 @@ export default function LeagueDraftPage() {
         <div className="flex justify-center py-16"><BasketballLoader /></div>
       ) : draftId && qid ? (
         <DraftPortalClient
-          key={draftId}
+          key={`${qid}:${draftId}`}
           embedded
           onLogin={openLogin} onStatus={setDraftStatus}
           leagueId={leagueId}
