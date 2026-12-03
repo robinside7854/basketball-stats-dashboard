@@ -1090,6 +1090,28 @@ export default function DraftPortalClient({
     else { const d = await res.json().catch(() => ({})); toast.error((d as { error?: string }).error ?? '시작 실패') }
   }
 
+  // 테스트 세션 혼자 시험 — 준비 체크·추첨을 한 번에 지나 바로 1픽으로(2026-12-03 운영진).
+  // 순서는 추첨으로 정해지고, 운영진이 차례가 온 팀 대신 고른다(actingTeamId).
+  async function soloQuickStart() {
+    if (!auth || !state?.draft?.is_test) return
+    try { primeAudio() } catch { /* ignore */ }
+    setOpeningReady(true)
+    const h = { 'Content-Type': 'application/json', 'X-Draft-Code': auth.plain }
+    const base = `/api/leagues/${leagueId}/drafts/${state.draft.id}`
+    try {
+      for (const [path, body] of [['/open-ready', {}], ['/lottery/open', { force: true }], ['/lottery', {}], ['/start-draft', {}]] as const) {
+        const r = await fetch(base + path, { method: 'POST', headers: h, body: JSON.stringify(body) })
+        if (!r.ok) { const d = await r.json().catch(() => ({})); toast.error((d as { error?: string }).error ?? '시작 실패'); return }
+      }
+      lotteryShownRef.current = true
+      setShowLottery(false)
+      toast.success('혼자 시험 시작 · 차례마다 그 팀으로 고르기')
+    } finally {
+      setOpeningReady(false)
+      void fetchState()
+    }
+  }
+
   // ────────────────── 사회자 목소리 (2026-12-03) ──────────────────
   // 상태가 「바뀌는 순간」에만 말한다(첫 로드·새로고침에서는 지난 일을 다시 말하지 않는다).
   const [voiceOn, setVoiceOnState] = useState(false)
@@ -1352,14 +1374,14 @@ export default function DraftPortalClient({
             let title = ''
             let helper = ''
             let tint = 'border-[var(--mm-rule)] bg-[var(--mm-panel)]'
-            let action: 'open' | 'ready' | 'pick' | 'final' | null = null
+            let action: 'solo' | 'open' | 'ready' | 'pick' | 'final' | null = null
 
             if (status === 'setup') {
               title = '곧 시작합니다'
               helper = isSupervisor
                 ? '명단·팀장 확인 뒤 시작.'
                 : '총무가 참가 명단을 정리하는 중입니다. 이 화면을 켜두세요.'
-              if (isSupervisor) action = 'open'
+              if (isSupervisor) action = draft.is_test ? 'solo' : 'open'
             } else if (status === 'ready_check') {
               if (isManager && iAmReady) {
                 title = `준비 완료 — ${readyDone}/${readyTotal}명`
@@ -1420,6 +1442,16 @@ export default function DraftPortalClient({
                 <h2 className="text-xl sm:text-3xl lg:text-5xl font-black text-[var(--mm-ink)] leading-tight break-keep text-balance">{title}</h2>
                 {helper && <p className="text-sm sm:text-base text-[var(--mm-ink-soft)] mt-2 leading-relaxed break-keep">{helper}</p>}
                 {/* 이 카드의 유일한 주요 액션 */}
+                {action === 'solo' && (
+                  <button
+                    type="button"
+                    onClick={soloQuickStart}
+                    disabled={openingReady}
+                    className="mt-3 w-full sm:w-auto min-h-[56px] px-6 rounded-xl bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] text-lg font-black cursor-pointer disabled:opacity-60"
+                  >
+                    {openingReady ? '시작하는 중' : '혼자 시험 바로 시작'}
+                  </button>
+                )}
                 {action === 'open' && (
                   <button
                     type="button"
