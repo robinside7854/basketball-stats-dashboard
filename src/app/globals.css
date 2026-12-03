@@ -1147,3 +1147,10 @@ html:has(.mm-shell) {
 /* 줄 전체를 채우는 묶음(폰에서 칸을 꽉 채워 나눔) */
 .mm-seg-full { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; }
 .mm-seg-full > * { min-width: 0; text-align: center; justify-content: center; }
+
+/* ── 드래프트 집중 화면 (2026-12-03 운영진) ───────────────────────────
+   드래프트가 진행되는 동안(리그 드래프트 탭) 온볼의 위 메뉴·하단 탭·분기 칩·AI 단추를 숨기고 드래프트만 남긴다.
+   켜고 끄기는 DraftPortalClient 가 <html> 에 mm-draft-focus 를 붙이고 뗀다. 폭과 무관. */
+html.mm-draft-focus .mm-rec-hide,
+html.mm-draft-focus .mm-draft-hide { display: none !important; }
+html.mm-draft-focus .mm-rec-nopad { padding-bottom: env(safe-area-inset-bottom, 0px) !important; }
