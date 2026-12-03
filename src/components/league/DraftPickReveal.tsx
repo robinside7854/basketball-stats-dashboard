@@ -496,7 +496,7 @@ function StandardPickReveal({
             </p>
             {/* 모바일 4열 × 2행 · lg 이상은 한 줄 8칸. 칸이 좁아지므로 순위 알약은
                 compact 에서 모집단 수를 떼고 "전체 7위"까지만 쓴다(390px 실측). */}
-            <div className="grid grid-cols-4 lg:grid-cols-8 gap-1.5 sm:gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2">
               {standardBoxes.map(b => (
                 <StatBoxCell key={b.key} box={b} teamColor={data.teamColor} rankTotal={brief?.rank_total ?? 0} visible compact />
               ))}
@@ -639,19 +639,19 @@ interface StatBox {
  * 기록이 아예 없으면 빈 배열(호출부가 "시즌 기록 없음" 한 칸을 그린다).
  */
 function buildStatBoxes(brief: DraftPlayerBrief | null | undefined): StatBox[] {
-  if (!brief || !brief.gp) return []
+  // 2026-12-03 운영진: 숫자가 많아 읽기 힘들다 → 강점 세 개 + 직전 분기 지명만(포지션은 이름 아래에 이미 있다)
+  if (!brief) return []
+  const prev: StatBox = {
+    key: 'prev',
+    label: '직전 분기 지명',
+    value: brief.prev_pick ? `${brief.prev_pick.round}라운드 ${brief.prev_pick.pick}순위` : 'NEW',
+    rank: null,
+  }
+  if (!brief.gp) return [prev]
   const rank = brief.rank ?? {
     ppg: null, rpg: null, apg: null, spg: null, bpg: null, fg_pct: null, fg3_pct: null,
   }
-  return [
-    {
-      key: 'att',
-      label: '참석율',
-      value: `${Math.round(brief.attendance_pct)}%`,
-      rank: null,
-      sub: `${brief.gp} / ${brief.season_rounds} 라운드`,
-      subShort: `${brief.gp}/${brief.season_rounds}R`,
-    },
+  const all: StatBox[] = [
     { key: 'ppg', label: '평균 득점', value: brief.ppg.toFixed(1), rank: rank.ppg },
     { key: 'rpg', label: '평균 리바운드', value: brief.rpg.toFixed(1), rank: rank.rpg },
     { key: 'apg', label: '평균 어시스트', value: brief.apg.toFixed(1), rank: rank.apg },
@@ -661,6 +661,10 @@ function buildStatBoxes(brief: DraftPlayerBrief | null | undefined): StatBox[] {
     { key: 'fg', label: '야투%', value: `${(brief.fg_pct ?? 0).toFixed(1)}%`, rank: rank.fg_pct },
     { key: 'fg3', label: '3점%', value: `${(brief.fg3_pct ?? 0).toFixed(1)}%`, rank: rank.fg3_pct },
   ]
+  // 강점 = 리그 순위가 가장 높은 셋(순위가 없으면 득점·리바·어시)
+  const ranked = all.filter(b => b.rank != null).sort((a, b) => (a.rank as number) - (b.rank as number))
+  const top = (ranked.length >= 3 ? ranked : [...ranked, ...all.filter(b => b.rank == null)]).slice(0, 3)
+  return [...top, prev]
 }
 
 /** 순위 알약 — 3위 이내는 팀 컬러, 그 밖은 차분한 회색. 색만으로 구분하지 않도록 숫자를 그대로 쓴다. */

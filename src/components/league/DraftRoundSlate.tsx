@@ -11,7 +11,8 @@
 
 import { useEffect, useRef } from 'react'
 
-const SLATE_MS = 900
+// 2026-12-03 운영진: 챕터가 넘어가듯 길게 — 라운드 안내 목소리(약 4초)가 다 나올 시간
+const SLATE_MS = 4800
 const SLATE_REDUCED_MS = 400
 
 export default function DraftRoundSlate({ round, onDone }: { round: number | null; onDone: () => void }) {
@@ -38,31 +39,35 @@ function RoundSlateInner({ round, onDone }: { round: number; onDone: () => void 
       role="status"
       aria-live="polite"
     >
-      <p className="dp-slate-text font-black leading-none text-[15vw] sm:text-[12vw] lg:text-[10vw]">
-        ROUND {round}
-      </p>
+      <div className="text-center">
+        <p className="dp-slate-sub text-lg sm:text-2xl font-bold tracking-widest">다음 라운드</p>
+        <p className="dp-slate-text font-black leading-none text-[22vw] sm:text-[14vw] lg:text-[11vw] whitespace-nowrap">
+          {round}라운드
+        </p>
+      </div>
       <style jsx>{`
         .dp-slate {
           /* 기본 상태를 '보이는 상태'로 둔다 — 모션 최소화에서 애니메이션을 끄면 그대로 보인다 */
           opacity: 1;
           background: rgba(25, 23, 20, 0.88);
-          animation: dp-slate-fade 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+          animation: dp-slate-fade 4800ms cubic-bezier(0.22, 1, 0.36, 1) both;
         }
         .dp-slate-text {
           color: var(--mm-yellow, #F5C95C);
           font-family: var(--font-bebas), 'Bebas Neue', Impact, sans-serif;
-          animation: dp-slate-pop 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+          animation: dp-slate-pop 4800ms cubic-bezier(0.22, 1, 0.36, 1) both;
         }
+        .dp-slate-sub { color: #fff; opacity: 0.75; animation: dp-slate-pop 4800ms ease both; }
         @keyframes dp-slate-fade {
           0%   { opacity: 0; }
-          14%  { opacity: 1; }
-          76%  { opacity: 1; }
+          6%   { opacity: 1; }
+          92%  { opacity: 1; }
           100% { opacity: 0; }
         }
         @keyframes dp-slate-pop {
           0%   { transform: scale(0.94); opacity: 0; }
-          18%  { transform: scale(1);    opacity: 1; }
-          76%  { transform: scale(1);    opacity: 1; }
+          8%   { transform: scale(1);    opacity: 1; }
+          92%  { transform: scale(1.04); opacity: 1; }
           100% { transform: scale(1);    opacity: 0; }
         }
         @media (prefers-reduced-motion: reduce) {

@@ -14,6 +14,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { KeyRound, Trophy, Crown, ShieldCheck, CheckCircle2, Circle, LogOut, Timer, Users, Dice5, Hand, Video, Volume2, VolumeX, FlaskConical, Mic, MicOff } from 'lucide-react'
+import BodyPortal from '@/components/ui/BodyPortal'
 import DraftSessionControl from '@/components/league/DraftSessionControl'
 import DraftLotteryReveal from '@/components/league/DraftLotteryReveal'
 import DraftPickReveal, { type PickRevealData, type DraftPlayerBrief } from '@/components/league/DraftPickReveal'
@@ -565,8 +566,11 @@ export default function DraftPortalClient({
   const remainingSeconds = useMemo(() => {
     if (!draftRow?.pick_deadline) return null
     const diff = Math.max(0, Math.floor((new Date(draftRow.pick_deadline).getTime() - now) / 1000))
-    return diff
-  }, [draftRow?.pick_deadline, now])
+    // 연출 중에는 서버가 마감을 연출 끝 + 픽 시간으로 잡는다 — 그동안은 꽉 찬 시간에 멈춰 보이게
+    const ext = state?.current_team_id ? (draftRow.extensions_used?.[state.current_team_id] ?? 0) : 0
+    const cap = draftRow.pick_seconds != null ? draftRow.pick_seconds + ext * EXTENSION_SECONDS : diff
+    return Math.min(diff, cap)
+  }, [draftRow?.pick_deadline, draftRow?.pick_seconds, draftRow?.extensions_used, state?.current_team_id, now])
 
   // 진행 중인데 마감이 아직 없음 = 공개 연출이 끝나기를 기다리는 구간.
   // 0초/만료로 보이면 안 된다 — 시계는 아직 시작조차 안 했다.
@@ -1150,15 +1154,18 @@ export default function DraftPortalClient({
       if (latest) {
         const team = state?.teams.find(t => t.id === latest.team_id)
         const head = [latest.is_auto ? 'auto_pick' : null, teamClip(latest.team_id, team?.name)]
-        // 1라운드는 이름을 감췄다가 약 12초 뒤에 공개한다 — 목소리도 그때 이름을 부른다
-        if (latest.round_number === 1) { say(...head); sayLater(11500, `player_${latest.player_id}`) }
+        // 1라운드는 이름을 감췄다가 약 8초 뒤에 공개한다 — 목소리도 그때 이름을 부른다
+        if (latest.round_number === 1) { say(...head); sayLater(8300, `player_${latest.player_id}`) }
         else say(...head, `player_${latest.player_id}`)
       }
     }
-    if (cur.status === 'in_progress' && cur.round > prev.round && cur.round > 1) {
-      sayLater(3500, cur.round <= 5 ? `round_${cur.round}` : null)
-    }
   }, [state?.draft, state?.picks, state?.teams, voiceOn])
+  // 라운드 장면이 뜨는 순간 라운드 안내(장면이 목소리 길이만큼 머문다)
+  const slateShown = pickReveal ? null : slateRound
+  useEffect(() => {
+    if (!voiceOn || slateShown == null || slateShown < 2 || slateShown > 5) return
+    say(`round_${slateShown}`)
+  }, [slateShown, voiceOn])
   // 10초 남음 — 마감마다 한 번
   useEffect(() => {
     if (!voiceOn || draftRow?.status !== 'in_progress' || !draftRow.pick_deadline) return
@@ -1608,7 +1615,7 @@ export default function DraftPortalClient({
       {/* 선수 선택 — 전체화면 모달. 내 차례에 픽당 1회 자동으로 열리고, 닫아도
           페이즈 카드의 「선수 선택하기」로 다시 연다. 첫 탭이 선택, 하단 바가 유일한 확정. */}
       {isMyTurn && draft && (
-        <DraftPickModal
+        <BodyPortal><DraftPickModal
           // 픽마다 remount — 이전 픽의 검색어가 남아 "선수가 없다"로 보이는 것을 막는다.
           // 마감이 아니라 픽 번호로 키를 잡는다: 시계 시작·연장으로 마감이 바뀔 때마다
           // remount 되면 입력 중이던 검색어가 지워진다.
@@ -1632,7 +1639,7 @@ export default function DraftPortalClient({
           captainName={myCaptainName}
           myPicks={myPicks}
           totalRounds={totalRounds}
-        />
+        /></BodyPortal>
       )}
 
       {/* 참가자 채팅 — 코드 인증자(단장·감독관) 전용. 사람 메시지만 오간다.
@@ -1664,7 +1671,7 @@ export default function DraftPortalClient({
           start-clock 으로 시작하므로 연출을 줄일 이유가 없다(예전 1.2초 축약은 2026-09-18 에 제거). */}
       {/* 1라운드는 이름을 감춘 채 시즌 기록 8칸 → 사진 → 이름 순으로 여는 드라마틱 공개(약 17초).
           탭하면 즉시 공개·닫기, 이름이 다 보인 뒤 5초에 자동 닫힘. */}
-      <DraftPickReveal
+      <BodyPortal><DraftPickReveal
         data={pickReveal}
         onClose={closePickReveal}
         isMyTurn={isMyTurn}
@@ -1672,12 +1679,12 @@ export default function DraftPortalClient({
         brief={pickReveal?.playerId ? (briefsData?.map[pickReveal.playerId] ?? null) : null}
         prevQuarterLabel={briefsData?.prevQuarterLabel ?? null}
         seasonLabel={briefsData?.seasonLabel ?? null}
-      />
+      /></BodyPortal>
 
       {/* 라운드 슬레이트 — 라운드가 오를 때 0.9초. 픽 공개(z-100) 아래(z-95), 탭을 막지 않는다.
           라운드는 '직전 라운드 마지막 픽'과 동시에 오르므로 픽 공개가 떠 있는 동안에는 보류한다
           (z-95 에 깔려 통째로 가려지면 연출이 버려진다). 공개가 닫히면 그때 마운트되어 재생된다. */}
-      <DraftRoundSlate round={pickReveal ? null : slateRound} onDone={clearSlateRound} />
+      <BodyPortal><DraftRoundSlate round={pickReveal ? null : slateRound} onDone={clearSlateRound} /></BodyPortal>
 
       {/* 추첨 결과 애니메이션 — lottery_done 직후 한 번만 (모두에게 동시).
           waiting/ready_check 단계에서는 절대 노출되지 않도록 status 가드 포함. */}
@@ -1685,7 +1692,7 @@ export default function DraftPortalClient({
         && (state.draft.status === 'lottery_done' || state.draft.status === 'in_progress')
         && state.draft.draft_order.length > 0
         && showLottery && (
-        <DraftLotteryReveal
+        <BodyPortal><DraftLotteryReveal
           order={state.draft.draft_order}
           odds={state.draft.lottery_odds}
           teams={state.teams ?? []}
@@ -1701,7 +1708,7 @@ export default function DraftPortalClient({
               sessionStorage.setItem(`draft_lottery_seen_${draftId}`, sig)
             } catch { /* ignore */ }
           }}
-        />
+        /></BodyPortal>
       )}
 
       {/* 최종 결과 화면 — completed 시 자동 표시. PNG 다운로드 가능. */}
@@ -1713,7 +1720,7 @@ export default function DraftPortalClient({
           if (l.leader_player_id && l.leader_player_name) playerNames[l.leader_player_id] = l.leader_player_name
         }
         return (
-          <DraftFinalResult
+          <BodyPortal><DraftFinalResult
             open={showFinal}
             onClose={() => {
               setShowFinal(false)
@@ -1733,7 +1740,7 @@ export default function DraftPortalClient({
             pickDurations={pickDurations}
             // 순서 공개는 코드 인증자에게만 — 비인증 열람자에게는 잠긴 채로 둔다.
             canRevealOrder={!!auth}
-          />
+          /></BodyPortal>
         )
       })()}
 
