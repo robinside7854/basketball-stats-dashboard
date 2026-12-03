@@ -49,7 +49,8 @@ function RoundSlateInner({ round, onDone }: { round: number; onDone: () => void 
         .dp-slate {
           /* 기본 상태를 '보이는 상태'로 둔다 — 모션 최소화에서 애니메이션을 끄면 그대로 보인다 */
           opacity: 1;
-          background: rgba(25, 23, 20, 0.88);
+          background: rgba(25, 23, 20, 0.94);
+          overflow: hidden;
           animation: dp-slate-fade 4800ms cubic-bezier(0.22, 1, 0.36, 1) both;
         }
         .dp-slate-text {
@@ -59,16 +60,16 @@ function RoundSlateInner({ round, onDone }: { round: number; onDone: () => void 
         }
         .dp-slate-sub { color: #fff; opacity: 0.75; animation: dp-slate-pop 4800ms ease both; }
         @keyframes dp-slate-fade {
-          0%   { opacity: 0; }
-          6%   { opacity: 1; }
-          92%  { opacity: 1; }
-          100% { opacity: 0; }
+          0%   { transform: translateX(100%); }
+          9%   { transform: translateX(0); }
+          91%  { transform: translateX(0); }
+          100% { transform: translateX(-100%); }
         }
         @keyframes dp-slate-pop {
-          0%   { transform: scale(0.94); opacity: 0; }
-          8%   { transform: scale(1);    opacity: 1; }
-          92%  { transform: scale(1.04); opacity: 1; }
-          100% { transform: scale(1);    opacity: 0; }
+          0%   { transform: translateX(40vw); opacity: 0; }
+          12%  { transform: translateX(0);    opacity: 1; }
+          90%  { transform: translateX(-3vw); opacity: 1; }
+          100% { transform: translateX(-40vw); opacity: 0; }
         }
         @media (prefers-reduced-motion: reduce) {
           .dp-slate, .dp-slate-text { animation: none; opacity: 1; transform: none; }

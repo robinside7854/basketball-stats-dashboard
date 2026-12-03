@@ -30,6 +30,7 @@ import { primeAudio, playMyTurnBeep, playBeep, setMuted, isMuted } from '@/lib/d
 import { teamInk, teamAccentOnDark, maxTintAlphaForLightText, swatchEdge } from '@/lib/util/contrastColor'
 import { createClient } from '@/lib/supabase/client'
 import { useVisiblePolling } from '@/lib/hooks/useVisiblePolling'
+import { positionShortOf } from '@/lib/league/positionGroup'
 import { say, sayLater, isVoiceOn, setVoiceOn, stopVoice, teamClip, unlockVoice, onVoiceFail, primeVoice } from '@/lib/draftVoice'
 
 interface Team { id: string; name: string; color: string }
@@ -1133,6 +1134,19 @@ export default function DraftPortalClient({
     if (next) unlockVoice('welcome')
     toast(next ? 'AI 사회자 목소리 켬 · 이 기기만' : 'AI 사회자 목소리 끔', { duration: 2000, position: 'bottom-center' })
   }
+  // 화면 꺼짐 막기 — 드래프트가 진행 중인 동안만(2026-12-03 운영진). 다른 앱으로 넘어가면 브라우저가 풀고, 돌아오면 다시 건다
+  const liveStatus = state?.draft?.status
+  useEffect(() => {
+    if (liveStatus !== 'in_progress' && liveStatus !== 'lottery_waiting' && liveStatus !== 'lottery_done') return
+    const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } }
+    if (!nav.wakeLock) return
+    let lock: { release: () => Promise<void> } | null = null
+    let alive = true
+    const grab = () => { if (document.visibilityState === 'visible') nav.wakeLock!.request('screen').then(l => { if (alive) lock = l; else l.release() }).catch(() => {}) }
+    grab()
+    document.addEventListener('visibilitychange', grab)
+    return () => { alive = false; document.removeEventListener('visibilitychange', grab); lock?.release().catch(() => {}) }
+  }, [liveStatus])
   const voicePrevRef = useRef<{ id: string; status: string; race: string | null; picks: number; round: number; clockKey: string | null } | null>(null)
   useEffect(() => {
     const d = state?.draft
@@ -2032,7 +2046,7 @@ function TeamPickRoster({ teams, picks, draftOrder, poolSize, pickDurations }: {
           // 포지션 카운트
           const posCount: Record<string, number> = {}
           for (const p of list) {
-            const positions = (p.player_position ?? '').split(',').map(s => s.trim()).filter(Boolean)
+            const positions = positionShortOf(p.player_position).split('/').filter(Boolean)
             for (const pos of positions) posCount[pos] = (posCount[pos] ?? 0) + 1
           }
           return (
@@ -2069,7 +2083,7 @@ function TeamPickRoster({ teams, picks, draftOrder, poolSize, pickDurations }: {
                       )}
                       <span className="text-[var(--mm-ink)] font-bold flex-1 truncate text-sm sm:text-base min-w-0 break-keep">{p.player_name}</span>
                       {p.player_position && (
-                        <span className="text-sm text-[var(--mm-muted)] font-mono shrink-0">{p.player_position.split(',').map(s => s.trim()).join('·')}</span>
+                        <span className="text-sm text-[var(--mm-muted)] font-mono shrink-0">{positionShortOf(p.player_position)}</span>
                       )}
                       {dur != null && (
                         <span
