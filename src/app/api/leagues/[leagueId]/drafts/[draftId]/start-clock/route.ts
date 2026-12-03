@@ -13,7 +13,7 @@ import { newPickDeadline } from '@/lib/draftTimer'
 
 // 공개 연출 길이(DraftPickReveal) — 1라운드는 기록·사진·이름을 차례로 여는 긴 연출, 나머지는 짧은 연출.
 // 라운드 장면(DraftRoundSlate)과 그 안내 목소리 시간도 함께 비워 둔다.
-const REVEAL_MS_ROUND1 = 14_000
+const REVEAL_MS_ROUND1 = 6_000  // 2026-12-03: 1라운드 특별 연출 폐지 — 모든 픽 같은 카드
 const REVEAL_MS = 6_000
 const ROUND_SLATE_MS = 5_500
 // 드래프트 시작 안내(「드래프트를 시작합니다」+「1라운드」 약 8.5초) — 그동안은 첫 시계를 걸지 않는다(2026-12-03 운영진)

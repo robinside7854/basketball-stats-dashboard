@@ -8,6 +8,7 @@
 
 import { useState, type CSSProperties } from 'react'
 import { Trophy } from 'lucide-react'
+import { positionShortOf, positionLabelOf } from '@/lib/league/positionGroup'
 import { seededShuffle } from '@/lib/draft/shuffle'
 import { teamInk, teamAccentOnDark, blendHex } from '@/lib/util/contrastColor'
 
@@ -46,13 +47,6 @@ interface Props {
    * 라운드 보드는 격자 자체가 픽 순서라 번호만 지워도 순서가 그대로 읽힌다. 그래서 통째로 바꾼다.
    */
   hideOrder?: boolean
-}
-
-/** 47 → "47초", 92 → "1분 32초" */
-function formatSec(sec: number): string {
-  const s = Math.max(0, Math.round(sec))
-  if (s < 60) return `${s}초`
-  return `${Math.floor(s / 60)}분 ${s % 60}초`
 }
 
 export default function DraftScoreboard({ title, teams, picks, draftOrder, method, totalPicks, currentPickIndex, status, pickDurations, autoPickNumbers, hideOrder = false }: Props) {
@@ -180,7 +174,6 @@ export default function DraftScoreboard({ title, teams, picks, draftOrder, metho
                       : { background: 'rgba(20,20,20,0.5)', borderColor: 'rgba(75,85,99,0.3)' }
                   // 현재 칸은 배경이 팀 컬러 40% 틴트다 — 검정 기준으로 잰 액센트는 여기서 미달한다
                   const numberColor = teamAccentOnDark(color, isCurrent ? blendHex(color, '#0a0a0f', 0.4) : '#0a0a0f')
-                  const durationSec = autoSet.has(pickNumber) ? undefined : pickDurations?.[pickNumber]
                   const isAutoPick = autoSet.has(pickNumber)
                   return (
                     <div
@@ -219,13 +212,13 @@ export default function DraftScoreboard({ title, teams, picks, draftOrder, metho
                           />
                         </svg>
                       )}
-                      <div className="flex flex-wrap items-center gap-x-1.5 sm:gap-2 min-w-0 relative">
+                      <div className="flex flex-nowrap items-center gap-x-1 sm:gap-2 min-w-0 relative">
                         <span className="text-sm sm:text-lg font-black tabular-nums shrink-0"
                           style={{ color: numberColor, fontFamily: 'var(--font-bebas, system-ui, sans-serif)' }}>
                           #{pickNumber}
                         </span>
                         <span className="hidden sm:inline-block w-5 h-5 rounded-full shrink-0 border" style={{ background: teamInk(color).bg, borderColor: teamInk(color).border }} />
-                        <span className="text-xs sm:text-base font-bold text-[#f3f4f6] whitespace-nowrap">
+                        <span className="text-[12px] sm:text-base font-bold text-[#f3f4f6] whitespace-nowrap tracking-tight">
                           {team?.name ?? '?'}
                         </span>
                       </div>
@@ -238,9 +231,10 @@ export default function DraftScoreboard({ title, teams, picks, draftOrder, metho
                             {pick.player_name}
                           </p>
                           {/* 소요 시간 칩 — gap-1.5(6px) + leading-none(14px) - 2px = +18px 로 행 높이 증가를 묶는다. */}
-                          {typeof durationSec === 'number' && (
-                            <p className="text-sm font-mono tabular-nums leading-none -mt-0.5 text-[color:var(--mm-muted)] truncate relative">
-                              {formatSec(durationSec)}
+                          {/* 실시간엔 이름·포지션만(2026-12-03 운영진) — 걸린 초는 결과표에만 */}
+                          {positionShortOf(pick.player_position) && (
+                            <p className="text-sm font-bold leading-none -mt-0.5 text-[#d4d4d8] whitespace-nowrap relative">
+                              {positionLabelOf(pick.player_position)}
                             </p>
                           )}
                           {isAutoPick && (
