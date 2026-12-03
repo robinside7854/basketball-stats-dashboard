@@ -1061,7 +1061,7 @@ export default function DraftPortalClient({
   // 시작 안내(약 9초) 동안은 첫 픽 창을 열지 않는다 — 서버도 그동안 첫 픽을 막는다(2026-12-03 운영진)
   const [introTick, setIntroTick] = useState(0)
   const introLeftMs = draftRow?.status === 'in_progress' && (draftRow.total_picks ?? 0) === 0 && draftRow.started_at
-    ? new Date(draftRow.started_at).getTime() + 9_000 - Date.now() : 0
+    ? new Date(draftRow.started_at).getTime() + 10_000 - Date.now() : 0  // 서버(9초)보다 1초 여유 — 기기 시계 차이
   useEffect(() => {
     if (introLeftMs <= 0) return
     const t = window.setTimeout(() => setIntroTick(x => x + 1), introLeftMs + 50)

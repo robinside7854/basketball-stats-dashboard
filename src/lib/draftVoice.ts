@@ -84,11 +84,13 @@ function next() {
 // 미리 받아 두기(2026-12-03 운영진 「팀·선수 사이 간격」) — 다음 조각을 그 자리에서 받느라 생기던 틈을 없앤다.
 // 받은 파일은 메모리 주소(blob)로 들고 있다가 바로 꽂는다. 없는 파일(새 선수)은 404 라 저장하지 않는다.
 const blobs = new Map<string, string>()
+const fetching = new Set<string>()
 function prefetch(ids: (string | null | undefined)[]) {
   if (typeof window === 'undefined') return
   for (const id of ids) {
-    if (!id || blobs.has(id)) continue
-    fetch(`/draft-voice/${id}.wav`).then(r => (r.ok ? r.blob() : null)).then(b => { if (b) blobs.set(id, URL.createObjectURL(b)) }).catch(() => {})
+    if (!id || blobs.has(id) || fetching.has(id)) continue
+    fetching.add(id)
+    fetch(`/draft-voice/${id}.wav`).then(r => (r.ok ? r.blob() : null)).then(b => { if (b && !blobs.has(id)) blobs.set(id, URL.createObjectURL(b)) }).catch(() => {}).finally(() => fetching.delete(id))
   }
 }
 
