@@ -491,7 +491,7 @@ function StandardPickReveal({
         {standardBoxes.length > 0 && (
           <div className="pr-stats mt-4 sm:mt-5 rounded-2xl border px-3 py-3 text-left"
             style={{ background: '#111114', borderColor: `${data.teamColor}55` }}>
-            <p className="text-xs sm:text-sm font-bold text-[color:var(--mm-muted)] mb-2">
+            <p className="text-xs sm:text-sm font-bold text-[#e4e4e7] mb-2">
               {seasonLabel ?? '시즌'} 기록
             </p>
             {/* 모바일 4열 × 2행 · lg 이상은 한 줄 8칸. 칸이 좁아지므로 순위 알약은
@@ -705,7 +705,7 @@ function StatBoxCell({
       style={{ background: '#111114', borderColor: `${teamColor}66` }}
     >
       <span
-        className={`font-black tabular-nums leading-none text-[#ffffff] ${compact ? 'text-xl sm:text-2xl' : 'text-2xl lg:text-4xl'}`}
+        className={`font-black tabular-nums leading-none text-[#ffffff] whitespace-nowrap ${box.value.length > 6 ? 'text-base sm:text-xl' : compact ? 'text-xl sm:text-2xl' : 'text-2xl lg:text-4xl'}`}
         style={{ fontFamily: 'var(--font-bebas, sans-serif)' }}
       >
         {box.value}
@@ -926,7 +926,7 @@ function DramaticPickReveal({
             모바일 2열 × 4행 / sm 이상 4열 × 2행. 아직 안 나온 칸도 invisible 로 자리를 잡아 둔다. */}
         <div className="dramatic-stats mt-2 sm:mt-3">
           {step >= 2 && (
-            <p className="text-xs sm:text-sm font-bold text-[color:var(--mm-muted)] mb-1.5 sm:mb-2">
+            <p className="text-xs sm:text-sm font-bold text-[#e4e4e7] mb-1.5 sm:mb-2">
               {seasonLabel ?? '시즌'} 기록
             </p>
           )}

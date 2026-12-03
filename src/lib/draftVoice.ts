@@ -84,7 +84,7 @@ function next() {
 export function say(...ids: (string | null | undefined)[]) {
   if (!isVoiceOn()) return
   for (const id of ids) if (id) queue.push(id)
-  while (queue.length > 3) queue.shift()
+  while (queue.length > 5) queue.shift()
   next()
 }
 
