@@ -509,13 +509,13 @@ export default function DraftPortalClient({
   // 이미 끝난 분기를 열 때는 띄우지 않는다 — 「결과 보기」를 눌러야 나온다.
   const finalPrevStatusRef = useRef<string | null>(null)
   useEffect(() => {
-    const st = state?.draft?.status ?? null
+    const st = state?.draft ? `${state.draft.id}:${state.draft.status}` : null
     const prev = finalPrevStatusRef.current
     finalPrevStatusRef.current = st
-    if (st !== 'completed' || !prev || prev === 'completed') return
+    if (!st || !st.endsWith(':completed') || !prev || prev === st || prev.split(':')[0] !== st.split(':')[0]) return
     if (finalDismissedThisSession) return
     setShowFinal(true)
-  }, [state?.draft?.status, finalDismissedThisSession])
+  }, [state?.draft?.id, state?.draft?.status, finalDismissedThisSession])
 
   // 상태가 completed 가 아니게 되면(리셋 등) dismiss 플래그 리셋해 다음 완료 시 다시 자동 표시
   useEffect(() => {
@@ -1129,14 +1129,15 @@ export default function DraftPortalClient({
     if (next) unlockVoice('welcome')
     toast(next ? 'AI 사회자 목소리 켬 · 이 기기만' : 'AI 사회자 목소리 끔', { duration: 2000, position: 'bottom-center' })
   }
-  const voicePrevRef = useRef<{ status: string; race: string | null; picks: number; round: number; clockKey: string | null } | null>(null)
+  const voicePrevRef = useRef<{ id: string; status: string; race: string | null; picks: number; round: number; clockKey: string | null } | null>(null)
   useEffect(() => {
     const d = state?.draft
     if (!d) return
-    const cur = { status: d.status, race: d.race_started_at ?? null, picks: d.total_picks, round: d.current_round, clockKey: voicePrevRef.current?.clockKey ?? null }
+    const cur = { id: d.id, status: d.status, race: d.race_started_at ?? null, picks: d.total_picks, round: d.current_round, clockKey: voicePrevRef.current?.clockKey ?? null }
     const prev = voicePrevRef.current
     voicePrevRef.current = cur
-    if (!prev || !voiceOn) return
+    // 다른 세션(분기)으로 바뀐 첫 순간은 「바뀜」이 아니다 — 지난 분기를 열 때 완료 안내가 울렸다(2026-12-03)
+    if (!prev || prev.id !== cur.id || !voiceOn) return
     if (prev.status !== cur.status) {
       if (cur.status === 'lottery_waiting') say('lottery_open')
       else if (cur.status === 'in_progress' && prev.status !== 'in_progress') say('draft_start', 'round_1')
