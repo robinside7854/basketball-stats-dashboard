@@ -1,0 +1,71 @@
+'use client'
+// 드래프트 캐릭터 그림(PixelLab 동작 띠) 공용 — 추첨 쇼(DraftLotteryShow)와 드래프트 화면 벤치(DraftCharacterBench)가 같이 쓴다.
+//   띠 = 가로로 128px 칸을 이어 붙인 그림. 칸 수는 그림 폭에서 읽는다(동작마다 17·33칸 등 다르다).
+import { useEffect, useRef } from 'react'
+
+export const ART = '/draft-show'
+/** 본인 캐릭터가 그려진 선수(public/draft-show/p-<id>-<동작>.png) — 없으면 자리별 기본 캐릭터(ld1~3) */
+export const PLAYER_ART = new Set([
+  'de588497-78ed-472c-b3b0-f2b43c63e506',
+  'c20c022d-4e05-455b-a6ab-5e8e643ad5a0',
+  '3679abf1-4fcb-4213-ae91-11d18ba21643',
+])
+/** 본인 캐릭터에만 있는 동작 — 기본 캐릭터는 가까운 동작으로 바꿔 그린다 */
+const GENERIC_FALLBACK: Record<string, string> = { think: 'nervous', fold: 'nervous', point: 'cheer', clap: 'cheer', clutch: 'slump' }
+
+/** 팀장 그림 이름 — 본인 캐릭터면 p-<id>-<동작>, 아니면 자리별 기본 캐릭터 */
+export function leaderArt(playerId: string | null | undefined, seatIdx: number, mood: string): string {
+  if (playerId && PLAYER_ART.has(playerId)) return `p-${playerId}-${mood}`
+  return `ld${(seatIdx % 3) + 1}-${GENERIC_FALLBACK[mood] ?? mood}`
+}
+
+const imgCache = new Map<string, HTMLImageElement>()
+export function loadImg(url: string) {
+  let im = imgCache.get(url)
+  if (!im) { im = new Image(); im.src = url; imgCache.set(url, im) }
+  return im
+}
+
+/** 띠의 칸 수(아직 안 받았으면 null) */
+export function frameCount(src: string): number | null {
+  const im = loadImg(`${ART}/${src}.png`)
+  return im.naturalWidth ? Math.max(1, Math.round(im.naturalWidth / im.naturalHeight)) : null
+}
+
+/** 앞뒤로 오가는 반복(왕복) — lo~hi 사이 */
+export function pingpong(i: number, lo: number, hi: number) {
+  const span = hi - lo
+  if (span <= 0) return lo
+  const m = ((i % (2 * span)) + 2 * span) % (2 * span)
+  return lo + (m <= span ? m : 2 * span - m)
+}
+
+/** 띠에서 한 칸만 캔버스에 그린다 — 옆 칸이 비치거나 밀리지 않게. pick(n) = 칸 수 n 일 때 그릴 칸 */
+export function Sprite({ src, pick }: { src: string; pick: (n: number) => number }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const c = ref.current
+    if (!c) return
+    const im = loadImg(`${ART}/${src}.png`)
+    const draw = () => {
+      const ctx = c.getContext('2d')
+      if (!ctx || !im.naturalWidth) return
+      const n = Math.max(1, Math.round(im.naturalWidth / im.naturalHeight))
+      const f = Math.max(0, Math.min(n - 1, Math.floor(pick(n))))
+      const w = im.naturalWidth / n
+      ctx.imageSmoothingEnabled = false
+      ctx.clearRect(0, 0, 128, 128)
+      ctx.drawImage(im, f * w, 0, w, im.naturalHeight, 0, 0, 128, 128)
+    }
+    if (im.complete) draw(); else im.addEventListener('load', draw, { once: true })
+  })
+  return <canvas ref={ref} width={128} height={128} aria-hidden className="block w-full h-full" style={{ imageRendering: 'pixelated' }} />
+}
+
+/** 쓰는 그림을 미리 받아 둔다 — 동작이 바뀌는 순간 빈 칸이 깜빡이지 않게 */
+export function usePreload(srcs: string[]) {
+  useEffect(() => {
+    srcs.forEach(s => loadImg(`${ART}/${s}.png`))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [srcs.join(',')])
+}

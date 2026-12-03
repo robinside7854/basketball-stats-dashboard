@@ -17,6 +17,7 @@ import { KeyRound, Trophy, Crown, ShieldCheck, CheckCircle2, Circle, LogOut, Tim
 import BodyPortal from '@/components/ui/BodyPortal'
 import DraftSessionControl from '@/components/league/DraftSessionControl'
 import DraftLotteryShow from '@/components/league/DraftLotteryShow'
+import DraftCharacterBench from '@/components/league/DraftCharacterBench'
 import DraftPickReveal, { type PickRevealData, type DraftPlayerBrief } from '@/components/league/DraftPickReveal'
 import DraftPickModal from '@/components/league/DraftPickModal'
 import DraftScoreboard from '@/components/league/DraftScoreboard'
@@ -1273,6 +1274,16 @@ export default function DraftPortalClient({
             </span>
           ) : null}
         </div>
+      )}
+      {/* 캐릭터 벤치 — 추첨 쇼의 팀장·총무가 드래프트 내내 앉아 있다(2026-12-03 운영진) */}
+      {(draft?.status === 'in_progress' || draft?.status === 'completed') && (state?.teams?.length ?? 0) > 0 && (
+        <DraftCharacterBench
+          teams={state?.teams ?? []}
+          leaderIds={Object.fromEntries((state?.leaders ?? []).map(l => [l.team_id, l.leader_player_id]))}
+          currentTeamId={draft.status === 'in_progress' ? (state?.current_team_id ?? null) : null}
+          lastPick={state?.picks?.length ? state.picks.reduce((a: Pick, b: Pick) => (b.pick_number > a.pick_number ? b : a)) : null}
+          completed={draft.status === 'completed'}
+        />
       )}
       {/* 테스트 세션 고지 — 모든 단계에서 계속 보인다.
           리허설 중 "이거 진짜 반영되는 거 아니냐"는 질문이 한 번이라도 나오면 진행이 멈춘다. */}

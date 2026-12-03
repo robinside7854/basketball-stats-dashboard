@@ -9,6 +9,7 @@ import { useState, useEffect, useRef, useCallback, useMemo, type MouseEvent } fr
 import { Loader2, Play } from 'lucide-react'
 import { playDrumroll, playLotteryHorn, playBeep, primeAudio } from '@/lib/draftSounds'
 import { teamInk, teamAccentOnDark, textOnBg } from '@/lib/util/contrastColor'
+import { Sprite, usePreload, pingpong, leaderArt, ART } from './draftShowArt'
 
 interface Team { id: string; name: string; color: string }
 export interface ShowPerson { id?: string | null; name: string | null; photo_url: string | null }
@@ -139,14 +140,22 @@ export default function DraftLotteryShow({
   // 총무 동작(17칸) — 걷기: 0~3칸은 돌아서기, 4~16칸 반복 · 버튼: 라운드 첫 1.2초 · 끝: 발표(박수)
   const walking = phase === 'show' && hostIn > 0 && hostIn < 1
   const endT = t - (INTRO_MS + rounds * ROUND_MS)
-  const hostSrc = inRound || intro ? 'host-press' : 'host-present'
-  const hostFrame = walking ? 0
-    : inRound ? (rt < 1200 ? Math.floor(rt / 1200 * 17) : 0)
-    : intro ? 0
-    : (() => { const i = Math.floor(Math.max(0, endT) / 80); return i < 17 ? i : 9 + (i - 17) % 8 })()
+  // 총무 동작 — 입장(가만히) → 인사(말하기) → 라운드마다 버튼 → 두구두구 동안 말하기 → 당첨 발표 → 끝: 박수 → 결과 소개
+  const hostT = Math.max(0, t)
+  const hostSrc = walking || phase === 'wait' ? 'host-idle'
+    : intro ? 'host-talk'
+    : inRound ? (rt < 1200 ? 'host-press' : landed ? 'host-announce' : 'host-talk')
+    : endT < 2400 ? 'host-clap' : 'host-present'
+  const hostPick = (n: number) => {
+    if (walking || phase === 'wait') return 0
+    if (inRound && rt < 1200) return rt / 1200 * n
+    if (inRound && landed) { const i = Math.floor((rt - PRESS_MS - DRUM_MS) / 60); return i < n ? i : pingpong(i - n, Math.floor(n * 0.6), n - 1) }
+    if (!intro && !inRound && endT >= 2400) { const i = Math.floor((endT - 2400) / 60); return i < n ? i : pingpong(i - n, Math.floor(n / 2), n - 1) }
+    return pingpong(Math.floor(hostT / 70), 0, n - 1)
+  }
   const rankOf = (id: string) => { const i = order.indexOf(id); return i >= 0 && i < decided ? i + 1 : null }
-  usePreload(['studio', 'host-press', 'host-present',
-    ...seats.flatMap((s, i) => ['nervous', 'cheer', 'slump'].map(m => `${PLAYER_ART.has(leaders[s.id]?.id ?? '') ? `p-${leaders[s.id]?.id}` : `ld${(i % 3) + 1}`}-${m}`))])
+  usePreload(['studio', 'host-idle', 'host-talk', 'host-press', 'host-announce', 'host-clap', 'host-present',
+    ...seats.flatMap((s, i) => ['nervous', 'think', 'fold', 'cheer', 'clap', 'slump', 'clutch'].map(m => leaderArt(leaders[s.id]?.id, i, m)))])
   const lastId = order[order.length - 1]
   const endAt = INTRO_MS + rounds * ROUND_MS
   const cheerAt = (rank: number) => INTRO_MS + (rank - 1) * ROUND_MS + PRESS_MS + DRUM_MS
@@ -199,7 +208,7 @@ export default function DraftLotteryShow({
             {/* 총무 — 무대 오른쪽에서 걸어 들어와(제자리 걷기 + 이동) 단상 옆에 선다 · 끝나면 결과 발표 */}
             <div className="absolute h-[27%] aspect-square"
               style={{ bottom: '24%', left: `${86 - hostIn * 24}%`, transform: `translateX(-50%) translateY(${walking ? -Math.abs(Math.sin(t / 140)) * 3 : 0}%)`, opacity: hostIn > 0 ? 1 : 0, transition: 'opacity .3s' }}>
-              <Sprite n={17} src={hostSrc} frame={hostFrame} />
+              <Sprite src={hostSrc} pick={hostPick} />
             </div>
             {/* 불 꺼짐 */}
             <div aria-hidden className="pointer-events-none absolute inset-0 z-20 transition-opacity duration-500"
@@ -212,19 +221,23 @@ export default function DraftLotteryShow({
               const winner = rank != null && !(rank === order.length && order.length > 1)
               const loser = rank === order.length && order.length > 1
               const cheering = winner && (landed && order[k] === s.id || (!inRound && k >= 0 && rank != null && rank < order.length))
-              const mood: Mood = loser ? 'slump' : cheering ? 'cheer' : rank != null ? 'happy' : 'nervous'
+              // 동작 고르기 — 사람마다 다른 기다림(긴장·생각·팔짱) · 당첨 = 환호 → 박수 · 마지막 = 좌절 → 머리 감싸기
+              const idleMood = (['nervous', 'think', 'fold'] as const)[seatIdx % 3]
+              const mood: string = loser ? (t - endAt < 1600 ? 'slump' : 'clutch')
+                : cheering ? 'cheer'
+                : rank != null ? 'clap'
+                : dark ? 'nervous' : idleMood
               const ink = teamInk(s.color)
-              const own = PLAYER_ART.has(leaders[s.id]?.id ?? '')
-              const n = own ? 17 : 9
               // 사람마다 빠르기·시작점을 조금씩 달리 — 셋이 똑같이 움직이지 않게
               const pace = [1, 1.18, 0.86][seatIdx % 3]
-              const step = (own ? 70 : 120) * pace
-              const pingpong = (i: number, lo: number, hi: number) => { const span = hi - lo; const m = ((i % (2 * span)) + 2 * span) % (2 * span); return lo + (m <= span ? m : 2 * span - m) }
-              const f = mood === 'nervous'
-                // 긴장 = 천천히 앞뒤로 오가며(끊김 없이) · 앞 절반만 써서 과하지 않게
-                ? pingpong(Math.floor((Math.max(0, t) + seatIdx * 900) / (step * 2.2)), 0, Math.floor((n - 1) / 2))
-                : mood === 'slump' ? Math.min(n - 1, Math.floor((t - endAt) / step))
-                : (() => { const i = Math.floor((t - cheerAt(rank ?? 1)) / step); return i < n ? Math.max(0, i) : pingpong(i - n, Math.floor(n / 2), n - 1) })()
+              const step = 60 * pace
+              const pick = (n: number) => {
+                if (mood === 'slump') return Math.floor((t - endAt) / (1600 / n))
+                if (mood === 'cheer') { const i = Math.floor((t - cheerAt(rank ?? 1)) / step); return i < n ? Math.max(0, i) : pingpong(i - n, Math.floor(n / 2), n - 1) }
+                // 반복 동작 — 끊김 없이 앞뒤로 오간다
+                return pingpong(Math.floor((Math.max(0, t) + seatIdx * 900) / (step * (mood === 'nervous' ? 1.6 : 1.3))), 0, n - 1)
+              }
+              const art = leaderArt(leaders[s.id]?.id, seatIdx, mood)
               return (
                 <div key={s.id} className="absolute bottom-[2%] h-[29%] aspect-square" style={{ left: `${x}%`, transform: 'translateX(-50%)', zIndex: lit ? 30 : 10 }}>
                   {lit && (
@@ -237,7 +250,7 @@ export default function DraftLotteryShow({
                       {rank}픽
                     </span>
                   )}
-                  <Sprite n={n} frame={f} src={`${own ? `p-${leaders[s.id]?.id}` : `ld${(seatIdx % 3) + 1}`}-${mood === 'happy' ? 'cheer' : mood}`} />
+                  <Sprite pick={pick} src={art} />
                 </div>
               )
             })}
@@ -293,48 +306,3 @@ export default function DraftLotteryShow({
   )
 }
 
-const ART = '/draft-show'
-/** 본인 캐릭터가 그려진 선수(PixelLab, public/draft-show/p-<id>-<동작>.png) — 없으면 자리별 기본 캐릭터 */
-const PLAYER_ART = new Set([
-  'de588497-78ed-472c-b3b0-f2b43c63e506',
-  'c20c022d-4e05-455b-a6ab-5e8e643ad5a0',
-  '3679abf1-4fcb-4213-ae91-11d18ba21643',
-])
-
-const imgCache = new Map<string, HTMLImageElement>()
-function loadImg(url: string) {
-  let im = imgCache.get(url)
-  if (!im) { im = new Image(); im.src = url; imgCache.set(url, im) }
-  return im
-}
-
-/** PixelLab 동작 그림(가로 n칸 띠, 칸당 128px)에서 한 칸만 캔버스에 그린다 — 옆 칸이 비치거나 밀리지 않게 */
-function Sprite({ src, frame, n = 9 }: { src: string; frame: number; n?: number }) {
-  const ref = useRef<HTMLCanvasElement>(null)
-  const f = Math.max(0, Math.min(n - 1, Math.floor(frame)))
-  useEffect(() => {
-    const c = ref.current
-    if (!c) return
-    const im = loadImg(`${ART}/${src}.png`)
-    const draw = () => {
-      const ctx = c.getContext('2d')
-      if (!ctx || !im.naturalWidth) return
-      const w = im.naturalWidth / n
-      ctx.imageSmoothingEnabled = false
-      ctx.clearRect(0, 0, 128, 128)
-      ctx.drawImage(im, f * w, 0, w, im.naturalHeight, 0, 0, 128, 128)
-    }
-    if (im.complete) draw(); else im.addEventListener('load', draw, { once: true })
-  }, [src, f, n])
-  return <canvas ref={ref} width={128} height={128} aria-hidden className="block w-full h-full" style={{ imageRendering: 'pixelated' }} />
-}
-
-/** 쓰는 그림을 미리 받아 둔다 — 동작이 바뀌는 순간 빈 칸이 깜빡이지 않게 */
-function usePreload(srcs: string[]) {
-  useEffect(() => {
-    srcs.forEach(s => loadImg(`${ART}/${s}.png`))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [srcs.join(',')])
-}
-
-type Mood = 'nervous' | 'cheer' | 'happy' | 'slump'
