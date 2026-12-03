@@ -80,7 +80,7 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
               <Sprite src={leaderArt(leaderIds[tm.id], i, mood)} pick={pick} />
             </div>
             <p className="relative h-6 text-xs sm:text-sm font-black whitespace-nowrap" style={{ color: teamAccentOnDark(tm.color) }}>
-              {tm.name}{onClock && <span className="text-amber-300"> · 고민 중</span>}
+              {tm.name}
             </p>
           </div>
         )
