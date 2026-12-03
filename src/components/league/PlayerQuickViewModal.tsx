@@ -122,6 +122,14 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
   const [career, setCareer] = useState<CareerSummary | null>(null)
   // 카드를 연 화면의 분기로 시작한다(2026-10-15) — 스탯 탭 4분기에서 열면 카드도 4분기
   const [selectedQuarterId, setSelectedQuarterId] = useState<string | null>(initialQuarterId)
+  // 시즌(연도) 고르기 — 2026-12-03 운영진: 연도를 먼저 고르고 그 시즌 분기 칩. null = 통산(여러 해일 때만 보임)
+  const seasonQuarters = quarters.filter(q => q.kind !== 'tournament')
+  const seasonYears = Array.from(new Set(seasonQuarters.map(q => q.year))).sort((a, b) => b - a)
+  const [season, setSeason] = useState<number | null>(() => {
+    const q0 = quarters.find(q => q.id === initialQuarterId) ?? currentQuarter
+    return q0?.year ?? null
+  })
+  const seasonYear = season ?? (seasonYears.length === 1 ? seasonYears[0] : null)
   // 분기별 기록표 — 무거워서(분기마다 집계) 「기록 → 분기별」을 열 때만 받는다(`detail?quarterRows=only`)
   const [quarterRows, setQuarterRows] = useState<QuarterTableRow[] | null>(null)
   // 분기별 기록표의 「전체」·「합계」 줄 — 같은 요청에 실려 온다(전체 기간 정본 한 줄)
@@ -194,7 +202,8 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
     requestedRef.current.add(key)
     const withProfile = !havePlayerRef.current
     const qs = new URLSearchParams()
-    if (key !== 'all') qs.set('quarterId', key)
+    if (key.startsWith('season:')) qs.set('season', key.slice(7))
+    else if (key !== 'all') qs.set('quarterId', key)
     if (withProfile) qs.set('profile', '1')
     const q = qs.toString()
     fetch(`/api/leagues/${leagueId}/players/${playerId}/detail${q ? `?${q}` : ''}`)
@@ -219,7 +228,8 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
       })
   }, [leagueId, playerId])
 
-  const detailKey = selectedQuarterId ?? 'all'
+  // 시즌이 하나뿐이면 시즌 전체 = 통산 → 'all' 그대로(받아 둔 것·캐시 재사용)
+  const detailKey = selectedQuarterId ?? (season != null && seasonYears.length > 1 ? `season:${season}` : 'all')
   useEffect(() => { requestDetail(detailKey) }, [detailKey, requestDetail])
 
   useEffect(() => {
@@ -347,7 +357,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
 
   // 분기 탭 레이블
   const quarterLabel = (q: Quarter) => `${String(q.year).slice(2)}.${q.quarter}Q`
-  const periodLabel = selectedQuarterId ? '이 분기' : '전체 기간'
+  const periodLabel = selectedQuarterId ? '이 분기' : detailKey.startsWith('season:') ? `${season} 시즌` : '전체 기간'
   const displayName = player?.name ?? playerName
   // 지난 경기일의 팀 전적 — 일별 기록 마지막 날(오래된 → 최근 순)
   const lastLog = viewDetail?.game_log?.length ? viewDetail.game_log[viewDetail.game_log.length - 1] : null
@@ -891,35 +901,33 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
             {/* 분기 필터 — 모든 탭에 공통 적용되므로 탭 바깥으로 분리. 분기 목록은 레이아웃이 받아 둔 것(컨텍스트) */}
             {quarters.length > 0 && (
             <div className="px-4 sm:px-5 py-2" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
-                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="기간">
-                      <button
-                        type="button"
-                        aria-pressed={selectedQuarterId === null}
-                        onClick={() => setSelectedQuarterId(null)}
-                        className="shrink-0 px-3 py-1 rounded-sm text-xs font-bold cursor-pointer min-h-11 whitespace-nowrap transition-colors duration-200 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
-                        style={selectedQuarterId === null
-                          ? { background: 'var(--mm-yellow)', borderColor: 'var(--mm-black)', color: 'var(--mm-black)' }
-                          : { background: 'var(--mm-panel-alt)', borderColor: 'var(--mm-rule)', color: 'var(--mm-ink-soft)' }
-                        }
-                      >
-                        전체
-                      </button>
-                      {quarters.map(q => (
-                        <button
-                          key={q.id}
-                          type="button"
-                          aria-pressed={selectedQuarterId === q.id}
-                          onClick={() => setSelectedQuarterId(q.id)}
-                          className="shrink-0 px-3 py-1 rounded-sm text-xs font-bold cursor-pointer min-h-11 whitespace-nowrap transition-colors duration-200 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
-                          style={selectedQuarterId === q.id
-                            ? { background: 'var(--mm-yellow)', borderColor: 'var(--mm-black)', color: 'var(--mm-black)' }
-                            : { background: 'var(--mm-panel-alt)', borderColor: 'var(--mm-rule)', color: 'var(--mm-ink-soft)' }
-                          }
-                        >
-                          {quarterLabel(q)}
-                          {currentQuarter?.id === q.id && <span className="ml-1 text-xs">현재</span>}
-                        </button>
-                      ))}
+                {/* 한 줄(2026-12-03 운영진) — 시즌 고르기 먼저, 그 시즌의 전체·분기 칩 */}
+                <div className="flex flex-nowrap items-center gap-1.5" role="group" aria-label="기간">
+                  <select
+                    aria-label="시즌"
+                    value={season ?? ''}
+                    onChange={e => { const v = e.target.value; setSeason(v ? Number(v) : null); setSelectedQuarterId(null) }}
+                    className="shrink-0 min-h-11 px-2 rounded-sm text-xs font-black border cursor-pointer"
+                    style={{ background: 'var(--mm-panel)', borderColor: 'var(--mm-black)', color: 'var(--mm-ink)' }}
+                  >
+                    {seasonYears.map(y => <option key={y} value={y}>{y} 시즌</option>)}
+                    {seasonYears.length > 1 && <option value="">통산</option>}
+                  </select>
+                  {seasonYear != null && (<>
+                  <button type="button" aria-pressed={selectedQuarterId === null} onClick={() => setSelectedQuarterId(null)}
+                    className="flex-1 min-w-0 px-1 rounded-sm text-xs font-bold cursor-pointer min-h-11 whitespace-nowrap transition-colors duration-200 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
+                    style={selectedQuarterId === null
+                      ? { background: 'var(--mm-yellow)', borderColor: 'var(--mm-black)', color: 'var(--mm-black)' }
+                      : { background: 'var(--mm-panel-alt)', borderColor: 'var(--mm-rule)', color: 'var(--mm-ink-soft)' }}>전체</button>
+                  {seasonQuarters.filter(q => q.year === seasonYear).sort((x, y) => x.quarter - y.quarter).map(q => (
+                    <button key={q.id} type="button" aria-pressed={selectedQuarterId === q.id} onClick={() => setSelectedQuarterId(q.id)}
+                      title={currentQuarter?.id === q.id ? '지금 분기' : undefined}
+                      className="flex-1 min-w-0 px-1 rounded-sm text-xs font-bold cursor-pointer min-h-11 whitespace-nowrap transition-colors duration-200 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
+                    style={selectedQuarterId === q.id
+                      ? { background: 'var(--mm-yellow)', borderColor: 'var(--mm-black)', color: 'var(--mm-black)' }
+                      : { background: 'var(--mm-panel-alt)', borderColor: 'var(--mm-rule)', color: 'var(--mm-ink-soft)' }}>{q.quarter}Q{currentQuarter?.id === q.id && <span aria-label="지금" className="inline-block w-1.5 h-1.5 rounded-full ml-1 align-middle" style={{ background: 'var(--mm-yellow-strong)' }} />}</button>
+                  ))}
+                  </>)}
                 </div>
             </div>
             )}

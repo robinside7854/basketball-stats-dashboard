@@ -67,6 +67,8 @@ function pctOf(values: readonly number[], v: number): number {
 
 export type PlayStyle = {
   tags: StyleTag[]
+  /** 「한눈에 보는 플레이스타일」 세 칸(2026-12-03 운영진) — 주 공격 옵션 · 리바운드 성향 · 수비 강점, 각각 가장 대표적인 하나 */
+  headline: StyleTag[]
   /** 순위 모집단 인원(순위 자격 선수) · 이 선수가 그 안에 있나(출전일 부족이면 순위 대신 「자격 미달」) */
   pool_size: number
   ranked: boolean
@@ -147,8 +149,27 @@ export function buildPlayStyle(
   else if (rebLean === 'defense' && dreb_pct >= 50) tags.push({ key: 'reb-def', label: '수비 리바운드 마무리', side: 'rebound' })
   else if (oreb_pct >= 80 && dreb_pct >= 80) tags.push({ key: 'reb-all', label: '리바운드 장악', side: 'rebound' })
 
+  // ── 한눈에 세 칸: 주 공격 옵션(시도 비중 1위) · 리바운드 성향 · 수비 강점 ──
+  const headline: StyleTag[] = []
+  if (fga > 0) {
+    const zs: [string, number][] = [['레이업', me.lu_a], ['골밑슛', me.ds_a], ['미드레인지', me.md_a], ['3점슛', me.fg3a]]
+    const [zl, zn] = zs.reduce((a, b) => (b[1] > a[1] ? b : a))
+    headline.push({ key: 'h-off', label: `${zl} ${Math.round((zn / fga) * 100)}%`, side: 'offense' })
+  }
+  if (myReb > 0) {
+    const rl = rebLean === 'offense' ? '공격 리바 적극' : rebLean === 'defense' ? '수비 리바 위주'
+      : rebLean === 'balanced' ? '공·수 고루' : (oreb_share ?? 0) >= (league_oreb_share ?? 31) ? '공격 리바 적극' : '수비 리바 위주'
+    headline.push({ key: 'h-reb', label: rl, side: 'rebound' })
+  }
+  if (me.blk + me.stl > 0) {
+    const dl = blk_pct >= RIM_PROTECT_PCT && (rim_share == null || rim_share >= RIM_SHARE_MIN) ? '림 프로텍터'
+      : blk_pct > stl_pct ? '블록' : '스틸'
+    headline.push({ key: 'h-def', label: dl, side: 'defense' })
+  }
+
   return {
     tags,
+    headline,
     pool_size: pp.length,
     ranked: pool.some(p => p.pid === me.pid),
     defense: {

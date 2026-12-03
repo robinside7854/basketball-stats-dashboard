@@ -46,6 +46,10 @@ export async function GET(
   }
   const { searchParams } = new URL(req.url)
   const quarterId = searchParams.get('quarterId') ?? undefined
+  // 시즌(연도) 전체 — 2026-12-03 운영진 「시즌 고르기」. 분기를 고르지 않았을 때만.
+  const seasonRaw = searchParams.get('season')
+  const season = !quarterId && seasonRaw && /^\d{4}$/.test(seasonRaw) ? Number(seasonRaw) : null
+  const seasonPeriod: StatsPeriod | null = season ? { from: `${season}-01-01`, to: `${season}-12-31` } : null
   // (2026-10-26 카드 속도) `profile=1` — 선수 카드의 **첫 요청**. 머리에 쓸 선수 기본 정보(이름·사진·번호·포지션·+1·인증)와
   //   기간과 무관한 값(마지막 출전·진행 중 연속 기록)을 같이 싣는다. 카드가 이 한 명 때문에 `/players` 전원 명단을
   //   따로 받던 요청을 없앴다. 분기를 고른 채 열면 그 분기 요청 하나에 이것이 실린다(전체 기간 요청을 건너뛴다).
@@ -88,13 +92,13 @@ export async function GET(
   type CardQuarter = { id: string; year: number; quarter: number; is_current: boolean | null; start_date: string | null; end_date: string | null; kind: string | null }
   const bundleP = quartersP.then(({ data }) => {
     const qs = (data ?? []) as CardQuarter[]
-    let per: StatsPeriod = 'all'
+    let per: StatsPeriod = seasonPeriod ?? 'all'
     if (quarterId) {
       const qRow = qs.find(q => q.id === quarterId)
       per = qRow ? quarterPeriod(qRow) : { quarterId }
     }
     const lq = qs.filter(q => q.kind !== 'tournament').sort((a, b) => a.year - b.year || a.quarter - b.quarter)
-    const target = lite ? null : (quarterId ? lq.find(q => q.id === quarterId) : pickCurrentQuarter(lq)) ?? null
+    const target = lite ? null : (quarterId ? lq.find(q => q.id === quarterId) : pickCurrentQuarter(season ? lq.filter(q => q.year === season) : lq)) ?? null
     const ti = target ? lq.findIndex(q => q.id === target.id) : -1
     const prev = ti > 0 ? lq[ti - 1] : null
     return unstable_cache(
@@ -216,7 +220,7 @@ export async function GET(
   //   예전엔 이 라우트만 `g.quarter_id === quarterId` 로 골라, 분기별 기록표(날짜 기준)와 숫자가 갈렸다.
   type QuarterRow = { id: string; year: number; quarter: number; is_current: boolean | null; start_date: string | null; end_date: string | null; kind: string | null }
   const quarterList = (quarterRowsAll ?? []) as QuarterRow[]
-  let period: StatsPeriod = 'all'
+  let period: StatsPeriod = seasonPeriod ?? 'all'
   if (quarterId) {
     const qRow = quarterList.find(q => q.id === quarterId)
     period = qRow ? quarterPeriod(qRow) : { quarterId }

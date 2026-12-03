@@ -5,15 +5,16 @@ import { Shield, Hand, ArrowBigUp, ArrowBigDown } from 'lucide-react'
 import InfoTip from '@/components/league/ui/InfoTip'
 import type { PlayStyle, StyleTag } from '@/lib/stats/playStyle'
 
-const SIDE_LABEL: Record<StyleTag['side'], string> = { offense: '공격', defense: '수비', rebound: '리바운드' }
+const SIDE_LABEL: Record<StyleTag['side'], string> = { offense: '주 공격', defense: '수비 강점', rebound: '리바운드' }
 
 export function PlayStyleTags({ style }: { style: PlayStyle }) {
-  if (style.tags.length === 0) return null
+  const items = style.headline ?? []
+  if (items.length === 0) return null
   return (
     <div>
       <p className="font-jersey text-xs font-bold mb-2" style={{ color: 'var(--mm-yellow-strong)' }}>한눈에 보는 플레이스타일</p>
       <ul className="flex flex-nowrap gap-1" aria-label="플레이스타일 요약">
-        {style.tags.slice(0, 4).map(t => (  // 한 줄(2026-12-03 운영진) — 많아도 넷까지
+        {items.map(t => (  // 세 칸 한 줄(2026-12-03 운영진) — 주 공격 · 리바운드 · 수비
           <li key={t.key} className="flex-1 min-w-0 inline-flex flex-col items-center justify-center text-center rounded-sm px-1 py-1.5 text-[12px] leading-tight font-black break-keep"
             style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink)' }}>
             <span className="text-[12px] font-bold leading-none mb-0.5" style={{ color: 'var(--mm-muted)' }}>{SIDE_LABEL[t.side]}</span>

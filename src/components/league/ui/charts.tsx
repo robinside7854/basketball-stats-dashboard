@@ -202,7 +202,7 @@ export function RadarChart({
           ))}
         </div>
       )}
-      <table className="sr-only">
+      <div className="sr-only"><table>
         <caption>{label ?? '레이더'}</caption>
         <thead><tr><th scope="col">항목</th>{series.map(s => <th key={s.name} scope="col">{s.name}</th>)}</tr></thead>
         <tbody>
@@ -210,7 +210,7 @@ export function RadarChart({
             <tr key={a}><th scope="row">{a}</th>{series.map((s, si) => <td key={s.name}>{fv(s.values[i] ?? 0, si, i)}</td>)}</tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
     </div>
   )
 }
@@ -274,10 +274,10 @@ export function MiniBarChart({
           <p style={{ color: 'var(--mm-ink)' }}>{valueLabel} <b>{fmt(data[active].value)}</b></p>
         </Tooltip>
       )}
-      <table className="sr-only">
+      <div className="sr-only"><table>
         <caption>{valueLabel}</caption>
         <tbody>{data.map((d, i) => <tr key={i}><th scope="row">{d.label}</th><td>{fmt(d.value)}</td></tr>)}</tbody>
-      </table>
+      </table></div>
     </div>
   )
 }
@@ -365,10 +365,10 @@ export function MiniLineChart({
           <p style={{ color: 'var(--mm-ink)' }}>{valueLabel} <b>{fmt(points[active].value)}</b></p>
         </Tooltip>
       )}
-      <table className="sr-only">
+      <div className="sr-only"><table>
         <caption>{valueLabel} 추이</caption>
         <tbody>{points.map((p, i) => <tr key={i}><th scope="row">{p.title}</th><td>{fmt(p.value)}</td></tr>)}</tbody>
-      </table>
+      </table></div>
     </div>
   )
 }
@@ -459,10 +459,10 @@ export function DonutChart({
           {segments[active].detail}
         </div>
       )}
-      <table className="sr-only">
+      <div className="sr-only"><table>
         <caption>{label}</caption>
         <tbody>{segments.map(s => <tr key={s.name}><th scope="row">{s.name}</th><td>{fmt(s.value)}%</td></tr>)}</tbody>
-      </table>
+      </table></div>
     </div>
   )
 }
