@@ -53,7 +53,7 @@ export async function PUT(
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  let body: { quarter_id?: string; team_id?: string; name?: string } = {}
+  let body: { quarter_id?: string; team_id?: string; name?: string; color?: string } = {}
   try { body = await req.json() } catch { return NextResponse.json({ error: 'request body 파싱 실패' }, { status: 400 }) }
 
   const quarterId = (body.quarter_id ?? '').trim()
@@ -87,11 +87,18 @@ export async function PUT(
     return NextResponse.json({ ok: true, cleared: true })
   }
 
-  // color 는 payload 에 넣지 않는다 — 넣으면 기존 분기 색이 덮인다.
+  // color 는 보냈을 때만 넣는다 — 안 보낸 요청(설정의 이름 칸)이 기존 분기 색을 덮지 않게.
+  // 2026-12-03: 드래프트 설정에서 분기마다 팀 색도 고른다.
+  const row: Record<string, unknown> = { league_id: leagueId, quarter_id: quarterId, team_id: teamId, name, updated_at: new Date().toISOString() }
+  if (typeof body.color === 'string') {
+    const c = body.color.trim()
+    if (c && !/^#[0-9a-fA-F]{6}$/.test(c)) return NextResponse.json({ error: '색 형식이 맞지 않습니다' }, { status: 400 })
+    row.color = c || null
+  }
   const { data, error } = await supabase
     .from('league_team_quarter_overrides')
     .upsert(
-      { league_id: leagueId, quarter_id: quarterId, team_id: teamId, name, updated_at: new Date().toISOString() },
+      row,
       { onConflict: 'quarter_id,team_id' },
     )
     .select('quarter_id, team_id, name, color')

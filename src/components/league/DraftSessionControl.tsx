@@ -111,13 +111,14 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
   // 분기마다 팀 이름이 바뀐다 — 이 분기 이름만 고친다(지난 분기 기록은 그 분기 이름 그대로)
   const [editTeam, setEditTeam] = useState<string | null>(null)
   const [teamNameDraft, setTeamNameDraft] = useState('')
+  const [teamColorDraft, setTeamColorDraft] = useState('#888888')
   async function saveTeamName(teamId: string) {
     const res = await fetch(`/api/leagues/${leagueId}/team-overrides`, {
       method: 'PUT', headers: { 'Content-Type': 'application/json', ...authHeaders },
-      body: JSON.stringify({ quarter_id: quarterId, team_id: teamId, name: teamNameDraft }),
+      body: JSON.stringify({ quarter_id: quarterId, team_id: teamId, name: teamNameDraft, color: teamColorDraft }),
     })
     if (!res.ok) { toast.error('팀 이름 저장 실패'); return }
-    toast.success('이번 분기 팀 이름 저장')
+    toast.success('이번 분기 팀 이름·색 저장')
     setEditTeam(null)
     onChanged?.()
   }
@@ -536,6 +537,8 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
                 <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: t.color, boxShadow: swatchEdge(t.color) }} />
                 {editTeam === t.id ? (
                   <>
+                    <input type="color" aria-label="이번 분기 팀 색" value={teamColorDraft} onChange={e => setTeamColorDraft(e.target.value)}
+                      className="h-11 w-11 shrink-0 rounded border border-[var(--mm-rule)] cursor-pointer bg-transparent" />
                     <input aria-label="이번 분기 팀 이름" value={teamNameDraft} maxLength={40} onChange={e => setTeamNameDraft(e.target.value)}
                       className="flex-1 min-w-0 bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded px-2 min-h-11 text-sm text-[var(--mm-ink)]" />
                     <button type="button" onClick={() => void saveTeamName(t.id)} aria-label="팀 이름 저장" className="min-h-11 min-w-11 inline-flex items-center justify-center rounded border border-[var(--mm-rule)] cursor-pointer"><Check size={16} /></button>
@@ -544,7 +547,7 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
                 ) : (
                   <>
                     <span className="text-[var(--mm-ink)] font-bold text-sm flex-1">{t.name}</span>
-                    <button type="button" onClick={() => { setEditTeam(t.id); setTeamNameDraft(t.name) }} title="이번 분기 팀 이름 바꾸기" aria-label={`${t.name} 이름 바꾸기`} className="min-h-11 min-w-11 inline-flex items-center justify-center rounded text-[var(--mm-muted)] hover:text-[var(--mm-ink)] cursor-pointer"><Pencil size={15} /></button>
+                    <button type="button" onClick={() => { setEditTeam(t.id); setTeamNameDraft(t.name); setTeamColorDraft(/^#[0-9a-fA-F]{6}$/.test(t.color ?? '') ? t.color! : '#888888') }} title="이번 분기 팀 이름·색 바꾸기" aria-label={`${t.name} 이름 바꾸기`} className="min-h-11 min-w-11 inline-flex items-center justify-center rounded text-[var(--mm-muted)] hover:text-[var(--mm-ink)] cursor-pointer"><Pencil size={15} /></button>
                   </>
                 )}
               </div>
