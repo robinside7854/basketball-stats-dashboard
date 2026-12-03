@@ -16,6 +16,8 @@ import { newPickDeadline } from '@/lib/draftTimer'
 const REVEAL_MS_ROUND1 = 14_000
 const REVEAL_MS = 6_000
 const ROUND_SLATE_MS = 5_500
+// 드래프트 시작 안내(「드래프트를 시작합니다」+「1라운드」 약 8.5초) — 그동안은 첫 시계를 걸지 않는다(2026-12-03 운영진)
+const INTRO_MS = 9_000
 
 export async function POST(
   req: Request,
@@ -26,12 +28,12 @@ export async function POST(
 
   const { data: draft } = await supabase
     .from('league_drafts')
-    .select('id, quarter_id, status, pick_deadline, total_picks, pick_seconds, current_round')
+    .select('id, quarter_id, status, pick_deadline, total_picks, pick_seconds, current_round, started_at')
     .eq('id', draftId)
     .eq('league_id', leagueId)
     .maybeSingle()
   if (!draft) return NextResponse.json({ error: '세션을 찾을 수 없습니다' }, { status: 404 })
-  const d = draft as { id: string; quarter_id: string; status: string; pick_deadline: string | null; total_picks: number; pick_seconds: number; current_round: number }
+  const d = draft as { id: string; quarter_id: string; status: string; pick_deadline: string | null; total_picks: number; pick_seconds: number; current_round: number; started_at: string | null }
 
   // 권한: 이 분기 코드 또는 리그 편집 권한(어드민 회원 · 전환기 PIN)
   const plain = req.headers.get('X-Draft-Code')?.trim()
@@ -55,6 +57,10 @@ export async function POST(
     .order('pick_number', { ascending: false })
     .limit(1)
     .maybeSingle()
+  if (!last && d.started_at) {
+    const t0 = new Date(d.started_at).getTime()
+    if (Number.isFinite(t0)) startMs = Math.max(startMs, t0 + INTRO_MS)
+  }
   if (last) {
     const l = last as { picked_at: string; round_number: number }
     const revealMs = l.round_number === 1 ? REVEAL_MS_ROUND1 : REVEAL_MS
