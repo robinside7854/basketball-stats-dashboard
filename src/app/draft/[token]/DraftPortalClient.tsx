@@ -32,7 +32,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useVisiblePolling } from '@/lib/hooks/useVisiblePolling'
 import { setBgm } from '@/lib/draftBgm'
 import { positionShortOf } from '@/lib/league/positionGroup'
-import { say, sayLater, isVoiceOn, setVoiceOn, stopVoice, teamClip, unlockVoice, onVoiceFail, primeVoice } from '@/lib/draftVoice'
+import { prefetchVoice, say, sayLater, isVoiceOn, setVoiceOn, stopVoice, teamClip, unlockVoice, onVoiceFail, primeVoice } from '@/lib/draftVoice'
 
 interface Team { id: string; name: string; color: string }
 interface Player { id: string; name: string; number: number | null; position: string | null; plus_one: boolean }
@@ -1148,6 +1148,27 @@ export default function DraftPortalClient({
     document.addEventListener('visibilitychange', grab)
     return () => { alive = false; document.removeEventListener('visibilitychange', grab); lock?.release().catch(() => {}) }
   }, [liveStatus])
+  // 집중 화면 — 진행 중엔 온볼 메뉴를 숨긴다(2026-12-03 운영진)
+  useEffect(() => {
+    if (liveStatus !== 'in_progress') return
+    document.documentElement.classList.add('mm-draft-focus')
+    window.scrollTo({ top: 0 })
+    return () => document.documentElement.classList.remove('mm-draft-focus')
+  }, [liveStatus])
+  // 채팅 안 진행 띠 — 방금 지명(2026-12-03 운영진 「채팅 중에도 진행을 알게」)
+  const lastPickLine = useMemo(() => {
+    const p = [...(state?.picks ?? [])].sort((a, b) => b.pick_number - a.pick_number)[0]
+    if (!p) return null
+    const t = state?.teams.find(x => x.id === p.team_id)
+    return { team: t?.name ?? '', color: t?.color ?? null, player: p.player_name, round: p.round_number }
+  }, [state?.picks, state?.teams])
+  // 목소리 미리 받기 — 진행 중 · 목소리 켠 기기만(팀·선수 사이 틈을 없앤다)
+  const poolKey = (state?.available_players ?? []).map(p => p.id).join(',')
+  useEffect(() => {
+    if (!voiceOn || liveStatus !== 'in_progress') return
+    prefetchVoice([...(state?.teams ?? []).map(t => `team_${t.id}`), ...poolKey.split(',').filter(Boolean).map(id => `player_${id}`), 'auto_pick', 'pick_made'])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [voiceOn, liveStatus, poolKey])
   const [bgmOn, setBgmOn] = useState(false)
   useEffect(() => () => setBgm(false), [])  // 화면을 떠나면 끈다
   const voicePrevRef = useRef<{ id: string; status: string; race: string | null; picks: number; round: number; clockKey: string | null } | null>(null)
@@ -1678,7 +1699,7 @@ export default function DraftPortalClient({
           open/setOpen 을 부모가 들고 있어 열림 시 본문 컨테이너에 lg:pr-[360px] 가 붙고,
           데스크탑에서 패널이 본문을 덮지 않는다. 모바일은 FAB → 오버레이 슬라이드인. */}
       {auth && state?.draft && (
-        <DraftChat
+        <BodyPortal><DraftChat
           key={`draft-chat-${state.draft.id}`}
           leagueId={leagueId}
           draftId={state.draft.id}
@@ -1695,7 +1716,8 @@ export default function DraftPortalClient({
           currentTeamColor={currentTeam?.color ?? null}
           remainingSeconds={state.draft.status === 'in_progress' ? remainingSeconds : null}
           isMyTurn={isMyTurn}
-        />
+          lastPick={lastPickLine}
+        /></BodyPortal>
       )}
 
       {/* 픽 이팩트 — 새 픽 들어올 때 3초간 전체화면 */}

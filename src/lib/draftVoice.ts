@@ -64,7 +64,7 @@ function next() {
   const a = shared ?? new Audio()
   // 같은 소리 칸을 돌려 쓰므로 「이 조각의 차례」인지는 번호로 가린다(지난 조각의 늦은 실패 알림이 다음 조각을 끊지 않게)
   const my = ++turn
-  a.src = `/draft-voice/${id}.wav`
+  a.src = blobs.get(id) ?? `/draft-voice/${id}.wav`
   playing = a
   const done = () => { if (turn === my && playing === a) { playing = null; next() } }
   // 선수 녹음이 없으면(새로 들어온 선수) 이름 대신 「지명했습니다!」
@@ -84,8 +84,23 @@ function next() {
 }
 
 /** 조각들을 차례로 말한다. 밀린 게 많으면(3개 넘게) 오래된 것은 버린다 — 늦은 안내는 헷갈린다. */
+// 미리 받아 두기(2026-12-03 운영진 「팀·선수 사이 간격」) — 다음 조각을 그 자리에서 받느라 생기던 틈을 없앤다.
+// 받은 파일은 메모리 주소(blob)로 들고 있다가 바로 꽂는다. 없는 파일(새 선수)은 404 라 저장하지 않는다.
+const blobs = new Map<string, string>()
+function prefetch(ids: (string | null | undefined)[]) {
+  if (typeof window === 'undefined') return
+  for (const id of ids) {
+    if (!id || blobs.has(id)) continue
+    fetch(`/draft-voice/${id}.wav`).then(r => (r.ok ? r.blob() : null)).then(b => { if (b) blobs.set(id, URL.createObjectURL(b)) }).catch(() => {})
+  }
+}
+
+/** 드래프트 시작 때 남은 선수·팀 녹음을 한꺼번에 받아 둔다(목소리가 켜진 기기만) */
+export function prefetchVoice(ids: string[]) { if (isVoiceOn()) prefetch(ids) }
+
 export function say(...ids: (string | null | undefined)[]) {
   if (!isVoiceOn()) return
+  prefetch(ids)
   for (const id of ids) if (id) queue.push(id)
   while (queue.length > 5) queue.shift()
   next()
@@ -94,6 +109,7 @@ export function say(...ids: (string | null | undefined)[]) {
 /** 몇 초 뒤에 말하기 — 1라운드 공개 연출은 이름을 늦게 보여 준다(이름을 먼저 말하면 김이 샌다) */
 export function sayLater(ms: number, ...ids: (string | null | undefined)[]) {
   if (!isVoiceOn()) return
+  prefetch(ids)
   window.setTimeout(() => say(...ids), ms)
 }
 

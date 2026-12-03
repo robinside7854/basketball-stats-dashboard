@@ -7,7 +7,7 @@
 //   <DraftPickReveal data={reveal} onClose={() => setReveal(null)} />
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Trophy, Zap, User } from 'lucide-react'
+import { Trophy, Zap, User, Target, Hand, Share2, ShieldHalf, Ban, Crosshair, Repeat2, Sparkles, type LucideIcon } from 'lucide-react'
 import { playBeep, playBuzzer } from '@/lib/draftSounds'
 import { teamInk, teamAccentOnDark, blendHex } from '@/lib/util/contrastColor'
 // 타입만 가져온다(SWC 가 지운다) — 라우트 모듈이 클라이언트 번들에 섞이지 않는다.
@@ -643,8 +643,8 @@ function buildStatBoxes(brief: DraftPlayerBrief | null | undefined): StatBox[] {
   if (!brief) return []
   const prev: StatBox = {
     key: 'prev',
-    label: '직전 분기 지명',
-    value: brief.prev_pick ? `${brief.prev_pick.round}라운드 ${brief.prev_pick.pick}순위` : 'NEW',
+    label: '직전 분기',
+    value: brief.prev_pick ? `${brief.prev_pick.pick}순위` : 'NEW',
     rank: null,
   }
   if (!brief.gp) return [prev]
@@ -652,14 +652,14 @@ function buildStatBoxes(brief: DraftPlayerBrief | null | undefined): StatBox[] {
     ppg: null, rpg: null, apg: null, spg: null, bpg: null, fg_pct: null, fg3_pct: null,
   }
   const all: StatBox[] = [
-    { key: 'ppg', label: '평균 득점', value: brief.ppg.toFixed(1), rank: rank.ppg },
-    { key: 'rpg', label: '평균 리바운드', value: brief.rpg.toFixed(1), rank: rank.rpg },
-    { key: 'apg', label: '평균 어시스트', value: brief.apg.toFixed(1), rank: rank.apg },
-    { key: 'spg', label: '평균 스틸', value: brief.spg.toFixed(1), rank: rank.spg },
-    { key: 'bpg', label: '평균 블록', value: brief.bpg.toFixed(1), rank: rank.bpg },
+    { key: 'ppg', label: '득점', value: brief.ppg.toFixed(1), rank: rank.ppg },
+    { key: 'rpg', label: '리바운드', value: brief.rpg.toFixed(1), rank: rank.rpg },
+    { key: 'apg', label: '어시스트', value: brief.apg.toFixed(1), rank: rank.apg },
+    { key: 'spg', label: '스틸', value: brief.spg.toFixed(1), rank: rank.spg },
+    { key: 'bpg', label: '블록', value: brief.bpg.toFixed(1), rank: rank.bpg },
     // 야투율은 brief 가 이미 %(소수 1자리)로 준다 — 여기서 다시 100 을 곱하지 않는다.
-    { key: 'fg', label: '야투%', value: `${(brief.fg_pct ?? 0).toFixed(1)}%`, rank: rank.fg_pct },
-    { key: 'fg3', label: '3점%', value: `${(brief.fg3_pct ?? 0).toFixed(1)}%`, rank: rank.fg3_pct },
+    { key: 'fg', label: '야투율', value: `${(brief.fg_pct ?? 0).toFixed(1)}%`, rank: rank.fg_pct },
+    { key: 'fg3', label: '3점율', value: `${(brief.fg3_pct ?? 0).toFixed(1)}%`, rank: rank.fg3_pct },
   ]
   // 강점 = 리그 순위가 가장 높은 셋(순위가 없으면 득점·리바·어시)
   const ranked = all.filter(b => b.rank != null).sort((a, b) => (a.rank as number) - (b.rank as number))
@@ -667,21 +667,26 @@ function buildStatBoxes(brief: DraftPlayerBrief | null | undefined): StatBox[] {
   return [...top, prev]
 }
 
-/** 순위 알약 — 3위 이내는 팀 컬러, 그 밖은 차분한 회색. 색만으로 구분하지 않도록 숫자를 그대로 쓴다. */
-function RankPill({ rank, total, teamColor, small = false }: { rank: number; total: number; teamColor: string; small?: boolean }) {
-  const top = rank <= 3
-  const pill = teamInk(teamColor)
-  // small(요약 카드)은 한 줄에 8칸(~69px)이라 모집단 수까지 넣으면 알약이 칸 밖으로 비어져 나온다.
-  // 색만으로 구분하지 않도록 숫자("전체 n위")는 어느 쪽이든 그대로 남긴다.
+// 칸마다 아이콘(2026-12-03 운영진 「순위와 데이터가 구분이 안 된다」) — 위 = 무엇 · 가운데 = 값 · 아래 = 순위 그림
+const BOX_ICON: Record<string, LucideIcon> = {
+  ppg: Target, rpg: Hand, apg: Share2, spg: ShieldHalf, bpg: Ban, fg: Crosshair, fg3: Sparkles, prev: Repeat2,
+}
+
+/** 순위 — 메달 동그라미(1~3위 금·은·동) + 「N위」 + 상위 몇 %인지 막대 */
+function RankMeter({ rank, total, teamColor }: { rank: number; total: number; teamColor: string }) {
+  const medal = rank === 1 ? '#f5c95c' : rank === 2 ? '#d4d4d8' : rank === 3 ? '#d08a4f' : null
+  const pct = total > 0 ? Math.max(4, Math.round((1 - (rank - 1) / total) * 100)) : 0
   return (
-    <span
-      className={`inline-block rounded-full font-bold tabular-nums whitespace-nowrap ${small ? 'text-xs px-1 py-0.5' : 'text-xs sm:text-sm px-2 py-0.5'}`}
-      style={top
-        ? { background: pill.bg, color: pill.fg, border: `1px solid ${pill.border}` }
-        : { background: '#27272a', color: '#d4d4d8' }}
-      title={total > 0 ? `전체 ${rank}위 / ${total}명` : undefined}
-    >
-      전체 {rank}위{!small && total > 0 ? ` / ${total}` : ''}
+    <span className="w-full flex flex-col items-center gap-1 mt-0.5">
+      <span className="inline-flex items-center gap-1 whitespace-nowrap">
+        {medal && <span className="w-3 h-3 rounded-full shrink-0" style={{ background: medal }} aria-hidden />}
+        <span className="text-xs sm:text-sm font-black tabular-nums" style={{ color: medal ?? '#d4d4d8' }}>리그 {rank}위</span>
+      </span>
+      {total > 0 && (
+        <span className="block w-full max-w-[6rem] h-1.5 rounded-full bg-[#27272a] overflow-hidden" title={`${total}명 중 ${rank}위`} aria-hidden>
+          <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: medal ?? teamColor }} />
+        </span>
+      )}
     </span>
   )
 }
@@ -701,18 +706,21 @@ function StatBoxCell({
     // styled-jsx 는 컴포넌트 단위 스코프다 — 부모(DramaticPickReveal)에 적은 .d-in 은
     // 이 자식 엘리먼트에 붙지 않는다. 그래서 등장 애니메이션을 여기서 다시 정의한다.
     <div
-      className={`stat-box ${visible ? 'stat-box-in' : 'invisible'} rounded-xl border ${compact ? 'px-1 py-1.5' : 'px-2 py-2'} flex flex-col items-center justify-center gap-0.5 min-w-0`}
+      className={`stat-box ${visible ? 'stat-box-in' : 'invisible'} rounded-xl border ${compact ? 'px-1 py-1.5' : 'px-2 py-2.5'} flex flex-col items-center justify-center gap-1 min-w-0`}
       style={{ background: '#111114', borderColor: `${teamColor}66` }}
     >
+      {(() => { const Icon = BOX_ICON[box.key]; return (
+        <span className={`inline-flex items-center gap-1 ${compact ? 'text-xs' : 'text-xs sm:text-sm'} font-bold text-[#a1a1aa] whitespace-nowrap`}>
+          {Icon && <Icon size={compact ? 12 : 14} aria-hidden style={{ color: teamAccentOnDark(teamColor) }} />}{box.label}
+        </span>) })()}
       <span
         className={`font-black tabular-nums leading-none text-[#ffffff] whitespace-nowrap ${box.value.length > 6 ? 'text-base sm:text-xl' : compact ? 'text-xl sm:text-2xl' : 'text-2xl lg:text-4xl'}`}
         style={{ fontFamily: 'var(--font-bebas, sans-serif)' }}
       >
         {box.value}
       </span>
-      <span className={`${compact ? 'text-xs' : 'text-xs sm:text-sm'} font-bold text-[#e5e7eb] leading-none break-keep text-center`}>{box.label}</span>
       {box.rank != null
-        ? <RankPill rank={box.rank} total={rankTotal} teamColor={teamColor} small={compact} />
+        ? <RankMeter rank={box.rank} total={rankTotal} teamColor={teamColor} />
         : box.sub
           ? (
             <span className={`${compact ? 'text-xs' : 'text-xs sm:text-sm'} font-bold tabular-nums whitespace-nowrap text-[#e5e7eb]`}>

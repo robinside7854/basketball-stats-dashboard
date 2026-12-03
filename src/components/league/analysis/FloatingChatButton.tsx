@@ -14,7 +14,7 @@ export default function FloatingChatButton({ base }: { base: string }) {
   if (['/analysis', '/record', '/draft'].some(p => pathname.startsWith(base + p))) return null
   return (
     <Link href={`${base}/analysis`} onClick={() => track('ai_fab_open')} aria-label="AI 분석 열기" title="AI 분석"
-      className="lg:hidden fixed left-3 z-40 inline-flex items-center justify-center w-11 h-11 rounded-full"
+      className="mm-draft-hide lg:hidden fixed left-3 z-40 inline-flex items-center justify-center w-11 h-11 rounded-full"
       style={{ bottom: 'calc(72px + env(safe-area-inset-bottom, 0px))', background: 'var(--mm-ink)', color: 'var(--mm-yellow)', boxShadow: 'var(--mm-shadow-md)', opacity: 0.92 }}>
       <Sparkles size={20} aria-hidden />
     </Link>
