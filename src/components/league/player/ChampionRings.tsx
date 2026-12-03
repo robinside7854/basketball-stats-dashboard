@@ -16,15 +16,28 @@ function loadChampions(leagueId: string) {
   return p
 }
 
-function Ring() {
+export function Ring({ size = 34 }: { size?: number }) {
   return (
-    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden>
+    <svg width={size} height={size} viewBox="0 0 34 34" aria-hidden>
       <ellipse cx="17" cy="21" rx="11" ry="9" fill="none" stroke="#b8860b" strokeWidth="4" />
       <ellipse cx="17" cy="21" rx="11" ry="9" fill="none" stroke="#f5c95c" strokeWidth="2" />
       <path d="M11 9 L17 4 L23 9 L17 15 Z" fill="#f5c95c" stroke="#b8860b" strokeWidth="1.2" />
       <path d="M14 9 L17 6.5 L20 9 L17 12 Z" fill="#fff8dc" />
     </svg>
   )
+}
+
+/** 정규로 뛴 팀이 우승한 분기 id 집합(2026-12-03 운영진 — 유니폼 오른쪽 아래 반지) */
+export function useChampionQuarters(leagueId: string | undefined, history: TeamHistoryEntry[]) {
+  const [champs, setChamps] = useState<Champ[] | null>(null)
+  useEffect(() => { if (!leagueId) return; let alive = true; loadChampions(leagueId).then(c => { if (alive) setChamps(c) }); return () => { alive = false } }, [leagueId])
+  const won = new Set<string>()
+  for (const h of history) {
+    if (!champs || !h.is_regular || !h.team_name) continue
+    const c = champs.find(x => x.quarter_id === h.quarter_id && !x.pending)
+    if (c?.teams.some(t => t.name === h.team_name)) won.add(h.quarter_id)
+  }
+  return won
 }
 
 export default function ChampionRings({ leagueId, history, className = '' }: { leagueId: string; history: TeamHistoryEntry[]; className?: string }) {

@@ -4,6 +4,7 @@
 //   데이터는 detail 라우트의 current_team / team_history — 팀명은 (team_id, quarter_id) 정체성으로 이미 풀려 온다.
 import Chip from '@/components/league/ui/Chip'
 import { Jersey } from '@/components/league/ui/Jersey'
+import { Ring, useChampionQuarters } from '@/components/league/player/ChampionRings'
 
 export interface TeamHistoryEntry {
   quarter_id: string
@@ -42,8 +43,9 @@ export default function PlayerTeamLine({ team, className = '' }: { team: Current
 // 2026-10-26 운영진: 한 줄 글자 + 작은 색 점은 읽기 어렵다 → 분기마다 한 칸씩 나란히(팀 색 띠 + 분기 + 팀명), 지금 분기는 테두리.
 //   같은 팀이 이어지면 같은 색 칸이 붙어 보여 「언제 팀이 바뀌었나」가 한눈에 보인다.
 export function PlayerTeamHistory({
-  history, currentQuarterId, className = '',
-}: { history: TeamHistoryEntry[]; currentQuarterId: string | null; className?: string }) {
+  history, currentQuarterId, leagueId, className = '',
+}: { history: TeamHistoryEntry[]; currentQuarterId: string | null; leagueId?: string; className?: string }) {
+  const won = useChampionQuarters(leagueId, history)
   return (
     <ol className={`grid gap-1.5 min-w-0 ${className}`} aria-label="분기별 소속"
       style={{ gridTemplateColumns: `repeat(${Math.min(history.length, 4)}, minmax(0, 1fr))` }}>
@@ -56,7 +58,15 @@ export function PlayerTeamHistory({
             style={{ outline: now ? '1.5px solid var(--mm-yellow-strong)' : undefined, outlineOffset: -1 }}>
             {/* 유니폼 그림(2026-12-03 운영진) — 흰 팀도 보이게 회색 테두리(Jersey). 위에 분기 */}
             <span className="text-xs font-bold tabular-nums whitespace-nowrap mb-0.5" style={{ color: 'var(--mm-muted)' }}>{h.label}</span>
-            <Jersey color={color} />
+            <span className="relative inline-block">
+              <Jersey color={color} />
+              {/* 분기 우승 = 유니폼 오른쪽 아래 반지(2026-12-03 운영진 — 따로 된 「우승반지」 칸을 합침) */}
+              {won.has(h.quarter_id) && (
+                <span className="absolute -right-3.5 -bottom-1.5" title={`${h.label} 우승`}>
+                  <Ring size={22} /><span className="sr-only">{h.label} 우승</span>
+                </span>
+              )}
+            </span>
             <span className="block font-black mt-1 leading-tight break-keep" style={{ color: 'var(--mm-ink)', fontSize: 13 }}>
               {h.team_name ?? '—'}
             </span>
