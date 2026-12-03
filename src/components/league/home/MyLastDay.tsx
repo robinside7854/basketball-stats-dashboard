@@ -16,7 +16,7 @@ function shortDate(date: string): string {
 }
 
 // embedded — 홈에서는 「지난 토요일」 카드(LastRoundTimeline) 안에 한 줄로 들어간다(2026-11-09 운영진 — 두 카드를 합침).
-//   카드 테두리·제목·버튼 없이 숫자 6칸 + 내 승패 막대만. 박스스코어·하이라이트 버튼은 그 카드 것을 쓴다. /me 는 종전 카드 그대로.
+//   카드 테두리·제목·버튼 없이 숫자 칸만(내 승패 막대는 아래 팀별 승패와 겹쳐 2026-12-03 뺐다). 박스스코어·하이라이트 버튼은 그 카드 것을 쓴다. /me 는 종전 카드 그대로.
 export default function MyLastDay({ base, embedded = false }: { base: string; embedded?: boolean }) {
   const { isMember, serverMember, status, day } = useHomeMe()
   // 회원이 아니면 자리도 잡지 않는다. 회원인데 아직 받는 중이면 같은 높이의 자리.
@@ -73,7 +73,6 @@ export default function MyLastDay({ base, embedded = false }: { base: string; em
         style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
         <p className="t-label" style={{ color: 'var(--mm-yellow-strong)' }}>나</p>
         <div className="mt-1 flex items-center gap-3">{stats}</div>
-        {games > 0 && <div className="mt-2"><RecordBar wins={w} losses={l} draws={d} height={20} /></div>}
       </div>
     )
   }

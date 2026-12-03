@@ -1024,13 +1024,13 @@ function LeagueTeamsPageInner() {
   )
 
   return (
-    <div className="mm-brand space-y-4 lg:space-y-5">
+    <div className="mm-brand space-y-3 lg:space-y-4">
       {/* 스탯 우산 서브탭 — 리더보드 · 팀 (2026-09-28 4→2, 어워즈·명단 흡수) */}
       <StatsGroupTabs base={base} active="teams" />
       {/* ── 분기 버튼 탭 ── */}
       <SectionCard variant="standalone">
         <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
-          <h2 className="font-black" style={{ color: 'var(--mm-ink)', fontSize: '28px', letterSpacing: '-0.005em', lineHeight: 1.15 }}>팀</h2>
+          <h2 className="mm-page-title">팀</h2>
           {editToggle}
         </div>
         <QuarterChips

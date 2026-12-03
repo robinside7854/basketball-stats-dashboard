@@ -49,12 +49,12 @@ export default function LeagueRecordsPage() {
     )
   }
   return (
-    <div className="mm-brand space-y-4 lg:space-y-5">
+    <div className="mm-brand space-y-3 lg:space-y-4">
       {/* 「기록」 탭 서브탭 — 명단 · 리더보드 · 팀 · 기록실(운영진) */}
       <StatsGroupTabs base={base} active="records" />
       <SectionCard variant="standalone">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <h2 className="font-black" style={{ color: 'var(--mm-ink)', fontSize: '28px', letterSpacing: '-0.005em', lineHeight: 1.15 }}>기록실</h2>
+          <h2 className="mm-page-title">기록실</h2>
           <span className="text-sm font-bold" style={{ color: 'var(--mm-muted)' }}>· 통산 누적 (친선전 제외)</span>
         </div>
         <p className="mt-1 text-sm" style={{ color: 'var(--mm-ink-soft)' }}>부문별 1위를 누르면 그 부문 순위가 아래에 나와요.</p>

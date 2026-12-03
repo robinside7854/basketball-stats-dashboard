@@ -998,14 +998,14 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   }
 
   return (
-    <div className="mm-brand space-y-5">
+    <div className="mm-brand space-y-3 lg:space-y-4">
       {/* 「기록」 탭 서브탭 — 리더보드 · 선수 · 팀 (2026-11) */}
       <StatsGroupTabs base={base} active="leaderboard" />
 
       {/* 헤더 + 필터 — 모바일 2줄 / PC 가로 정렬 */}
       {/* 제목 · 분기 · 표 모드를 한 카드에 — 배경 위에 칩만 떠 있지 않게 (2026-10-13) */}
       <SectionCard variant="standalone" className="space-y-3">
-        <h2 className="font-black text-[28px] leading-[1.15] tracking-[-0.005em] text-[color:var(--mm-ink)]">리그 스탯</h2>
+        <h2 className="mm-page-title">리그 스탯</h2>
         {/* 1줄: 분기 선택 */}
         <QuarterChips
           quarters={quarters.map(q => ({ id: q.id, label: `${String(q.year).slice(2)}.${q.quarter}Q`, isCurrent: q.is_current }))}

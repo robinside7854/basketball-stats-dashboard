@@ -88,7 +88,7 @@ export default function HoopsSettingsPage() {
         <ChevronLeft size={16} aria-hidden />리그 설정
       </Link>
       <div className="space-y-1">
-        <h2 className="font-black text-3xl tracking-tight text-[color:var(--mm-ink)]">후프스 게임 설정</h2>
+        <h2 className="mm-page-title">후프스 게임 설정</h2>
         <p className="text-sm text-[color:var(--mm-ink-soft)]">선수마다 키·스킬·체형·스피드·운동능력·외모를 정해요.</p>
         <p className="text-sm text-[color:var(--mm-ink-soft)]">「기록대로」는 경기 기록으로 계산한 값을 써요.</p>
       </div>

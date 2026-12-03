@@ -23,7 +23,7 @@ export default function RecordLanding({
   const pd = pick ? new Date(pick + 'T00:00:00') : null
   return (
     <div className="mm-brand space-y-4">
-      <h2 className="font-black text-3xl" style={{ color: 'var(--mm-ink)', letterSpacing: '-0.005em' }}>
+      <h2 className="mm-page-title">
         경기 기록
       </h2>
       <div

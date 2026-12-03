@@ -147,14 +147,14 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
   const members = (data?.players ?? []).filter(p => p.has_account).length
 
   return (
-    <div className="mm-brand space-y-4">
+    <div className="mm-brand space-y-3 lg:space-y-4">
       {/* 「기록」 탭 서브탭 — 리더보드 · 선수 · 팀 (2026-11 운영진) */}
       <StatsGroupTabs base={`/league/${orgSlug}/${leagueId}`} active="players" />
       <SectionCard pad="none">
         <div className="px-4 py-4 lg:px-6 lg:py-5 space-y-3">
           <div className="flex items-end justify-between gap-3 flex-wrap">
             <div className="min-w-0">
-              <h1 className="font-black text-2xl lg:text-3xl" style={{ color: 'var(--mm-ink)', letterSpacing: '-0.005em' }}>명단</h1>
+              <h1 className="mm-page-title">명단</h1>
               <p className="text-sm mt-1 tabular-nums" style={{ color: 'var(--mm-muted)' }}>
                 {data ? <>선수 {total}명 · 가입 {members}명</> : ' '}
               </p>

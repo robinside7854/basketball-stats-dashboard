@@ -74,7 +74,7 @@ export default function MePageClient({ orgSlug, leagueId }: Props) {
 
   return (
     <div className="space-y-3 lg:space-y-4">
-      <h2 className="font-black text-[28px] lg:text-[32px] leading-none text-[color:var(--mm-ink)] tracking-tight">내 기록</h2>
+      <h2 className="mm-page-title">내 기록</h2>
 
       {authLoading ? (
         <MePageSkeleton />

@@ -343,8 +343,8 @@ export default function LeagueSettingsPage() {
 
   return (
     // PC: 폼 한 열이 왼쪽에 붙고 오른쪽 절반이 비어 있었다 → 조금 넓혀 가운데로(2026-10-15)
-    <div className="space-y-5 max-w-lg lg:max-w-2xl lg:mx-auto">
-      <h2 className="font-black text-3xl tracking-tight text-[color:var(--mm-ink)]">리그 설정</h2>
+    <div className="space-y-3 lg:space-y-4 max-w-2xl">
+      <h2 className="mm-page-title">리그 설정</h2>
 
       {/* 바로가기 — 명단·월렛은 이 화면 밖에 있다. PC 는 두 칸 나란히(세로 길이 줄이기, 2026-11-09) */}
       <div className="grid gap-2 sm:grid-cols-2">

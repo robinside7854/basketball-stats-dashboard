@@ -115,7 +115,7 @@ export default function GuideContent({ images = ALL_IMAGES, top, sections = MEMB
     <div className="mx-auto w-full max-w-[1080px] space-y-4 lg:space-y-5 break-keep">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-black text-[28px] lg:text-[32px] leading-none text-[color:var(--mm-ink)] tracking-tight">{title}</h2>
+          <h2 className="mm-page-title">{title}</h2>
           <p className="mt-2 text-sm lg:text-base" style={{ color: 'var(--mm-muted)' }}>{subtitle}</p>
         </div>
         {/* 팀원에게 이 가이드 링크 보내기(2026-11-10 운영진) — 폰은 공유 창, 안 되면 링크 복사 */}

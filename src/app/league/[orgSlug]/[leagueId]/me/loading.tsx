@@ -6,7 +6,7 @@ export default function Loading() {
   return (
     <div className="space-y-4 lg:space-y-5">
       <BouncingBall />
-      <h2 className="font-black text-[28px] lg:text-[40px] leading-none text-[color:var(--mm-ink)] tracking-tight">내 기록</h2>
+      <h2 className="mm-page-title">내 기록</h2>
       <MePageSkeleton />
     </div>
   )

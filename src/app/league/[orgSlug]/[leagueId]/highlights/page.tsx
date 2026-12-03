@@ -245,11 +245,11 @@ export default async function HighlightsFeedPage({
     : playerId ? await loadPlayerLabel(leagueId, playerId) : null
 
   const header = (
-    <div className="space-y-3">
+    <div className="space-y-3 lg:space-y-4">
       {/* 기록실 서브탭은 2026-11-04 「기록」 탭으로 옮겼다(운영진) */}
       <div className="flex items-center gap-3">
         <Film size={24} style={{ color: 'var(--mm-yellow-strong)' }} aria-hidden />
-        <h1 className="font-black text-2xl lg:text-3xl" style={{ color: 'var(--mm-ink)', letterSpacing: '-0.005em' }}>
+        <h1 className="mm-page-title">
           하이라이트
         </h1>
       </div>

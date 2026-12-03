@@ -87,9 +87,9 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
   const counts = countByKind(yes)
 
   return (
-    <div className={`@container ${embedded ? 'space-y-3' : 'space-y-3 lg:space-y-4 max-w-lg lg:max-w-4xl lg:mx-auto'}`}>
+    <div className={`@container ${embedded ? 'space-y-3' : 'space-y-3 lg:space-y-4'}`}>
       {!embedded && <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h2 className="font-black text-[28px] lg:text-[32px] leading-none text-[color:var(--mm-ink)] tracking-tight">
+        <h2 className="mm-page-title">
           {admin ? '참가신청' : '신청 현황'}{gameDate ? ` · ${dateLabel(gameDate)}` : ''}
         </h2>
         {admin && gameDate && (

@@ -397,9 +397,9 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
   })
 
   return (
-    <div className="space-y-3 max-w-lg lg:max-w-4xl lg:mx-auto">
+    <div className="space-y-3 lg:space-y-4">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h2 className="font-black text-[28px] lg:text-[32px] leading-none text-[color:var(--mm-ink)] tracking-tight">{name}</h2>
+        <h2 className="mm-page-title">{name}</h2>
         {isEditMode && (
           <SegmentedTabs ariaLabel="월렛 보기" value={view} onChange={setView} size="sm"
             items={[{ key: 'me', label: '내 월렛' }, { key: 'admin', label: '어드민', count: pendingCount }]} />

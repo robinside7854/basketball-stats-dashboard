@@ -202,7 +202,7 @@ function GamesTab({ mode, venueDefaults }: { mode: 'league' | 'tournament'; venu
   const { leagueId, orgSlug } = useParams<{ orgSlug: string; leagueId: string }>()
   if (mode === 'tournament') {
     return (
-      <div className="mm-brand space-y-6">
+      <div className="mm-brand space-y-3 lg:space-y-4">
         <LeagueSubTabs group="games" />
         <TournamentSchedule leagueId={leagueId} base={`/league/${orgSlug}/${leagueId}`} />
       </div>
@@ -400,7 +400,7 @@ function ScheduleContent({ venueDefaults }: { venueDefaults: VenueDefaults | nul
 
   return (
     <>
-    <div className="mm-brand space-y-4 sm:space-y-6">
+    <div className="mm-brand space-y-3 lg:space-y-4">
       <LeagueSubTabs group="games" />
       <div
         className="px-4 py-4 lg:px-6 lg:py-5 space-y-3"

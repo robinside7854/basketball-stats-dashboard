@@ -195,7 +195,7 @@ export default function AdminGuideView() {
   return (
     <div className="mx-auto w-full max-w-[1080px] space-y-4 lg:space-y-5 break-keep">
       <div>
-        <h2 className="font-black text-[28px] lg:text-[32px] leading-none tracking-tight" style={{ color: 'var(--mm-ink)' }}>어드민 가이드</h2>
+        <h2 className="mm-page-title">어드민 가이드</h2>
         <p className="mt-2 text-sm lg:text-base" style={{ color: 'var(--mm-muted)' }}>노란 칸만 어드민이 해요. 초록 칸은 저절로 돼요.</p>
       </div>
 

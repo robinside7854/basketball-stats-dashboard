@@ -97,7 +97,7 @@ export default function LeagueDraftPage() {
   return (
     <div className="space-y-4">
       <div className="mm-draft-hide flex items-center justify-between gap-3 flex-wrap">
-        <h1 className="font-jersey text-3xl sm:text-4xl font-black text-[color:var(--mm-ink)] flex items-center gap-2">
+        <h1 className="mm-page-title flex items-center gap-2">
           <Sparkles size={24} className="text-[color:var(--mm-yellow-strong)]" aria-hidden /> 드래프트
         </h1>
         {isEditMode && quarters.length > 0 && (
