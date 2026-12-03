@@ -1,4 +1,7 @@
 'use client'
+
+import { track } from '@vercel/analytics'
+import { formHeadline } from '@/lib/stats/playerForm'
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import Image from 'next/image'
 import { useFocusTrap } from '@/hooks/useFocusTrap'
@@ -40,7 +43,7 @@ import { positionGroupOf, positionGroupLabel, POSITION_GROUPS, type PositionGrou
 //   더 이상 따로 쪼개 늦게 받을 이유가 없어 바로 import 한다(모달 자체가 호출부에서 lazy 로드된다).
 import InfoTip from '@/components/league/ui/InfoTip'
 import { Ring } from '@/components/league/ui/viz'
-import { MonthlyStatsChart, GameTrendChart, PlayerHexRadar, PlayerShotDonut } from '@/components/league/charts/PlayerQuickViewCharts'
+import { GameTrendChart, PlayerHexRadar, PlayerShotDonut } from '@/components/league/charts/PlayerQuickViewCharts'
 
 import { type PlayerInfo, type Rankings, type Detail, type CardMeta, mergeMeta, type CareerSummary, MM_POSITION_STYLE, ACCENT_DEFAULT, pctColor, CareerBlock, DetailSkeleton, DetailRetry, pickStrengths } from '@/components/league/player/quickViewParts'
 interface Props {
@@ -288,6 +291,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
 
   const changeTab = (key: PlayerTabKey) => {
     setActiveTab(key)
+    track('player_card_tab', { tab: key })  // 어느 탭을 여는지만 — 개인 정보 없음
     if (isMine) {
       try { localStorage.setItem(tabStorageKey(leagueId), key) } catch { /* 저장소가 막혀 있으면 기억만 생략 */ }
     }
@@ -301,7 +305,9 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
   }
 
   // 전체 기간 상세 — 분기를 보다 커리어 하이(요약 「더 보기」)·플레이스타일(듀오)을 열 때만
-  const [moreOpen, setMoreOpen] = useState(false)
+  const [moreOpen] = useState(false)
+  // 요약 숫자 칸 — 기록(6칸) | 슛(성공률·턴오버율), 2026-12-03 운영진
+  const [tileView, setTileView] = useState<'stats' | 'shoot'>('stats')
   const needAll = false && moreOpen && !!allDetail  // 전체 기간을 따로 받지 않는다(2026-12-03 — 모두 고른 분기 기준)
   useEffect(() => { if (needAll) requestDetail('all') }, [needAll, requestDetail])
 
@@ -628,6 +634,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                 style={{ color: 'var(--mm-ink)', animationDelay: '140ms', animationDuration: '500ms', animationFillMode: 'backwards' }}
               >
                 {displayName}
+                {isMine && <span className="ml-2 align-middle inline-block px-1.5 py-0.5 text-sm font-black leading-none font-sans" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 4 }}>나</span>}
               </h1>
               <div
                 className="flex items-center gap-1.5 flex-wrap mm-rise-in"
@@ -911,7 +918,8 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
             )}
 
             {/* 미니 탭 — 요약 / 기록 / 플레이스타일 / 커리어 하이 */}
-            <PlayerMiniTabs active={shownTab} onChange={changeTab} available={availableTabs} topOffset={actionBarH} />
+            <PlayerMiniTabs active={shownTab} onChange={changeTab} available={availableTabs} topOffset={actionBarH}
+              period={selectedQuarterId ? (quarters.find(q => q.id === selectedQuarterId) ? quarterLabel(quarters.find(q => q.id === selectedQuarterId)!) : '분기') : '전체'} />
 
             {/* 고른 기간을 받는 중이거나 실패 — 모든 탭 공통(요약은 아래 자기 자리에서 같은 처리) */}
             {shownTab !== 'summary' && !activeDetail && (quarterLoading ? (
@@ -934,39 +942,26 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                     <PlayerLastDayCard form={viewDetail.form} record={lastLog?.date === viewDetail.form.last.date ? lastLog.record : null} />
                   </div>
                 )}
-                {viewDetail.hex_radar && (
-                  <div className="mb-3">
-                    <PlayerHexRadar data={viewDetail.hex_radar} accent={{ stroke: accent.stroke, fillA: accent.fillA, fillB: accent.fillB }} />
-                  </div>
-                )}
-                {/* 나의 강점 — 폰에서도 한 줄(2026-12-03 운영진): 제목은 별 아이콘만, 알약을 작게 · 칸을 똑같이 나눔 */}
+                {/* 레이더 + 나의 강점 한 묶음(2026-12-03 운영진 — 알약 줄을 따로 두지 않는다) */}
                 {(() => {
                   const strengths = pickStrengths(viewDetail.percentile_bars, viewDetail.rankings)
-                  if (strengths.length === 0) return null
+                  if (!viewDetail.hex_radar && strengths.length === 0) return null
                   return (
-                    <div className="mb-3 flex items-center gap-1 min-w-0" aria-label="나의 강점">
-                      {/* 폰은 제목 없이 알약만(360 폭 한 줄 — 2026-12-03 측정) */}
-                      <span className="hidden sm:inline-flex items-center gap-1 text-xs font-black shrink-0 mr-0.5" style={{ color: 'var(--mm-ink-soft)' }}>
-                        <Sparkles size={13} aria-hidden style={{ color: 'var(--mm-yellow-strong)' }} />나의 강점
-                      </span>
-                      {strengths.map(st => (
-                        <span key={st.key} className="inline-flex items-center gap-[3px] px-[5px] min-h-8 text-[12px] font-bold whitespace-nowrap shrink-0"
-                          style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 999, color: 'var(--mm-ink)' }}>
-                          {STRENGTH_SHORT[st.key] ?? st.label}
-                          <span className="tabular-nums font-black">{st.value}</span>
-                          {st.rank != null && <span className="px-1 font-black" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 999 }}>{st.rank}위</span>}
-                        </span>
-                      ))}
+                    <div className="mb-3">
+                      {viewDetail.hex_radar && <PlayerHexRadar data={viewDetail.hex_radar} accent={{ stroke: accent.stroke, fillA: accent.fillA, fillB: accent.fillB }} />}
+                      {strengths.length > 0 && (
+                        <p className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs font-bold" aria-label="나의 강점" style={{ color: 'var(--mm-ink-soft)' }}>
+                          <span className="inline-flex items-center gap-0.5 whitespace-nowrap" style={{ color: 'var(--mm-yellow-strong)' }}><Sparkles size={13} aria-hidden />강점</span>
+                          {strengths.map(st => (
+                            <span key={st.key} className="whitespace-nowrap tabular-nums" style={{ color: 'var(--mm-ink)' }}>
+                              {STRENGTH_SHORT[st.key] ?? st.label} {st.value}{st.rank != null && <span style={{ color: 'var(--mm-yellow-strong)' }}> {st.rank}위</span>}
+                            </span>
+                          ))}
+                        </p>
+                      )}
                     </div>
                   )
                 })()}
-                {/* 요즘 흐름 문장 — 지난 분기와 하루 평균 비교. 평소 범위·꾸준함은 「더 보기」 */}
-                {viewDetail.form?.compare && (
-                  <div className="mb-3 px-3 py-2.5" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }}>
-                    <PlayerFormHeadline form={viewDetail.form} />
-                  </div>
-                )}
-
 
                 {/* 출전 · 전적 · 승률 — 「더 보기」에서 올렸다(2026-12-03 운영진) */}
                 {(() => {
@@ -996,19 +991,37 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                     </div>
                   )
                 })()}
+                {/* 요즘 흐름 · 팀 득점 중 내 몫 — 작은 글 한 줄씩(2026-12-03 운영진) */}
+                {(() => {
+                  const head = viewDetail.form?.compare ? formHeadline(viewDetail.form.compare) : null
+                  const wl = viewDetail.win_loss
+                  const share = wl && (wl.wins + wl.losses) > 0 ? wl.pts_share : null
+                  if (!head && share == null) return null
+                  return (
+                    <div className="-mt-1.5 mb-3 space-y-0.5 text-xs font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>
+                      {head && <p>{head.lead}<span style={{ color: 'var(--mm-yellow-strong)' }}>{head.diff}</span>{head.tail}</p>}
+                      {share != null && <p>팀 득점 중 내 몫 <span className="tabular-nums" style={{ color: 'var(--mm-ink)' }}>{share.toFixed(1)}%</span></p>}
+                    </div>
+                  )
+                })()}
 
                 {/* 평균·누적 스위치 + 순위 범위 — 숫자 칸 바로 위 한 줄(2026-12-03 운영진 — 순위 버튼이 숫자와 멀어 바뀐 게 안 보였다) */}
-                <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <div role="group" aria-label="평균 · 누적" className="mm-seg gap-0" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)', overflow: 'hidden' }}>
-                    {([['avg', '하루 평균'], ['total', '누적']] as const).map(([k, l]) => (
-                      <button key={k} type="button" aria-pressed={statMode === k} onClick={() => setStatMode(k)}
-                        className="px-2.5 min-h-11 text-xs font-bold whitespace-nowrap cursor-pointer"
-                        style={statMode === k ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)' } : { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)' }}>{l}</button>
-                    ))}
-                  </div>
-                  {posRanks && statMode === 'avg' && (
-                    <div role="group" aria-label="순위 범위" className="mm-seg gap-0" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)', overflow: 'hidden' }}>
-                      {([['all', '전체'], ['pos', `${posRanks.label} 순위`]] as const).map(([key, label]) => {
+                <div className="flex items-center gap-1.5 mb-1.5">
+                  {([
+                    { aria: '보기', opts: [['stats', '기록'], ['shoot', '슛']], cur: tileView, set: (v: string) => setTileView(v as 'stats' | 'shoot') },
+                    ...(tileView === 'stats' ? [{ aria: '평균 · 누적', opts: [['avg', '평균'], ['total', '누적']], cur: statMode, set: (v: string) => setStatMode(v as 'avg' | 'total') }] : []),
+                  ] as { aria: string; opts: [string, string][]; cur: string; set: (v: string) => void }[]).map(({ aria, opts, cur, set }) => (
+                    <div key={aria} role="group" aria-label={aria} className="mm-seg gap-0 shrink-0" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)', overflow: 'hidden' }}>
+                      {opts.map(([k, l]) => (
+                        <button key={k} type="button" aria-pressed={cur === k} onClick={() => set(k)}
+                          className="px-2.5 min-h-11 text-xs font-bold whitespace-nowrap cursor-pointer"
+                          style={cur === k ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)' } : { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)' }}>{l}</button>
+                      ))}
+                    </div>
+                  ))}
+                  {posRanks && tileView === 'stats' && statMode === 'avg' && (
+                    <div role="group" aria-label="순위 범위" className="mm-seg gap-0 shrink-0 ml-auto" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)', overflow: 'hidden' }}>
+                      {([['all', '전체'], ['pos', posRanks.label]] as const).map(([key, label]) => {
                         const on = (key === 'pos') === rankScopeOn
                         return (
                           <button key={key} type="button" aria-pressed={on} onClick={() => setRankScope(key)}
@@ -1019,6 +1032,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                     </div>
                   )}
                 </div>
+                {tileView === 'stats' && <>
                 <div className="grid grid-cols-3 gap-1.5 mb-3">
                   {(statMode === 'avg'
                     ? [...statTiles.filter(t => t.label !== '출전일'), { label: '턴오버', value: viewDetail.player_stats.topg, decimals: 1, rank: 0, total: 0 }]
@@ -1060,27 +1074,15 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                     )
                   })}
                 </div>
-                {/* 더블더블·트리플더블 — 하루 합계 기준 날 수(2026-11-04 운영진). 0이면 그리지 않는다 */}
+                {/* 더블더블·트리플더블 — 한 줄 표시(2026-12-03 운영진). 0이면 그리지 않는다 */}
                 {((viewDetail.player_stats.dd2 ?? 0) + (viewDetail.player_stats.td3 ?? 0)) > 0 && (
-                  <div className="grid grid-cols-2 gap-1.5 mb-3">
-                    {([
-                      ['트리플더블', viewDetail.player_stats.td3 ?? 0, true],
-                      ['더블더블', viewDetail.player_stats.dd2 ?? 0, false],
-                    ] as const).map(([label, n, td]) => (
-                      <div key={label} className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-sm"
-                        style={n === 0
-                          ? { background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', color: 'var(--mm-muted)' }
-                          : td
-                            ? { background: 'var(--mm-yellow)', border: '1.5px solid var(--mm-black)', color: 'var(--mm-black)' }
-                            : { background: 'var(--mm-ink)', color: 'var(--mm-panel)' }}>
-                        <span className="inline-flex items-center gap-1 text-sm font-black whitespace-nowrap">
-                          <Flame size={15} strokeWidth={2.5} aria-hidden />{label}
-                        </span>
-                        <span className="font-jersey font-black text-2xl leading-none tabular-nums">{n}<span className="text-sm font-bold ml-0.5">회</span></span>
-                      </div>
-                    ))}
-                  </div>
+                  <p className="-mt-1.5 mb-3 flex flex-wrap items-center gap-x-2 text-xs font-black" style={{ color: 'var(--mm-ink)' }}>
+                    <Flame size={14} strokeWidth={2.5} aria-hidden style={{ color: 'var(--mm-yellow-strong)' }} />
+                    {(viewDetail.player_stats.dd2 ?? 0) > 0 && <span className="whitespace-nowrap tabular-nums">더블더블 {viewDetail.player_stats.dd2}회</span>}
+                    {(viewDetail.player_stats.td3 ?? 0) > 0 && <span className="whitespace-nowrap tabular-nums px-1.5" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 999 }}>트리플더블 {viewDetail.player_stats.td3}회</span>}
+                  </p>
                 )}
+                </>}
                 {/* 순위가 비어 있는 이유를 숫자로 — 자격은 리그 공통 규칙 하나(eligibility.ts leagueMinRounds) */}
                 {(() => {
                   const gp = viewDetail.player_stats.gp
@@ -1092,6 +1094,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                   )
                 })()}
 
+                {tileView === 'shoot' && <>
                 <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
                   {[
                     // 슛 정확도 순위 — 순위 자격 + 스탯 탭과 같은 최소 시도(하루 평균 기준). 미달이면 순위 칸 없음
@@ -1181,6 +1184,8 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                   )
                 })()}
 
+                </>}
+
                 {/* 진행 중 연속 기록 — /me 와 같은 판정·같은 캐시(lib/stats/dashboardBase.ts). 기간과 무관한 값이라 분기를 골라도 그대로다.
                     단위는 「일」(하루 단위 판정) — 종전 「R」 표기·자체 계산은 2026-10-15 정리했다. */}
                 {!selectedQuarterId && (meta.active_streaks?.length ?? 0) > 0 && (
@@ -1200,36 +1205,6 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                 )}
 
 
-                {/* 더 보기 — 커리어 하이 · 팀 득점 중 내 몫(고른 분기 기준) */}
-                <details
-                  className="group mt-3"
-                  style={{ borderTop: '1px solid var(--mm-rule)' }}
-                  onToggle={e => { if ((e.currentTarget as HTMLDetailsElement).open) setMoreOpen(true) }}
-                >
-                  <summary
-                    className="mm-press list-none [&::-webkit-details-marker]:hidden flex items-center justify-between gap-2 min-h-11 py-2 cursor-pointer text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
-                    style={{ color: 'var(--mm-ink)' }}
-                  >
-                    <span>더 보기 <span className="text-xs font-normal" style={{ color: 'var(--mm-muted)' }}>커리어 하이 · 팀 득점 중 내 몫</span></span>
-                    <ChevronDown size={18} aria-hidden className="transition-transform duration-200 group-open:rotate-180" style={{ color: 'var(--mm-muted)' }} />
-                  </summary>
-                  <div className="pt-1 pb-1 space-y-2">
-                    {renderCareerHigh()}
-                    {/* 팀 득점 기여 */}
-                    {viewDetail.win_loss && (viewDetail.win_loss.wins + viewDetail.win_loss.losses) > 0 && (
-                      <div
-                        className="rounded-sm px-3 py-2.5 flex items-center justify-between gap-2"
-                        style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}
-                      >
-                        <span className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>팀 득점 중 내 몫</span>
-                        <span className="font-jersey font-black text-xl leading-none tabular-nums" style={{ color: 'var(--mm-ink)' }}>
-                          {viewDetail.win_loss.pts_share.toFixed(1)}%
-                        </span>
-                      </div>
-                    )}
-
-                  </div>
-                </details>
               </div>
             ) : (
               <div
@@ -1490,6 +1465,8 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
               const view = views.some(([k]) => k === recordView) ? recordView : (views[0]?.[0] ?? 'daily')
               return (
                 <>
+                  {/* 커리어 하이 — 요약 「더 보기」에서 옮겼다(2026-12-03 운영진) */}
+                  {viewDetail?.career_high && <div className="px-5 pt-4">{renderCareerHigh()}</div>}
                   {views.length > 1 && (
                     <div className="px-5 pt-4 -mb-2">
                       <div role="group" aria-label="기록 단위" className="inline-flex rounded-sm overflow-hidden" style={{ border: '1px solid var(--mm-rule)' }}>
@@ -1515,12 +1492,6 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                       {log.length >= 3 && <GameTrendChart log={log} />}
                       {/* 일별 기록 (하루 한 줄, 같은 날 여러 경기는 합산) — 최근 → 과거, 5일씩 쪽 넘김 */}
                       {log.length > 0 && <DailyLogTable rows={[...log].reverse()} hrefOf={d => `/league/${orgSlug}/${leagueId}/boxscore/${d}`} onNavigate={onClose} />}
-                    </>
-                  )}
-                  {view === 'month' && (
-                    <>
-                      {months.length >= 2 && <MonthlyStatsChart data={months} />}
-                      <MonthTable rows={months} periodLabel={periodLabel} />
                     </>
                   )}
                   {view === 'quarter' && (

@@ -20,7 +20,10 @@ export default function PlayerMiniTabs({
   onChange,
   available,
   topOffset = 52,
+  period,
 }: {
+  /** 지금 보는 기간(「26.4Q」·「전체」) — 탭 줄 오른쪽에 붙박이 */
+  period?: string
   active: PlayerTabKey
   onChange: (key: PlayerTabKey) => void
   /** 데이터가 있어 노출 가능한 탭 (미지정 시 전체 노출) */
@@ -42,7 +45,8 @@ export default function PlayerMiniTabs({
       role="tablist"
       aria-label="선수 카드 섹션"
     >
-      <div className={`grid gap-1.5 ${tabs.length <= 2 ? 'grid-cols-2' : tabs.length === 3 ? 'grid-cols-3' : 'grid-cols-4'}`}>
+      <div className="flex items-center gap-1.5">
+      <div className={`flex-1 min-w-0 grid gap-1.5 ${tabs.length <= 2 ? 'grid-cols-2' : tabs.length === 3 ? 'grid-cols-3' : 'grid-cols-4'}`}>
         {tabs.map(t => {
           const isActive = t.key === active
           return (
@@ -61,6 +65,11 @@ export default function PlayerMiniTabs({
             </button>
           )
         })}
+      </div>
+      {period && (
+        <span className="shrink-0 px-1.5 py-1 text-xs font-black whitespace-nowrap tabular-nums" aria-label={`기간 ${period}`}
+          style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 4 }}>{period}</span>
+      )}
       </div>
     </div>
   )
