@@ -833,7 +833,7 @@ export async function GET(
         }
       })
       .sort((x, y) => y.total_pts - x.total_pts)
-      .slice(0, 3)
+      .slice(0, 5)  // 2026-12-03 운영진 — 듀오 탭 5명
   })()
 
   return NextResponse.json({

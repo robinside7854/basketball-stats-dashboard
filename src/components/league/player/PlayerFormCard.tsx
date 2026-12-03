@@ -58,16 +58,11 @@ export function PlayerLastDayCard({ form, record }: {
       </p>
       <div className="grid grid-cols-3 gap-2 mt-1.5">
         {FORM_STATS.map(s => {
-          const d = last.vs[s.key]
-          const Icon = VS_ICON[d]
           return (
             <div key={s.key} className="min-w-0">
               <p className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>{s.label}</p>
               <p className="font-jersey font-black text-2xl leading-none tabular-nums mt-0.5" style={{ color: 'var(--mm-ink)' }}>
                 {last.values[s.key]}<span className="text-sm font-bold ml-0.5" style={{ color: 'var(--mm-ink-soft)' }}>{s.unit}</span>
-              </p>
-              <p className="inline-flex items-center gap-0.5 text-xs font-bold mt-1 break-keep" style={{ color: VS_COLOR[d] }}>
-                <Icon size={13} aria-hidden />{VS_WORD[d]}
               </p>
             </div>
           )
