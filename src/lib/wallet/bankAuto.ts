@@ -219,6 +219,31 @@ export async function matchLateRequest(sb: SupabaseClient, teamId: string, req: 
   return true
 }
 
+/** 게스트 신청이 새로 생겼을 때 — 먼저 와 있던 못 짝지은 입금 알림과 짝짓는다(2026-12-03 운영진 「입금 먼저, 신청 나중」).
+ *  48시간 안 「짝 없음」 알림 중 보낸 사람이 게스트 본인·부른 회원이고 금액 = 게스트비 × 미확인 게스트 수인 것만(settleGuestFee 와 같은 규칙).
+ *  어드민이 「확인했어요」로 닫은 알림은 건드리지 않는다. 짝지었으면 true. */
+export async function matchLateGuestFee(sb: SupabaseClient, teamId: string, leagueId: string): Promise<boolean> {
+  const cfg = await loadWalletConfig(teamId)
+  const price = cfg?.rules.guest_price ?? null
+  if (!price) return false
+  const since = new Date(Date.now() - LATE_REQUEST_HOURS * 3600 * 1000).toISOString()
+  const { data, error } = await sb.from('wallet_bank_events').select('id, raw_text, amount')
+    .eq('team_id', teamId).eq('status', 'unmatched').is('resolved_at', null).gte('created_at', since).order('created_at')
+  if (error) return false
+  let any = false
+  for (const e of (data ?? []) as { id: string; raw_text: string; amount: number | null }[]) {
+    if (e.amount == null || e.amount % price !== 0) continue
+    const sender = parseSenderName(e.raw_text)
+    if (!sender) continue
+    const fee = await settleGuestFee(sb, leagueId, sender, e.amount, price)
+    if (!fee) continue
+    const { error: ue } = await sb.from('wallet_bank_events').update({ status: 'guest_fee', note: `${fee} (신청이 입금보다 늦음)` }).eq('id', e.id)
+    if (ue) await sb.from('wallet_bank_events').update({ status: 'matched' }).eq('id', e.id)
+    any = true
+  }
+  return any
+}
+
 /** 토큰으로 팀 찾기 — 맞으면 last_used_at 갱신 */
 export async function teamForToken(sb: SupabaseClient, teamId: string, token: string | null): Promise<boolean> {
   if (!token) return false

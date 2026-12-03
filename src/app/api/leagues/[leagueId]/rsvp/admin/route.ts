@@ -13,6 +13,7 @@ import { createClient } from '@/lib/supabase/admin'
 import { canEditLeague } from '@/lib/auth/leagueAdmin'
 import { resolveTeamId } from '@/lib/league/teamScope'
 import { resolveAuditActor } from '@/lib/audit'
+import { matchLateGuestFee } from '@/lib/wallet/bankAuto'
 import { loadRsvpRules, loadRsvpBoard, placeEntry, autoPlaceRegular, AUTO_LABEL, rosterLocked, loadGuestPool, reinviteGuest, releaseGuestFee, prebuyTicketOnYes } from '@/lib/rsvp/weekly'
 
 type Ctx = { params: Promise<{ leagueId: string }> }
@@ -59,6 +60,7 @@ export async function POST(req: Request, { params }: Ctx) {
     if (!g) return NextResponse.json({ error: '다시 부를 수 있는 게스트가 아니에요(한 번 팀에 배치된 게스트만)' }, { status: 404 })
     const res = await reinviteGuest(sb, leagueId, date, playerId, g.inviter_label ?? `${actor} 초대`, undefined, g.inviter_id)
     if (!res.ok) return NextResponse.json({ error: res.error }, { status: 409 })
+    await matchLateGuestFee(sb, await resolveTeamId(leagueId), leagueId).catch(() => false)
     return NextResponse.json({ ok: true })
   }
 

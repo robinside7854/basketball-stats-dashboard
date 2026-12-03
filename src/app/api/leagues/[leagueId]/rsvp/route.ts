@@ -19,6 +19,7 @@ import { getApprovedSession } from '@/lib/auth/guard'
 import { canEditLeague, getLeagueAdminSession } from '@/lib/auth/leagueAdmin'
 import { currentWindow, loadRsvpRules, loadRsvpBoard, autoPlaceRegular, AUTO_LABEL, inviterLabel, isMyGuest, placeEntry, rosterLocked, passSaleHold, loadGuestPool, reinviteGuest, releaseGuestFee, prebuyTicketOnYes, type RsvpRules } from '@/lib/rsvp/weekly'
 import { loadWalletConfig, loadBalance } from '@/lib/wallet/wallet'
+import { matchLateGuestFee } from '@/lib/wallet/bankAuto'
 import { computeQuarterStandings } from '@/lib/stats/quarterStandings'
 import { loadIdentityResolver } from '@/lib/stats/teamIdentity'
 
@@ -160,6 +161,7 @@ export async function POST(req: Request, { params }: Ctx) {
     const pay = body.pay === 'points' ? 'points' as const : 'bank' as const
     const res = await reinviteGuest(sb, leagueId, win.gameDate, guestId, label, { method: pay, payerId: pay === 'points' ? session.pid : null }, session.pid)
     if (!res.ok) return NextResponse.json({ error: res.error }, { status: 409 })
+    if (pay === 'bank') await matchLateGuestFee(sb, await resolveTeamId(leagueId), leagueId).catch(() => false)
     return NextResponse.json({ ok: true }, { status: 201 })
   }
 
@@ -253,6 +255,8 @@ async function addGuest(sb: ReturnType<typeof createClient>, leagueId: string, g
         answered_by_label: label, invited_by_player_id: inviterId, answered_at: now, updated_at: now,
       })
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  // 입금이 신청보다 먼저 온 경우 — 짝 없는 입금 알림과 바로 짝짓는다(2026-12-03 운영진)
+  if (pay === 'bank') await matchLateGuestFee(sb, teamId, leagueId).catch(() => false)
   return NextResponse.json({ ok: true, guest_id: guestId }, { status: 201 })
 }
 
