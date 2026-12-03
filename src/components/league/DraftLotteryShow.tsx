@@ -75,8 +75,8 @@ export default function DraftLotteryShow({
 
   // 시계 — 출발 뒤에만 돈다
   useEffect(() => {
-    if (startMs == null || phase === 'list') return
-    setPhase('show')
+    if (startMs == null) return
+    if (phase === 'wait') setPhase('show')
     const id = window.setInterval(() => setNow(Date.now()), 50)
     return () => window.clearInterval(id)
   }, [startMs, phase])
@@ -135,8 +135,18 @@ export default function DraftLotteryShow({
   }
 
   const curtainOpen = phase === 'wait' ? 0 : Math.min(1, Math.max(0, t / 1500))
-  const hostIn = phase === 'show' ? Math.min(1, Math.max(0, (t - 700) / 1800)) : 0
+  const hostIn = phase === 'list' ? 1 : phase === 'show' ? Math.min(1, Math.max(0, (t - 700) / 1800)) : 0
+  // 총무 동작(17칸) — 걷기: 0~3칸은 돌아서기, 4~16칸 반복 · 버튼: 라운드 첫 1.2초 · 끝: 발표(박수)
+  const walking = phase === 'show' && hostIn > 0 && hostIn < 1
+  const endT = t - (INTRO_MS + rounds * ROUND_MS)
+  const hostSrc = walking ? 'host-walk' : inRound || intro ? 'host-press' : 'host-present'
+  const hostFrame = walking ? 4 + Math.floor(Math.max(0, t - 700) / 75) % 13
+    : inRound ? (rt < 1200 ? Math.floor(rt / 1200 * 17) : 0)
+    : intro ? 0
+    : (() => { const i = Math.floor(Math.max(0, endT) / 80); return i < 17 ? i : 9 + (i - 17) % 8 })()
   const rankOf = (id: string) => { const i = order.indexOf(id); return i >= 0 && i < decided ? i + 1 : null }
+  usePreload(['studio', 'host-walk', 'host-press', 'host-present',
+    ...seats.flatMap((s, i) => ['nervous', 'cheer', 'slump'].map(m => `${PLAYER_ART.has(leaders[s.id]?.id ?? '') ? `p-${leaders[s.id]?.id}` : `ld${(i % 3) + 1}`}-${m}`))])
   const lastId = order[order.length - 1]
   const endAt = INTRO_MS + rounds * ROUND_MS
   const cheerAt = (rank: number) => INTRO_MS + (rank - 1) * ROUND_MS + PRESS_MS + DRUM_MS
@@ -175,26 +185,18 @@ export default function DraftLotteryShow({
         </h2>
       </div>
 
-      {phase !== 'list' ? (
+      {(
         <div className="relative flex-1 min-h-0 flex flex-col justify-center mx-auto w-full max-w-4xl overflow-hidden">
           {/* 폰은 장면을 1.3배로 키워 가운데(팀장·총무)를 크게 — 양 끝 관중만 조금 잘린다 */}
           <div className="w-[130%] -ml-[15%] sm:w-full sm:ml-0">
           {/* ── 한 장면 — 드래프트 스튜디오 배경 위에 총무 · 팀장 · 관중 ──
               배경 384×288(4:3) 기준 좌표: 무대 바닥 y≈0.66 · 단상 x≈0.50 · 앞쪽 빈 바닥 y≈0.95 */}
-          <div className="relative w-full aspect-[4/3] max-h-[78vh] mx-auto overflow-hidden rounded-2xl"
-            style={{ backgroundImage: `url(${ART}/studio.png)`, backgroundSize: '100% 100%', imageRendering: 'pixelated' }}>
-            {/* 관중(들러리) — 양쪽 테이블 */}
-            {[{ src: 'fan1', x: 9, flip: false, d: 0 }, { src: 'fan2', x: 91, flip: true, d: 400 }].map(f => (
-              <div key={f.src} className="absolute bottom-[1%] h-[30%] aspect-square"
-                style={{ left: `${f.x}%`, transform: `translateX(-50%)${f.flip ? ' scaleX(-1)' : ''}` }}>
-                <Sprite n={17} src={f.src} frame={Math.floor(Math.max(0, t + f.d) / 80) % 17} />
-              </div>
-            ))}
-            {/* 총무 — 무대 오른쪽에서 걸어 들어와 단상 옆에 선다 */}
+          <div className="relative w-full aspect-[4/3] mx-auto overflow-hidden rounded-2xl"
+            style={{ maxWidth: `calc((100dvh - ${phase === 'list' ? 330 : 190}px) * 4 / 3)`, backgroundImage: `url(${ART}/studio.png)`, backgroundSize: '100% 100%', imageRendering: 'pixelated' }}>
+            {/* 총무 — 무대 오른쪽에서 걸어 들어와(제자리 걷기 + 이동) 단상 옆에 선다 · 끝나면 결과 발표 */}
             <div className="absolute h-[25%] aspect-square"
-              style={{ bottom: '33%', left: `${84 - hostIn * 24}%`, transform: 'translateX(-50%)', opacity: hostIn > 0 ? 1 : 0, transition: 'opacity .3s' }}>
-              <Sprite src={t < INTRO_MS ? 'host-walk' : 'host-press'}
-                frame={t < INTRO_MS ? loopFrame(t, 9) : inRound && rt < 1100 ? Math.min(8, Math.floor(rt / 1100 * 9)) : 0} />
+              style={{ bottom: '33%', left: `${84 - hostIn * 24}%`, transform: `translateX(-50%)${walking ? ' scaleX(-1)' : ''}`, opacity: hostIn > 0 ? 1 : 0, transition: 'opacity .3s' }}>
+              <Sprite n={17} src={hostSrc} frame={hostFrame} />
             </div>
             {/* 불 꺼짐 */}
             <div aria-hidden className="pointer-events-none absolute inset-0 z-20 transition-opacity duration-500"
@@ -236,7 +238,7 @@ export default function DraftLotteryShow({
             <div className="absolute inset-y-0 right-0 w-1/2 z-40" style={{ background: 'repeating-linear-gradient(90deg,#a3141f 0 14px,#8b0f1a 14px 28px)', transform: `translateX(${curtainOpen * 100}%)` }} />
           </div>
           {/* 이름표 — 의자와 같은 가로 위치 */}
-          <div className="relative w-full h-14 mx-auto">
+          <div className="relative w-full h-14 mx-auto" style={{ maxWidth: `calc((100dvh - ${phase === 'list' ? 330 : 190}px) * 4 / 3)` }}>
             {seats.map((s, seatIdx) => {
               const x = seats.length === 1 ? 50 : 27 + (46 / (seats.length - 1)) * seatIdx
               return (
@@ -249,6 +251,22 @@ export default function DraftLotteryShow({
           </div>
           </div>
 
+          {phase === 'list' && (
+            <div className="dls-pop mx-auto mt-1 w-full max-w-xl px-4 grid grid-cols-3 gap-2">
+              {order.map((tid, idx) => {
+                const tm = teamMap[tid]
+                const ink = teamInk(tm?.color)
+                return (
+                  <div key={tid} className="rounded-xl border bg-[#111827e6] px-2 py-2 text-center"
+                    style={{ borderColor: idx === 0 ? ink.bg : '#374151', animationDelay: `${idx * 120}ms` }}>
+                    <p className={`text-2xl sm:text-3xl font-black leading-none ${idx === 0 ? 'text-amber-300' : 'text-[#e5e7eb]'}`}>{idx + 1}<span className="text-sm">픽</span></p>
+                    <p className="mt-1 text-sm sm:text-base font-black whitespace-nowrap" style={{ color: teamAccentOnDark(tm?.color ?? '#fff') }}>{tm?.name}</p>
+                  </div>
+                )
+              })}
+              <p className="col-span-3 text-center text-sm text-[#d1d5db] mt-1 break-keep">탭하여 닫기 · 10초 후 자동 닫힘</p>
+            </div>
+          )}
           {phase === 'wait' && (
             <div className="absolute inset-x-0 bottom-0 z-40 flex flex-col items-center gap-3 px-4 pb-6 pt-10 bg-[#000000cc]">
               <p className="text-base sm:text-lg text-[#f3f4f6] font-bold text-center break-keep">총무가 시작을 누르면 추첨이 열려요</p>
@@ -262,29 +280,6 @@ export default function DraftLotteryShow({
             </div>
           )}
         </div>
-      ) : (
-        <div className="flex-1 min-h-0 flex flex-col items-center px-4 pb-3 overflow-y-auto">
-          <div className="w-full max-w-lg space-y-2">
-            {order.map((tid, idx) => {
-              const tm = teamMap[tid]
-              const ink = teamInk(tm?.color)
-              const p = leaders[tid]
-              return (
-                <div key={tid} className="dls-pop flex items-center gap-3 rounded-xl px-3 py-2.5 border bg-[#111827]"
-                  style={{ borderColor: idx === 0 ? ink.bg : '#374151', animationDelay: `${idx * 80}ms` }}>
-                  <span className={`text-2xl w-8 shrink-0 font-black ${idx === 0 ? 'text-amber-300' : 'text-[#e5e7eb]'}`}>{idx + 1}</span>
-                  <Face person={p ?? null} className="w-10 h-10" />
-                  <span className="flex-1 min-w-0 text-left">
-                    <span className="block text-[#ffffff] font-black text-lg break-keep">{tm?.name}</span>
-                    {p?.name && <span className="block text-sm text-[#d1d5db]">{p.name}</span>}
-                  </span>
-                  <span className="w-3.5 h-3.5 rounded-full shrink-0" style={{ backgroundColor: ink.bg, border: `1px solid ${ink.border}` }} />
-                </div>
-              )
-            })}
-          </div>
-          <p className="shrink-0 text-sm text-[#d1d5db] mt-3">탭하여 닫기 · 10초 후 자동 닫힘</p>
-        </div>
       )}
     </div>
   )
@@ -297,28 +292,25 @@ const PLAYER_ART = new Set([
   'c20c022d-4e05-455b-a6ab-5e8e643ad5a0',
   '3679abf1-4fcb-4213-ae91-11d18ba21643',
 ])
-const loopFrame = (t: number, n: number) => Math.floor(Math.max(0, t) / 125) % n
 
-/** PixelLab 동작 그림(가로 9칸 띠)에서 한 칸을 보인다 */
+/** PixelLab 동작 그림(가로 n칸 띠)에서 한 칸을 보인다 — 띠를 칸 단위로 정확히 밀어(소수 픽셀 번짐 없음) */
 function Sprite({ src, frame, n = 9 }: { src: string; frame: number; n?: number }) {
+  const f = Math.max(0, Math.min(n - 1, Math.floor(frame)))
   return (
-    <div aria-hidden className="w-full h-full"
-      style={{ backgroundImage: `url(${ART}/${src}.png)`, backgroundSize: `${n * 100}% 100%`, backgroundPosition: `${(Math.max(0, Math.min(n - 1, frame)) / (n - 1)) * 100}% 0`, imageRendering: 'pixelated' }} />
+    <div aria-hidden className="w-full h-full overflow-hidden">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`${ART}/${src}.png`} alt="" draggable={false} className="block h-full max-w-none"
+        style={{ width: `${n * 100}%`, transform: `translateX(${(-f * 100) / n}%)`, imageRendering: 'pixelated' }} />
+    </div>
   )
+}
+
+/** 쓰는 그림을 미리 받아 둔다 — 동작이 바뀌는 순간 빈 칸이 깜빡이지 않게 */
+function usePreload(srcs: string[]) {
+  useEffect(() => {
+    srcs.forEach(s => { const im = new Image(); im.src = `${ART}/${s}.png` })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [srcs.join(',')])
 }
 
 type Mood = 'nervous' | 'cheer' | 'happy' | 'slump'
-
-function Face({ person, className = '', tilt = 0, gray = false }: { person: ShowPerson | null; className?: string; tilt?: number; gray?: boolean }) {
-  const initial = person?.name?.slice(0, 1) ?? '?'
-  return (
-    <span className={`relative block shrink-0 rounded-full overflow-hidden border-2 border-[#f5d0a9] bg-[#e8c39e] ${className}`}
-      style={{ transform: `rotate(${tilt}deg)`, filter: gray ? 'grayscale(.8) brightness(.8)' : undefined, transition: 'transform .4s, filter .4s' }}>
-      {person?.photo_url
-        // eslint-disable-next-line @next/next/no-img-element
-        ? <img src={person.photo_url} alt={person.name ?? ''} className="w-full h-full object-cover object-top" draggable={false} />
-        : <span className="w-full h-full flex items-center justify-center text-[#3b2a1a] font-black">{initial}</span>}
-    </span>
-  )
-}
-
