@@ -347,7 +347,7 @@ export default function HalfCourtShotChart({ zones, size = 400, baseline = LEAGU
         </div>
         {/* '평균'이 몇 %인지 안 밝히면 존마다 기준이 다르다는 걸 알 방법이 없다 */}
         <p className="text-center text-xs text-[color:var(--mm-muted)] break-keep">
-          존별 평균 기준 · 골밑 {baseline.zone.post}% · 레이업 {baseline.zone.layup}% · 미들 {baseline.zone.mid}% · 3점 {baseline.zone.three}%
+          <span className="whitespace-nowrap">존별 평균 기준</span> · <span className="whitespace-nowrap">골밑 {baseline.zone.post}%</span> · <span className="whitespace-nowrap">레이업 {baseline.zone.layup}%</span> · <span className="whitespace-nowrap">미들 {baseline.zone.mid}%</span> · <span className="whitespace-nowrap">3점 {baseline.zone.three}%</span>
         </p>
         <div className="min-h-[24px] text-center text-xs">
           {hover ? (() => {

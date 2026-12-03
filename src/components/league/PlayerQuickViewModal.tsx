@@ -16,6 +16,8 @@ import StatHelpTooltip from '@/components/stats/StatHelpTooltip'
 import { CountUp } from '@/components/league/StatCell'
 import { BasketballLoader } from '@/components/league/BasketballIcons'
 import HalfCourtShotChart from '@/components/league/HalfCourtShotChart'
+import { LEAGUE_BASELINE } from '@/lib/stats/shootingBaseline'
+type LeagueZone = { post: number; layup: number; mid: number; three: number }
 import PlayerMiniTabs, { PLAYER_TABS, type PlayerTabKey } from '@/components/league/player/PlayerMiniTabs'
 import { useOptionalCurrentUser } from '@/contexts/LeagueAuthContext'
 import { useLeagueQuarter } from '@/contexts/LeagueQuarterContext'
@@ -368,16 +370,16 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                 <div>
                   <p className="text-xs font-black mb-3" style={{ color: 'var(--mm-yellow-strong)' }}>
                     하루 최고 기록
-                    <span className="ml-2 text-xs font-normal" style={{ color: 'var(--mm-muted)' }}>전체 기간 · 날짜를 누르면 그날 경기 기록</span>
+                    <span className="ml-2 text-xs font-normal" style={{ color: 'var(--mm-muted)' }}>{periodLabel} · 날짜를 누르면 그날 경기 기록</span>
                   </p>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {entries.map(([key, ch]) => {
                       const clickable = Boolean(ch.date)
                       const inner = (
                         <>
-                          <div className="flex items-baseline gap-1.5">
-                            <p className="font-jersey text-3xl font-black leading-none tabular-nums" style={{ color: 'var(--mm-ink)' }}>{ch.value}{key === 'fgPct' ? '%' : ''}</p>
-                            <p className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>{CH_LABEL[key] ?? key}</p>
+                          <div className="flex flex-wrap items-baseline gap-x-1.5">
+                            <p className="font-jersey text-2xl sm:text-3xl font-black leading-none tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{ch.value}{key === 'fgPct' ? '%' : ''}</p>
+                            <p className="text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{CH_LABEL[key] ?? key}</p>
                           </div>
                           {ch.date && (
                             <p
@@ -1337,7 +1339,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                       {/* 코트 또는 도넛 (토글) */}
                       {shotView === 'court' ? (
                         <div className="flex justify-center">
-                          <HalfCourtShotChart zones={courtZones} size={420} />
+                          <HalfCourtShotChart zones={courtZones} size={420} baseline={(viewDetail?.shot_breakdown as { zone_avg?: { post: number; layup: number; mid: number; three: number } | null } | undefined)?.zone_avg ? { ...LEAGUE_BASELINE, zone: (viewDetail!.shot_breakdown as unknown as { zone_avg: LeagueZone }).zone_avg } : undefined} />
                         </div>
                       ) : (
                         <div className="relative" style={{ height: 180 }}>

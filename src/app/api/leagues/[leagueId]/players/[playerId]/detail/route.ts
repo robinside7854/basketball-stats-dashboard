@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/admin'
+import { computeZoneBaseline } from '@/lib/stats/zoneBaseline'
 import { NextResponse } from 'next/server'
 import { canViewStats } from '@/lib/auth/guard'
 import { scorePoints, fetchScoringRules, isPlusOneFor, type GamePlusOne } from '@/lib/stats/scoring'
@@ -98,15 +99,16 @@ export async function GET(
     const prev = ti > 0 ? lq[ti - 1] : null
     return unstable_cache(
       async () => {
-        const [packed, base, stats, pair] = await Promise.all([
+        const [packed, base, stats, pair, zoneAvg] = await Promise.all([
           getCachedLeagueEventPacked(leagueId),
           withTimeless ? getCachedDashboardBase(leagueId) : Promise.resolve(null),
           loadPeriodStats(leagueId, per),
           target && prev ? loadPeriodStatsMany(leagueId, [quarterPeriod(target), quarterPeriod(prev)]) : Promise.resolve(null),
+          computeZoneBaseline(leagueId, per).catch(() => null),
         ])
-        return { packed, base, stats, pair }
+        return { packed, base, stats, pair, zoneAvg }
       },
-      ['player-card-bundle-v1', leagueId, JSON.stringify(per), target?.id ?? '', prev?.id ?? '', withTimeless ? 't' : ''],
+      ['player-card-bundle-v2', leagueId, JSON.stringify(per), target?.id ?? '', prev?.id ?? '', withTimeless ? 't' : ''],
       { tags: [`league-${leagueId}`, `league-${leagueId}-games`], revalidate: 3600 },
     )()
   })
@@ -719,6 +721,8 @@ export async function GET(
     three: { ...sb.three, dist: dist(sb.three.a), fg_pct: pct(sb.three.m, sb.three.a) },
     ft:    { ...sb.ft,    ft_pct: pct(sb.ft.m, sb.ft.a) },
     total_fga: totalFGA,
+    // 이 기간 리그 전체 존 평균(코트 그림의 기준) — zoneBaseline.ts
+    zone_avg: (await bundleP).zoneAvg ?? null,
   }
 
   // player_stats — 스탯 탭 그 선수 행 그대로(computeLeagueStats). 게스트도 자기 줄은 있다.
