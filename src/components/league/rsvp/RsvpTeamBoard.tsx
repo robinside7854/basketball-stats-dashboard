@@ -231,35 +231,65 @@ export default function RsvpTeamBoard({
   ) : (
     <select aria-label={`${m.name} 팀 배치`} value="" disabled={busy}
       onChange={ev => { void move(m, ev.target.value || null) }}
-      className="lg:hidden ml-auto min-h-9 max-w-[5rem] px-0.5 text-xs font-bold border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] self-center"
+      className="lg:hidden ml-auto shrink-0 min-h-9 max-w-[5rem] px-0.5 text-xs font-bold border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] self-center"
       style={{ color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}>
       <option value="">대기명단</option>
       {teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
     </select>
   )
 
+  // 게스트비 표시 — 「게스트」 칩과 같은 모양(2026-12-03 운영진 — 초록은 참석 ✓ 와 헷갈렸다).
+  // 동전 = 부른 회원 포인트(배치 때 자동) · 지폐 = 통장 입금(눌러서 바꿈) · 받으면 ✓, 아직이면 흐리게.
+  const guestPaidOf = (m: RsvpEntryView) => m.guest_pay === 'points' ? !!m.guest_fee_charged : !!m.guest_paid
+  const PayIcons = ({ m }: { m: RsvpEntryView }) => {
+    const paid = guestPaidOf(m)
+    const Icon = m.guest_pay === 'points' ? Coins : Banknote
+    return (
+      <span className="inline-flex items-center gap-0.5" style={{ opacity: paid ? 1 : 0.45 }}>
+        <Icon size={13} aria-hidden />{paid && <Check size={12} strokeWidth={3} aria-hidden />}
+      </span>
+    )
+  }
+  const payTitle = (m: RsvpEntryView) => m.guest_pay === 'points'
+    ? (m.guest_fee_charged ? '게스트비 받음 · 부른 회원 포인트(자동)' : '게스트비 · 팀에 배치하면 부른 회원 포인트에서 빠져요')
+    : (m.guest_paid ? '게스트비 입금 확인됨 — 누르면 취소' : '게스트비 입금 확인하면 누르기')
+  const chipStyle = { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }
+  // 칩 하나에 「게스트 | 게스트비」(관리 화면) — 배치된 게스트 줄을 한 줄로
+  const GuestChip = ({ m }: { m: RsvpEntryView }) => {
+    const inner = <>게스트{admin && <><span className="ml-1 inline-flex"><PayIcons m={m} /></span></>}</>
+    const cls = 'inline-flex items-center self-center h-6 px-1 text-xs font-black whitespace-nowrap shrink-0'
+    return admin && m.guest_pay !== 'points' ? (
+      <button type="button" disabled={busy} onClick={() => toggleGuestPaid(m)} aria-pressed={m.guest_paid} title={payTitle(m)}
+        aria-label={`${m.name} 게스트비 ${m.guest_paid ? '입금 확인됨' : '입금 미확인'}`}
+        className={`mm-press ${cls} disabled:opacity-50`} style={chipStyle}>{inner}</button>
+    ) : (
+      <span className={cls} style={chipStyle} title={admin ? payTitle(m) : undefined}>{inner}</span>
+    )
+  }
+
   const Person = ({ m, showKind, leader = false }: { m: RsvpEntryView; showKind: boolean; leader?: boolean }) => (
     <li
       draggable={admin}
       onDragStart={admin ? (ev => { ev.dataTransfer.setData('text/plain', m.player_id); ev.dataTransfer.effectAllowed = 'move' }) : undefined}
-      className={`flex items-center gap-x-1 sm:gap-x-2 gap-y-1 flex-wrap ${!m.placed_team_id && m.kind !== 'regular' ? '' : '@[18rem]:flex-nowrap'} ${admin ? 'cursor-grab active:cursor-grabbing select-none' : ''}`}
+      className={`flex items-center gap-x-1 @[18rem]:gap-x-2 ${admin ? 'cursor-grab active:cursor-grabbing select-none' : ''}`}
       title={admin ? '끌어서 다른 팀이나 대기명단에 놓기' : undefined}
       // 게스트 줄·대기명단 비정규 줄은 넘기게 둔다 — 「입금」·「포인트로 자동」·「운영진」·「취소」가 칸 밖으로 삐져나왔다(2026-11-09 · 11-11 폰 360)
     >
-      {admin && <GripVertical size={14} aria-hidden className="hidden lg:block self-center shrink-0" style={{ color: 'var(--mm-muted)' }} />}
+      {admin && <GripVertical size={14} aria-hidden className="hidden lg:@[20rem]:block self-center shrink-0" style={{ color: 'var(--mm-muted)' }} />}
       <Mark kind="yes" />
+      {/* 이름·표시 묶음은 칸이 모자라면 안에서만 줄을 넘기고, 오른쪽 ✓ / ✕ 는 늘 첫 줄 끝(2026-12-03 운영진 — PC 좁은 칸에서 ✓ 가 아랫줄로 떨어졌다) */}
+      <span className="flex-1 min-w-0 flex flex-wrap items-center gap-x-1 @[18rem]:gap-x-2 gap-y-1">
       {m.kind === 'guest' && m.placed_team_id ? (
         // 팀에 배치된 게스트는 정규와 같은 모양(이름 · 포지션) + 「게스트」 표시만(2026-11-09 운영진 —
         // 나이·키는 대기명단에서 실력 가늠용이라 배치된 뒤엔 뺀다)
         <>
           <span className="text-base whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{m.name}</span>
           {positionShortOf(m.position) && <span className="text-sm" style={{ color: 'var(--mm-muted)' }}>{positionShortOf(m.position)}</span>}
-          <span className="inline-flex items-center self-center px-1 text-xs font-black whitespace-nowrap"
-            style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}>게스트</span>
+          <GuestChip m={m} />
         </>
       ) : m.kind === 'guest' ? (
         // 대기명단: 「듀란트(37) / SF / 211cm · 김로빈 게스트」(2026-11-09 운영진 — 실력 가늠용)
-        <span className="text-base sm:whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>
+        <span className="text-base" style={{ color: 'var(--mm-ink)' }}>
           {guestLine(m)}{inviter(m) && <span className="text-sm" style={{ color: 'var(--mm-muted)' }}> · {inviter(m)} 게스트</span>}
         </span>
       ) : (
@@ -277,24 +307,16 @@ export default function RsvpTeamBoard({
         </>
       )}
       {showKind && m.kind !== 'guest' && <span className="text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>{KIND_LABEL[m.kind]}</span>}
-      {admin && m.kind === 'guest' && m.guest_pay === 'points' && (
-        // 게스트비 = 부른 회원 포인트(127) — 배치 때 자동. 글자 없이 아이콘만(2026-12-03 운영진): 동전 = 포인트, 초록 ✓ = 받음
-        <span className="inline-flex items-center justify-center gap-0.5 h-7 px-1 border self-center shrink-0"
-          title={m.guest_fee_charged ? '게스트비 받음 · 부른 회원 포인트(자동)' : '게스트비 · 팀에 배치하면 부른 회원 포인트에서 빠져요'}
-          aria-label={m.guest_fee_charged ? `${m.name} 게스트비 포인트로 받음` : `${m.name} 게스트비 포인트로 배치 때`}
-          style={{ borderColor: m.guest_fee_charged ? '#047857' : 'var(--mm-rule)', background: m.guest_fee_charged ? '#047857' : 'transparent', color: m.guest_fee_charged ? '#fff' : 'var(--mm-muted)', borderRadius: 'var(--mm-radius-chip)' }}>
-          <Coins size={13} aria-hidden />{m.guest_fee_charged && <Check size={13} strokeWidth={3} aria-hidden />}
-        </span>
-      )}
-      {admin && m.kind === 'guest' && m.guest_pay !== 'points' && (
-        // 게스트비(통장 입금) 받음 표시 — 누를 때마다 바뀐다. 아이콘만: 지폐 = 통장, 초록 ✓ = 받음(2026-12-03 운영진)
-        <button type="button" disabled={busy} onClick={() => toggleGuestPaid(m)} aria-pressed={m.guest_paid}
-          title={m.guest_paid ? '게스트비 입금 확인됨 — 누르면 취소' : '게스트비 입금 확인하면 누르기'}
-          aria-label={`${m.name} 게스트비 ${m.guest_paid ? '입금 확인됨' : '입금 미확인'}`}
-          className="mm-press inline-flex items-center justify-center gap-0.5 h-7 px-1 border disabled:opacity-50 self-center shrink-0"
-          style={{ borderColor: m.guest_paid ? '#047857' : 'var(--mm-rule)', background: m.guest_paid ? '#047857' : 'transparent', color: m.guest_paid ? '#fff' : 'var(--mm-muted)', borderRadius: 'var(--mm-radius-chip)' }}>
-          <Banknote size={13} aria-hidden />{m.guest_paid && <Check size={13} strokeWidth={3} aria-hidden />}
-        </button>
+      {admin && m.kind === 'guest' && !m.placed_team_id && (
+        // 대기명단 게스트의 게스트비 — 「게스트」 칩과 같은 모양(배치되면 칩 안으로 들어간다)
+        m.guest_pay === 'points' ? (
+          <span className="inline-flex items-center self-center h-6 px-1 text-xs shrink-0" style={chipStyle} title={payTitle(m)}
+            aria-label={`${m.name} ${payTitle(m)}`}><PayIcons m={m} /></span>
+        ) : (
+          <button type="button" disabled={busy} onClick={() => toggleGuestPaid(m)} aria-pressed={m.guest_paid} title={payTitle(m)}
+            aria-label={`${m.name} 게스트비 ${m.guest_paid ? '입금 확인됨' : '입금 미확인'}`}
+            className="mm-press inline-flex items-center self-center h-6 px-1 text-xs shrink-0 disabled:opacity-50" style={chipStyle}><PayIcons m={m} /></button>
+        )
       )}
       {admin && m.kind === 'non_regular' && !m.placed_team_id && (
         // 티켓이 없어도 포인트가 있으면 배치 때 자동 발행(2026-11-10) — 막히는 사람만 빨갛게
@@ -307,6 +329,7 @@ export default function RsvpTeamBoard({
         <button type="button" disabled={busy} onClick={() => cancelGuest(m)}
           className="mm-press min-h-8 px-2 text-xs font-bold underline whitespace-nowrap" style={{ color: 'var(--mm-live-bg)' }}>취소</button>
       )}
+      </span>
       {m.kind === 'regular' && <Vote pid={m.player_id} name={m.name} />}
       <MobilePlace m={m} />
       {admin && m.kind !== 'regular' && m.placed_team_id && (
