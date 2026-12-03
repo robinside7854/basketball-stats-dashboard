@@ -284,7 +284,7 @@ export default function DraftChat({ leagueId, draftId, authedCode, teams, authed
           <MessageCircle size={30} />
           <span className="text-base font-bold hidden sm:inline">채팅</span>
           {unread > 0 && (
-            <span className="min-w-5 h-5 px-1.5 rounded-full bg-[var(--mm-black)] text-[var(--mm-yellow)] text-xs font-black flex items-center justify-center">{unread > 99 ? '99+' : unread}</span>
+            <span className="absolute -top-1.5 -right-1.5 min-w-6 h-6 px-1.5 rounded-full bg-[#dc2626] text-[#fff] border-2 border-[var(--mm-ink)] text-xs font-black flex items-center justify-center">{unread > 99 ? '99+' : unread}</span>
           )}
         </button>
       )}
