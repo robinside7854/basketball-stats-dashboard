@@ -908,6 +908,11 @@ PIN은 단톡방을 떠도는 4자리 공유 비밀이라, 그걸로 **영구 �
   ⚠ 새 기능을 만들면 스위치를 하나 더하고, 서버 입구와 화면 둘 다에 건다(화면만 숨기면 주소로 들어온다).
 - **새 동호회 만들기(4단계, 2026-11-10)**: CEO 콘솔 「+ 새 동호회」 → `/admin/clubs/new`(`components/admin/club/ClubWizard.tsx`) → `POST /api/admin/clubs` 가 한 번에 동호회(teams, sub_slug 'main', 편집 PIN 은 아무도 모르는 값) · 첫 시즌(올해, slug = 연도) · 경기 팀 2~6개 · 명단 · 어드민 계정(아이디 = 이름, 비밀번호 = 생년월일 6자리, 바로 승인)을 만든다. 중간 실패면 만든 것을 거꾸로 지운다. 견본 = `CLUB_TEMPLATES`(`lib/club/features.ts` — 전부 쓰기 / 기록만), 명단 붙여 넣기 규칙 정본 `lib/club/rosterPaste.ts`(이름 · 포지션 · 생년월일 6자리, 탭·쉼표·띄어쓰기). 감사 로그 `club.create`. 옛 `/admin/teams/new`(PIN 폼)는 목록에서 뺐다.
 
+### 드래프트 = 리그 「드래프트」 탭 한 화면 · 로그인 입장 (2026-12-03 운영진)
+- 설정과 진행을 `/league/.../draft` 하나로 합쳤다. 위 「드래프트 설정」(① 분기 ② 세션 — 코드·링크 칸 없음)은 **어드민·CEO 에게만**, 아래 진행 화면(`DraftPortalClient embedded`)은 모두에게.
+- 입장 = 로그인: `GET /drafts/[draftId]/me` 가 어드민 → 총무, 이 세션 팀장(`league_team_quarter_leaders` · 리허설은 `test_leaders`) → 그 팀 단장, 나머지 → 관전. 기존 라우트가 X-Draft-Code 로 인가하므로 그 사람 몫 코드 행(선수에 묶임)을 만들거나 새 주인으로 고쳐 평문을 본인에게만 준다. 코드 발급 화면은 쓰지 않는다.
+- 옛 공유 링크 `/draft/<token>` 과 CEO 콘솔 `/admin/leagues/[id]/draft` 는 이 탭으로 보낸다. 홈 「드래프트 진행 중」 띠는 모두에게(팀장 진입로).
+
 ### 드래프트 결과는 운영진 확인 뒤 반영 (2026-11-10 운영진, 마이그레이션 131)
 - 픽(`pick`·`auto-pick`)은 `league_draft_picks` 에만 쓴다 — **분기 소속(`league_player_quarters`)은 쓰지 않는다.**
 - 끝난 실전 세션에서 운영진(어드민 ∥ CEO, 감독관 코드 불가)이 「리그에 반영하기」 → `POST /api/admin/leagues/[id]/drafts/[draftId]/apply` 가 픽을 한 번에 정규 소속으로 쓰고 `league_drafts.applied_at·applied_by_label` 을 남긴다(한 번만 · 리허설 불가 · 감사 로그 `draft.apply`).

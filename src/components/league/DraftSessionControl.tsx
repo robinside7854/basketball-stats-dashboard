@@ -532,7 +532,7 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
         </div>
         {leaderPrefilled && (
           <p className="text-sm text-[var(--mm-ink-soft)] leading-relaxed mt-2 break-keep">
-            단장 코드에 연결된 선수를 자동으로 채웠습니다 — 필요하면 바꾸세요
+            지난 팀장을 미리 채웠어요.<br />필요하면 바꾸세요.
           </p>
         )}
       </div>

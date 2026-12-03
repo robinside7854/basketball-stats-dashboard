@@ -103,6 +103,8 @@ export default function DraftPortalClient({
   orgSlug,
   year,
   quarter,
+  embedded = false,
+  onLogin,
 }: {
   leagueId: string
   quarterId: string
@@ -111,6 +113,10 @@ export default function DraftPortalClient({
   orgSlug: string
   year: number | null
   quarter: number | null
+  /** 리그 드래프트 탭 안에 그릴 때(2026-12-03) — 코드 입력 대신 로그인으로 입장 */
+  embedded?: boolean
+  /** embedded 에서 로그인 창 열기 */
+  onLogin?: () => void
 }) {
   const [state, setState] = useState<DraftState | null>(null)
   const [auth, setAuth] = useState<SessionAuth | null>(null)
@@ -168,6 +174,31 @@ export default function DraftPortalClient({
       if (raw) setAuth(JSON.parse(raw) as SessionAuth)
     } catch { /* ignore */ }
   }, [authKey])
+
+  // 로그인으로 자동 입장(2026-12-03 운영진) — 어드민 = 총무, 이 세션 팀장 = 단장.
+  // 로그인 정보가 저장된 코드보다 우선한다(옛 코드는 서버가 이미 새 값으로 바꿨을 수 있다).
+  const [loginState, setLoginState] = useState<'checking' | 'login' | 'viewer' | 'matched'>('checking')
+  useEffect(() => {
+    let cancelled = false
+    fetch(`/api/leagues/${leagueId}/drafts/${draftId}/me`, { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then((d: { matched?: { code_id: string; role: 'manager' | 'supervisor'; team_id: string | null; label: string; plain: string } | null; reason?: string } | null) => {
+        if (cancelled) return
+        const m = d?.matched
+        if (!m) {
+          setLoginState(d?.reason === 'login' ? 'login' : 'viewer')
+          // 탭 안에서는 로그인만이 입장 수단 — 예전에 저장된 코드 입장은 걷어낸다
+          if (embedded) { setAuth(null); try { localStorage.removeItem(authKey) } catch { /* ignore */ } }
+          return
+        }
+        const sa: SessionAuth = { codeId: m.code_id, role: m.role, teamId: m.team_id, label: m.label, plain: m.plain }
+        setAuth(sa)
+        setLoginState('matched')
+        try { localStorage.setItem(authKey, JSON.stringify(sa)) } catch { /* ignore */ }
+      })
+      .catch(() => { if (!cancelled) setLoginState('viewer') })
+    return () => { cancelled = true }
+  }, [leagueId, draftId, authKey, embedded])
 
   const fetchState = useCallback(async () => {
     try {
@@ -1055,7 +1086,7 @@ export default function DraftPortalClient({
 
   return (
     <div
-      className={`min-h-screen max-w-screen-2xl mx-auto transition-[padding] duration-200 ${safeAreaPadding} ${myTurnColor ? 'is-my-turn' : ''}`}
+      className={`${embedded ? '' : 'min-h-screen'} max-w-screen-2xl mx-auto transition-[padding] duration-200 ${safeAreaPadding} ${myTurnColor ? 'is-my-turn' : ''}`}
       style={outerStyle}
     >
       {/* 상단 고정 1줄 상태 바 — 스크롤해도 "지금 누구 차례, 몇 초 남았나"가 사라지지 않게 */}
@@ -1130,8 +1161,12 @@ export default function DraftPortalClient({
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           <Trophy size={24} className="text-[var(--mm-yellow-strong)] shrink-0" />
           <div className="min-w-0 flex-1">
+            {embedded ? (
+              <p className="text-lg font-black whitespace-nowrap">{year ? `${String(year).slice(2)}.${quarter}Q 드래프트` : '드래프트'}</p>
+            ) : (<>
             <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight leading-tight truncate">{leagueName} 드래프트</h1>
             <p className="text-sm text-[var(--mm-muted)] truncate">{year ? `${year}.${quarter}Q` : ''} {orgSlug && <span className="ml-1">· {orgSlug}</span>}</p>
+            </>)}
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -1146,7 +1181,15 @@ export default function DraftPortalClient({
           >
             {soundMuted ? <VolumeX size={20} /> : <Volume2 size={20} />}
           </button>
-          {!auth ? (
+          {!auth && embedded ? (
+            loginState === 'login' && onLogin ? (
+              <Button onClick={onLogin} className="bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] text-base font-bold min-h-[44px] px-4 cursor-pointer">
+                <KeyRound size={16} className="mr-1.5" /> 로그인
+              </Button>
+            ) : loginState === 'viewer' ? (
+              <span className="px-3 py-2 rounded-lg text-sm font-bold border border-[var(--mm-rule)] text-[var(--mm-muted)] whitespace-nowrap">관전 중</span>
+            ) : null
+          ) : !auth ? (
             <>
               {/* 폰(390px)에서 텍스트 버튼이 화면을 15px 넘쳤다 → sm 미만은 아이콘 전용 */}
               <button
@@ -1168,9 +1211,9 @@ export default function DraftPortalClient({
                 <span className="truncate min-w-0">{auth.label}</span>
                 {myTeam && <span className="opacity-70 truncate hidden sm:inline">· {myTeam.name}</span>}
               </div>
-              <button onClick={logout} className="p-2 min-w-11 min-h-11 flex items-center justify-center rounded-md text-[var(--mm-muted)] hover:text-[var(--mm-ink)] hover:bg-[var(--mm-panel-alt)] cursor-pointer transition-colors duration-200 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]" title="인증 해제" aria-label="인증 해제">
+              {!embedded && <button onClick={logout} className="p-2 min-w-11 min-h-11 flex items-center justify-center rounded-md text-[var(--mm-muted)] hover:text-[var(--mm-ink)] hover:bg-[var(--mm-panel-alt)] cursor-pointer transition-colors duration-200 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]" title="인증 해제" aria-label="인증 해제">
                 <LogOut size={16} />
-              </button>
+              </button>}
             </div>
           )}
         </div>
@@ -1210,7 +1253,7 @@ export default function DraftPortalClient({
             if (status === 'setup') {
               title = '곧 시작합니다'
               helper = isSupervisor
-                ? '아래 운영 패널에서 참가 명단과 단장 코드를 정리하세요.'
+                ? '아래 운영 패널에서 명단·팀장 정리.'
                 : '총무가 참가 명단을 정리하는 중입니다. 이 화면을 켜두세요.'
             } else if (status === 'ready_check') {
               if (isManager && iAmReady) {
@@ -1403,7 +1446,7 @@ export default function DraftPortalClient({
                   onChanged={fetchState}
                   // 감독관 코드로는 DELETE 라우트가 401 — 눌러도 실패하는 버튼은 아예 감춘다.
                   // 단 테스트 세션은 서버가 감독관 코드 삭제를 허용한다(리허설 뒷정리).
-                  canDelete={!!state?.draft?.is_test}
+                  canDelete={embedded || !!state?.draft?.is_test}
                   // 포털에는 페이즈 카드가 이미 단계별 주요 액션을 들고 있다 — 컨트롤의 자체 주요 버튼은 감춘다
                   showPrimary={false}
                 />
