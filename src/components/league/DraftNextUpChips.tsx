@@ -80,18 +80,18 @@ export default function DraftNextUpChips({
   const byId = Object.fromEntries(teams.map(t => [t.id, t]))
 
   return (
-    <div className="flex items-center gap-1 min-w-0 shrink" aria-label="다음 픽 순서">
+    <div className="flex items-center gap-1 min-w-0 shrink-0 order-last basis-full sm:order-none sm:basis-auto" aria-label="다음 픽 순서">
       <span className="text-sm text-[var(--mm-muted)] font-bold shrink-0">다음</span>
       {ids.map((id, i) => {
         const t = byId[id]
         return (
           <span
             key={`${id}-${i}`}
-            className={`inline-flex items-center gap-1 min-w-0 ${i === 0 ? '' : 'hidden sm:inline-flex'}`}
+            className={`inline-flex items-center gap-1 shrink-0`}
           >
             {i > 0 && <ChevronRight size={14} className="text-[var(--mm-muted)] shrink-0" aria-hidden />}
             <span className="w-2.5 h-2.5 rounded-full shrink-0 border" style={{ backgroundColor: teamInk(t?.color).bg, borderColor: teamInk(t?.color).border }} aria-hidden />
-            <span className="text-sm font-bold text-[var(--mm-ink-soft)] truncate min-w-0 max-w-[5.5rem] lg:max-w-none">
+            <span className="text-sm font-bold text-[var(--mm-ink-soft)] whitespace-nowrap">
               {t?.name ?? '?'}
             </span>
           </span>

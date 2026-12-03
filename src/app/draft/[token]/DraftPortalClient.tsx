@@ -13,7 +13,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { KeyRound, Trophy, Crown, ShieldCheck, CheckCircle2, Circle, LogOut, Timer, Users, Dice5, Hand, Video, Volume2, VolumeX, FlaskConical, Mic, MicOff } from 'lucide-react'
+import { KeyRound, Trophy, Crown, ShieldCheck, CheckCircle2, Circle, LogOut, Timer, Users, Dice5, Hand, Video, Volume2, VolumeX, FlaskConical, Mic, MicOff, Music } from 'lucide-react'
 import BodyPortal from '@/components/ui/BodyPortal'
 import DraftSessionControl from '@/components/league/DraftSessionControl'
 import DraftLotteryReveal from '@/components/league/DraftLotteryReveal'
@@ -30,6 +30,7 @@ import { primeAudio, playMyTurnBeep, playBeep, setMuted, isMuted } from '@/lib/d
 import { teamInk, teamAccentOnDark, maxTintAlphaForLightText, swatchEdge } from '@/lib/util/contrastColor'
 import { createClient } from '@/lib/supabase/client'
 import { useVisiblePolling } from '@/lib/hooks/useVisiblePolling'
+import { setBgm } from '@/lib/draftBgm'
 import { positionShortOf } from '@/lib/league/positionGroup'
 import { say, sayLater, isVoiceOn, setVoiceOn, stopVoice, teamClip, unlockVoice, onVoiceFail, primeVoice } from '@/lib/draftVoice'
 
@@ -1147,6 +1148,8 @@ export default function DraftPortalClient({
     document.addEventListener('visibilitychange', grab)
     return () => { alive = false; document.removeEventListener('visibilitychange', grab); lock?.release().catch(() => {}) }
   }, [liveStatus])
+  const [bgmOn, setBgmOn] = useState(false)
+  useEffect(() => () => setBgm(false), [])  // 화면을 떠나면 끈다
   const voicePrevRef = useRef<{ id: string; status: string; race: string | null; picks: number; round: number; clockKey: string | null } | null>(null)
   useEffect(() => {
     const d = state?.draft
@@ -1157,15 +1160,15 @@ export default function DraftPortalClient({
     // 다른 세션(분기)으로 바뀐 첫 순간은 「바뀜」이 아니다 — 지난 분기를 열 때 완료 안내가 울렸다(2026-12-03)
     if (!prev || prev.id !== cur.id || !voiceOn) return
     if (prev.status !== cur.status) {
-      if (cur.status === 'lottery_waiting') say('lottery_open')
-      else if (cur.status === 'in_progress' && prev.status !== 'in_progress') say('draft_start', 'round_1')
+      if (cur.status === 'lottery_waiting') window.setTimeout(() => { if (voicePrevRef.current?.status === 'lottery_waiting' && !voicePrevRef.current.race) say('lottery_open') }, 300)
+      else if (cur.status === 'in_progress' && prev.status !== 'in_progress') { stopVoice(); say('draft_start', 'round_1') }  // 남은 추첨 안내는 버린다
       // 방금(2분 안) 끝난 경우만 — 이미 끝난 분기(4Q 탭 등)를 열 때 상태가 늦게 채워지며 울렸다(2026-12-03)
       else if (cur.status === 'completed' && d.completed_at && Date.now() - new Date(d.completed_at).getTime() < 120_000) {
         const id = cur.id
         window.setTimeout(() => { if (voicePrevRef.current?.id === id) say('draft_end') }, 4000)
       }
     }
-    if (!prev.race && cur.race) say('lottery_go')
+    if (!prev.race && cur.race && cur.status === 'lottery_waiting') say('lottery_go')
     if (prev.status !== 'lottery_done' && cur.status === 'lottery_done') window.setTimeout(() => { if (voicePrevRef.current?.status === 'lottery_done') say('lottery_done') }, 6000)  // 그새 시작을 눌렀으면 추첨 안내는 건너뜀
     if (cur.picks > prev.picks) {
       const latest = [...(state?.picks ?? [])].sort((a, b) => b.pick_number - a.pick_number)[0]
@@ -1233,11 +1236,11 @@ export default function DraftPortalClient({
       {/* 상단 고정 1줄 상태 바 — 스크롤해도 "지금 누구 차례, 몇 초 남았나"가 사라지지 않게 */}
       {draft?.status === 'in_progress' && (
         <div
-          className="sticky z-30 mb-2 rounded-lg px-3 py-2 min-h-11 flex items-center gap-2 bg-[var(--mm-panel)] border border-[var(--mm-rule)]"
+          className="sticky z-30 mb-2 rounded-lg px-3 py-2 min-h-11 flex flex-wrap items-center gap-x-2 gap-y-1 bg-[var(--mm-panel)] border border-[var(--mm-rule)]"
           style={{ top: 'env(safe-area-inset-top, 0px)' }}
         >
           <span className="w-3 h-3 rounded-full shrink-0 border" style={{ backgroundColor: teamInk(currentTeam?.color).bg, borderColor: teamInk(currentTeam?.color).border }} aria-hidden />
-          <span className="text-base font-bold text-[var(--mm-ink)] truncate min-w-0 max-w-[40%] lg:max-w-none">{currentTeam?.name ?? '대기 중'}</span>
+          <span className="text-base font-bold text-[var(--mm-ink)] whitespace-nowrap">{currentTeam?.name ?? '대기 중'}</span>
           {isMyTurn && (
             <span className="shrink-0 px-2 py-0.5 rounded-md bg-[var(--mm-positive-bg)] text-[var(--mm-positive-fg)] border border-[var(--mm-positive)] text-sm font-black">내 차례</span>
           )}
@@ -1332,6 +1335,17 @@ export default function DraftPortalClient({
           >
             {voiceOn ? <Mic size={16} aria-hidden /> : <MicOff size={16} aria-hidden />}
             <span className="hidden sm:inline">AI 목소리</span>
+          </button>
+          {/* 배경음악 — 이 기기만 · 누를 때만 켠다(자동 재생 규칙). 나레이션 중엔 저절로 작아진다 */}
+          <button
+            type="button"
+            onClick={() => { const n = !bgmOn; setBgmOn(n); setBgm(n) }}
+            aria-pressed={bgmOn}
+            title={bgmOn ? '배경음악 끄기' : '배경음악 켜기 (이 기기만)'}
+            className={`min-h-11 px-2.5 inline-flex items-center gap-1.5 rounded-md border text-sm font-bold whitespace-nowrap cursor-pointer shrink-0 ${bgmOn ? 'bg-[var(--mm-yellow)] border-[var(--mm-yellow-strong)] text-[var(--mm-black)]' : 'border-[var(--mm-rule)] text-[var(--mm-muted)] hover:text-[var(--mm-ink)]'}`}
+          >
+            <Music size={16} aria-hidden />
+            <span className="hidden sm:inline">음악</span>
           </button>
           {!auth && embedded ? (
             loginState === 'login' && onLogin ? (
