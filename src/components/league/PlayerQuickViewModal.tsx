@@ -1265,7 +1265,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                       {/* 주 공격 · 가장 정확한 존 · 속공 득점 = 가로 세 칸(2026-12-03 운영진 — 비중 숫자 없음) */}
                       <div className="grid grid-cols-3 gap-2">
                         {[
-                          primary ? { k: '주 공격', v: primary.label, sub: null as string | null, hi: true } : null,
+                          primary ? { k: '주 공격', v: primary.label, sub: `비중 ${primary.data.dist.toFixed(0)}%` as string | null, hi: true } : null,
                           bestPct ? { k: '정확한 존', v: bestPct.label, sub: `${bestPct.data.fg_pct.toFixed(0)}%`, hi: false } : null,
                           viewDetail?.player_stats?.fb_pts != null ? { k: '속공 득점', v: `${viewDetail.player_stats.fbpg ?? 0}점`, sub: '하루 평균', hi: false } : null,
                         ].filter((c): c is NonNullable<typeof c> => !!c).map(c => (
