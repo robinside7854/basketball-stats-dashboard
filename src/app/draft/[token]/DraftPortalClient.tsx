@@ -1181,7 +1181,7 @@ export default function DraftPortalClient({
       }
     }
     if (!prev.race && cur.race && cur.status === 'lottery_waiting') say('lottery_go')
-    if (prev.status !== 'lottery_done' && cur.status === 'lottery_done') window.setTimeout(() => { if (voicePrevRef.current?.status === 'lottery_done') say('lottery_done') }, 6000)  // 그새 시작을 눌렀으면 추첨 안내는 건너뜀
+    // 추첨 완료 안내는 결과 목록이 화면에 뜬 순간에 한다(DraftLotteryReveal onResult, 2026-12-03 운영진)
     if (cur.picks > prev.picks) {
       const latest = [...(state?.picks ?? [])].sort((a, b) => b.pick_number - a.pick_number)[0]
       if (latest) {
@@ -1744,6 +1744,7 @@ export default function DraftPortalClient({
           raceStartedAt={state.draft.race_started_at ?? null}
           canStart={auth?.role === 'supervisor'}
           onStart={startRace}
+          onResult={() => { if (state.draft?.status === 'lottery_done') say('lottery_done') }}
           onClose={() => {
             setShowLottery(false)
             // 같은 추첨 결과(draft_order)는 새로고침 시 재노출 차단.

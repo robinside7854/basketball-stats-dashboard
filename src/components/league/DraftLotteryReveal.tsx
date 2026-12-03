@@ -45,6 +45,8 @@ interface Props {
   odds: Record<string, number> | null
   teams: Team[]
   onClose: () => void
+  /** 결과 목록이 뜬 순간(안내 멘트용) */
+  onResult?: () => void
   /** 총무가 「출발」을 누른 시각. null 이면 아직 대기 — 레이스가 시작되지 않는다. */
   raceStartedAt: string | null
   /** 이 화면에서 출발을 누를 수 있는가 (총무/PIN 어드민) */
@@ -84,7 +86,7 @@ const WAIT_CAM_Y = -6
 const WAIT_VIEW_H = 24
 
 export default function DraftLotteryReveal({
-  order, odds, teams, onClose, raceStartedAt, canStart = false, onStart,
+  order, odds, teams, onClose, onResult, raceStartedAt, canStart = false, onStart,
 }: Props) {
   const teamMap = Object.fromEntries(teams.map(t => [t.id, t]))
   const teamInfo: Record<string, TeamInfo> = Object.fromEntries(
@@ -121,6 +123,7 @@ export default function DraftLotteryReveal({
     setRevealed(order.length)
     setPhase('list')
     try { playLotteryHorn() } catch { /* ignore */ }
+    try { onResult?.() } catch { /* ignore */ }
     timersRef.current.push(setTimeout(() => onClose(), REVEALED_AUTO_CLOSE_MS))
     // onClose 는 부모가 재생성하지 않는다고 가정(종전 구현과 동일한 전제)
     // eslint-disable-next-line react-hooks/exhaustive-deps
