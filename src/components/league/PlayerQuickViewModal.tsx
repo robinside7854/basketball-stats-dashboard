@@ -941,7 +941,8 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
               <div className="px-4 sm:px-5 py-3 sm:py-4">
                 {viewDetail.form?.last && (
                   <div className="mb-3">
-                    <PlayerLastDayCard form={viewDetail.form} record={lastLog?.date === viewDetail.form.last.date ? lastLog.record : null} />
+                    <PlayerLastDayCard form={viewDetail.form} record={lastLog?.date === viewDetail.form.last.date ? lastLog.record : null}
+                      extra={lastLog?.date === viewDetail.form.last.date ? { stl: lastLog.stl ?? 0, blk: lastLog.blk ?? 0 } : null} />
                   </div>
                 )}
                 {/* 레이더 + 나의 강점 한 묶음(2026-12-03 운영진 — 알약 줄을 따로 두지 않는다) */}

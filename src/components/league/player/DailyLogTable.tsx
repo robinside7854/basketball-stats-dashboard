@@ -43,8 +43,8 @@ export default function DailyLogTable({ rows, hrefOf, onNavigate }: { rows: Dail
         <table className="mm-fit">
           <thead>
             <tr style={{ borderBottom: '1px solid var(--mm-rule)' }}>
-              {['날짜', '득점', '리바', '어시', '스틸', '블록', '야투', '3점률'].map(h => (
-                <th key={h} scope="col" className={`t-th ${h === '날짜' ? 'text-left w-11 sm:w-14' : h === '야투' ? 'text-right w-12 sm:w-16' : 'text-right'}`} style={{ color: 'var(--mm-muted)' }}>{h}</th>
+              {['날짜', '득점', '리바', '어시', '스틸', '블록', '야투', '3점'].map(h => (
+                <th key={h} scope="col" className={`t-th ${h === '날짜' ? 'text-left w-11 sm:w-14' : h === '야투' || h === '3점' ? 'text-center w-12 sm:w-16' : 'text-center'}`} style={{ color: 'var(--mm-muted)' }}>{h}</th>
               ))}
             </tr>
           </thead>
@@ -61,16 +61,19 @@ export default function DailyLogTable({ rows, hrefOf, onNavigate }: { rows: Dail
                       ? <Link href={hrefOf(g.date)} onClick={e => { e.stopPropagation(); onNavigate?.() }} className="underline underline-offset-2 decoration-[color:var(--mm-rule)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]" aria-label={`${g.date} 박스스코어 보기`}>{g.date.slice(5)}</Link>
                       : (g.date?.slice(5) ?? '—')}
                   </td>
-                  <td className="t-td-key text-right">{g.pts}</td>
-                  <td className="t-td text-right" style={{ color: 'var(--mm-ink-soft)' }}>{g.reb}</td>
-                  <td className="t-td text-right" style={{ color: 'var(--mm-ink-soft)' }}>{g.ast}</td>
-                  <td className="t-td text-right" style={{ color: 'var(--mm-yellow-strong)' }}>{g.stl ?? 0}</td>
-                  <td className="t-td text-right" style={{ color: 'var(--mm-yellow-strong)' }}>{g.blk ?? 0}</td>
-                  <td className="t-td text-right" style={{ color: 'var(--mm-ink-soft)' }}>
-                    {g.fgm}/{g.fga}
+                  <td className="t-td-key text-center">{g.pts}</td>
+                  <td className="t-td text-center" style={{ color: 'var(--mm-ink-soft)' }}>{g.reb}</td>
+                  <td className="t-td text-center" style={{ color: 'var(--mm-ink-soft)' }}>{g.ast}</td>
+                  <td className="t-td text-center" style={{ color: 'var(--mm-yellow-strong)' }}>{g.stl ?? 0}</td>
+                  <td className="t-td text-center" style={{ color: 'var(--mm-yellow-strong)' }}>{g.blk ?? 0}</td>
+                  <td className="t-td text-center" style={{ color: 'var(--mm-ink-soft)' }}>
+                    {g.fgm}/<wbr />{g.fga}
                     <span className="block text-[12px] font-semibold" style={{ color: 'var(--mm-muted)' }}>{fgPct != null ? `${fgPct}%` : '—'}</span>
                   </td>
-                  <td className="t-td text-right" style={{ color: 'var(--mm-yellow-strong)' }}>{fg3Pct != null ? `${fg3Pct}%` : '—'}</td>
+                  <td className="t-td text-center" style={{ color: 'var(--mm-ink-soft)' }}>
+                    {g.fg3m ?? 0}/<wbr />{g.fg3a ?? 0}
+                    <span className="block text-[12px] font-semibold" style={{ color: 'var(--mm-muted)' }}>{fg3Pct != null ? `${fg3Pct}%` : '—'}</span>
+                  </td>
                 </tr>
               )
             })}

@@ -341,7 +341,8 @@ export function MiniLineChart({
           {reference != null && (
             <g>
               <line x1={PAD.left} x2={width - PAD.right} y1={y(reference)} y2={y(reference)} stroke="var(--mm-muted)" strokeDasharray="3 3" />
-              <text x={width - PAD.right - 2} y={y(reference) + 14} textAnchor="end" fontSize={13} fill="var(--mm-muted)" className="tabular-nums">
+              <text x={PAD.left + 4} y={y(reference) - 5} textAnchor="start" fontSize={12} fill="var(--mm-muted)" className="tabular-nums"
+                stroke="var(--mm-panel)" strokeWidth={4} strokeLinejoin="round" style={{ paintOrder: 'stroke' }}>
                 {referenceLabel ?? '평균'} {fmt(reference)}
               </text>
             </g>

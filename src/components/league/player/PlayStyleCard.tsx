@@ -12,11 +12,11 @@ export function PlayStyleTags({ style }: { style: PlayStyle }) {
   return (
     <div>
       <p className="font-jersey text-xs font-bold mb-2" style={{ color: 'var(--mm-yellow-strong)' }}>한눈에 보는 플레이스타일</p>
-      <ul className="flex flex-wrap gap-1.5" aria-label="플레이스타일 요약">
-        {style.tags.map(t => (
-          <li key={t.key} className="inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1.5 text-sm font-black"
+      <ul className="flex flex-nowrap gap-1" aria-label="플레이스타일 요약">
+        {style.tags.slice(0, 4).map(t => (  // 한 줄(2026-12-03 운영진) — 많아도 넷까지
+          <li key={t.key} className="flex-1 min-w-0 inline-flex flex-col items-center justify-center text-center rounded-sm px-1 py-1.5 text-[12px] leading-tight font-black break-keep"
             style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink)' }}>
-            <span className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>{SIDE_LABEL[t.side]}</span>
+            <span className="text-[12px] font-bold leading-none mb-0.5" style={{ color: 'var(--mm-muted)' }}>{SIDE_LABEL[t.side]}</span>
             {t.label}
           </li>
         ))}

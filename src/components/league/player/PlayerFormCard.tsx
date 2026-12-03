@@ -36,10 +36,12 @@ function dayLabel(date: string): string {
 }
 
 /** 요약 탭 맨 위 — 지난 경기일 득점·리바·어시 + 평소보다 ↑/−/↓ + 그날 팀 전적 */
-export function PlayerLastDayCard({ form, record }: {
+export function PlayerLastDayCard({ form, record, extra }: {
   form: PlayerForm
   /** 그날 내 팀 전적(하루 합산) — 없으면 줄을 생략 */
   record?: { wins: number; losses: number; draws: number } | null
+  /** 그날 스틸·블록(일별 기록 마지막 줄) — 2026-12-03 운영진 */
+  extra?: { stl: number; blk: number } | null
 }) {
   const last = form.last
   if (!last) return null
@@ -56,13 +58,14 @@ export function PlayerLastDayCard({ form, record }: {
         <span style={{ color: 'var(--mm-ink)' }}>지난 경기일 · {dayLabel(last.date)}</span>
         {rec && <span className="tabular-nums">{rec}</span>}
       </p>
-      <div className="grid grid-cols-3 gap-2 mt-1.5">
-        {FORM_STATS.map(s => {
+      <div className={`grid ${extra ? 'grid-cols-5' : 'grid-cols-3'} gap-2 mt-1.5`}>
+        {[...FORM_STATS.map(s => ({ key: s.key as string, label: s.label, unit: s.unit, v: last.values[s.key] })),
+          ...(extra ? [{ key: 'stl', label: '스틸', unit: '개', v: extra.stl }, { key: 'blk', label: '블록', unit: '개', v: extra.blk }] : [])].map(s => {
           return (
             <div key={s.key} className="min-w-0">
               <p className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>{s.label}</p>
               <p className="font-jersey font-black text-2xl leading-none tabular-nums mt-0.5" style={{ color: 'var(--mm-ink)' }}>
-                {last.values[s.key]}<span className="text-sm font-bold ml-0.5" style={{ color: 'var(--mm-ink-soft)' }}>{s.unit}</span>
+                {s.v}<span className="text-sm font-bold ml-0.5" style={{ color: 'var(--mm-ink-soft)' }}>{s.unit}</span>
               </p>
             </div>
           )
