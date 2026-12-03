@@ -1159,7 +1159,11 @@ export default function DraftPortalClient({
     if (prev.status !== cur.status) {
       if (cur.status === 'lottery_waiting') say('lottery_open')
       else if (cur.status === 'in_progress' && prev.status !== 'in_progress') say('draft_start', 'round_1')
-      else if (cur.status === 'completed') sayLater(4000, 'draft_end')
+      // 방금(2분 안) 끝난 경우만 — 이미 끝난 분기(4Q 탭 등)를 열 때 상태가 늦게 채워지며 울렸다(2026-12-03)
+      else if (cur.status === 'completed' && d.completed_at && Date.now() - new Date(d.completed_at).getTime() < 120_000) {
+        const id = cur.id
+        window.setTimeout(() => { if (voicePrevRef.current?.id === id) say('draft_end') }, 4000)
+      }
     }
     if (!prev.race && cur.race) say('lottery_go')
     if (prev.status !== 'lottery_done' && cur.status === 'lottery_done') window.setTimeout(() => { if (voicePrevRef.current?.status === 'lottery_done') say('lottery_done') }, 6000)  // 그새 시작을 눌렀으면 추첨 안내는 건너뜀
