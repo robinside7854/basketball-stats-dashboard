@@ -38,6 +38,7 @@ export interface LeaguePlayer {
   number: number | null
   position: string | null
   birth_date: string | null
+  nickname?: string | null
   plus_one: boolean
   is_guest?: boolean
   photo_url?: string | null

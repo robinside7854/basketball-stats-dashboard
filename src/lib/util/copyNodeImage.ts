@@ -3,9 +3,9 @@
 //   iOS 사파리는 클릭 순간 ClipboardItem 을 만들어야 해서 그림은 약속(Promise)으로 넘긴다.
 //   클립보드가 안 되는 브라우저만 공유 창 → 내려받기로 물러난다.
 //   결과: 'copied' | 'shared' | 'downloaded' | 'cancelled' — 실패면 throw.
-export async function copyNodeImage(node: HTMLElement, fileName: string, title: string): Promise<'copied' | 'shared' | 'downloaded' | 'cancelled'> {
+export async function copyNodeImage(node: HTMLElement, fileName: string, title: string, bg = '#ffffff'): Promise<'copied' | 'shared' | 'downloaded' | 'cancelled'> {
   const blobP = import('html-to-image')
-    .then(({ toBlob }) => toBlob(node, { pixelRatio: 2, backgroundColor: '#ffffff', cacheBust: true }))
+    .then(({ toBlob }) => toBlob(node, { pixelRatio: 2, backgroundColor: bg, cacheBust: true }))
     .then(b => { if (!b) throw new Error('빈 그림'); return b })
   const CI = (window as unknown as { ClipboardItem?: typeof ClipboardItem }).ClipboardItem
   if (CI && navigator.clipboard?.write) {

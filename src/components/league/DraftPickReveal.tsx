@@ -656,7 +656,7 @@ interface StatBox {
  */
 /** 강점 한 줄 — 리그 순위가 가장 높은 부문 하나 */
 function strengthOf(brief: DraftPlayerBrief | null | undefined): string | null {
-  if (!brief?.gp || !brief.rank) return null
+  if (!brief?.gp || !brief.rank) return brief?.nickname?.trim() || null
   const names: [keyof NonNullable<DraftPlayerBrief['rank']>, string][] = [
     ['ppg', '득점'], ['rpg', '리바운드'], ['apg', '어시스트'], ['spg', '스틸'], ['bpg', '블록'], ['fg_pct', '야투율'], ['fg3_pct', '3점슛'],
   ]
@@ -669,7 +669,9 @@ function strengthOf(brief: DraftPlayerBrief | null | undefined): string | null {
     const r = brief.rank[k]
     if (r != null && (!best || r < best[1])) best = [n, r]
   }
-  return best ? `${best[0]} 리그 ${best[1]}위 · ${nick[best[0]]}` : null
+  const own = brief.nickname?.trim()
+  if (!best) return own || null
+  return `${best[0]} 리그 ${best[1]}위 · ${own || nick[best[0]]}`
 }
 
 function buildStatBoxes(brief: DraftPlayerBrief | null | undefined): StatBox[] {

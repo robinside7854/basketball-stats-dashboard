@@ -17,6 +17,7 @@ import SectionCard from '@/components/league/ui/SectionCard'
 const PlayerQuickViewModal = dynamic(() => import('@/components/league/PlayerQuickViewModal'), { ssr: false })
 import { swatchEdge } from '@/lib/util/contrastColor'
 import MonthlyRosterPanel from './MonthlyRosterPanel'
+import NicknamePanel from './NicknamePanel'
 import { pickCurrentQuarter } from '@/lib/league/currentQuarter'
 import SignupRateCard from '@/components/league/auth/SignupRateCard'
 import type { LeaguePlayer, LeagueTeam, Quarter } from '@/types/league'
@@ -911,6 +912,8 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
           headers={leagueHeaders}
         />
       )}
+
+      {isEditMode && <NicknamePanel leagueId={leagueId} players={players} />}
 
       {/* 선수 카드(사진·+1·삭제)는 접어 둔다 — 명단 편집 = 달별 끌어 옮기기가 주 작업(2026-11-08 운영진).
           지운 게 아니라 접은 것: +1 지정·선수 삭제는 여기서 한다. */}

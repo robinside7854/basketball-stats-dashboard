@@ -8,6 +8,7 @@
 // - "닫기" 로 일반 사용자 dismiss; 감독관 노출은 부모가 제어
 
 import { useEffect, useRef, useState } from 'react'
+import { copyNodeImage } from '@/lib/util/copyNodeImage'
 import { toast } from 'sonner'
 import { Trophy, Download, X, Users, Clock, Crown, Zap, Hourglass, Eye, EyeOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -155,26 +156,17 @@ export default function DraftFinalResult({ open, onClose, title, teams, picks, d
     if (!captureRef.current) return
     setDownloading(true)
     try {
-      const { toPng } = await import('html-to-image')
-      const dataUrl = await toPng(captureRef.current, {
-        cacheBust: true,
-        pixelRatio: 2,
-        backgroundColor: '#0a0a0f',
-      })
-      const a = document.createElement('a')
       const safeName = title.replace(/[^a-zA-Z0-9가-힣0-9.\-_]/g, '_').slice(0, 80)
-      a.href = dataUrl
-      a.download = `${safeName || 'draft-result'}.png`
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
+      const r = await copyNodeImage(captureRef.current, `${safeName || 'draft-result'}.png`, title, '#0a0a0f')
+      if (r === 'copied') toast.success('이미지를 복사했어요. 카톡에 붙여 넣으세요.', { position: 'bottom-center' })
     } catch (e) {
-      console.error('[final-result] PNG export failed', e)
-      toast.error('이미지 저장에 실패했습니다 — 화면 캡처를 사용해 주세요', { duration: 5000, position: 'bottom-center' })
+      console.error('[final-result] 이미지 복사 실패', e)
+      toast.error('이미지 복사에 실패했어요. 화면 캡처를 써 주세요.', { duration: 5000, position: 'bottom-center' })
     } finally {
       setDownloading(false)
     }
   }
+
 
   return (
     // 1920×1080 에서 「이미지로 저장」·「닫기」가 화면 밖으로 밀려나 있었다(2026-09-16 실측).
@@ -380,7 +372,7 @@ export default function DraftFinalResult({ open, onClose, title, teams, picks, d
             className="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-[#ffffff] font-black text-base sm:text-lg min-h-11 h-12 sm:h-14 px-6 sm:px-8 shadow-2xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
           >
             <Download size={20} className="mr-2" />
-            {downloading ? '저장 중...' : '이미지로 저장'}
+            {downloading ? '복사 중' : '이미지 복사'}
           </Button>
           <Button
             onClick={onClose}

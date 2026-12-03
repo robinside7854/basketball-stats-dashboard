@@ -1,0 +1,65 @@
+'use client'
+// 선수 별명 한꺼번에 적기(2026-12-03 운영진) — 칸에 적고 Enter 면 저장 + 다음 선수로.
+// 드래프트 픽 카드의 강점 줄 별명으로 쓴다(비어 있으면 기록으로 자동 별명).
+import { useRef, useState } from 'react'
+import { ChevronDown, Check } from 'lucide-react'
+import { toast } from 'sonner'
+
+type P = { id: string; name: string; nickname?: string | null; is_guest?: boolean | null }
+
+export default function NicknamePanel({ leagueId, players }: { leagueId: string; players: P[] }) {
+  const list = players.filter(p => !p.is_guest).sort((a, b) => a.name.localeCompare(b.name, 'ko'))
+  const [vals, setVals] = useState<Record<string, string>>({})
+  const [saved, setSaved] = useState<Record<string, string>>({})
+  const refs = useRef<(HTMLInputElement | null)[]>([])
+  const orig = (p: P) => saved[p.id] ?? p.nickname ?? ''
+  const filled = list.filter(p => (vals[p.id] ?? orig(p)).trim()).length
+
+  async function save(p: P) {
+    const v = (vals[p.id] ?? orig(p)).trim()
+    if (v === orig(p).trim()) return
+    const r = await fetch(`/api/leagues/${leagueId}/players?playerId=${p.id}`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nickname: v }),
+    }).catch(() => null)
+    if (!r?.ok) { toast.error(`${p.name} 별명 저장 실패`); return }
+    setSaved(s => ({ ...s, [p.id]: v }))
+  }
+
+  return (
+    <details className="group/nick rounded-md border border-[var(--mm-rule)] bg-[var(--mm-panel)] px-3">
+      <summary className="flex items-center gap-2 min-h-11 cursor-pointer list-none select-none font-bold text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)]">
+        <ChevronDown size={16} aria-hidden className="shrink-0 transition-transform group-open/nick:rotate-180" />
+        선수 별명 <span className="text-sm font-medium text-[var(--mm-muted)]">{filled}/{list.length}명</span>
+      </summary>
+      <p className="pb-2 text-sm text-[var(--mm-muted)] break-keep">적고 Enter. 저장 후 다음 선수로.</p>
+      <div className="grid gap-1.5 pb-3 sm:grid-cols-2 lg:grid-cols-3">
+        {list.map((p, i) => {
+          const cur = vals[p.id] ?? orig(p)
+          const done = !!orig(p).trim() && cur.trim() === orig(p).trim()
+          return (
+            <label key={p.id} className="flex items-center gap-2 min-h-11">
+              <span className="min-w-16 shrink-0 font-bold text-[var(--mm-ink)] whitespace-nowrap">{p.name}</span>
+              <input
+                ref={el => { refs.current[i] = el }}
+                value={cur}
+                maxLength={20}
+                enterKeyHint="next"
+                placeholder="별명"
+                onChange={e => setVals(v => ({ ...v, [p.id]: e.target.value }))}
+                onBlur={() => void save(p)}
+                onKeyDown={e => {
+                  if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+                  e.preventDefault()
+                  const next = refs.current[i + 1]
+                  if (next) next.focus(); else (e.target as HTMLInputElement).blur()
+                }}
+                className="min-w-0 flex-1 min-h-10 rounded-md border border-[var(--mm-rule)] bg-[var(--mm-ground)] px-2 text-[var(--mm-ink)]"
+              />
+              <Check size={16} aria-label={done ? '저장됨' : undefined} className={done ? 'text-green-600 shrink-0' : 'opacity-0 shrink-0'} />
+            </label>
+          )
+        })}
+      </div>
+    </details>
+  )
+}

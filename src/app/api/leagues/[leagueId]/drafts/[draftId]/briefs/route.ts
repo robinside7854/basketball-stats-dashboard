@@ -20,6 +20,7 @@ import { resolveTeamId } from '@/lib/league/teamScope'
 import { getPreviousQuarterId } from '@/lib/leagueStats'
 import { computeLeagueStats } from '@/lib/stats/leagueStats'
 import type { PlayerStat } from '@/types/league'
+import { meetsAttemptMin } from '@/lib/stats/eligibility'
 
 /** 순위를 매길 지표 키. 전부 **값이 클수록 1위**다(야투율 포함). */
 export type BriefRankKey = 'ppg' | 'rpg' | 'apg' | 'spg' | 'bpg' | 'fg_pct' | 'fg3_pct'
@@ -53,6 +54,8 @@ export interface DraftPlayerBrief {
   rank_total: number
   /** 직전 분기 드래프트에서 몇 번째로 뽑혔나(2026-12-03 운영진). 없으면 null = 「NEW」 */
   prev_pick?: { round: number; pick: number } | null
+  /** 운영진이 적은 별명(명단 편집 → 선수 별명) — 없으면 카드가 기록으로 자동 별명 */
+  nickname?: string | null
 }
 
 /**
@@ -146,13 +149,13 @@ export async function GET(
   const teamId = await resolveTeamId(leagueId)
   const [{ data: poolRaw }, { data: playersRaw }, season, { data: quartersRaw }] = await Promise.all([
     supabase.from('league_draft_pool').select('league_player_id').eq('draft_id', draftId),
-    supabase.from('league_players').select('id, name, position, photo_url').eq('team_id', teamId),
+    supabase.from('league_players').select('id, name, position, photo_url, nickname').eq('team_id', teamId),
     // quarterId 를 주지 않으면 = 리그 전체 시즌(모든 분기). 친선전 제외·is_started 필터는 함수 안에 있다.
     computeLeagueStats(supabase, leagueId, {}),
     supabase.from('league_quarters').select('year').eq('league_id', leagueId),
   ])
   const poolIds = new Set((poolRaw ?? []).map(p => p.league_player_id as string))
-  const players = ((playersRaw ?? []) as { id: string; name: string; position: string | null; photo_url: string | null }[])
+  const players = ((playersRaw ?? []) as { id: string; name: string; position: string | null; photo_url: string | null; nickname: string | null }[])
     .filter(p => poolIds.has(p.id))
 
   // ── 시즌 라벨 ──────────────────────────────────────────────────────────────
@@ -169,7 +172,10 @@ export async function GET(
   const qualified = season.players.filter(p => p.gp >= RANK_MIN_GP)
   const rankTotal = qualified.length
   const rankByKey = Object.fromEntries(
-    RANK_KEYS.map(k => [k, competitionRank(qualified.map(p => ({ id: p.player_id, v: p[k] })))]),
+    // 성공률은 시도 기준을 채운 선수만(리더보드와 같은 규칙) — 3점 몇 개 던진 센터가 「3점 강점」으로 뜨던 것(2026-12-03 운영진)
+    RANK_KEYS.map(k => [k, competitionRank(qualified
+      .filter(p => k === 'fg_pct' ? meetsAttemptMin(p, 'fg_pct') : k === 'fg3_pct' ? meetsAttemptMin(p, 'fg3_pct') : true)
+      .map(p => ({ id: p.player_id, v: p[k] })))]),
   ) as Record<BriefRankKey, Record<string, number>>
   const rankOf = (pid: string): Record<BriefRankKey, number | null> =>
     Object.fromEntries(RANK_KEYS.map(k => [k, rankByKey[k][pid] ?? null])) as Record<BriefRankKey, number | null>
@@ -230,6 +236,7 @@ export async function GET(
       seasonRounds,
     )
     briefs[p.id].prev_pick = prevPickOf[p.id] ?? null
+    briefs[p.id].nickname = p.nickname ?? null
   }
 
   return NextResponse.json({
