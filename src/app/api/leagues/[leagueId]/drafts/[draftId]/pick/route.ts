@@ -30,6 +30,7 @@ interface DraftRow {
   pick_seconds: number
   /** 리허설 세션 — true 면 분기 멤버십(league_player_quarters)을 쓰지 않는다 */
   is_test: boolean
+  started_at: string | null
 }
 
 /**
@@ -65,7 +66,7 @@ export async function POST(
   // 드래프트 조회
   const { data: draft } = await supabase
     .from('league_drafts')
-    .select('id, league_id, quarter_id, status, draft_order, current_pick_index, current_round, total_picks, method, pick_seconds, is_test')
+    .select('id, league_id, quarter_id, status, draft_order, current_pick_index, current_round, total_picks, method, pick_seconds, is_test, started_at')
     .eq('id', draftId)
     .eq('league_id', leagueId)
     .maybeSingle()
@@ -73,6 +74,10 @@ export async function POST(
   const d = draft as DraftRow
   if (d.status !== 'in_progress') {
     return NextResponse.json({ error: `진행 중이 아닙니다 (status=${d.status})` }, { status: 409 })
+  }
+  // 첫 픽은 시작 안내(약 9초)가 끝난 뒤에만(2026-12-03 운영진 — 픽이 먼저 되고 안내가 뒤늦게 나왔다)
+  if (d.total_picks === 0 && d.started_at && Date.now() < new Date(d.started_at).getTime() + 9_000) {
+    return NextResponse.json({ error: '시작 안내 중이에요. 잠시 뒤에 지명해 주세요.' }, { status: 409 })
   }
 
   // 단장 코드 검증

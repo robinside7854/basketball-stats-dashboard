@@ -47,11 +47,28 @@ export default function LeagueDraftPage() {
     const qs: Quarter[] = await fetch(`/api/leagues/${leagueId}/quarters`).then(r => r.json()).catch(() => [])
     setQuarters(Array.isArray(qs) ? qs : [])
     if (select) { setQid(select); return }
+    // 새로고침해도 보던 분기로(2026-12-03 — 지금 분기로 튕겨 다른 세션의 추첨 대기 화면이 떴다): 주소 ?q= 먼저
+    const fromUrl = new URLSearchParams(window.location.search).get('q')
+    if (fromUrl && (qs ?? []).some(q => q.id === fromUrl)) { setQid(fromUrl); return }
+    // 진행 중인 드래프트가 있는 분기를 먼저(메뉴로 다시 들어와도 그 판으로)
+    const live = await Promise.all((qs ?? []).slice(-6).map(q =>
+      fetch(`/api/leagues/${leagueId}/drafts/current?quarterId=${q.id}`, { cache: 'no-store' })
+        .then(r => (r.ok ? r.json() : null)).then(d => (['ready_check', 'lottery_waiting', 'lottery_done', 'in_progress'].includes(d?.draft?.status) ? q.id : null)).catch(() => null)))
+    const liveId = live.filter(Boolean).pop()
+    if (liveId) { setQid(liveId); return }
     const cur = (qs ?? []).find(q => q.is_current) ?? (qs ?? [])[(qs ?? []).length - 1]
     if (cur) setQid(cur.id)
   }, [leagueId])
   // eslint-disable-next-line react-hooks/set-state-in-effect -- 서버에서 읽어 오는 비동기 로드
   useEffect(() => { void loadQuarters() }, [loadQuarters])
+  // 고른 분기를 주소에 남긴다(새로고침 대비)
+  useEffect(() => {
+    if (!qid) return
+    const u = new URL(window.location.href)
+    if (u.searchParams.get('q') === qid) return
+    u.searchParams.set('q', qid)
+    window.history.replaceState(window.history.state, '', u.toString())
+  }, [qid])
 
   const loadDraft = useCallback(async () => {
     if (!qid) return

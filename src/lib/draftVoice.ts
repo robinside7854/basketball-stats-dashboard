@@ -1,5 +1,4 @@
 'use client'
-import { duckBgm } from './draftBgm'
 // 드래프트 사회자 목소리 (2026-12-03 운영진) — 박현욱 님 목소리를 AI(Qwen3 TTS)로 합성한 wav.
 //
 // 파일: public/draft-voice/<id>.wav (목록 정본 docs/draft-voice/lines.json)
@@ -52,15 +51,13 @@ export function setVoiceOn(v: boolean) {
 
 export function stopVoice() {
   queue.length = 0
-  duckBgm(false)
   if (playing) { try { playing.pause() } catch { /* ignore */ } playing = null }
 }
 
 function next() {
   if (playing) return
   const id = queue.shift()
-  if (!id) { duckBgm(false); return }
-  duckBgm(true)
+  if (!id) return
   const a = shared ?? new Audio()
   // 같은 소리 칸을 돌려 쓰므로 「이 조각의 차례」인지는 번호로 가린다(지난 조각의 늦은 실패 알림이 다음 조각을 끊지 않게)
   const my = ++turn

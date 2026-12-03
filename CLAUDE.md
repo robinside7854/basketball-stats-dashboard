@@ -924,9 +924,6 @@ PIN은 단톡방을 떠도는 4자리 공유 비밀이라, 그걸로 **영구 �
 - 입장 = 로그인: `GET /drafts/[draftId]/me` 가 어드민 → 총무, 이 세션 팀장(`league_team_quarter_leaders` · 리허설은 `test_leaders`) → 그 팀 단장, 나머지 → 관전. 기존 라우트가 X-Draft-Code 로 인가하므로 그 사람 몫 코드 행(선수에 묶임)을 만들거나 새 주인으로 고쳐 평문을 본인에게만 준다. 코드 발급 화면은 쓰지 않는다.
 - 옛 공유 링크 `/draft/<token>` 과 CEO 콘솔 `/admin/leagues/[id]/draft` 는 이 탭으로 보낸다. 홈 「드래프트 진행 중」 띠는 모두에게(팀장 진입로).
 
-### 드래프트 소리 파일 (2026-12-03 운영진)
-- 효과음 `public/draft-sfx/*.mp3` · 배경음악 `public/draft-bgm/bgm.mp3` = Mixkit 무료 소리(목록·원본 번호 `docs/draft-sfx.md`). 파일이 없으면 `draftSounds.ts` 가 합성음으로 대신한다 — 바꿀 땐 같은 이름으로 파일만 갈아 끼운다.
-
 ### 드래프트 결과는 운영진 확인 뒤 반영 (2026-11-10 운영진, 마이그레이션 131)
 - 픽(`pick`·`auto-pick`)은 `league_draft_picks` 에만 쓴다 — **분기 소속(`league_player_quarters`)은 쓰지 않는다.**
 - 끝난 실전 세션에서 운영진(어드민 ∥ CEO, 감독관 코드 불가)이 「리그에 반영하기」 → `POST /api/admin/leagues/[id]/drafts/[draftId]/apply` 가 픽을 한 번에 정규 소속으로 쓰고 `league_drafts.applied_at·applied_by_label` 을 남긴다(한 번만 · 리허설 불가 · 감사 로그 `draft.apply`).

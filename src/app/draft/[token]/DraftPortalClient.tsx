@@ -13,7 +13,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { KeyRound, Trophy, Crown, ShieldCheck, CheckCircle2, Circle, LogOut, Timer, Users, Dice5, Hand, Video, Volume2, VolumeX, FlaskConical, Mic, MicOff, Music } from 'lucide-react'
+import { KeyRound, Trophy, Crown, ShieldCheck, CheckCircle2, Circle, LogOut, Timer, Users, Dice5, Hand, Video, Volume2, VolumeX, FlaskConical, Mic, MicOff } from 'lucide-react'
 import BodyPortal from '@/components/ui/BodyPortal'
 import DraftSessionControl from '@/components/league/DraftSessionControl'
 import DraftLotteryReveal from '@/components/league/DraftLotteryReveal'
@@ -30,7 +30,6 @@ import { primeAudio, playMyTurnBeep, playBeep, setMuted, isMuted } from '@/lib/d
 import { teamInk, teamAccentOnDark, maxTintAlphaForLightText, swatchEdge } from '@/lib/util/contrastColor'
 import { createClient } from '@/lib/supabase/client'
 import { useVisiblePolling } from '@/lib/hooks/useVisiblePolling'
-import { setBgm } from '@/lib/draftBgm'
 import { positionShortOf } from '@/lib/league/positionGroup'
 import { prefetchVoice, say, sayLater, isVoiceOn, setVoiceOn, stopVoice, teamClip, unlockVoice, onVoiceFail, primeVoice } from '@/lib/draftVoice'
 
@@ -1056,7 +1055,17 @@ export default function DraftPortalClient({
   // 내 차례가 되면 pick_deadline 당 딱 한 번 자동으로 연다. 사용자가 닫았는데 폴링(1.5초)마다
   // 다시 열리면 스코어보드를 볼 수가 없다 → deadline 을 latch 로 써서 픽당 1회로 묶는다.
   const autoOpenedDeadlineRef = useRef<string | null>(null)
+  // 시작 안내(약 9초) 동안은 첫 픽 창을 열지 않는다 — 서버도 그동안 첫 픽을 막는다(2026-12-03 운영진)
+  const [introTick, setIntroTick] = useState(0)
+  const introLeftMs = draftRow?.status === 'in_progress' && (draftRow.total_picks ?? 0) === 0 && draftRow.started_at
+    ? new Date(draftRow.started_at).getTime() + 9_000 - Date.now() : 0
   useEffect(() => {
+    if (introLeftMs <= 0) return
+    const t = window.setTimeout(() => setIntroTick(x => x + 1), introLeftMs + 50)
+    return () => window.clearTimeout(t)
+  }, [introLeftMs > 0, introTick]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (introLeftMs > 0) { setPickModalOpen(false); return }
     if (!isMyTurn) {
       // 내 차례가 끝나면 열려 있던 모달을 닫는다(남의 차례에 선수 목록이 떠 있으면 오조작).
       setPickModalOpen(false)
@@ -1068,7 +1077,7 @@ export default function DraftPortalClient({
     if (autoOpenedDeadlineRef.current === key) return
     autoOpenedDeadlineRef.current = key
     setPickModalOpen(true)
-  }, [isMyTurn, draftRow?.total_picks])
+  }, [isMyTurn, draftRow?.total_picks, introTick]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 모달 (b) 영역용 파생값
   const myPicks = useMemo(
@@ -1169,8 +1178,6 @@ export default function DraftPortalClient({
     prefetchVoice([...(state?.teams ?? []).map(t => `team_${t.id}`), ...poolKey.split(',').filter(Boolean).map(id => `player_${id}`), 'auto_pick', 'pick_made'])
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [voiceOn, liveStatus, poolKey])
-  const [bgmOn, setBgmOn] = useState(false)
-  useEffect(() => () => setBgm(false), [])  // 화면을 떠나면 끈다
   const voicePrevRef = useRef<{ id: string; status: string; race: string | null; picks: number; round: number; clockKey: string | null } | null>(null)
   useEffect(() => {
     const d = state?.draft
@@ -1357,17 +1364,6 @@ export default function DraftPortalClient({
             {voiceOn ? <Mic size={16} aria-hidden /> : <MicOff size={16} aria-hidden />}
             <span className="hidden sm:inline">AI 목소리</span>
           </button>
-          {/* 배경음악 — 이 기기만 · 누를 때만 켠다(자동 재생 규칙). 나레이션 중엔 저절로 작아진다 */}
-          <button
-            type="button"
-            onClick={() => { const n = !bgmOn; setBgmOn(n); setBgm(n) }}
-            aria-pressed={bgmOn}
-            title={bgmOn ? '배경음악 끄기' : '배경음악 켜기 (이 기기만)'}
-            className={`min-h-11 px-2.5 inline-flex items-center gap-1.5 rounded-md border text-sm font-bold whitespace-nowrap cursor-pointer shrink-0 ${bgmOn ? 'bg-[var(--mm-yellow)] border-[var(--mm-yellow-strong)] text-[var(--mm-black)]' : 'border-[var(--mm-rule)] text-[var(--mm-muted)] hover:text-[var(--mm-ink)]'}`}
-          >
-            <Music size={16} aria-hidden />
-            <span className="hidden sm:inline">음악</span>
-          </button>
           {!auth && embedded ? (
             loginState === 'login' && onLogin ? (
               <Button onClick={onLogin} className="bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] text-base font-bold min-h-[44px] px-4 cursor-pointer">
@@ -1540,6 +1536,7 @@ export default function DraftPortalClient({
                 {action === 'pick' && (
                   <button
                     type="button"
+                    disabled={introLeftMs > 0}
                     onClick={() => setPickModalOpen(true)}
                     className="mt-3 w-full sm:w-auto min-h-[56px] px-6 rounded-xl bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] text-lg font-black cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
                   >
