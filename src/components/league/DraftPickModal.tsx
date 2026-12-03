@@ -44,6 +44,7 @@ export default function DraftPickModal({
   captainName,
   myPicks,
   totalRounds,
+  viewOnly = false,
 }: {
   open: boolean
   onClose: () => void
@@ -66,6 +67,8 @@ export default function DraftPickModal({
   captainName: string | null
   myPicks: PickModalMyPick[]
   totalRounds: number
+  /** 남은 선수 보기 전용(내 차례가 아닌 팀장) — 고르기·시계·연장 없음 */
+  viewOnly?: boolean
 }) {
   const [query, setQuery] = useState('')
   // 지명 확인 대화상자 대상. 행 안의 「픽 확정」은 이 창을 열 뿐이고,
@@ -138,13 +141,13 @@ export default function DraftPickModal({
       <div className="shrink-0 flex items-center gap-2 px-1 pb-2 border-b border-[var(--mm-rule)]">
         <div className="min-w-fit flex-1">
           <p className="text-sm sm:text-base font-black text-[var(--mm-ink)] whitespace-nowrap">
-            내 차례 · <span className="tabular-nums">{pickNumber}</span>순위
+            {viewOnly ? '남은 선수' : <>내 차례 · <span className="tabular-nums">{pickNumber}</span>순위</>}
           </p>
           {team && (
             <p className="text-xs sm:text-sm text-[var(--mm-muted)] whitespace-nowrap">{team.name}</p>
           )}
         </div>
-        {clockPending ? (
+        {viewOnly ? null : clockPending ? (
           <span className="shrink-0 text-base sm:text-lg font-bold text-[var(--mm-muted)] break-keep leading-tight">
             공개 중 · 곧 시작
           </span>
@@ -163,7 +166,7 @@ export default function DraftPickModal({
             {remainingSeconds}초
           </span>
         ) : null}
-        <button
+        {!viewOnly && <button
           type="button"
           onClick={onExtend}
           // 시계 시작 전 연장은 서버가 409 로 막는다 — 누를 수 있게 두면 실패 토스트만 뜬다
@@ -172,7 +175,7 @@ export default function DraftPickModal({
           aria-label={`픽 시간 ${EXTENSION_SECONDS}초 연장, ${extLeft}회 남음`}
         >
           <Clock size={14} aria-hidden />+{EXTENSION_SECONDS}초
-        </button>
+        </button>}
         <button
           type="button"
           onClick={onClose}
@@ -255,12 +258,12 @@ export default function DraftPickModal({
                 </div>
                 <div className="space-y-1">
                   {g.list.map(p => {
-                    const isSel = p.id === selectedId
+                    const isSel = !viewOnly && p.id === selectedId
                     return (
                       <div key={p.id}>
                         <button
                           type="button"
-                          onClick={() => onSelect(isSel ? null : p.id)}
+                          onClick={() => { if (!viewOnly) onSelect(isSel ? null : p.id) }}
                           aria-pressed={isSel}
                           className={`w-full min-h-11 px-1.5 sm:px-2 rounded-md border flex items-center gap-1.5 text-sm font-bold text-left cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)] ${
                             isSel ? 'border-transparent' : 'bg-[var(--mm-panel)] border-[var(--mm-rule)] text-[var(--mm-ink)] hover:border-[var(--mm-yellow)]'

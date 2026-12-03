@@ -682,11 +682,6 @@ function RankMeter({ rank, total, teamColor }: { rank: number; total: number; te
         {medal && <span className="w-3 h-3 rounded-full shrink-0" style={{ background: medal }} aria-hidden />}
         <span className="text-xs sm:text-sm font-black tabular-nums" style={{ color: medal ?? '#d4d4d8' }}>리그 {rank}위</span>
       </span>
-      {total > 0 && (
-        <span className="block w-full max-w-[6rem] h-1.5 rounded-full bg-[#27272a] overflow-hidden" title={`${total}명 중 ${rank}위`} aria-hidden>
-          <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: medal ?? teamColor }} />
-        </span>
-      )}
     </span>
   )
 }

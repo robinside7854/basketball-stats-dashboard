@@ -31,7 +31,7 @@ import { teamInk, teamAccentOnDark, maxTintAlphaForLightText, swatchEdge } from 
 import { createClient } from '@/lib/supabase/client'
 import { useVisiblePolling } from '@/lib/hooks/useVisiblePolling'
 import { positionShortOf } from '@/lib/league/positionGroup'
-import { prefetchVoice, say, sayLater, isVoiceOn, setVoiceOn, stopVoice, teamClip, unlockVoice, onVoiceFail, primeVoice } from '@/lib/draftVoice'
+import { prefetchVoice, say, isVoiceOn, setVoiceOn, stopVoice, teamClip, unlockVoice, onVoiceFail, primeVoice } from '@/lib/draftVoice'
 
 interface Team { id: string; name: string; color: string }
 interface Player { id: string; name: string; number: number | null; position: string | null; plus_one: boolean }
@@ -131,6 +131,7 @@ export default function DraftPortalClient({
   const [authing, setAuthing] = useState(false)
   // 채팅 패널 열림 — 부모가 들고 있어야 본문 컨테이너의 우측 여백(lg:pr-[360px])을 같이 움직인다.
   const [chatOpen, setChatOpen] = useState(false)
+  const [poolViewOpen, setPoolViewOpen] = useState(false)
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null)
   // 픽 감지 effect 는 1.5초마다 재실행되므로 selectedPlayerId 를 deps 에 넣으면 의존성이 흔들린다.
   // 가로채기 판정은 ref 로 읽는다 — 값 갱신은 아래 selectPlayer() 한 곳에서만.
@@ -1052,7 +1053,6 @@ export default function DraftPortalClient({
   // 표면이 #9d9d9d 가 되어 그 위 흰 글자가 2.1:1 로 무너진다(실측). 팀별로 알파 상한을 재서
   // 어두운 팀은 설계값 그대로, 밝은 팀만 옅게 깐다 — 색은 남기고 글자는 살린다.
   const tintA = myTurnColor ? maxTintAlphaForLightText(myTurnColor) : 0.7
-  const hexA = (f: number) => Math.round(Math.max(0, Math.min(1, tintA * f)) * 255).toString(16).padStart(2, '0')
 
   // ────────────────── 선수 선택 모달 자동 오픈 ──────────────────
   // 내 차례가 되면 pick_deadline 당 딱 한 번 자동으로 연다. 사용자가 닫았는데 폴링(1.5초)마다
@@ -1207,8 +1207,7 @@ export default function DraftPortalClient({
         const team = state?.teams.find(t => t.id === latest.team_id)
         const head = [latest.is_auto ? 'auto_pick' : null, teamClip(latest.team_id, team?.name)]
         // 1라운드는 이름을 감췄다가 약 8초 뒤에 공개한다 — 목소리도 그때 이름을 부른다
-        if (latest.round_number === 1) sayLater(7300, ...head, `player_${latest.player_id}`)  // 팀·이름을 한 문장으로 — 이름 공개에 맞춘다
-        else say(...head, `player_${latest.player_id}`)
+        say(...head, `player_${latest.player_id}`)
       }
     }
   }, [state?.draft, state?.picks, state?.teams, voiceOn])
@@ -1233,14 +1232,8 @@ export default function DraftPortalClient({
     Math.ceil((state?.pool_size ?? state?.picks?.length ?? 1) / Math.max(1, state?.teams?.length ?? 1)),
   )
 
-  const outerStyle = {
-    ...(myTurnColor
-      ? {
-          background: `radial-gradient(ellipse at top, ${myTurnColor}${hexA(0.57)} 0%, transparent 60%), linear-gradient(180deg, ${myTurnColor}${hexA(0.86)} 0%, ${myTurnColor}${hexA(1)} 50%, ${myTurnColor}${hexA(0.86)} 100%), #0a0a0a`,
-        }
-      : {}),
-    transition: 'background 600ms ease',
-  } as const
+  // 2026-12-03 운영진: 내 차례에 팀 색으로 배경을 칠하지 않는다(글자 색 맞추기가 어려웠다) — 고정 바탕
+  const outerStyle = {} as const
 
   // 채팅 패널이 PC 에서 고정 사이드바로 떠 있는 동안에만 우측 360px 을 비운다.
   // 픽이 돌기 전(setup·준비·추첨)에는 채팅에 오갈 말이 없는데 340px 을 상시로 먹으면
@@ -1290,7 +1283,7 @@ export default function DraftPortalClient({
           {clockPending ? (
             <span className="ml-auto shrink-0 text-base font-bold text-[var(--mm-muted)] break-keep">공개 중 · 곧 시작</span>
           ) : remainingSeconds != null ? (
-            <span className={`ml-auto shrink-0 text-lg font-black tabular-nums font-mono ${
+            <span className={`ml-auto shrink-0 text-3xl sm:text-4xl font-black tabular-nums font-mono leading-none ${
               graceInfo.inGrace ? 'text-[var(--mm-negative)]' : remainingSeconds <= 10 ? 'text-[var(--mm-negative)]' : 'text-[var(--mm-ink)]'
             }`}>
               {graceInfo.inGrace ? `+${graceInfo.remaining}초` : `${remainingSeconds}초`}
@@ -1336,7 +1329,7 @@ export default function DraftPortalClient({
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           <Trophy size={24} className="text-[var(--mm-yellow-strong)] shrink-0" />
           <div className="min-w-0 flex-1">
-            {embedded ? (
+            {draft && (draft.status === 'in_progress' || draft.status === 'completed') ? null : embedded ? (
               <p className="text-lg font-black whitespace-nowrap">{year ? `${String(year).slice(2)}.${quarter}Q 드래프트` : '드래프트'}</p>
             ) : (<>
             <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight leading-tight truncate">{leagueName} 드래프트</h1>
@@ -1413,6 +1406,24 @@ export default function DraftPortalClient({
         </div>
       ) : (
         <>
+          {/* NBA 스타일 메인 스코어보드 — 픽이 시작되면 상단에 큰 LED 보드로 표시 */}
+          {(draft.status === 'in_progress' || draft.status === 'completed') && draft.draft_order.length > 0 && (
+            <DraftScoreboard
+              title={`${leagueName.toUpperCase()} DRAFT ${year ?? new Date().getFullYear()}.${quarter ?? Math.floor(new Date().getMonth() / 3) + 1}Q`}
+              teams={state?.teams ?? []}
+              picks={state?.picks ?? []}
+              draftOrder={draft.draft_order}
+              method={draft.method}
+              totalPicks={draft.total_picks}
+              currentPickIndex={draft.current_pick_index}
+              status={draft.status}
+              pickDurations={pickDurations}
+              autoPickNumbers={autoPickNumbers}
+              // 완료된 드래프트를 코드 없이 보는 사람(대외 열람)에게는 픽 순서를 감춘다.
+              hideOrder={draft.status === 'completed' && !auth}
+            />
+          )}
+
           {/* ── Phase Hero — 모든 사용자에게 현재 단계와 다음 행동을 1줄로 명시 ── */}
           {(() => {
             const status = draft.status
@@ -1434,7 +1445,7 @@ export default function DraftPortalClient({
             let title = ''
             let helper = ''
             let tint = 'border-[var(--mm-rule)] bg-[var(--mm-panel)]'
-            let action: 'solo' | 'open' | 'ready' | 'pick' | 'final' | null = null
+            let action: 'solo' | 'open' | 'ready' | 'pick' | 'view' | 'final' | null = null
 
             if (status === 'setup') {
               title = '곧 시작합니다'
@@ -1477,16 +1488,13 @@ export default function DraftPortalClient({
               const pickNo = draft.total_picks + 1
               if (isMyTurn) {
                 title = `내 차례 — ${draft.current_round}라운드 ${pickNo}픽`
-                helper = clockPending
-                  ? '공개 중 · 곧 시작'
-                  : graceInfo.inGrace
-                    ? `시간 초과 — ${graceInfo.remaining}초 뒤 자동 픽`
-                    : `남은 시간 ${remainingSeconds ?? 0}초`
+                helper = graceInfo.inGrace ? '시간 초과 — 곧 자동 픽' : ''
                 action = 'pick'
                 tint = 'border-[var(--mm-positive)] bg-[var(--mm-positive-bg)]'
               } else if (currentTeam) {
                 title = `${currentTeam.name} 선택 중`
                 helper = `${draft.current_round}라운드 ${pickNo}픽`
+                if (auth) action = 'view'
               } else {
                 title = `${draft.current_round}라운드 ${pickNo}픽 진행 중`
               }
@@ -1534,6 +1542,12 @@ export default function DraftPortalClient({
                     }`}
                   >
                     {iAmReady ? '준비 해제' : '준비 완료'}
+                  </button>
+                )}
+                {action === 'view' && (
+                  <button type="button" onClick={() => setPoolViewOpen(true)}
+                    className="mt-3 w-full sm:w-auto min-h-11 px-5 rounded-xl border border-[var(--mm-rule)] bg-[var(--mm-panel)] text-[var(--mm-ink)] text-base font-bold cursor-pointer whitespace-nowrap">
+                    남은 선수 보기
                   </button>
                 )}
                 {action === 'pick' && (
@@ -1596,23 +1610,6 @@ export default function DraftPortalClient({
             />
           )}
 
-          {/* NBA 스타일 메인 스코어보드 — 픽이 시작되면 상단에 큰 LED 보드로 표시 */}
-          {(draft.status === 'in_progress' || draft.status === 'completed') && draft.draft_order.length > 0 && (
-            <DraftScoreboard
-              title={`${leagueName.toUpperCase()} DRAFT ${year ?? new Date().getFullYear()}.${quarter ?? Math.floor(new Date().getMonth() / 3) + 1}Q`}
-              teams={state?.teams ?? []}
-              picks={state?.picks ?? []}
-              draftOrder={draft.draft_order}
-              method={draft.method}
-              totalPicks={draft.total_picks}
-              currentPickIndex={draft.current_pick_index}
-              status={draft.status}
-              pickDurations={pickDurations}
-              autoPickNumbers={autoPickNumbers}
-              // 완료된 드래프트를 코드 없이 보는 사람(대외 열람)에게는 픽 순서를 감춘다.
-              hideOrder={draft.status === 'completed' && !auth}
-            />
-          )}
 
           {/* 액션은 전부 위 페이즈 카드 하나로 모았다 — 예전의 픽 액션/차례 아님/완료/안내 카드
               4종은 같은 정보를 네 번 반복하며 스코어보드를 화면 밖으로 밀어내고 있었다. */}
@@ -1695,6 +1692,31 @@ export default function DraftPortalClient({
         /></BodyPortal>
       )}
 
+      {/* 남은 선수 보기 — 내 차례가 아닌 사람도 명단을 본다(2026-12-03 운영진) */}
+      {!isMyTurn && draft && poolViewOpen && (
+        <BodyPortal><DraftPickModal
+          open
+          viewOnly
+          onClose={() => setPoolViewOpen(false)}
+          players={state?.available_players ?? []}
+          selectedId={null}
+          onSelect={() => {}}
+          onConfirm={() => {}}
+          confirming={false}
+          pickNumber={draft.total_picks + 1}
+          remainingSeconds={null}
+          inGrace={false}
+          graceSeconds={0}
+          extensionsUsed={0}
+          onExtend={() => {}}
+          extending={false}
+          team={myTeam ?? null}
+          captainName={myCaptainName}
+          myPicks={myPicks}
+          totalRounds={totalRounds}
+        /></BodyPortal>
+      )}
+
       {/* 참가자 채팅 — 코드 인증자(단장·감독관) 전용. 사람 메시지만 오간다.
           open/setOpen 을 부모가 들고 있어 열림 시 본문 컨테이너에 lg:pr-[360px] 가 붙고,
           데스크탑에서 패널이 본문을 덮지 않는다. 모바일은 FAB → 오버레이 슬라이드인. */}
@@ -1729,7 +1751,7 @@ export default function DraftPortalClient({
         data={pickReveal}
         onClose={closePickReveal}
         isMyTurn={isMyTurn}
-        dramatic={pickReveal?.roundNumber === 1}
+        dramatic={false}  // 2026-12-03 운영진: 1라운드 특별 연출 폐지 — 모든 픽이 바로 카드
         brief={pickReveal?.playerId ? (briefsData?.map[pickReveal.playerId] ?? null) : null}
         prevQuarterLabel={briefsData?.prevQuarterLabel ?? null}
         seasonLabel={briefsData?.seasonLabel ?? null}
@@ -2114,7 +2136,6 @@ function TeamPickRoster({ teams, picks, draftOrder, poolSize, pickDurations }: {
                   JS 타이머 없음. */}
               <div className="space-y-1">
                 {list.map(p => {
-                  const dur = pickDurations?.[p.pick_number]
                   return (
                     <div key={p.pick_number} className="dp-slot-in flex items-center gap-1.5 min-w-0">
                       <span className="text-sm text-[var(--mm-muted)] font-mono w-9 shrink-0 tabular-nums">#{p.pick_number}</span>
@@ -2125,14 +2146,7 @@ function TeamPickRoster({ teams, picks, draftOrder, poolSize, pickDurations }: {
                       {p.player_position && (
                         <span className="text-sm text-[var(--mm-muted)] font-mono shrink-0">{positionShortOf(p.player_position)}</span>
                       )}
-                      {dur != null && (
-                        <span
-                          className="text-sm text-[var(--mm-muted)] font-mono tabular-nums shrink-0 px-1.5 py-0.5 rounded bg-[var(--mm-panel-alt)] border border-[var(--mm-rule)]"
-                          title="이 픽까지 걸린 시간"
-                        >
-                          {dur}초
-                        </span>
-                      )}
+
                     </div>
                   )
                 })}
