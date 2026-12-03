@@ -192,9 +192,12 @@ export default function DraftLotteryShow({
           {/* ── 한 장면 — 드래프트 스튜디오 배경 위에 총무 · 팀장 · 관중 ──
               배경 384×288(4:3) 기준 좌표: 무대 바닥 y≈0.66 · 단상 x≈0.50 · 앞쪽 빈 바닥 y≈0.95 */}
           <div className="relative w-full aspect-[4/3] mx-auto overflow-hidden rounded-2xl"
-            style={{ maxWidth: `calc((100dvh - ${phase === 'list' ? 330 : 190}px) * 4 / 3)`, backgroundImage: `url(${ART}/studio.png)`, backgroundSize: '100% 100%', imageRendering: 'pixelated' }}>
+            style={{ maxWidth: `calc((100dvh - ${phase === 'list' ? 330 : 190}px) * 4 / 3)` }}>
+            {/* 배경 — 살짝 흐리고 어둡게(인물 4명이 앞으로 나오게) */}
+            <div aria-hidden className="absolute -inset-2"
+              style={{ backgroundImage: `url(${ART}/studio.png)`, backgroundSize: '100% 100%', filter: 'blur(2.5px) brightness(.78) saturate(.9)' }} />
             {/* 총무 — 무대 오른쪽에서 걸어 들어와(제자리 걷기 + 이동) 단상 옆에 선다 · 끝나면 결과 발표 */}
-            <div className="absolute h-[25%] aspect-square"
+            <div className="absolute h-[23%] aspect-square"
               style={{ bottom: '33%', left: `${84 - hostIn * 24}%`, transform: `translateX(-50%)${walking ? ' scaleX(-1)' : ''}`, opacity: hostIn > 0 ? 1 : 0, transition: 'opacity .3s' }}>
               <Sprite n={17} src={hostSrc} frame={hostFrame} />
             </div>
@@ -213,12 +216,17 @@ export default function DraftLotteryShow({
               const ink = teamInk(s.color)
               const own = PLAYER_ART.has(leaders[s.id]?.id ?? '')
               const n = own ? 17 : 9
-              const step = own ? 70 : 120   // 17칸 그림은 더 촘촘히 넘겨 같은 길이로
-              const f = mood === 'nervous' ? Math.floor(Math.max(0, t) / step) % n
+              // 사람마다 빠르기·시작점을 조금씩 달리 — 셋이 똑같이 움직이지 않게
+              const pace = [1, 1.18, 0.86][seatIdx % 3]
+              const step = (own ? 70 : 120) * pace
+              const pingpong = (i: number, lo: number, hi: number) => { const span = hi - lo; const m = ((i % (2 * span)) + 2 * span) % (2 * span); return lo + (m <= span ? m : 2 * span - m) }
+              const f = mood === 'nervous'
+                // 긴장 = 천천히 앞뒤로 오가며(끊김 없이) · 앞 절반만 써서 과하지 않게
+                ? pingpong(Math.floor((Math.max(0, t) + seatIdx * 900) / (step * 2.2)), 0, Math.floor((n - 1) / 2))
                 : mood === 'slump' ? Math.min(n - 1, Math.floor((t - endAt) / step))
-                : (() => { const i = Math.floor((t - cheerAt(rank ?? 1)) / step); const tail = Math.floor(n / 2); return i < n ? Math.max(0, i) : n - tail + ((i - n) % tail) })()
+                : (() => { const i = Math.floor((t - cheerAt(rank ?? 1)) / step); return i < n ? Math.max(0, i) : pingpong(i - n, Math.floor(n / 2), n - 1) })()
               return (
-                <div key={s.id} className="absolute bottom-0 h-[36%] aspect-square" style={{ left: `${x}%`, transform: 'translateX(-50%)', zIndex: lit ? 30 : 10 }}>
+                <div key={s.id} className="absolute bottom-[2%] h-[29%] aspect-square" style={{ left: `${x}%`, transform: 'translateX(-50%)', zIndex: lit ? 30 : 10 }}>
                   {lit && (
                     <div aria-hidden className="pointer-events-none absolute bottom-0 left-[-25%] w-[150%] h-[290%]"
                       style={{ clipPath: 'polygon(44% 0,56% 0,100% 100%,0 100%)', background: 'rgba(255,236,170,0.30)' }} />
@@ -293,22 +301,38 @@ const PLAYER_ART = new Set([
   '3679abf1-4fcb-4213-ae91-11d18ba21643',
 ])
 
-/** PixelLab 동작 그림(가로 n칸 띠)에서 한 칸을 보인다 — 띠를 칸 단위로 정확히 밀어(소수 픽셀 번짐 없음) */
+const imgCache = new Map<string, HTMLImageElement>()
+function loadImg(url: string) {
+  let im = imgCache.get(url)
+  if (!im) { im = new Image(); im.src = url; imgCache.set(url, im) }
+  return im
+}
+
+/** PixelLab 동작 그림(가로 n칸 띠, 칸당 128px)에서 한 칸만 캔버스에 그린다 — 옆 칸이 비치거나 밀리지 않게 */
 function Sprite({ src, frame, n = 9 }: { src: string; frame: number; n?: number }) {
+  const ref = useRef<HTMLCanvasElement>(null)
   const f = Math.max(0, Math.min(n - 1, Math.floor(frame)))
-  return (
-    <div aria-hidden className="w-full h-full overflow-hidden">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`${ART}/${src}.png`} alt="" draggable={false} className="block h-full max-w-none"
-        style={{ width: `${n * 100}%`, transform: `translateX(${(-f * 100) / n}%)`, imageRendering: 'pixelated' }} />
-    </div>
-  )
+  useEffect(() => {
+    const c = ref.current
+    if (!c) return
+    const im = loadImg(`${ART}/${src}.png`)
+    const draw = () => {
+      const ctx = c.getContext('2d')
+      if (!ctx || !im.naturalWidth) return
+      const w = im.naturalWidth / n
+      ctx.imageSmoothingEnabled = false
+      ctx.clearRect(0, 0, 128, 128)
+      ctx.drawImage(im, f * w, 0, w, im.naturalHeight, 0, 0, 128, 128)
+    }
+    if (im.complete) draw(); else im.addEventListener('load', draw, { once: true })
+  }, [src, f, n])
+  return <canvas ref={ref} width={128} height={128} aria-hidden className="block w-full h-full" style={{ imageRendering: 'pixelated' }} />
 }
 
 /** 쓰는 그림을 미리 받아 둔다 — 동작이 바뀌는 순간 빈 칸이 깜빡이지 않게 */
 function usePreload(srcs: string[]) {
   useEffect(() => {
-    srcs.forEach(s => { const im = new Image(); im.src = `${ART}/${s}.png` })
+    srcs.forEach(s => loadImg(`${ART}/${s}.png`))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [srcs.join(',')])
 }
