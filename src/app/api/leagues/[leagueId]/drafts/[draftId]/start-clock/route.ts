@@ -11,6 +11,12 @@ import { lookupDraftCode } from '@/lib/leagueDraftAuth'
 import { canEditLeague } from '@/lib/auth/leagueAdmin'
 import { newPickDeadline } from '@/lib/draftTimer'
 
+// 공개 연출 길이(DraftPickReveal) — 1라운드는 기록·사진·이름을 차례로 여는 긴 연출, 나머지는 짧은 연출.
+// 라운드 장면(DraftRoundSlate)과 그 안내 목소리 시간도 함께 비워 둔다.
+const REVEAL_MS_ROUND1 = 14_000
+const REVEAL_MS = 6_000
+const ROUND_SLATE_MS = 5_500
+
 export async function POST(
   req: Request,
   { params }: { params: Promise<{ leagueId: string; draftId: string }> },
@@ -20,12 +26,12 @@ export async function POST(
 
   const { data: draft } = await supabase
     .from('league_drafts')
-    .select('id, quarter_id, status, pick_deadline, total_picks, pick_seconds')
+    .select('id, quarter_id, status, pick_deadline, total_picks, pick_seconds, current_round')
     .eq('id', draftId)
     .eq('league_id', leagueId)
     .maybeSingle()
   if (!draft) return NextResponse.json({ error: '세션을 찾을 수 없습니다' }, { status: 404 })
-  const d = draft as { id: string; quarter_id: string; status: string; pick_deadline: string | null; total_picks: number; pick_seconds: number }
+  const d = draft as { id: string; quarter_id: string; status: string; pick_deadline: string | null; total_picks: number; pick_seconds: number; current_round: number }
 
   // 권한: 이 분기 코드 또는 리그 편집 권한(어드민 회원 · 전환기 PIN)
   const plain = req.headers.get('X-Draft-Code')?.trim()
@@ -39,7 +45,24 @@ export async function POST(
     return NextResponse.json({ ok: true, already: true, pick_deadline: d.pick_deadline })
   }
 
-  const deadline = newPickDeadline(Date.now(), d.pick_seconds)
+  // 시계는 직전 픽의 공개 연출(+ 라운드가 바뀌면 라운드 장면)이 끝난 뒤부터 흐른다(2026-12-03 운영진).
+  // 연출을 일찍 닫은 기기·연출을 못 본 기기가 먼저 불러도 다음 단장의 시간을 빼앗지 않게 서버가 바닥을 정한다.
+  let startMs = Date.now()
+  const { data: last } = await supabase
+    .from('league_draft_picks')
+    .select('picked_at, round_number')
+    .eq('draft_id', draftId)
+    .order('pick_number', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (last) {
+    const l = last as { picked_at: string; round_number: number }
+    const revealMs = l.round_number === 1 ? REVEAL_MS_ROUND1 : REVEAL_MS
+    const slateMs = (d.current_round ?? l.round_number) > l.round_number ? ROUND_SLATE_MS : 0
+    const t = new Date(l.picked_at).getTime()
+    if (Number.isFinite(t)) startMs = Math.max(startMs, t + revealMs + slateMs)
+  }
+  const deadline = newPickDeadline(startMs, d.pick_seconds)
   const { data: rows, error } = await supabase
     .from('league_drafts')
     .update({ pick_deadline: deadline })

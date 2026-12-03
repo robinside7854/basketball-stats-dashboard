@@ -51,6 +51,8 @@ export interface DraftPlayerBrief {
   rank: Record<BriefRankKey, number | null>
   /** 순위 모집단 크기(자격을 채운 선수 수) */
   rank_total: number
+  /** 직전 분기 드래프트에서 몇 번째로 뽑혔나(2026-12-03 운영진). 없으면 null = 「NEW」 */
+  prev_pick?: { round: number; pick: number } | null
 }
 
 /**
@@ -205,6 +207,18 @@ export async function GET(
   // 분자(gp)와 분모가 다른 모집단이 되어 100% 를 넘는 참석율이 조용히 나온다.
   const seasonRounds = season.total_rounds ?? 0
 
+  // 직전 분기 실전 드래프트의 지명 순서
+  const prevPickOf: Record<string, { round: number; pick: number }> = {}
+  if (prevQid) {
+    const { data: pd } = await supabase.from('league_drafts').select('id').eq('quarter_id', prevQid).eq('is_test', false).maybeSingle()
+    if (pd) {
+      const { data: pp } = await supabase.from('league_draft_picks').select('league_player_id, round_number, pick_number').eq('draft_id', (pd as { id: string }).id)
+      for (const r of (pp ?? []) as { league_player_id: string; round_number: number; pick_number: number }[]) {
+        prevPickOf[r.league_player_id] = { round: r.round_number, pick: r.pick_number }
+      }
+    }
+  }
+
   const briefs: Record<string, DraftPlayerBrief> = {}
   for (const p of players) {
     briefs[p.id] = toBrief(
@@ -215,6 +229,7 @@ export async function GET(
       rankTotal,
       seasonRounds,
     )
+    briefs[p.id].prev_pick = prevPickOf[p.id] ?? null
   }
 
   return NextResponse.json({
