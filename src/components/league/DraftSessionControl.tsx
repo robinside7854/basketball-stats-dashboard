@@ -106,6 +106,7 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
   // 리허설 여부는 생성 시점에만 정한다 — 세션이 만들어진 뒤에는 바꿀 수 없다
   // (진행 중에 껐다 켜면 "어디까지가 진짜인지" 를 아무도 답할 수 없게 된다)
   const [isTestNew, setIsTestNew] = useState(false)
+  const [voiceNew, setVoiceNew] = useState(true)
   // 단장 코드에서 팀장을 자동으로 채웠는지 — 안내 한 줄을 띄울지 판단한다
   const [leaderPrefilled, setLeaderPrefilled] = useState(false)
   // 분기마다 팀 이름이 바뀐다 — 이 분기 이름만 고친다(지난 분기 기록은 그 분기 이름 그대로)
@@ -214,7 +215,7 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
     setActing(true)
     const res = await fetch(`/api/admin/leagues/${leagueId}/drafts`, {
       method: 'POST', headers: jsonHeaders,
-      body: JSON.stringify({ quarter_id: quarterId, method: 'snake', leaders: leaderDraft, pool_player_ids: Array.from(poolSel), is_test: isTestNew }),
+      body: JSON.stringify({ quarter_id: quarterId, method: 'snake', leaders: leaderDraft, pool_player_ids: Array.from(poolSel), is_test: isTestNew, voice_on: voiceNew }),
     })
     setActing(false)
     const data = await res.json()
@@ -667,6 +668,24 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
           <p className="text-sm text-[var(--mm-ink-soft)] leading-relaxed">팀장(단장)을 지정하고 드래프트 참여 선수를 선별하세요. 픽 순서는 추첨으로 정합니다 (모든 팀 같은 확률, 스네이크 방식).</p>
         </div>
         {editorBlock}
+
+        {/* 사회자 목소리 — 생성 때만 정한다(진행 중엔 못 끈다, 2026-12-03 운영진) */}
+        <div className="rounded-lg border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] p-3">
+          <label className="flex items-start gap-3 min-h-11 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={voiceNew}
+              onChange={e => setVoiceNew(e.target.checked)}
+              className="mt-1 w-5 h-5 shrink-0 cursor-pointer accent-[var(--mm-yellow-strong)]"
+            />
+            <span className="min-w-0">
+              <span className="block text-base font-bold text-[var(--mm-ink)] break-keep">AI 사회자 목소리</span>
+              <span className="block text-sm text-[var(--mm-ink-soft)] leading-relaxed mt-1 break-keep">
+                켜면 모든 참가자 화면에서 나와요. 진행 중엔 못 바꿔요.
+              </span>
+            </span>
+          </label>
+        </div>
 
         {/* 리허설 스위치 — 생성 시점에만 고를 수 있다 */}
         <div className="rounded-lg border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] p-3">
