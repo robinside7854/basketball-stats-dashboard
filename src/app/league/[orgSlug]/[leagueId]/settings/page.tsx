@@ -8,7 +8,7 @@ import { usePendingCharges } from '@/lib/hooks/usePendingCharges'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
-import { Loader2, Lock, Youtube, Calendar, ChevronRight, Globe, MapPin, Users, Wallet, BookOpen, Gamepad2 } from 'lucide-react'
+import { Loader2, Lock, Youtube, Calendar, ChevronRight, Globe, MapPin, Users, Wallet, BookOpen, Shuffle } from 'lucide-react'
 import { BasketballLoader } from '@/components/league/BasketballIcons'
 import AccountApprovalPanel from '@/components/league/auth/AccountApprovalPanel'
 import InfoTip from '@/components/league/ui/InfoTip'
@@ -33,7 +33,7 @@ const STATUS_OPTIONS = [
 const SETTINGS_JUMPS: { id: string; label: string; needsQuarters?: boolean }[] = [
   { id: 'settings-basic', label: '기본' },
   { id: 'settings-members', label: '회원' },
-  { id: 'settings-schedule', label: '일정 · 대관' },
+  { id: 'settings-schedule', label: '일정' },
   { id: 'settings-video', label: '영상' },
   { id: 'settings-quarters', label: '분기', needsQuarters: true },
 ]
@@ -84,8 +84,6 @@ export default function LeagueSettingsPage() {
   // YouTube 채널 핸들 (DB 저장)
   const [ytChannel, setYtChannel] = useState('')
 
-  // 플러스원 나이 기준
-  const [plusOneAge, setPlusOneAge] = useState<string>('')
 
   // 영상 제목의 팀 표기(별칭) — 업로더는 팀명을 줄여 쓴다(`챗지피지기` → `지피티`).
   //   자동 매핑은 여기 등록된 것만 인정한다. 추측해서 붙이면 그럴듯하게 틀린 자리에 조용히 들어간다.
@@ -132,7 +130,6 @@ export default function LeagueSettingsPage() {
       setSeasonType(data.season_type)
       setGamesPerRound(data.games_per_round)
       setYtChannel(data.youtube_channel ?? '')
-      setPlusOneAge(data.plus_one_age != null ? String(data.plus_one_age) : '')
       // time 은 DB 에서 초까지 온다('06:00:00') — input[type=time] 은 HH:MM 만 받는다.
       setDefTime((data.default_start_time ?? '').slice(0, 5))
       setDefPlace(data.default_place ?? '')
@@ -374,13 +371,13 @@ export default function LeagueSettingsPage() {
             <ChevronRight size={16} aria-hidden />
           </span>
         </Link></>)}
-        {/* 후프스 게임 설정(2026-11-16) — 게임이 공개된 미라클 리그만 */}
-        {leagueId === '8eda8257-8907-4bf3-a7de-e5e7fde54a89' && (
+        {/* 드래프트(2026-12-03 운영진) — 설정과 진행이 드래프트 탭 한 화면에 있다 */}
+        {clubFeatures.draft && (
           <Link
-            href={`/league/${orgSlug}/${leagueId}/settings/hoops`}
+            href={`/league/${orgSlug}/${leagueId}/draft`}
             className="mm-press sm:col-span-2 flex items-center justify-between gap-2 min-h-12 px-4 text-sm font-black border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-panel-alt)]"
           >
-            <span className="inline-flex items-center gap-2"><Gamepad2 size={16} aria-hidden />후프스 게임 설정 (키 · 체형 · 스피드 · 외모)</span>
+            <span className="inline-flex items-center gap-2"><Shuffle size={16} aria-hidden />드래프트 (설정 · 진행)</span>
             <ChevronRight size={16} aria-hidden />
           </Link>
         )}
@@ -393,12 +390,12 @@ export default function LeagueSettingsPage() {
           <ChevronRight size={16} aria-hidden />
         </Link>
       </div>
-      <nav aria-label="설정 바로가기" className="flex flex-wrap gap-2">
+      <nav aria-label="설정 바로가기" className="mm-seg mm-seg-full gap-1.5">
         {SETTINGS_JUMPS.filter(j => !j.needsQuarters || quarters.length > 0).map(j => (
           <a
             key={j.id}
             href={`#${j.id}`}
-            className="shrink-0 inline-flex items-center min-h-11 px-3 text-sm font-bold whitespace-nowrap border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-panel-alt)]"
+            className="inline-flex items-center justify-center min-h-11 px-1 text-sm font-bold whitespace-nowrap border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-panel-alt)]"
           >
             {j.label}
           </a>
@@ -442,30 +439,6 @@ export default function LeagueSettingsPage() {
           </div>
         </div>
 
-        <div id="settings-plusone" className="scroll-mt-24 grid gap-2 sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center">
-          <div className="flex items-center gap-1.5">
-            <span className="text-sm font-bold text-[color:var(--mm-ink)]">플러스원 나이</span>
-            <InfoTip text="이 만 나이 이상 선수는 자유투를 뺀 득점에 +1 이 더해져요. 비워 두면 플러스원을 쓰지 않아요." />
-          </div>
-          <div className="flex items-center gap-2">
-            <Input
-              type="number" min={1} max={99} placeholder="예: 40"
-              aria-label="플러스원 나이 기준"
-              value={plusOneAge}
-              onChange={e => setPlusOneAge(e.target.value)}
-              className="bg-[color:var(--mm-panel)] border-[color:var(--mm-rule)] text-[color:var(--mm-ink)] rounded-none w-24 min-h-11"
-            />
-            <span className="text-sm text-[color:var(--mm-muted)] whitespace-nowrap">세 이상</span>
-            <Button
-              onClick={() => save('plus_one_age', { plus_one_age: plusOneAge ? Number(plusOneAge) : null })}
-              disabled={saving === 'plus_one_age' || (plusOneAge || '') === String(league.plus_one_age ?? '')}
-              className={`${SAVE_BTN} shrink-0 ml-auto`}
-              size="sm"
-            >
-              {saving === 'plus_one_age' ? <Loader2 size={14} className="animate-spin" /> : '저장'}
-            </Button>
-          </div>
-        </div>
       </div>
 
       {/* 회원 가입 · 계정 관리 */}
