@@ -176,25 +176,32 @@ export default function DraftLotteryShow({
       </div>
 
       {phase !== 'list' ? (
-        <div className="relative flex-1 min-h-0 flex flex-col mx-auto w-full max-w-3xl">
-          {/* ── 무대(위) — PixelLab 배경 · 총무 · 커튼 ── */}
-          <div className="relative basis-[46%] shrink-0 overflow-hidden rounded-t-2xl"
-            style={{ backgroundImage: `url(${ART}/stage.png)`, backgroundSize: 'cover', backgroundPosition: 'center 70%', imageRendering: 'pixelated' }}>
-            {/* 총무 — 왼쪽에서 걸어 들어와 단상 옆에 선다 */}
-            <div className="absolute bottom-[4%] h-[66%] aspect-square"
-              style={{ left: `${8 + hostIn * 50}%`, transform: 'translateX(-50%)', opacity: hostIn > 0 ? 1 : 0, transition: 'opacity .3s' }}>
+        <div className="relative flex-1 min-h-0 flex flex-col justify-center mx-auto w-full max-w-4xl overflow-hidden">
+          {/* 폰은 장면을 1.3배로 키워 가운데(팀장·총무)를 크게 — 양 끝 관중만 조금 잘린다 */}
+          <div className="w-[130%] -ml-[15%] sm:w-full sm:ml-0">
+          {/* ── 한 장면 — 드래프트 스튜디오 배경 위에 총무 · 팀장 · 관중 ──
+              배경 384×288(4:3) 기준 좌표: 무대 바닥 y≈0.66 · 단상 x≈0.50 · 앞쪽 빈 바닥 y≈0.95 */}
+          <div className="relative w-full aspect-[4/3] max-h-[78vh] mx-auto overflow-hidden rounded-2xl"
+            style={{ backgroundImage: `url(${ART}/studio.png)`, backgroundSize: '100% 100%', imageRendering: 'pixelated' }}>
+            {/* 관중(들러리) — 양쪽 테이블 */}
+            {[{ src: 'fan1', x: 9, flip: false, d: 0 }, { src: 'fan2', x: 91, flip: true, d: 400 }].map(f => (
+              <div key={f.src} className="absolute bottom-[1%] h-[30%] aspect-square"
+                style={{ left: `${f.x}%`, transform: `translateX(-50%)${f.flip ? ' scaleX(-1)' : ''}` }}>
+                <Sprite n={17} src={f.src} frame={Math.floor(Math.max(0, t + f.d) / 80) % 17} />
+              </div>
+            ))}
+            {/* 총무 — 무대 오른쪽에서 걸어 들어와 단상 옆에 선다 */}
+            <div className="absolute h-[25%] aspect-square"
+              style={{ bottom: '33%', left: `${84 - hostIn * 24}%`, transform: 'translateX(-50%)', opacity: hostIn > 0 ? 1 : 0, transition: 'opacity .3s' }}>
               <Sprite src={t < INTRO_MS ? 'host-walk' : 'host-press'}
                 frame={t < INTRO_MS ? loopFrame(t, 9) : inRound && rt < 1100 ? Math.min(8, Math.floor(rt / 1100 * 9)) : 0} />
             </div>
-            {/* 커튼 */}
-            <div className="absolute inset-y-0 left-0 w-1/2" style={{ background: 'repeating-linear-gradient(90deg,#8b0f1a 0 14px,#a3141f 14px 28px)', transform: `translateX(${-curtainOpen * 100}%)` }} />
-            <div className="absolute inset-y-0 right-0 w-1/2" style={{ background: 'repeating-linear-gradient(90deg,#a3141f 0 14px,#8b0f1a 14px 28px)', transform: `translateX(${curtainOpen * 100}%)` }} />
-          </div>
-
-          {/* ── 객석(아래) — 의자에 앉은 팀장들 ── */}
-          <div className="relative flex-1 min-h-0 grid items-center gap-2 px-2 py-4 rounded-b-2xl"
-            style={{ gridTemplateColumns: `repeat(${seats.length}, minmax(0,1fr))`, background: '#151821' }}>
+            {/* 불 꺼짐 */}
+            <div aria-hidden className="pointer-events-none absolute inset-0 z-20 transition-opacity duration-500"
+              style={{ background: '#000', opacity: dark ? 0.72 : 0 }} />
+            {/* 팀장 — 앞줄 의자 */}
             {seats.map((s, seatIdx) => {
+              const x = seats.length === 1 ? 50 : 27 + (46 / (seats.length - 1)) * seatIdx
               const lit = litId === s.id
               const rank = rankOf(s.id)
               const winner = rank != null && !(rank === order.length && order.length > 1)
@@ -202,40 +209,45 @@ export default function DraftLotteryShow({
               const cheering = winner && (landed && order[k] === s.id || (!inRound && k >= 0 && rank != null && rank < order.length))
               const mood: Mood = loser ? 'slump' : cheering ? 'cheer' : rank != null ? 'happy' : 'nervous'
               const ink = teamInk(s.color)
+              const own = PLAYER_ART.has(leaders[s.id]?.id ?? '')
+              const n = own ? 17 : 9
+              const step = own ? 70 : 120   // 17칸 그림은 더 촘촘히 넘겨 같은 길이로
+              const f = mood === 'nervous' ? Math.floor(Math.max(0, t) / step) % n
+                : mood === 'slump' ? Math.min(n - 1, Math.floor((t - endAt) / step))
+                : (() => { const i = Math.floor((t - cheerAt(rank ?? 1)) / step); const tail = Math.floor(n / 2); return i < n ? Math.max(0, i) : n - tail + ((i - n) % tail) })()
               return (
-                <div key={s.id} className="relative flex flex-col items-center justify-center h-full" style={{ zIndex: lit ? 30 : 0 }}>
+                <div key={s.id} className="absolute bottom-0 h-[36%] aspect-square" style={{ left: `${x}%`, transform: 'translateX(-50%)', zIndex: lit ? 30 : 10 }}>
                   {lit && (
-                    <div aria-hidden className="pointer-events-none absolute bottom-0 left-[-30%] w-[160%] h-[230%]"
-                      style={{ clipPath: 'polygon(44% 0,56% 0,100% 100%,0 100%)', background: 'rgba(255,236,170,0.32)' }} />
+                    <div aria-hidden className="pointer-events-none absolute bottom-0 left-[-25%] w-[150%] h-[290%]"
+                      style={{ clipPath: 'polygon(44% 0,56% 0,100% 100%,0 100%)', background: 'rgba(255,236,170,0.30)' }} />
                   )}
                   {rank != null && (
-                    <span className="dls-pop relative mb-1 rounded-full px-2.5 py-0.5 text-sm sm:text-base font-black whitespace-nowrap"
+                    <span className="dls-pop absolute left-1/2 -translate-x-1/2 -top-2 z-10 rounded-full px-2 py-0.5 text-xs sm:text-base font-black whitespace-nowrap"
                       style={{ background: loser ? '#374151' : ink.bg, color: loser ? '#d1d5db' : ink.fg, border: `2px solid ${loser ? '#4b5563' : ink.border}` }}>
                       {rank}픽
                     </span>
                   )}
-                  <div className="relative w-full max-w-[170px] aspect-square">
-                    {(() => {
-                      const own = PLAYER_ART.has(leaders[s.id]?.id ?? '')
-                      const n = own ? 17 : 9
-                      const step = own ? 70 : 120   // 17칸 그림은 더 촘촘히 넘겨 같은 길이로
-                      const f = mood === 'nervous' ? Math.floor(Math.max(0, t) / step) % n
-                        : mood === 'slump' ? Math.min(n - 1, Math.floor((t - endAt) / step))
-                        : (() => { const i = Math.floor((t - cheerAt(rank ?? 1)) / step); const tail = Math.floor(n / 2); return i < n ? Math.max(0, i) : n - tail + ((i - n) % tail) })()
-                      return <Sprite n={n} frame={f}
-                        src={`${own ? `p-${leaders[s.id]?.id}` : `ld${(seatIdx % 3) + 1}`}-${mood === 'happy' ? 'cheer' : mood}`} />
-                    })()}
-                  </div>
-                  <p className="relative mt-1 text-sm sm:text-base font-black whitespace-nowrap" style={{ color: teamAccentOnDark(s.color) }}>{s.name}</p>
-                  <p className="relative text-xs sm:text-sm text-[#d1d5db] whitespace-nowrap">{leaders[s.id]?.name ?? '팀장'}</p>
+                  <Sprite n={n} frame={f} src={`${own ? `p-${leaders[s.id]?.id}` : `ld${(seatIdx % 3) + 1}`}-${mood === 'happy' ? 'cheer' : mood}`} />
+                </div>
+              )
+            })}
+            {/* 커튼 */}
+            <div className="absolute inset-y-0 left-0 w-1/2 z-40" style={{ background: 'repeating-linear-gradient(90deg,#8b0f1a 0 14px,#a3141f 14px 28px)', transform: `translateX(${-curtainOpen * 100}%)` }} />
+            <div className="absolute inset-y-0 right-0 w-1/2 z-40" style={{ background: 'repeating-linear-gradient(90deg,#a3141f 0 14px,#8b0f1a 14px 28px)', transform: `translateX(${curtainOpen * 100}%)` }} />
+          </div>
+          {/* 이름표 — 의자와 같은 가로 위치 */}
+          <div className="relative w-full h-14 mx-auto">
+            {seats.map((s, seatIdx) => {
+              const x = seats.length === 1 ? 50 : 27 + (46 / (seats.length - 1)) * seatIdx
+              return (
+                <div key={s.id} className="absolute top-1 -translate-x-1/2 text-center" style={{ left: `${x}%` }}>
+                  <p className="text-sm sm:text-base font-black whitespace-nowrap" style={{ color: teamAccentOnDark(s.color) }}>{s.name}</p>
+                  <p className="text-xs sm:text-sm text-[#d1d5db] whitespace-nowrap">{leaders[s.id]?.name ?? '팀장'}</p>
                 </div>
               )
             })}
           </div>
-
-          {/* 불 꺼짐 */}
-          <div aria-hidden className="pointer-events-none absolute inset-0 z-20 transition-opacity duration-500"
-            style={{ background: '#000', opacity: dark ? 0.72 : 0 }} />
+          </div>
 
           {phase === 'wait' && (
             <div className="absolute inset-x-0 bottom-0 z-40 flex flex-col items-center gap-3 px-4 pb-6 pt-10 bg-[#000000cc]">
