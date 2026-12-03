@@ -357,9 +357,9 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
               if (!careerHigh) return <div className="flex justify-center py-8"><BasketballLoader size={20} /></div>
               const CH_LABEL: Record<string, string> = {
                 pts: '득점', reb: '리바', ast: '어시', stl: '스틸', blk: '블록',
-                fgPct: '야투율', fg3m: '3점 성공',
+                fgPct: '야투율', fg3m: '3점 성공', ftm: '자유투 성공',
               }
-              const CH_ORDER = ['pts', 'reb', 'ast', 'stl', 'blk', 'fg3m', 'fgPct']
+              const CH_ORDER = ['pts', 'reb', 'ast', 'stl', 'blk', 'fg3m', 'ftm', 'fgPct']
               const entries = CH_ORDER
                 .filter(k => careerHigh[k])
                 .map(k => [k, careerHigh[k]] as const)

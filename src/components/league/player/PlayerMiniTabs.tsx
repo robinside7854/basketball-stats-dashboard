@@ -36,7 +36,7 @@ export default function PlayerMiniTabs({
 
   return (
     <div
-      className="sticky z-10 px-3 py-2"
+      className="sticky z-10 px-3 pt-1"
       style={{
         top: topOffset,
         background: 'var(--mm-panel)',
@@ -46,7 +46,7 @@ export default function PlayerMiniTabs({
       aria-label="선수 카드 섹션"
     >
       <div className="flex items-center gap-1.5">
-      <div className="flex-1 min-w-0 flex gap-1.5">
+      <div className="flex-1 min-w-0 flex gap-1">
         {tabs.map(t => {
           const isActive = t.key === active
           return (
@@ -55,10 +55,11 @@ export default function PlayerMiniTabs({
               role="tab"
               aria-selected={isActive}
               onClick={() => onChange(t.key)}
-              className="flex-[1_1_auto] whitespace-nowrap px-1.5 min-h-[44px] text-xs font-black leading-tight break-keep text-center cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow)] focus-visible:ring-offset-1"
+              // 밑줄 탭 — 아래 기간 칩·고르기와 다른 모양(2026-12-03 운영진 「칩이 8개 넘는 것처럼 보인다」)
+              className="flex-[1_1_auto] whitespace-nowrap px-1.5 min-h-[44px] text-sm font-black leading-tight break-keep text-center cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow)] focus-visible:ring-offset-1"
               style={isActive
-                ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)', border: '1px solid var(--mm-ink)', letterSpacing: '0.01em' }
-                : { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', letterSpacing: '0.01em' }
+                ? { background: 'transparent', color: 'var(--mm-ink)', borderBottom: '3px solid var(--mm-ink)' }
+                : { background: 'transparent', color: 'var(--mm-muted)', borderBottom: '3px solid transparent' }
               }
             >
               {t.label}
