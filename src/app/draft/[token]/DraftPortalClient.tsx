@@ -29,7 +29,7 @@ import { primeAudio, playMyTurnBeep, playBeep, setMuted, isMuted } from '@/lib/d
 import { teamInk, teamAccentOnDark, maxTintAlphaForLightText, swatchEdge } from '@/lib/util/contrastColor'
 import { createClient } from '@/lib/supabase/client'
 import { useVisiblePolling } from '@/lib/hooks/useVisiblePolling'
-import { say, sayLater, isVoiceOn, setVoiceOn, stopVoice, teamClip } from '@/lib/draftVoice'
+import { say, sayLater, isVoiceOn, setVoiceOn, stopVoice, teamClip, unlockVoice, onVoiceFail, primeVoice } from '@/lib/draftVoice'
 
 interface Team { id: string; name: string; color: string }
 interface Player { id: string; name: string; number: number | null; position: string | null; plus_one: boolean }
@@ -106,6 +106,7 @@ export default function DraftPortalClient({
   quarter,
   embedded = false,
   onLogin,
+  onStatus,
 }: {
   leagueId: string
   quarterId: string
@@ -116,6 +117,8 @@ export default function DraftPortalClient({
   quarter: number | null
   /** 리그 드래프트 탭 안에 그릴 때(2026-12-03) — 코드 입력 대신 로그인으로 입장 */
   embedded?: boolean
+  /** 드래프트 단계가 바뀌면 알린다 — 리그 드래프트 탭이 설정 칸을 숨기고 보이는 데 쓴다 */
+  onStatus?: (status: string) => void
   /** embedded 에서 로그인 창 열기 */
   onLogin?: () => void
 }) {
@@ -1070,16 +1073,24 @@ export default function DraftPortalClient({
     [state?.leaders, myTeamId],
   )
 
+  const statusNow = state?.draft?.status
+  useEffect(() => { if (statusNow) onStatus?.(statusNow) }, [statusNow, onStatus])
+
   // ────────────────── 사회자 목소리 (2026-12-03) ──────────────────
   // 상태가 「바뀌는 순간」에만 말한다(첫 로드·새로고침에서는 지난 일을 다시 말하지 않는다).
   const [voiceOn, setVoiceOnState] = useState(false)
   useEffect(() => { setVoiceOnState(isVoiceOn()) }, [])
-  useEffect(() => () => stopVoice(), [])
+  useEffect(() => {
+    onVoiceFail(() => toast.error('목소리 재생이 막혔어요. 「AI 목소리」를 한 번 더 눌러 주세요.', { position: 'bottom-center' }))
+    const prime = () => { if (isVoiceOn()) primeVoice() }
+    window.addEventListener('pointerdown', prime, { once: true })
+    return () => { window.removeEventListener('pointerdown', prime); onVoiceFail(null); stopVoice() }
+  }, [])
   function toggleVoice() {
     const next = !voiceOn
     setVoiceOn(next)
     setVoiceOnState(next)
-    if (next) say('welcome')
+    if (next) unlockVoice('welcome')
     toast(next ? 'AI 사회자 목소리 켬 · 이 기기만' : 'AI 사회자 목소리 끔', { duration: 2000, position: 'bottom-center' })
   }
   const voicePrevRef = useRef<{ status: string; race: string | null; picks: number; round: number; clockKey: string | null } | null>(null)
@@ -1186,7 +1197,7 @@ export default function DraftPortalClient({
             <span className={`ml-auto shrink-0 text-lg font-black tabular-nums font-mono ${
               graceInfo.inGrace ? 'text-[var(--mm-negative)]' : remainingSeconds <= 10 ? 'text-[var(--mm-negative)]' : 'text-[var(--mm-ink)]'
             }`}>
-              {graceInfo.inGrace ? `+${graceInfo.remaining}s` : `${remainingSeconds}s`}
+              {graceInfo.inGrace ? `+${graceInfo.remaining}초` : `${remainingSeconds}초`}
             </span>
           ) : null}
         </div>
@@ -1504,7 +1515,8 @@ export default function DraftPortalClient({
           {/* 감독관 전용 — 운영 패널. 기본은 접혀 있다.
               진행 중에 풀·리셋·삭제 버튼이 펼쳐져 있으면 스코어보드를 밀어낼 뿐 아니라
               빔 화면에 파괴적인 버튼이 그대로 노출된다. */}
-          {auth?.role === 'supervisor' && (
+          {/* 리그 드래프트 탭(embedded)은 설정 칸이 위에 따로 있다 — 진행 화면에는 운영 패널을 두지 않는다 */}
+          {auth?.role === 'supervisor' && (!embedded || draft.status === 'setup') && (
             <details
               open={opsOpen ?? !(draft.status === 'in_progress' || draft.status === 'completed')}
               onToggle={e => setOpsOpen(e.currentTarget.open)}
@@ -1517,7 +1529,7 @@ export default function DraftPortalClient({
                 {draft.status !== 'completed' && (
                   <PickSecondsCard currentSeconds={draft.pick_seconds ?? 80} onChange={changePickSeconds} />
                 )}
-                <DraftSessionControl
+                {!embedded && <DraftSessionControl
                   leagueId={leagueId}
                   quarterId={quarterId}
                   teams={state?.teams ?? []}
@@ -1528,7 +1540,7 @@ export default function DraftPortalClient({
                   canDelete={embedded || !!state?.draft?.is_test}
                   // 포털에는 페이즈 카드가 이미 단계별 주요 액션을 들고 있다 — 컨트롤의 자체 주요 버튼은 감춘다
                   showPrimary={false}
-                />
+                />}
               </div>
             </details>
           )}

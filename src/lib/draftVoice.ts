@@ -11,6 +11,30 @@ const KEY = 'draft_voice_on'
 let on: boolean | null = null
 const queue: string[] = []
 let playing: HTMLAudioElement | null = null
+// 폰 브라우저는 「누른 순간」에 처음 재생한 소리 칸만 나중에도 재생을 허락한다(아이폰은 특히).
+// 그래서 켜기 단추를 누를 때 이 칸 하나를 열어 두고, 이후 모든 조각을 이 칸으로 튼다(2026-12-03 — 폰에서 하나도 안 났다).
+let shared: HTMLAudioElement | null = null
+let turn = 0
+let onFail: ((id: string) => void) | null = null
+export function onVoiceFail(cb: ((id: string) => void) | null) { onFail = cb }
+/** 새로고침 뒤(켜 둔 상태)에는 첫 터치 때 소리 없이 칸을 열어 둔다 */
+export function primeVoice() {
+  if (typeof window === 'undefined' || shared) return
+  const a = new Audio('/draft-voice/pick_made.wav')
+  a.muted = true
+  shared = a
+  a.play().then(() => { a.pause(); a.muted = false; a.currentTime = 0 }).catch(() => { a.muted = false })
+}
+/** 켜기 단추를 누른 그 순간(사용자 손짓 안)에 불러야 한다 */
+export function unlockVoice(firstId = 'welcome') {
+  if (typeof window === 'undefined') return
+  if (!shared) shared = new Audio()
+  shared.preload = 'auto'
+  queue.length = 0
+  playing = null
+  queue.push(firstId)
+  next()
+}
 
 export function isVoiceOn(): boolean {
   if (on === null) {
@@ -34,13 +58,25 @@ function next() {
   if (playing) return
   const id = queue.shift()
   if (!id) return
-  const a = new Audio(`/draft-voice/${id}.wav`)
+  const a = shared ?? new Audio()
+  // 같은 소리 칸을 돌려 쓰므로 「이 조각의 차례」인지는 번호로 가린다(지난 조각의 늦은 실패 알림이 다음 조각을 끊지 않게)
+  const my = ++turn
+  a.src = `/draft-voice/${id}.wav`
   playing = a
-  const done = () => { if (playing === a) { playing = null; next() } }
+  const done = () => { if (turn === my && playing === a) { playing = null; next() } }
   // 선수 녹음이 없으면(새로 들어온 선수) 이름 대신 「지명했습니다!」
-  const failed = () => { if (playing === a) { playing = null; if (id.startsWith('player_')) queue.unshift('pick_made'); next() } }
+  const failed = (err?: unknown) => {
+    if (turn !== my || playing !== a) return
+    playing = null
+    // 재생 자체를 막힌 경우(NotAllowedError)는 알린다 — 파일 없음(새 선수)은 조용히 대체
+    const name = (err as { name?: string } | undefined)?.name
+    if (name === 'AbortError') return
+    if (name === 'NotAllowedError') { onFail?.(id); queue.length = 0; return }
+    if (id.startsWith('player_')) queue.unshift('pick_made')
+    next()
+  }
   a.onended = done
-  a.onerror = failed
+  a.onerror = () => failed()
   a.play().catch(failed)
 }
 

@@ -54,9 +54,9 @@ export function PickPhotoFlip(props: {
 type PhotoSize = 'md' | 'lg' | 'drama'
 const PHOTO_BOX: Record<PhotoSize, string> = {
   md: 'w-36 h-36 sm:w-44 sm:h-44',
-  lg: 'w-44 h-44 sm:w-60 sm:h-60',
+  lg: 'w-32 h-32 sm:w-60 sm:h-60',
   // 390×844 에 기록 8칸 + 이름까지 들어가야 한다 — 모바일만 176→144 로 줄여 약 32px 을 돌려받는다.
-  drama: 'w-36 h-36 sm:w-48 sm:h-48',
+  drama: 'w-28 h-28 sm:w-48 sm:h-48',
 }
 
 function PickPhotoFlipInner({

@@ -26,6 +26,7 @@ export default function LeagueDraftPage() {
   const [draftId, setDraftId] = useState<string | null>(null)
   const [teams, setTeams] = useState<Team[]>([])
   const [loaded, setLoaded] = useState(false)
+  const [draftStatus, setDraftStatus] = useState<string | null>(null)
   const [showSetupRaw, setShowSetup] = useState<boolean | null>(null)
 
   const loadQuarters = useCallback(async (select?: string) => {
@@ -41,8 +42,9 @@ export default function LeagueDraftPage() {
   const loadDraft = useCallback(async () => {
     if (!qid) return
     const d = await fetch(`/api/leagues/${leagueId}/drafts/current?quarterId=${qid}`, { cache: 'no-store' })
-      .then(r => (r.ok ? r.json() : null)).catch(() => null) as { draft?: { id: string } | null; teams?: Team[] } | null
+      .then(r => (r.ok ? r.json() : null)).catch(() => null) as { draft?: { id: string; status?: string } | null; teams?: Team[] } | null
     setDraftId(d?.draft?.id ?? null)
+    setDraftStatus(d?.draft?.status ?? null)
     setTeams(d?.teams ?? [])
     setLoaded(true)
   }, [leagueId, qid])
@@ -81,7 +83,8 @@ export default function LeagueDraftPage() {
         )}
       </div>
 
-      {isEditMode && qid && (
+      {/* 준비 체크~진행 중에는 설정을 아예 숨긴다(2026-12-03 운영진 — 진행 중 실수로 고치지 않게). 준비 단계·끝난 뒤에만 보인다 */}
+      {isEditMode && qid && (!draftStatus || draftStatus === 'setup' || draftStatus === 'completed') && (
         <div className="border border-[color:var(--mm-rule)] rounded-sm overflow-hidden">
           <button onClick={() => setShowSetup(!showSetup)}
             className="w-full flex items-center justify-between gap-2 px-4 min-h-12 bg-[color:var(--mm-panel-alt)] cursor-pointer">
@@ -113,7 +116,7 @@ export default function LeagueDraftPage() {
         <DraftPortalClient
           key={draftId}
           embedded
-          onLogin={openLogin}
+          onLogin={openLogin} onStatus={setDraftStatus}
           leagueId={leagueId}
           quarterId={qid}
           draftId={draftId}

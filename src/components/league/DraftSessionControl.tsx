@@ -528,7 +528,7 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
     <div className="space-y-5">
       <div>
         <label className="text-sm text-[var(--mm-ink-soft)] font-bold flex items-center gap-1.5 mb-2">
-          <Crown size={14} className="text-[var(--mm-yellow-strong)]" /> 팀장(단장) 지정 — 드래프트 풀에서 자동 제외
+          <Crown size={14} className="text-[var(--mm-yellow-strong)]" /> 팀장 지정 · 후보에서 빠짐
         </label>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {teams.map(t => (
@@ -592,9 +592,9 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
                   : 'bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] hover:border-[var(--mm-muted)] cursor-pointer'
                 }`}>
                 {isLeader ? <Crown size={14} className="text-[var(--mm-yellow-strong)] shrink-0" /> : checked ? <CheckCircle2 size={14} className="text-[var(--mm-positive)] shrink-0" /> : <Circle size={14} className="text-[var(--mm-muted)] shrink-0" />}
-                <span className="text-[var(--mm-ink)] font-bold truncate min-w-0">{p.name}</span>
-                {p.number != null && <span className="text-sm text-[var(--mm-muted)] shrink-0">#{p.number}</span>}
-                {isLeader && <span className="text-sm text-[var(--mm-yellow-strong)] ml-auto shrink-0 font-bold">팀장</span>}
+                <span className="text-[var(--mm-ink)] font-bold whitespace-nowrap">{p.name}</span>
+                {p.number != null && <span className="hidden sm:inline text-sm text-[var(--mm-muted)] shrink-0">#{p.number}</span>}
+                {isLeader && <span className="hidden sm:inline text-sm text-[var(--mm-yellow-strong)] ml-auto shrink-0 font-bold">팀장</span>}
               </button>
             )
           })}
@@ -706,7 +706,7 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
           {/* 페이즈 이름은 상단 hero(포털) · 스테퍼 헤더(리그 페이지)가 이미 말한다.
               여기서 또 「참여 설정 (준비 단계)」+「준비」 배지를 내면 한 화면에 3번이 된다. */}
           <div className="flex items-center gap-2">{testBadge}</div>
-          <div className="mm-seg gap-1.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 w-full sm:w-auto">
             <Button onClick={savePoolLeaders} disabled={acting} variant="outline" className="text-sm min-h-11 border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] cursor-pointer"><Save size={16} className="mr-1" /> 설정 저장</Button>
             {/* 진행(준비 체크)은 총무가 포털에서 한다 — 리그 페이지 스테퍼(section='editor')에서는 감춘다 */}
             {section === 'all' && (
