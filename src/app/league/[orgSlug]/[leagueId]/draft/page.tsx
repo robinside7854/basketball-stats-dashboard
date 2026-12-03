@@ -9,6 +9,7 @@
 // 옛 공유 링크(/draft/<token>)는 이 화면으로 보낸다.
 import { useState, useEffect, useCallback } from 'react'
 import { useParams } from 'next/navigation'
+import { toast } from 'sonner'
 import { Settings2, Sparkles } from 'lucide-react'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import DraftSetupStepper from '@/components/league/DraftSetupStepper'
@@ -27,6 +28,19 @@ export default function LeagueDraftPage() {
   const [teams, setTeams] = useState<Team[]>([])
   const [loaded, setLoaded] = useState(false)
   const [draftStatus, setDraftStatus] = useState<string | null>(null)
+  const [confirmReset, setConfirmReset] = useState(false)
+  async function resetDraft() {
+    if (!draftId) return
+    const r = await fetch(`/api/admin/leagues/${leagueId}/drafts/${draftId}/reset`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'full' }),
+    })
+    setConfirmReset(false)
+    if (!r.ok) { const d = await r.json().catch(() => ({})); toast.error((d as { error?: string }).error ?? '초기화 실패'); return }
+    toast.success('처음 단계로 되돌림')
+    setDraftStatus('setup')
+    setShowSetup(true)
+    void loadDraft()
+  }
   const [showSetupRaw, setShowSetup] = useState<boolean | null>(null)
 
   const loadQuarters = useCallback(async (select?: string) => {
@@ -82,6 +96,21 @@ export default function LeagueDraftPage() {
           </div>
         )}
       </div>
+
+      {/* 진행 중 — 설정은 숨기되 처음부터 다시 할 길은 남긴다(2026-12-03 운영진) */}
+      {isEditMode && qid && draftId && draftStatus && draftStatus !== 'setup' && draftStatus !== 'completed' && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel-alt)] px-4 py-2">
+          <span className="text-sm text-[color:var(--mm-muted)] break-keep">진행 중 · 설정 숨김</span>
+          {confirmReset ? (
+            <span className="inline-flex gap-2">
+              <button onClick={() => void resetDraft()} className="min-h-11 px-3 text-sm font-bold border border-[color:var(--mm-negative)] text-[color:var(--mm-negative)] cursor-pointer whitespace-nowrap">지명 모두 지우고 초기화</button>
+              <button onClick={() => setConfirmReset(false)} className="min-h-11 px-3 text-sm border border-[color:var(--mm-rule)] cursor-pointer whitespace-nowrap">취소</button>
+            </span>
+          ) : (
+            <button onClick={() => setConfirmReset(true)} className="min-h-11 px-3 text-sm font-bold border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] cursor-pointer whitespace-nowrap">처음부터 다시</button>
+          )}
+        </div>
+      )}
 
       {/* 준비 체크~진행 중에는 설정을 아예 숨긴다(2026-12-03 운영진 — 진행 중 실수로 고치지 않게). 준비 단계·끝난 뒤에만 보인다 */}
       {isEditMode && qid && (!draftStatus || draftStatus === 'setup' || draftStatus === 'completed') && (
