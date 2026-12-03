@@ -139,13 +139,13 @@ export default function DraftLotteryShow({
   // 총무 동작(17칸) — 걷기: 0~3칸은 돌아서기, 4~16칸 반복 · 버튼: 라운드 첫 1.2초 · 끝: 발표(박수)
   const walking = phase === 'show' && hostIn > 0 && hostIn < 1
   const endT = t - (INTRO_MS + rounds * ROUND_MS)
-  const hostSrc = walking ? 'host-walk' : inRound || intro ? 'host-press' : 'host-present'
-  const hostFrame = walking ? 4 + Math.floor(Math.max(0, t - 700) / 75) % 13
+  const hostSrc = inRound || intro ? 'host-press' : 'host-present'
+  const hostFrame = walking ? 0
     : inRound ? (rt < 1200 ? Math.floor(rt / 1200 * 17) : 0)
     : intro ? 0
     : (() => { const i = Math.floor(Math.max(0, endT) / 80); return i < 17 ? i : 9 + (i - 17) % 8 })()
   const rankOf = (id: string) => { const i = order.indexOf(id); return i >= 0 && i < decided ? i + 1 : null }
-  usePreload(['studio', 'host-walk', 'host-press', 'host-present',
+  usePreload(['studio', 'host-press', 'host-present',
     ...seats.flatMap((s, i) => ['nervous', 'cheer', 'slump'].map(m => `${PLAYER_ART.has(leaders[s.id]?.id ?? '') ? `p-${leaders[s.id]?.id}` : `ld${(i % 3) + 1}`}-${m}`))])
   const lastId = order[order.length - 1]
   const endAt = INTRO_MS + rounds * ROUND_MS
@@ -197,8 +197,8 @@ export default function DraftLotteryShow({
             <div aria-hidden className="absolute -inset-2"
               style={{ backgroundImage: `url(${ART}/studio.png)`, backgroundSize: '100% 100%', filter: 'blur(2.5px) brightness(.78) saturate(.9)' }} />
             {/* 총무 — 무대 오른쪽에서 걸어 들어와(제자리 걷기 + 이동) 단상 옆에 선다 · 끝나면 결과 발표 */}
-            <div className="absolute h-[23%] aspect-square"
-              style={{ bottom: '33%', left: `${84 - hostIn * 24}%`, transform: `translateX(-50%)${walking ? ' scaleX(-1)' : ''}`, opacity: hostIn > 0 ? 1 : 0, transition: 'opacity .3s' }}>
+            <div className="absolute h-[27%] aspect-square"
+              style={{ bottom: '24%', left: `${86 - hostIn * 24}%`, transform: `translateX(-50%) translateY(${walking ? -Math.abs(Math.sin(t / 140)) * 3 : 0}%)`, opacity: hostIn > 0 ? 1 : 0, transition: 'opacity .3s' }}>
               <Sprite n={17} src={hostSrc} frame={hostFrame} />
             </div>
             {/* 불 꺼짐 */}
@@ -232,7 +232,7 @@ export default function DraftLotteryShow({
                       style={{ clipPath: 'polygon(44% 0,56% 0,100% 100%,0 100%)', background: 'rgba(255,236,170,0.30)' }} />
                   )}
                   {rank != null && (
-                    <span className="dls-pop absolute left-1/2 -translate-x-1/2 -top-2 z-10 rounded-full px-2 py-0.5 text-xs sm:text-base font-black whitespace-nowrap"
+                    <span className="dls-pop absolute left-1/2 -translate-x-1/2 bottom-full mb-0.5 z-10 rounded-full px-2 py-0.5 text-xs sm:text-base font-black whitespace-nowrap"
                       style={{ background: loser ? '#374151' : ink.bg, color: loser ? '#d1d5db' : ink.fg, border: `2px solid ${loser ? '#4b5563' : ink.border}` }}>
                       {rank}픽
                     </span>
