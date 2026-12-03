@@ -80,6 +80,7 @@ function readStoredTab(leagueId: string): PlayerTabKey | null {
  */
 const FIRST_TILES = new Set(['득점', '리바', '어시'])
 // 나의 강점 짧은 이름 — 폰 한 줄에 셋이 들어가게(2026-12-03 운영진)
+const STRENGTH_TAG: Record<string, string> = { ppg: '득점력', rpg: '리바운드', apg: '패스', spg: '스틸', bpg: '블록', fg_pct: '슛 정확도', fg3_pct: '3점슛', ft_pct: '자유투', fg3m: '3점슛' }
 const STRENGTH_SHORT: Record<string, string> = { ppg: '득점', rpg: '리바', apg: '어시', spg: '스틸', bpg: '블록', fg_pct: '야투', fg3_pct: '3점', ft_pct: '자유투', fg3m: '3점슛' }
 
 export default function PlayerQuickViewModal(props: Props) {
@@ -950,14 +951,12 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                     <div className="mb-3">
                       {viewDetail.hex_radar && <PlayerHexRadar data={viewDetail.hex_radar} accent={{ stroke: accent.stroke, fillA: accent.fillA, fillB: accent.fillB }} />}
                       {strengths.length > 0 && (
-                        <p className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs font-bold" aria-label="나의 강점" style={{ color: 'var(--mm-ink-soft)' }}>
-                          <span className="inline-flex items-center gap-0.5 whitespace-nowrap" style={{ color: 'var(--mm-yellow-strong)' }}><Sparkles size={13} aria-hidden />강점</span>
-                          {strengths.map(st => (
-                            <span key={st.key} className="whitespace-nowrap tabular-nums" style={{ color: 'var(--mm-ink)' }}>
-                              {STRENGTH_SHORT[st.key] ?? st.label} {st.value}{st.rank != null && <span style={{ color: 'var(--mm-yellow-strong)' }}> {st.rank}위</span>}
-                            </span>
+                        <div className="mt-1.5 flex flex-wrap items-center justify-center gap-1.5" aria-label="나의 강점">
+                          <span className="inline-flex items-center gap-0.5 text-xs font-black whitespace-nowrap" style={{ color: 'var(--mm-yellow-strong)' }}><Sparkles size={13} aria-hidden />강점</span>
+                          {[...new Set(strengths.map(st => STRENGTH_TAG[st.key] ?? st.label))].map(tag => (
+                            <span key={tag} className="px-2.5 py-1 text-sm font-black whitespace-nowrap" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 999 }}>{tag}</span>
                           ))}
-                        </p>
+                        </div>
                       )}
                     </div>
                   )
@@ -979,8 +978,8 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                       </div>
                       <div className="rounded-sm px-2 py-2" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
                         <p className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>전적</p>
-                        <p className="font-jersey font-black text-base leading-none tabular-nums mt-1.5 whitespace-nowrap">
-                          {has ? <><span style={{ color: 'var(--mm-positive)' }}>{wl!.wins}승</span> <span style={{ color: 'var(--mm-live)' }}>{wl!.losses}패</span>{(wl!.draws ?? 0) > 0 && <> <span style={{ color: 'var(--mm-muted)' }}>{wl!.draws}무</span></>}</> : '—'}
+                        <p className="font-jersey font-black text-sm sm:text-base leading-tight tabular-nums mt-1.5 flex flex-wrap justify-center gap-x-1">
+                          {has ? <><span className="whitespace-nowrap" style={{ color: 'var(--mm-positive)' }}>{wl!.wins}승</span><span className="whitespace-nowrap" style={{ color: 'var(--mm-live)' }}>{wl!.losses}패</span>{(wl!.draws ?? 0) > 0 && <span className="whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{wl!.draws}무</span>}</> : '—'}
                         </p>
                       </div>
                       <div className="rounded-sm px-2 py-2" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
@@ -994,19 +993,16 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                 {/* 요즘 흐름 · 팀 득점 중 내 몫 — 작은 글 한 줄씩(2026-12-03 운영진) */}
                 {(() => {
                   const head = viewDetail.form?.compare ? formHeadline(viewDetail.form.compare) : null
-                  const wl = viewDetail.win_loss
-                  const share = wl && (wl.wins + wl.losses) > 0 ? wl.pts_share : null
-                  if (!head && share == null) return null
+                  if (!head) return null
                   return (
                     <div className="-mt-1.5 mb-3 space-y-0.5 text-xs font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>
                       {head && <p>{head.lead}<span style={{ color: 'var(--mm-yellow-strong)' }}>{head.diff}</span>{head.tail}</p>}
-                      {share != null && <p>팀 득점 중 내 몫 <span className="tabular-nums" style={{ color: 'var(--mm-ink)' }}>{share.toFixed(1)}%</span></p>}
                     </div>
                   )
                 })()}
 
                 {/* 평균·누적 스위치 + 순위 범위 — 숫자 칸 바로 위 한 줄(2026-12-03 운영진 — 순위 버튼이 숫자와 멀어 바뀐 게 안 보였다) */}
-                <div className="flex items-center gap-1.5 mb-1.5">
+                <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
                   {([
                     { aria: '보기', opts: [['stats', '기록'], ['shoot', '슛']], cur: tileView, set: (v: string) => setTileView(v as 'stats' | 'shoot') },
                     ...(tileView === 'stats' ? [{ aria: '평균 · 누적', opts: [['avg', '평균'], ['total', '누적']], cur: statMode, set: (v: string) => setStatMode(v as 'avg' | 'total') }] : []),
@@ -1014,18 +1010,18 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                     <div key={aria} role="group" aria-label={aria} className="mm-seg gap-0 shrink-0" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)', overflow: 'hidden' }}>
                       {opts.map(([k, l]) => (
                         <button key={k} type="button" aria-pressed={cur === k} onClick={() => set(k)}
-                          className="px-2.5 min-h-11 text-xs font-bold whitespace-nowrap cursor-pointer"
+                          className="px-2 min-h-11 text-xs font-bold whitespace-nowrap cursor-pointer"
                           style={cur === k ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)' } : { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)' }}>{l}</button>
                       ))}
                     </div>
                   ))}
                   {posRanks && tileView === 'stats' && statMode === 'avg' && (
                     <div role="group" aria-label="순위 범위" className="mm-seg gap-0 shrink-0 ml-auto" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)', overflow: 'hidden' }}>
-                      {([['all', '전체'], ['pos', posRanks.label]] as const).map(([key, label]) => {
+                      {([['all', '전체'], ['pos', posRanks.label.replace('코트', '')]] as const).map(([key, label]) => {
                         const on = (key === 'pos') === rankScopeOn
                         return (
                           <button key={key} type="button" aria-pressed={on} onClick={() => setRankScope(key)}
-                            className="px-2.5 min-h-11 text-xs font-bold whitespace-nowrap cursor-pointer"
+                            className="px-2 min-h-11 text-xs font-bold whitespace-nowrap cursor-pointer"
                             style={on ? { background: 'var(--mm-yellow)', color: 'var(--mm-black)' } : { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)' }}>{label}</button>
                         )
                       })}
