@@ -93,7 +93,6 @@ export default function DraftLotteryShow({
   const inRound = k >= 0 && k < rounds
   const rt = inRound ? t - INTRO_MS - k * ROUND_MS : 0
   const decided = k < 0 ? 0 : inRound ? k + (rt >= PRESS_MS + DRUM_MS ? 1 : 0) : order.length
-  const pressing = inRound && rt < PRESS_MS + 200
   const dark = inRound && rt >= PRESS_MS && rt < PRESS_MS + DRUM_MS
   const landed = inRound && rt >= PRESS_MS + DRUM_MS
 
@@ -139,6 +138,8 @@ export default function DraftLotteryShow({
   const hostIn = phase === 'show' ? Math.min(1, Math.max(0, (t - 700) / 1800)) : 0
   const rankOf = (id: string) => { const i = order.indexOf(id); return i >= 0 && i < decided ? i + 1 : null }
   const lastId = order[order.length - 1]
+  const endAt = INTRO_MS + rounds * ROUND_MS
+  const cheerAt = (rank: number) => INTRO_MS + (rank - 1) * ROUND_MS + PRESS_MS + DRUM_MS
 
   let headline = '추첨 대기'
   if (phase === 'show') {
@@ -176,29 +177,24 @@ export default function DraftLotteryShow({
 
       {phase !== 'list' ? (
         <div className="relative flex-1 min-h-0 flex flex-col mx-auto w-full max-w-3xl">
-          {/* ── 무대(위) — 커튼 · 총무 · 단상 ── */}
-          <div className="relative basis-[46%] shrink-0 overflow-hidden rounded-t-2xl" style={{ background: '#2a1410' }}>
-            <div className="absolute inset-x-0 bottom-0 h-[14%]" style={{ background: '#5b3a1e' }} />
-            {/* 총무 + 단상 */}
-            <div className="absolute bottom-[6%] flex items-end gap-1"
-              style={{
-                left: `${50 - 8 + hostIn * 14}%`, transform: `translateX(-50%) scale(${0.75 + hostIn * 0.25})`,
-                transformOrigin: 'bottom center', opacity: hostIn > 0 ? 1 : 0, transition: 'opacity .3s',
-                width: 'min(46%, 260px)',
-              }}>
-              <div className="w-[52%]"><Standing person={host ?? null} pressing={pressing} /></div>
-              <Podium pressing={pressing} />
+          {/* ── 무대(위) — PixelLab 배경 · 총무 · 커튼 ── */}
+          <div className="relative basis-[46%] shrink-0 overflow-hidden rounded-t-2xl"
+            style={{ backgroundImage: `url(${ART}/stage.png)`, backgroundSize: 'cover', backgroundPosition: 'center 70%', imageRendering: 'pixelated' }}>
+            {/* 총무 — 왼쪽에서 걸어 들어와 단상 옆에 선다 */}
+            <div className="absolute bottom-[4%] h-[66%] aspect-square"
+              style={{ left: `${8 + hostIn * 50}%`, transform: 'translateX(-50%)', opacity: hostIn > 0 ? 1 : 0, transition: 'opacity .3s' }}>
+              <Sprite src={t < INTRO_MS ? 'host-walk' : 'host-press'}
+                frame={t < INTRO_MS ? loopFrame(t, 9) : inRound && rt < 1100 ? Math.min(8, Math.floor(rt / 1100 * 9)) : 0} />
             </div>
             {/* 커튼 */}
-            <div className="absolute inset-y-0 left-0 w-1/2" style={{ background: 'repeating-linear-gradient(90deg,#8b0f1a 0 14px,#a3141f 14px 28px)', transform: `translateX(${-curtainOpen * 92}%)` }} />
-            <div className="absolute inset-y-0 right-0 w-1/2" style={{ background: 'repeating-linear-gradient(90deg,#a3141f 0 14px,#8b0f1a 14px 28px)', transform: `translateX(${curtainOpen * 92}%)` }} />
-            <div className="absolute inset-x-0 top-0 h-[10%]" style={{ background: '#6d0b14' }} />
+            <div className="absolute inset-y-0 left-0 w-1/2" style={{ background: 'repeating-linear-gradient(90deg,#8b0f1a 0 14px,#a3141f 14px 28px)', transform: `translateX(${-curtainOpen * 100}%)` }} />
+            <div className="absolute inset-y-0 right-0 w-1/2" style={{ background: 'repeating-linear-gradient(90deg,#a3141f 0 14px,#8b0f1a 14px 28px)', transform: `translateX(${curtainOpen * 100}%)` }} />
           </div>
 
           {/* ── 객석(아래) — 의자에 앉은 팀장들 ── */}
-          <div className="relative flex-1 min-h-0 grid items-end gap-2 px-2 pb-4 rounded-b-2xl"
+          <div className="relative flex-1 min-h-0 grid items-center gap-2 px-2 py-4 rounded-b-2xl"
             style={{ gridTemplateColumns: `repeat(${seats.length}, minmax(0,1fr))`, background: '#151821' }}>
-            {seats.map(s => {
+            {seats.map((s, seatIdx) => {
               const lit = litId === s.id
               const rank = rankOf(s.id)
               const winner = rank != null && !(rank === order.length && order.length > 1)
@@ -207,7 +203,7 @@ export default function DraftLotteryShow({
               const mood: Mood = loser ? 'slump' : cheering ? 'cheer' : rank != null ? 'happy' : 'nervous'
               const ink = teamInk(s.color)
               return (
-                <div key={s.id} className="relative flex flex-col items-center justify-end h-full" style={{ zIndex: lit ? 30 : 0 }}>
+                <div key={s.id} className="relative flex flex-col items-center justify-center h-full" style={{ zIndex: lit ? 30 : 0 }}>
                   {lit && (
                     <div aria-hidden className="pointer-events-none absolute bottom-0 left-[-30%] w-[160%] h-[230%]"
                       style={{ clipPath: 'polygon(44% 0,56% 0,100% 100%,0 100%)', background: 'rgba(255,236,170,0.32)' }} />
@@ -218,8 +214,11 @@ export default function DraftLotteryShow({
                       {rank}픽
                     </span>
                   )}
-                  <div className={`relative w-full max-w-[150px] ${mood === 'nervous' && phase === 'show' && dark ? 'dls-nervous' : mood === 'nervous' ? 'dls-nervous' : mood === 'cheer' ? 'dls-cheer' : ''}`}>
-                    <Seated person={leaders[s.id] ?? null} tie={s.color} mood={mood} />
+                  <div className="relative w-full max-w-[170px] aspect-square">
+                    <Sprite src={`ld${(seatIdx % 3) + 1}-${mood === 'happy' ? 'cheer' : mood}`}
+                      frame={mood === 'nervous' ? loopFrame(t, 9)
+                        : mood === 'slump' ? Math.min(8, Math.floor((t - endAt) / 120))
+                        : (() => { const f = Math.floor((t - cheerAt(rank ?? 1)) / 110); return f < 9 ? Math.max(0, f) : 5 + ((f - 9) % 4) })()} />
                   </div>
                   <p className="relative mt-1 text-sm sm:text-base font-black whitespace-nowrap" style={{ color: teamAccentOnDark(s.color) }}>{s.name}</p>
                   <p className="relative text-xs sm:text-sm text-[#d1d5db] whitespace-nowrap">{leaders[s.id]?.name ?? '팀장'}</p>
@@ -273,6 +272,17 @@ export default function DraftLotteryShow({
   )
 }
 
+const ART = '/draft-show'
+const loopFrame = (t: number, n: number) => Math.floor(Math.max(0, t) / 125) % n
+
+/** PixelLab 동작 그림(가로 9칸 띠)에서 한 칸을 보인다 */
+function Sprite({ src, frame }: { src: string; frame: number }) {
+  return (
+    <div aria-hidden className="w-full h-full"
+      style={{ backgroundImage: `url(${ART}/${src}.png)`, backgroundSize: '900% 100%', backgroundPosition: `${(Math.max(0, Math.min(8, frame)) / 8) * 100}% 0`, imageRendering: 'pixelated' }} />
+  )
+}
+
 type Mood = 'nervous' | 'cheer' | 'happy' | 'slump'
 
 function Face({ person, className = '', tilt = 0, gray = false }: { person: ShowPerson | null; className?: string; tilt?: number; gray?: boolean }) {
@@ -288,72 +298,3 @@ function Face({ person, className = '', tilt = 0, gray = false }: { person: Show
   )
 }
 
-/** 앉은 팀장 — 정장 + 팀 색 넥타이 */
-function Seated({ person, tie, mood }: { person: ShowPerson | null; tie: string; mood: Mood }) {
-  const slump = mood === 'slump'
-  const up = mood === 'cheer'
-  return (
-    <div className="relative w-full flex flex-col items-center" style={{ transform: slump ? 'translateY(6%)' : undefined, transition: 'transform .5s' }}>
-      <Face person={person} className="w-[46%] aspect-square z-10 -mb-[6%]" tilt={slump ? 18 : 0} gray={slump} />
-      <svg viewBox="0 0 100 100" className="w-full" aria-hidden style={{ filter: slump ? 'grayscale(.6) brightness(.75)' : undefined }}>
-        {/* 의자 */}
-        <rect x="14" y="8" width="72" height="50" rx="6" fill="#5b3a1e" />
-        <rect x="10" y="62" width="80" height="8" rx="3" fill="#7a4e28" />
-        <rect x="16" y="70" width="5" height="28" fill="#4a2f17" /><rect x="79" y="70" width="5" height="28" fill="#4a2f17" />
-        {/* 팔 */}
-        {up ? (
-          <>
-            <path d="M28 22 L10 -6" stroke="#1f2937" strokeWidth="10" strokeLinecap="round" />
-            <path d="M72 22 L90 -6" stroke="#1f2937" strokeWidth="10" strokeLinecap="round" />
-          </>
-        ) : slump ? (
-          <>
-            <path d="M28 22 L24 60" stroke="#1f2937" strokeWidth="10" strokeLinecap="round" />
-            <path d="M72 22 L76 60" stroke="#1f2937" strokeWidth="10" strokeLinecap="round" />
-          </>
-        ) : (
-          <>
-            <path d="M28 22 L30 52 L42 60" stroke="#1f2937" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-            <path d="M72 22 L70 52 L58 60" stroke="#1f2937" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          </>
-        )}
-        {/* 몸통(재킷) */}
-        <path d="M26 16 Q50 6 74 16 L70 62 L30 62 Z" fill="#111827" />
-        <path d="M42 12 L50 34 L58 12 Z" fill="#f9fafb" />
-        <path d="M48 16 L52 16 L54 40 L50 46 L46 40 Z" fill={tie} stroke="#00000055" strokeWidth=".8" />
-        {/* 다리 */}
-        <rect x="32" y="60" width="16" height="10" fill="#1f2937" /><rect x="52" y="60" width="16" height="10" fill="#1f2937" />
-        <rect x="33" y="68" width="12" height="26" fill="#1f2937" /><rect x="55" y="68" width="12" height="26" fill="#1f2937" />
-        <rect x="31" y="92" width="16" height="6" rx="2" fill="#0b0b0b" /><rect x="53" y="92" width="16" height="6" rx="2" fill="#0b0b0b" />
-      </svg>
-    </div>
-  )
-}
-
-/** 선 총무 — 정장, 버튼 누를 때 오른팔을 뻗는다 */
-function Standing({ person, pressing }: { person: ShowPerson | null; pressing: boolean }) {
-  return (
-    <div className="relative w-full flex flex-col items-center">
-      <Face person={person} className="w-[52%] aspect-square z-10 -mb-[8%]" />
-      <svg viewBox="0 0 100 150" className="w-full" aria-hidden>
-        <path d="M24 18 L18 80" stroke="#111827" strokeWidth="11" strokeLinecap="round" />
-        <path d={pressing ? 'M76 18 L100 44' : 'M76 18 L82 80'} stroke="#111827" strokeWidth="11" strokeLinecap="round" style={{ transition: 'd .2s' }} />
-        <path d="M22 12 Q50 2 78 12 L74 90 L26 90 Z" fill="#111827" />
-        <path d="M40 8 L50 34 L60 8 Z" fill="#f9fafb" />
-        <path d="M48 12 L52 12 L54 40 L50 46 L46 40 Z" fill="#b91c1c" />
-        <rect x="30" y="88" width="17" height="56" fill="#1f2937" /><rect x="53" y="88" width="17" height="56" fill="#1f2937" />
-        <rect x="27" y="142" width="22" height="7" rx="2" fill="#0b0b0b" /><rect x="51" y="142" width="22" height="7" rx="2" fill="#0b0b0b" />
-      </svg>
-    </div>
-  )
-}
-
-function Podium({ pressing }: { pressing: boolean }) {
-  return (
-    <div className="w-[44%] flex flex-col items-center">
-      <span className="block w-[46%] aspect-[2/1] rounded-t-full bg-[#ef4444] border-2 border-[#7f1d1d]"
-        style={{ transform: pressing ? 'scaleY(.55)' : undefined, transformOrigin: 'bottom', animation: pressing ? 'dlsGlow .4s ease-in-out infinite' : undefined }} />
-      <span className="block w-full aspect-[1/1.1] rounded-t-md bg-[#3f2a14] border-2 border-[#1c1209]" />
-    </div>
-  )
-}
