@@ -301,11 +301,7 @@ function StandardPickReveal({
   // 자동 닫기 — 이름은 마운트 즉시 보이므로 마운트에서 5초를 센다.
   // 카드가 열려 있는 중에 새 픽이 오면 pickKey 가 바뀌어 이 effect 가 다시 돌고,
   // 옛 타이머는 cleanup 으로 죽는다 → 새 카드가 자리를 갈아타며 5초를 새로 받는다.
-  useEffect(() => {
-    if (pickKey == null) return
-    const t = setTimeout(() => onCloseRef.current(), DURATION_MS)
-    return () => clearTimeout(t)
-  }, [pickKey])
+  // 2026-12-03 운영진: 읽는 도중 사라졌다 → 자동 닫기 없음, 탭(또는 Esc)으로만 닫는다
 
   // 어떤 오버레이든 Esc 로 닫힌다 — 탭이 먹히지 않는 상황(빔 노트북, 포인터 없는 기기)의 탈출구.
   useEffect(() => {
@@ -664,12 +660,16 @@ function strengthOf(brief: DraftPlayerBrief | null | undefined): string | null {
   const names: [keyof NonNullable<DraftPlayerBrief['rank']>, string][] = [
     ['ppg', '득점'], ['rpg', '리바운드'], ['apg', '어시스트'], ['spg', '스틸'], ['bpg', '블록'], ['fg_pct', '야투율'], ['fg3_pct', '3점슛'],
   ]
+  const nick: Record<string, string> = {
+    득점: '득점 기계', 리바운드: '골밑 장악형', 어시스트: '코트 위 지휘관', 스틸: '스틸 사냥꾼',
+    블록: '림 프로텍터', 야투율: '효율형 슈터', '3점슛': '3점 저격수',
+  }
   let best: [string, number] | null = null
   for (const [k, n] of names) {
     const r = brief.rank[k]
     if (r != null && (!best || r < best[1])) best = [n, r]
   }
-  return best ? `${best[0]} 리그 ${best[1]}위` : null
+  return best ? `${best[0]} 리그 ${best[1]}위 · ${nick[best[0]]}` : null
 }
 
 function buildStatBoxes(brief: DraftPlayerBrief | null | undefined): StatBox[] {
