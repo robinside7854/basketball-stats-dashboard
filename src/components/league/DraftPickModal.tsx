@@ -239,8 +239,8 @@ export default function DraftPickModal({
                   className="mb-1.5 px-2 min-h-9 flex items-center gap-1.5 rounded-md"
                   style={{ backgroundColor: meta.color, color: meta.ink }}
                 >
-                  <PosIcon size={16} aria-hidden />
-                  <span className="text-sm font-black">{meta.label}</span>
+                  <PosIcon size={16} aria-hidden className="hidden sm:block shrink-0" />
+                  <span className="text-sm font-black whitespace-nowrap">{meta.label}</span>
                   <span className="ml-auto text-sm font-bold tabular-nums" aria-label={`${meta.label} ${g.list.length}명`}>
                     {g.list.length}
                   </span>
