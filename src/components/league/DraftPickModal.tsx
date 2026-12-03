@@ -136,12 +136,12 @@ export default function DraftPickModal({
     >
       {/* (a) 헤더 — 내 차례 / 남은 초 / 연장 / 닫기 */}
       <div className="shrink-0 flex items-center gap-2 px-1 pb-2 border-b border-[var(--mm-rule)]">
-        <div className="min-w-0 flex-1">
-          <p className="text-sm sm:text-base font-black text-[var(--mm-ink)] truncate">
+        <div className="min-w-fit flex-1">
+          <p className="text-sm sm:text-base font-black text-[var(--mm-ink)] whitespace-nowrap">
             내 차례 · <span className="tabular-nums">{pickNumber}</span>순위
           </p>
           {team && (
-            <p className="text-xs sm:text-sm text-[var(--mm-muted)] truncate">{team.name}</p>
+            <p className="text-xs sm:text-sm text-[var(--mm-muted)] whitespace-nowrap">{team.name}</p>
           )}
         </div>
         {clockPending ? (
@@ -151,7 +151,7 @@ export default function DraftPickModal({
         ) : inGrace ? (
           <span className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-md border-2 border-[var(--mm-negative)] bg-[var(--mm-negative-bg)] text-[var(--mm-negative-fg)] font-mono">
             <AlertTriangle size={16} aria-hidden />
-            <span className="text-2xl sm:text-3xl font-black tabular-nums leading-none">{Math.max(0, graceSeconds)}s</span>
+            <span className="text-2xl sm:text-3xl font-black tabular-nums leading-none">{Math.max(0, graceSeconds)}초</span>
           </span>
         ) : remainingSeconds != null ? (
           <span
@@ -160,7 +160,7 @@ export default function DraftPickModal({
             }`}
             aria-label={`${remainingSeconds}초 남음`}
           >
-            {remainingSeconds}s
+            {remainingSeconds}초
           </span>
         ) : null}
         <button
@@ -171,7 +171,7 @@ export default function DraftPickModal({
           className="mm-press shrink-0 min-h-11 px-2.5 inline-flex items-center gap-1 rounded-md bg-[var(--mm-panel-alt)] hover:brightness-95 text-[var(--mm-ink)] border border-[var(--mm-rule)] text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
           aria-label={`픽 시간 ${EXTENSION_SECONDS}초 연장, ${extLeft}회 남음`}
         >
-          <Clock size={14} aria-hidden />+{EXTENSION_SECONDS}s ({extensionsUsed}/{MAX_EXTENSIONS})
+          <Clock size={14} aria-hidden />+{EXTENSION_SECONDS}초
         </button>
         <button
           type="button"

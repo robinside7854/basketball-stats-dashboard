@@ -72,7 +72,7 @@ function formatDuration(startedAt: string | null | undefined, completedAt: strin
   const h = Math.floor(totalSec / 3600)
   const m = Math.floor((totalSec % 3600) / 60)
   const s = totalSec % 60
-  if (h > 0) return `${h}h ${m}m ${s}s`
+  if (h > 0) return `${h}시간 ${m}분 ${s}초`
   if (m > 0) return `${m}분 ${s}초`
   return `${s}초`
 }

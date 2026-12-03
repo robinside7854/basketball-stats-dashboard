@@ -337,7 +337,7 @@ export default function DraftChat({ leagueId, draftId, authedCode, teams, authed
           {isMyTurn && <span className="shrink-0 px-2 py-0.5 rounded bg-[var(--mm-positive-bg)] text-[var(--mm-positive-fg)] border border-[var(--mm-positive)] text-sm font-black">내 차례</span>}
           {remainingSeconds != null && (
             <span className={`ml-auto shrink-0 text-base font-black font-mono tabular-nums ${remainingSeconds <= 10 ? 'text-[var(--mm-negative)]' : 'text-[var(--mm-ink)]'}`}>
-              {remainingSeconds}s
+              {remainingSeconds}초
             </span>
           )}
         </div>
