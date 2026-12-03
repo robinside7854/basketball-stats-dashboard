@@ -373,6 +373,9 @@ export default function DraftPortalClient({
     if (!draft_order || draft_order.length === 0) return
     if (lotteryShownRef.current) return
     lotteryShownRef.current = true
+    // 이미 픽이 진행 중인 판을 열면(새로고침·재입장) 추첨을 다시 틀지 않는다 — 출발 단추가 없는
+    // 「팁오프 대기」에 갇혀 진행이 막혔다(2026-12-03)
+    if (status === 'in_progress') return
     // sessionStorage 키 비교: 현재 draft_order 시그니처와 일치하면 skip(중복 차단).
     // 새 추첨이면 시그니처가 달라 sessionStorage 가드를 자연스럽게 통과.
     try {
