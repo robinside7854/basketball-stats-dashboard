@@ -1,5 +1,6 @@
 'use client'
 
+import ChampionRings from '@/components/league/player/ChampionRings'
 import { track } from '@vercel/analytics'
 import { formHeadline } from '@/lib/stats/playerForm'
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
@@ -690,6 +691,9 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
           {/* 분기별 소속 (2026-10-16 · 2026-10-26 칸 모양으로) — 아바타 옆 칸은 360px 에서 좁아 전체 폭에 둔다 */}
           {meta.team_history && meta.team_history.length > 0 && (
             <PlayerTeamHistory history={meta.team_history} currentQuarterId={meta.current_team?.quarter_id ?? null} className="relative mt-2.5" />
+          )}
+          {meta.team_history && meta.team_history.length > 0 && (
+            <ChampionRings leagueId={leagueId} history={meta.team_history} className="relative mt-2" />
           )}
           {/* 마지막 출전일 + 그 뒤 결장 경기일 (2026-10-14) — **최근 28일 안에 출전이 없을 때만** 보인다(2026-10-16).
               최근에 나온 사람에게는 의미 없는 줄이라 뺐다. detail 이 없으면(비회원 게이트·로딩) 그리지 않는다. */}
