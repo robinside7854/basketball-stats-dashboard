@@ -6,13 +6,12 @@ import { formHeadline } from '@/lib/stats/playerForm'
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import Image from 'next/image'
 import { useFocusTrap } from '@/hooks/useFocusTrap'
-import { Loader2, X, Crown, Pencil, Camera, Flame, Medal, Film, ShieldCheck, Lock, LogIn, ChevronDown, Sparkles } from 'lucide-react'
+import { Loader2, X, Crown, Pencil, Camera, Flame, Medal, Film, Lock, LogIn, ChevronDown, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { compressImage } from '@/lib/util/imageCompress'
 import { useSwipe } from '@/hooks/useSwipe'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import PlayerBestShotBanner from '@/components/league/PlayerBestShotBanner'
 import StatHelpTooltip from '@/components/stats/StatHelpTooltip'
 import { CountUp } from '@/components/league/StatCell'
 import { BasketballLoader } from '@/components/league/BasketballIcons'
@@ -648,32 +647,18 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                 style={{ color: 'var(--mm-ink)', animationDelay: '140ms', animationDuration: '500ms', animationFillMode: 'backwards' }}
               >
                 {displayName}
-                {isMine && <span className="ml-2 align-middle inline-block px-1.5 py-0.5 text-sm font-black leading-none font-sans" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 4 }}>나</span>}
+                {/* 이름 옆 = 포지션(2026-12-03 운영진 — 「나」 표시 자리) */}
+                {positionGroupName && <span className="ml-2 align-middle inline-block px-2 py-1 text-sm font-black leading-none font-sans rounded-sm whitespace-nowrap" style={MM_POSITION_STYLE}>{positionGroupName}</span>}
               </h1>
               <div
                 className="flex items-center gap-1.5 flex-wrap mm-rise-in"
                 style={{ animationDelay: '220ms', animationDuration: '400ms', animationFillMode: 'backwards' }}
               >
-                {positionGroupName && (
-                  <span
-                    className="text-sm font-black px-2.5 py-1 rounded-sm"
-                    style={MM_POSITION_STYLE}
-                  >{positionGroupName}</span>
-                )}
                 {player?.plus_one && (
                   <span
                     className="text-sm font-black px-2.5 py-1 rounded-sm"
                     style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)' }}
                   >+1</span>
-                )}
-                {player?.has_account && (
-                  <span
-                    className="inline-flex items-center gap-1 text-sm font-black px-2.5 py-1 rounded-sm"
-                    style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)' }}
-                    title="로그인 계정을 등록·인증한 회원"
-                  >
-                    <ShieldCheck size={14} aria-hidden /> 인증
-                  </span>
                 )}
                 {orgSlug && (
                   <Link
@@ -687,14 +672,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                   </Link>
                 )}
                 {/* 「나와 비교」 단추는 2026-11-15 뺐다 — 선수 비교는 11-02 운영진 결정으로 없앤 기능 */}
-                {/* 베스트샷 재생 — 포지션 옆 · 핀 있을 때만 노출 */}
-                {meta.pinned_event_ids && meta.pinned_event_ids.length > 0 && (
-                  <PlayerBestShotBanner
-                    leagueId={leagueId}
-                    playerName={displayName}
-                    pinnedEventIds={meta.pinned_event_ids}
-                  />
-                )}
+                {/* 베스트샷·인증 표시는 2026-12-03 운영진이 뺐다 — 베스트샷은 하이라이트 탭에서 본다 */}
               </div>
             </div>
           </div>
@@ -1234,23 +1212,6 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
               <div className="px-5 py-4">
                 <div className="flex items-center justify-between mb-3">
                   <p className="font-jersey text-xs font-bold" style={{ color: 'var(--mm-yellow-strong)' }}>공격</p>
-                  {/* 코트 / 도넛 토글 */}
-                  <div
-                    className="flex rounded-sm overflow-hidden shrink-0"
-                    style={{ border: '1px solid var(--mm-rule)' }}
-                  >
-                    {(['court', 'donut'] as const).map(v => (
-                      <button key={v} onClick={() => setShotView(v)}
-                        className="px-2.5 py-1 text-xs font-bold cursor-pointer min-h-11 whitespace-nowrap transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
-                        style={shotView === v
-                          ? { background: 'var(--mm-yellow)', color: 'var(--mm-black)' }
-                          : { background: 'var(--mm-panel-alt)', color: 'var(--mm-muted)' }
-                        }
-                      >
-                        {v === 'court' ? '코트' : '도넛'}
-                      </button>
-                    ))}
-                  </div>
                 </div>
                 {(() => {
                   const sb = viewDetail.shot_breakdown
@@ -1301,73 +1262,26 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                   return (
                     <div className="space-y-3">
                       {/* 주 공격 옵션 요약 — "무엇을 자주 쓰는가" 와 "무엇이 잘 들어가는가" 를 분리해 제시 */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {primary && (
-                          <div className="px-3 py-2.5" style={{ background: 'var(--mm-yellow)', border: '1px solid var(--mm-black)' }}>
-                            <p className="text-xs font-black uppercase" style={{ color: 'color-mix(in srgb, var(--mm-black) 72%, transparent)', letterSpacing: '0.16em' }}>주 공격 옵션</p>
-                            <p className="font-bold mt-0.5" style={{ color: 'var(--mm-black)', fontSize: '20px', letterSpacing: '-0.005em' }}>
-                              {primary.label}
-                            </p>
-                            <p className="text-xs font-bold mt-0.5" style={{ color: 'color-mix(in srgb, var(--mm-black) 72%, transparent)' }}>
-                              전체 야투 시도의 {primary.data.dist.toFixed(1)}%
-                            </p>
+                      {/* 주 공격 · 가장 정확한 존 · 속공 득점 = 가로 세 칸(2026-12-03 운영진 — 비중 숫자 없음) */}
+                      <div className="grid grid-cols-3 gap-2">
+                        {[
+                          primary ? { k: '주 공격', v: primary.label, sub: null as string | null, hi: true } : null,
+                          bestPct ? { k: '정확한 존', v: bestPct.label, sub: `${bestPct.data.fg_pct.toFixed(0)}%`, hi: false } : null,
+                          viewDetail?.player_stats?.fb_pts != null ? { k: '속공 득점', v: `${viewDetail.player_stats.fbpg ?? 0}점`, sub: '하루 평균', hi: false } : null,
+                        ].filter((c): c is NonNullable<typeof c> => !!c).map(c => (
+                          <div key={c.k} className="px-2 py-2 text-center min-w-0" style={c.hi ? { background: 'var(--mm-yellow)', border: '1px solid var(--mm-black)' } : { background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
+                            <p className="text-[12px] font-black whitespace-nowrap" style={{ color: c.hi ? 'var(--mm-black)' : 'var(--mm-muted)' }}>{c.k}</p>
+                            <p className="font-black text-base whitespace-nowrap mt-0.5" style={{ color: c.hi ? 'var(--mm-black)' : 'var(--mm-ink)' }}>{c.v}</p>
+                            {c.sub && <p className="text-[12px] font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>{c.sub}</p>}
                           </div>
-                        )}
-                        {bestPct && (
-                          <div className="px-3 py-2.5" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
-                            <p className="text-xs font-black uppercase" style={{ color: 'var(--mm-muted)', letterSpacing: '0.16em' }}>가장 정확한 존</p>
-                            <p className="font-bold mt-0.5" style={{ color: 'var(--mm-ink)', fontSize: '20px', letterSpacing: '-0.005em' }}>
-                              {bestPct.label}
-                            </p>
-                            <p className="text-xs font-bold mt-0.5" style={{ color: 'var(--mm-ink-soft)' }}>
-                              성공률 {bestPct.data.fg_pct.toFixed(1)}% ({bestPct.data.m}/{bestPct.data.a})
-                            </p>
-                          </div>
-                        )}
-                        {/* 속공(2026-11) — 수비 리바운드·스틸·상대 득점 뒤 10초 안 득점. 고리 = 내 득점 중 비중 */}
-                        {(() => {
-                          const ps = viewDetail?.player_stats
-                          if (!ps || !(ps.pts > 0) || ps.fb_pts == null) return null
-                          const share = ps.fb_pts / ps.pts
-                          return (
-                            <div className="sm:col-span-2 px-3 py-2.5 flex items-center gap-3" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
-                              <Ring ratio={share} size={56} label={`속공 득점 ${ps.fb_pts}점, 득점의 ${Math.round(share * 100)}%`}>
-                                {Math.round(share * 100)}%
-                              </Ring>
-                              <div className="min-w-0">
-                                <p className="text-xs font-black flex items-center gap-1" style={{ color: 'var(--mm-muted)' }}>
-                                  속공 득점
-                                  <InfoTip label="속공 기준" text="수비 리바운드·스틸·상대 팀 득점 뒤 10초 안에 같은 팀이 넣은 득점이에요(야투·앤드원, 자유투 제외). 그 사이 상대 기록이 있으면 속공이 아니에요." />
-                                </p>
-                                <p className="font-bold" style={{ color: 'var(--mm-ink)', fontSize: '20px' }}>
-                                  하루 {ps.fbpg ?? 0}점 <span className="text-sm font-bold" style={{ color: 'var(--mm-muted)' }}>· 누적 {ps.fb_pts}점</span>
-                                </p>
-                              </div>
-                            </div>
-                          )
-                        })()}
+                        ))}
                       </div>
 
                       {/* 코트 또는 도넛 (토글) */}
-                      {shotView === 'court' ? (
+                      {/* 코트만(2026-12-03 운영진 — 도넛 보기 삭제) */}
                         <div className="flex justify-center">
                           <HalfCourtShotChart zones={courtZones} size={420} baseline={(viewDetail?.shot_breakdown as { zone_avg?: { post: number; layup: number; mid: number; three: number } | null } | undefined)?.zone_avg ? { ...LEAGUE_BASELINE, zone: (viewDetail!.shot_breakdown as unknown as { zone_avg: LeagueZone }).zone_avg } : undefined} />
                         </div>
-                      ) : (
-                        <div className="relative" style={{ height: 180 }}>
-                          <PlayerShotDonut data={donutData} />
-                          {/* 중앙 라벨 */}
-                          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                            <div className="text-center">
-                              <p className="font-jersey font-black text-3xl leading-none tabular-nums" style={{ color: 'var(--mm-ink)' }}>
-                                <CountUp value={totalFGA} />
-                              </p>
-                              <p className="font-jersey text-xs font-bold mt-1" style={{ color: 'var(--mm-muted)' }}>야투 시도</p>
-                              <p className={`text-xs font-bold mt-0.5 ${pctColor(overallFGPct, totalFGA, 'fg')}`}>성공률 {overallFGPct.toFixed(1)}%</p>
-                            </div>
-                          </div>
-                        </div>
-                      )}
 
                       {/* 존별 표 — 시도 비중(얼마나 자주) vs 성공률(얼마나 정확) 컬럼 분리 */}
                       <div>

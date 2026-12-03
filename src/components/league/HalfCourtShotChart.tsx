@@ -87,7 +87,6 @@ const LABEL_SCRIM = '#000'
 const LABEL_TEXT = '#fff'
 
 export default function HalfCourtShotChart({ zones, size = 400, baseline = LEAGUE_BASELINE }: Props) {
-  const [hover, setHover] = useState<'post' | 'layup' | 'mid' | 'three' | null>(null)
   // 실제로 그려진 폭이 좁으면(폰) 라벨의 「비중」 줄을 숨긴다 — 글자가 8px 아래로 줄어 읽히지 않는다.
   const boxRef = useRef<HTMLDivElement>(null)
   const [narrow, setNarrow] = useState(false)
@@ -103,7 +102,6 @@ export default function HalfCourtShotChart({ zones, size = 400, baseline = LEAGU
   }, [])
 
   const totalAttempts = zones.post.a + zones.layup.a + zones.mid.a + zones.three.a
-  const volumePct = (z: Zone) => totalAttempts === 0 ? 0 : Math.round(z.a / totalAttempts * 100)
 
   const dsT = zoneTier(zones.post.fg_pct, zones.post.a, 'post', baseline)
   const luT = zoneTier(zones.layup.fg_pct, zones.layup.a, 'layup', baseline)
@@ -130,17 +128,6 @@ export default function HalfCourtShotChart({ zones, size = 400, baseline = LEAGU
         <defs>
           {/* 하드우드 바닥 (밝은 원목톤) — 코트 일러스트(원목·나뭇결·흰 라인·주황 림)는 실물 코트를 그린 그림이라
               테마와 무관하게 고정색을 쓴다(리뉴얼 1단계에서 의도적으로 토큰화하지 않음). */}
-          <linearGradient id="hardwood" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#c4a173" />
-            <stop offset="60%" stopColor="#a68352" />
-            <stop offset="100%" stopColor="#8a6a3d" />
-          </linearGradient>
-          {/* 3P 존 페이드 — 상단(y=0)은 흐리게, 아크 근처(y≈192)는 진하게 */}
-          <linearGradient id="threePFade" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={thC.fill} stopOpacity="0.15" />
-            <stop offset="35%" stopColor={thC.fill} stopOpacity="0.60" />
-            <stop offset="100%" stopColor={thC.fill} stopOpacity="0.70" />
-          </linearGradient>
           {/* 라벨용 그림자 */}
           <filter id="labelShadow" x="-20%" y="-20%" width="140%" height="140%">
             <feDropShadow dx="0" dy="1" stdDeviation="1.5" floodOpacity="0.5" />
@@ -148,7 +135,7 @@ export default function HalfCourtShotChart({ zones, size = 400, baseline = LEAGU
         </defs>
 
         {/* ─── 하드우드 바닥 ─── */}
-        <rect x="0" y="0" width={VBW} height={VBH} fill="url(#hardwood)" />
+        <rect x="0" y="0" width={VBW} height={VBH} fill="#b08c5c" />
         {/* 나뭇결 세로 라인 (실제 코트 마루 방향) */}
         {[50, 110, 175, 240, 305, 370, 430].map(x => (
           <line key={x} x1={x} y1="0" x2={x} y2={VBH} stroke="#5a3f22" strokeWidth="1" opacity="0.32" />
@@ -169,12 +156,9 @@ export default function HalfCourtShotChart({ zones, size = 400, baseline = LEAGU
             A ${THREE_R} ${THREE_R} 0 0 1 ${CORNER_X_R} ${CORNER_Y}
             V ${VBH} Z
           `}
-          fill="url(#threePFade)"
+          fill={thC.fill}
+          fillOpacity="0.6"
           fillRule="evenodd"
-          onMouseEnter={() => setHover('three')}
-          onMouseLeave={() => setHover(null)}
-          className="cursor-pointer transition-opacity"
-          style={{ opacity: hover && hover !== 'three' ? 0.35 : 1 }}
         />
 
         {/* MD — 인아크 영역 마이너스 페인트 */}
@@ -188,10 +172,6 @@ export default function HalfCourtShotChart({ zones, size = 400, baseline = LEAGU
           fill={mdC.fill}
           fillOpacity="0.65"
           fillRule="evenodd"
-          onMouseEnter={() => setHover('mid')}
-          onMouseLeave={() => setHover(null)}
-          className="cursor-pointer transition-opacity"
-          style={{ opacity: hover && hover !== 'mid' ? 0.35 : 1 }}
         />
 
         {/* LU — 페인트 마이너스 노차지 반원 */}
@@ -205,10 +185,6 @@ export default function HalfCourtShotChart({ zones, size = 400, baseline = LEAGU
           fill={luC.fill}
           fillOpacity="0.70"
           fillRule="evenodd"
-          onMouseEnter={() => setHover('layup')}
-          onMouseLeave={() => setHover(null)}
-          className="cursor-pointer transition-opacity"
-          style={{ opacity: hover && hover !== 'layup' ? 0.35 : 1 }}
         />
 
         {/* DS — 노차지 제한구역 ("D" 모양) */}
@@ -220,10 +196,6 @@ export default function HalfCourtShotChart({ zones, size = 400, baseline = LEAGU
           `}
           fill={dsC.fill}
           fillOpacity="0.80"
-          onMouseEnter={() => setHover('post')}
-          onMouseLeave={() => setHover(null)}
-          className="cursor-pointer transition-opacity"
-          style={{ opacity: hover && hover !== 'post' ? 0.35 : 1 }}
         />
 
         {/* ═══════════════════════════════════════════ */}
@@ -274,9 +246,9 @@ export default function HalfCourtShotChart({ zones, size = 400, baseline = LEAGU
         {(() => {
           const labels: { x: number; y: number; w: number; h: number; zone: 'post' | 'layup' | 'mid' | 'three'; small?: boolean }[] = [
             { x: RIM_X - 26, y: 438,   w: 52, h: 28, zone: 'post', small: true },
-            { x: RIM_X - 38, y: 336,   w: 76, h: narrow ? 54 : 66, zone: 'layup' },
-            { x: RIM_X - 40, y: 210,   w: 80, h: narrow ? 54 : 66, zone: 'mid'   },
-            { x: RIM_X - 40, y: 110,   w: 80, h: narrow ? 54 : 66, zone: 'three' },
+            { x: RIM_X - 38, y: 336,   w: 76, h: 66, zone: 'layup' },
+            { x: RIM_X - 40, y: 210,   w: 80, h: 66, zone: 'mid'   },
+            { x: RIM_X - 40, y: 110,   w: 80, h: 66, zone: 'three' },
           ]
           const values = { post: zones.post, layup: zones.layup, mid: zones.mid, three: zones.three }
           const colors = { post: dsC, layup: luC, mid: mdC, three: thC }
@@ -284,7 +256,7 @@ export default function HalfCourtShotChart({ zones, size = 400, baseline = LEAGU
           return labels.map(({ x, y, w, h, zone, small }) => {
             const z = values[zone]
             const c = colors[zone]
-            const active = hover === zone
+            const active = false
             return (
               <g key={zone} pointerEvents="none" filter="url(#labelShadow)">
                 <rect x={x} y={y} width={w} height={h} rx={6}
@@ -309,11 +281,11 @@ export default function HalfCourtShotChart({ zones, size = 400, baseline = LEAGU
                           fill={LABEL_TEXT} fillOpacity={0.8}>
                       {z.m}/{z.a}
                     </text>
-                    {totalAttempts > 0 && !narrow && (
+                    {(
                       <text x={x + w / 2} y={y + 61} textAnchor="middle"
                             style={{ fontSize: 11, fontWeight: 700 }}
                             fill={LABEL_TEXT} fillOpacity={0.62}>
-                        비중 {volumePct(z)}%
+                        평균 {baseline.zone[zone]}%
                       </text>
                     )}
                   </>
@@ -325,51 +297,16 @@ export default function HalfCourtShotChart({ zones, size = 400, baseline = LEAGU
       </svg>
       </div>
 
-      {/* 범례 + 호버 상세 */}
-      <div className="mt-2.5 space-y-1.5">
-        <div className="flex items-center justify-center gap-3 text-xs flex-wrap">
-          <div className="inline-flex items-center gap-1">
-            <div className="w-3 h-3 rounded" style={{ background: TIER_COLORS.high.fill, opacity: 0.85 }} />
-            <span className="font-semibold text-[color:var(--mm-ink-soft)]">핫 (평균 이상)</span>
-          </div>
-          <div className="inline-flex items-center gap-1">
-            <div className="w-3 h-3 rounded" style={{ background: TIER_COLORS.mid.fill, opacity: 0.85 }} />
-            <span className="font-semibold text-[color:var(--mm-ink-soft)]">중간 (평균권)</span>
-          </div>
-          <div className="inline-flex items-center gap-1">
-            <div className="w-3 h-3 rounded" style={{ background: TIER_COLORS.low.fill, opacity: 0.85 }} />
-            <span className="font-semibold text-[color:var(--mm-ink-soft)]">콜드 (평균 이하)</span>
-          </div>
-          <div className="inline-flex items-center gap-1">
-            <div className="w-3 h-3 rounded" style={{ background: TIER_COLORS.none.fill, opacity: 0.65 }} />
-            <span className="font-semibold text-[color:var(--mm-ink-soft)]">시도&lt;3</span>
-          </div>
-        </div>
-        {/* '평균'이 몇 %인지 안 밝히면 존마다 기준이 다르다는 걸 알 방법이 없다 */}
-        <p className="text-center text-xs text-[color:var(--mm-muted)] break-keep">
-          <span className="whitespace-nowrap">존별 평균 기준</span> · <span className="whitespace-nowrap">골밑 {baseline.zone.post}%</span> · <span className="whitespace-nowrap">레이업 {baseline.zone.layup}%</span> · <span className="whitespace-nowrap">미들 {baseline.zone.mid}%</span> · <span className="whitespace-nowrap">3점 {baseline.zone.three}%</span>
-        </p>
-        <div className="min-h-[24px] text-center text-xs">
-          {hover ? (() => {
-            const z = zones[hover]
-            const c = { post: dsC, layup: luC, mid: mdC, three: thC }[hover]
-            const label = { post: '골밑 (DS · 노차지 제한구역)', layup: '레이업 (LU · 페인트 안)', mid: '미드레인지 (MD · 페인트 밖 · 3점 안)', three: '3점 (3P · 코너 + 아크)' }[hover]
-            return (
-              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[color:var(--mm-panel)]/90 border border-[color:var(--mm-rule)]/60 flex-wrap">
-                <span className="font-bold text-[color:var(--mm-ink)]">{label}</span>
-                <span className="text-[color:var(--mm-ink-soft)]">{z.m}/{z.a}</span>
-                <span className={`font-black ${c.fg}`}>{z.a > 0 ? `${z.fg_pct}%` : '—'}</span>
-                <span className="text-[color:var(--mm-muted)]">· {c.label}</span>
-                {totalAttempts > 0 && (
-                  <span className="text-[color:var(--mm-muted)]">· 비중 <span className="font-bold text-[color:var(--mm-ink)]">{volumePct(z)}%</span></span>
-                )}
-              </div>
-            )
-          })() : (
-            <span className="text-[color:var(--mm-muted)]">존 위에 마우스 올려 상세 보기</span>
-          )}
-        </div>
-      </div>
+      {/* 범례 + 존별 평균 = 한 줄(2026-12-03 운영진 — 마우스 올리기 상세는 뺐다) */}
+      <p className="mt-2.5 flex items-center justify-center gap-x-2 gap-y-1 flex-wrap text-xs text-[color:var(--mm-muted)] break-keep">
+        {(['high', 'mid', 'low'] as const).map(k => (
+          <span key={k} className="inline-flex items-center gap-1 whitespace-nowrap">
+            <span className="w-2.5 h-2.5 rounded-sm" style={{ background: TIER_COLORS[k].fill }} />
+            <span className="font-semibold text-[color:var(--mm-ink-soft)]">{TIER_COLORS[k].label}</span>
+          </span>
+        ))}
+        <span className="whitespace-nowrap">· 존 평균 대비</span>
+      </p>
     </div>
   )
 }
