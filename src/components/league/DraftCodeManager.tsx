@@ -109,7 +109,7 @@ export default function DraftCodeManager({ leagueId, quarterId, teams, authHeade
   }, [leagueId])
 
   const selectablePlayers = players
-    .filter(p => p.is_active !== false && !isGuestPlayer(p.name))
+    .filter(p => p.is_active !== false && !isGuestPlayer(p))
     .sort((a, b) => a.name.localeCompare(b.name, 'ko'))
   const playerMap = Object.fromEntries(players.map(p => [p.id, p]))
 

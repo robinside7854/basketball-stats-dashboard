@@ -2,13 +2,13 @@
 import { useState, useEffect, useCallback, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Play, Square, RotateCcw, CheckCircle2, Circle, Crown, Users, RefreshCw, Trash2, Save, Link2, Copy, Check, X, Trophy, Video, Dice5, Hand, Zap, AlertTriangle, FlaskConical } from 'lucide-react'
+import { Play, Square, RotateCcw, CheckCircle2, Circle, Crown, Users, RefreshCw, Trash2, Save, Link2, Copy, Check, X, Trophy, Video, Pencil, Dice5, Hand, Zap, AlertTriangle, FlaskConical } from 'lucide-react'
 import ConfirmModal from './ConfirmModal'
 import { isGuestPlayer } from '@/lib/draft/guests'
 import { swatchEdge } from '@/lib/util/contrastColor'
 
 interface Team { id: string; name: string; color: string }
-interface Player { id: string; name: string; number: number | null; position: string | null; plus_one?: boolean; is_active?: boolean }
+interface Player { id: string; name: string; number: number | null; position: string | null; plus_one?: boolean; is_active?: boolean; is_guest?: boolean | null }
 
 interface Draft {
   id: string
@@ -108,6 +108,19 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
   const [isTestNew, setIsTestNew] = useState(false)
   // 단장 코드에서 팀장을 자동으로 채웠는지 — 안내 한 줄을 띄울지 판단한다
   const [leaderPrefilled, setLeaderPrefilled] = useState(false)
+  // 분기마다 팀 이름이 바뀐다 — 이 분기 이름만 고친다(지난 분기 기록은 그 분기 이름 그대로)
+  const [editTeam, setEditTeam] = useState<string | null>(null)
+  const [teamNameDraft, setTeamNameDraft] = useState('')
+  async function saveTeamName(teamId: string) {
+    const res = await fetch(`/api/leagues/${leagueId}/team-overrides`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json', ...authHeaders },
+      body: JSON.stringify({ quarter_id: quarterId, team_id: teamId, name: teamNameDraft }),
+    })
+    if (!res.ok) { toast.error('팀 이름 저장 실패'); return }
+    toast.success('이번 분기 팀 이름 저장')
+    setEditTeam(null)
+    onChanged?.()
+  }
 
   const jsonHeaders = { 'Content-Type': 'application/json', ...authHeaders }
 
@@ -123,7 +136,7 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
       const playerList: Player[] = pRes.ok ? await pRes.json() : []
       if (pRes.ok) setPlayers(playerList)
       // 지금 뽑을 수 있는 후보 — 탈퇴 회원·게스트 제외
-      const selectable = playerList.filter(p => p.is_active !== false && !isGuestPlayer(p.name))
+      const selectable = playerList.filter(p => p.is_active !== false && !isGuestPlayer(p))
 
       if (dRes.ok) {
         const d = await dRes.json()
@@ -168,7 +181,8 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
             const leaderSet = new Set(Object.values(lmap))
             setPoolSel(new Set(selectable.filter(p => !leaderSet.has(p.id)).map(p => p.id)))
           } else {
-            setPoolSel(new Set(poolIds))
+            const ok = new Set(selectable.map(p => p.id))
+            setPoolSel(new Set(poolIds.filter(id => ok.has(id))))
           }
         }
       } else {
@@ -191,7 +205,7 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
   // 탈퇴 회원(is_active=false)·게스트 제외한 별도 리스트. 게스트는 그날 한 번 뛰러 온 사람이라
   // 분기 소속을 정하는 드래프트 대상이 아니다.
   const rosterPlayers = players.filter(p => p.is_active !== false)
-  const activePlayers = rosterPlayers.filter(p => !isGuestPlayer(p.name))
+  const activePlayers = rosterPlayers.filter(p => !isGuestPlayer(p))
   const guestExcluded = rosterPlayers.length - activePlayers.length
 
   async function createSession() {
@@ -520,7 +534,19 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
             <div key={t.id} className="bg-[var(--mm-panel-alt)] border border-[var(--mm-rule)] rounded-lg p-2.5 space-y-1.5" style={{ borderTopColor: t.color, borderTopWidth: 2 }}>
               <div className="flex items-center gap-1.5">
                 <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: t.color, boxShadow: swatchEdge(t.color) }} />
-                <span className="text-[var(--mm-ink)] font-bold text-sm truncate">{t.name}</span>
+                {editTeam === t.id ? (
+                  <>
+                    <input aria-label="이번 분기 팀 이름" value={teamNameDraft} maxLength={40} onChange={e => setTeamNameDraft(e.target.value)}
+                      className="flex-1 min-w-0 bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded px-2 min-h-11 text-sm text-[var(--mm-ink)]" />
+                    <button type="button" onClick={() => void saveTeamName(t.id)} aria-label="팀 이름 저장" className="min-h-11 min-w-11 inline-flex items-center justify-center rounded border border-[var(--mm-rule)] cursor-pointer"><Check size={16} /></button>
+                    <button type="button" onClick={() => setEditTeam(null)} aria-label="취소" className="min-h-11 min-w-11 inline-flex items-center justify-center rounded border border-[var(--mm-rule)] cursor-pointer"><X size={16} /></button>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-[var(--mm-ink)] font-bold text-sm flex-1">{t.name}</span>
+                    <button type="button" onClick={() => { setEditTeam(t.id); setTeamNameDraft(t.name) }} title="이번 분기 팀 이름 바꾸기" aria-label={`${t.name} 이름 바꾸기`} className="min-h-11 min-w-11 inline-flex items-center justify-center rounded text-[var(--mm-muted)] hover:text-[var(--mm-ink)] cursor-pointer"><Pencil size={15} /></button>
+                  </>
+                )}
               </div>
               <select aria-label={`${t.name} 팀장 선택`} value={leaderDraft[t.id] ?? ''} onChange={e => setLeaderDraft(prev => ({ ...prev, [t.id]: e.target.value }))}
                 className="w-full bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded px-2 min-h-11 text-sm text-[var(--mm-ink)] cursor-pointer">

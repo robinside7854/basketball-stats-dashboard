@@ -23,6 +23,7 @@
 //   "흔적 0" 을 지키면서도 리허설 중 화면을 다시 열었을 때 팀장이 비지 않는다.
 // GET 은 테스트 세션에 대해 test_leaders 를 풀어 leaders 배열로 돌려준다.
 
+import { isGuestPlayer } from '@/lib/draft/guests'
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/admin'
 import { requireCeoSession } from '@/lib/auth/ceo'
@@ -82,7 +83,13 @@ export async function POST(
   for (const [teamId, pid] of Object.entries(leaders)) {
     if (typeof pid === 'string' && pid) testLeaders[teamId] = pid
   }
-  const finalPool = poolIds.filter(id => !leaderPlayerIds.has(id))
+  const rawPool = poolIds.filter(id => !leaderPlayerIds.has(id))
+  // 게스트는 드래프트 대상이 아니다 — 화면을 거치지 않은 요청도 서버가 거른다(2026-12-03)
+  const { data: guestRows } = rawPool.length
+    ? await createClient().from('league_players').select('id, name, is_guest').in('id', rawPool)
+    : { data: [] }
+  const guestIds = new Set(((guestRows ?? []) as { id: string; name: string; is_guest: boolean | null }[]).filter(g => isGuestPlayer(g)).map(g => g.id))
+  const finalPool = rawPool.filter(id => !guestIds.has(id))
   if (finalPool.length === 0) {
     return NextResponse.json({ error: '팀장을 제외하면 풀이 비어 있습니다' }, { status: 400 })
   }

@@ -12,6 +12,7 @@
 //   - DELETE 권한: 실전 세션은 종전대로 어드민/PIN 만. **테스트 세션에 한해** 감독관 코드로도
 //     지울 수 있다 — 리허설을 마치고 흔적을 치우는 것이 감독관의 일이기 때문.
 
+import { isGuestPlayer } from '@/lib/draft/guests'
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/admin'
 import { isDraftManager, isDraftSessionControllerByDraftId } from '@/lib/draftManagerAuth'
@@ -77,7 +78,13 @@ export async function PATCH(
 
   // 풀 교체 (팀장 제외)
   if (Array.isArray(body.pool_player_ids)) {
-    const finalPool = body.pool_player_ids.filter(id => typeof id === 'string' && id && !leaderPlayerIds.has(id))
+    const rawPool = body.pool_player_ids.filter(id => typeof id === 'string' && id && !leaderPlayerIds.has(id))
+    // 게스트는 드래프트 대상이 아니다 — 화면을 거치지 않은 요청도 서버가 거른다(2026-12-03)
+    const { data: guestRows } = rawPool.length
+      ? await createClient().from('league_players').select('id, name, is_guest').in('id', rawPool)
+      : { data: [] }
+    const guestIds = new Set(((guestRows ?? []) as { id: string; name: string; is_guest: boolean | null }[]).filter(g => isGuestPlayer(g)).map(g => g.id))
+    const finalPool = rawPool.filter(id => !guestIds.has(id))
     if (finalPool.length === 0) {
       return NextResponse.json({ error: '팀장을 제외하면 풀이 비어 있습니다' }, { status: 400 })
     }
