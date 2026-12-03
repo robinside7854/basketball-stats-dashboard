@@ -133,7 +133,11 @@ export async function GET(
     leader_player_id: l.leader_player_id,
     leader_player_name: l.leader_player_id ? (playerMapFull[l.leader_player_id]?.name ?? null) : null,
     leader_player_number: l.leader_player_id ? (playerMapFull[l.leader_player_id]?.number ?? null) : null,
+    leader_photo_url: l.leader_player_id ? (playerMapFull[l.leader_player_id]?.photo_url ?? null) : null,
   }))
+  // 추첨 연출의 총무(2026-12-03 운영진 — 「김민수 얼굴」). 동호회 설정 칸이 생기기 전까지 이름으로 찾는다.
+  const hostRow = (players ?? []).find(p => (p.name ?? '').replace(/\s/g, '') === '김민수')
+  const host = hostRow ? { name: hostRow.name, photo_url: hostRow.photo_url ?? null } : null
   const supervisorExists = (supCodes ?? []).length > 0
 
   if (!draft) {
@@ -159,6 +163,7 @@ export async function GET(
       leader_player_id: pid,
       leader_player_name: playerMapFull[pid]?.name ?? null,
       leader_player_number: playerMapFull[pid]?.number ?? null,
+      leader_photo_url: playerMapFull[pid]?.photo_url ?? null,
     }))
 
   // 픽 + 풀 병렬 조회
@@ -227,6 +232,7 @@ export async function GET(
     // 테스트 세션은 league_team_quarter_leaders 를 쓰지 않는다 — 이 분기에 남아 있는 다른
     // 팀장 행을 "이 리허설이 정한 팀장"처럼 보여주지 않도록 섞지 않고 test_leaders 만 쓴다.
     leaders: d.is_test ? testLeaderList : leaderList,
+    host,
     supervisor_exists: supervisorExists,
     // 클라이언트가 서버 시간과 자기 시간 간 오프셋을 계산해 타이머 캘리브레이션에 사용
     server_time_ms: Date.now(),

@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input'
 import { KeyRound, Trophy, Crown, ShieldCheck, CheckCircle2, Circle, LogOut, Timer, Users, Dice5, Hand, Video, Volume2, VolumeX, FlaskConical } from 'lucide-react'
 import BodyPortal from '@/components/ui/BodyPortal'
 import DraftSessionControl from '@/components/league/DraftSessionControl'
-import DraftLotteryReveal from '@/components/league/DraftLotteryReveal'
+import DraftLotteryShow from '@/components/league/DraftLotteryShow'
 import DraftPickReveal, { type PickRevealData, type DraftPlayerBrief } from '@/components/league/DraftPickReveal'
 import DraftPickModal from '@/components/league/DraftPickModal'
 import DraftScoreboard from '@/components/league/DraftScoreboard'
@@ -77,6 +77,7 @@ interface DraftState {
   pool_player_ids?: string[]
   teams: Team[]
   leaders?: LeaderRow[]
+  host?: { name: string | null; photo_url: string | null } | null
   supervisor_exists?: boolean
 }
 
@@ -94,6 +95,7 @@ interface LeaderRow {
   /** /current 응답에 enrich 되어 옴 — 팀장 이름이 표시될 화면용 */
   leader_player_name?: string | null
   leader_player_number?: number | null
+  leader_photo_url?: string | null
 }
 
 const POLL_INTERVAL_MS = 1500
@@ -1737,7 +1739,9 @@ export default function DraftPortalClient({
         && (state.draft.status === 'lottery_done' || state.draft.status === 'in_progress')
         && state.draft.draft_order.length > 0
         && showLottery && (
-        <BodyPortal><DraftLotteryReveal
+        <BodyPortal><DraftLotteryShow
+          host={state.host ?? null}
+          leaders={Object.fromEntries((state.leaders ?? []).map(l => [l.team_id, { name: l.leader_player_name ?? null, photo_url: l.leader_photo_url ?? null }]))}
           order={state.draft.draft_order}
           odds={state.draft.lottery_odds}
           teams={state.teams ?? []}
