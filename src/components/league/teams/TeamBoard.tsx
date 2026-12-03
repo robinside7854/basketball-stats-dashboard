@@ -305,8 +305,27 @@ function WinTrend({ teams, games }: { teams: BoardTeam[]; games: BoardGame[] }) 
             <CartesianGrid stroke="var(--mm-rule)" vertical={false} />
             <XAxis dataKey="date" tick={{ fontSize: 11, fill: 'var(--mm-muted)' }} tickLine={false} axisLine={{ stroke: 'var(--mm-rule)' }} />
             <YAxis allowDecimals={false} domain={[0, 'dataMax']} tick={{ fontSize: 11, fill: 'var(--mm-muted)' }} tickLine={false} axisLine={false} unit="승" width={44} />
-            <Tooltip formatter={(v, k) => [`${v}승`, teams.find(t => t.key === k)?.name ?? k]}
-              contentStyle={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 8, fontSize: 12 }} />
+            {/* 말풍선은 글자를 진한 색으로 · 팀 색은 점으로만(2026-12-03 — 흰색·노랑 팀 이름이 바탕에 묻혔다).
+                테두리 선과 팀 선이 같은 칸을 써 같은 팀이 두 번 나오던 것도 한 번만 */}
+            <Tooltip content={({ active, payload, label }) => {
+              if (!active || !payload?.length) return null
+              const seen = new Set<string>()
+              const rows = payload.filter(p => { const k = String(p.dataKey); if (seen.has(k) || p.value == null) return false; seen.add(k); return true })
+              return (
+                <div className="px-3 py-2 text-[12px]" style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 8, boxShadow: 'var(--mm-shadow-sm)' }}>
+                  <p className="font-bold mb-1" style={{ color: 'var(--mm-muted)' }}>{label}</p>
+                  {rows.map(p => {
+                    const t = teams.find(x => x.key === p.dataKey)
+                    return (
+                      <p key={String(p.dataKey)} className="flex items-center gap-1.5 font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>
+                        <span aria-hidden className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: t?.color ?? 'var(--mm-muted)', boxShadow: swatchEdge(t?.color ?? '#888') }} />
+                        {t?.name ?? String(p.dataKey)} <span className="tabular-nums">{String(p.value)}승</span>
+                      </p>
+                    )
+                  })}
+                </div>
+              )
+            }} />
             {/* 밑에 얇은 진한 테두리 선을 깔아 흰색 팀 선도 보이게(팀 색 면 규칙과 같은 생각) */}
             {teams.map(t => (
               <Line key={`edge-${t.key}`} type="linear" dataKey={t.key} stroke="var(--mm-ink)" strokeOpacity={focus && focus !== t.key ? 0.05 : 0.35} strokeWidth={4.5}
