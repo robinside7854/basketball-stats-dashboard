@@ -161,7 +161,7 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
         const cap = Math.max(capN, yes.length)
         const left = Math.max(0, capN - yes.length)
         return (
-          <div className="mt-3">
+          <div className="mt-3 lg:w-1/2 lg:mx-auto">
             <div ref={ballGridRef} className="grid grid-cols-9 gap-1" role="img" aria-label={`참 ${yes.length}명, 남은 자리 ${left}`}>
               {Array.from({ length: cap }, (_, i) => <Ball key={i} on={i < yes.length} over={i >= capN} />)}
             </div>

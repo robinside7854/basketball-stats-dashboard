@@ -12,7 +12,7 @@ import { LeagueEditModeProvider, useLeagueEditMode } from '@/contexts/LeagueEdit
 import { LeagueQuarterProvider } from '@/contexts/LeagueQuarterContext'
 import { LeagueAuthProvider, useCurrentUser } from '@/contexts/LeagueAuthContext'
 import { PlayerCardProvider } from '@/contexts/PlayerCardContext'
-import { Unlock, Home, Calendar, PlayCircle, LogIn, User as UserIcon, UserPlus, Settings, Sun, Moon, ChartColumn } from 'lucide-react'
+import { Unlock, Home, Calendar, PlayCircle, LogIn, User as UserIcon, UserPlus, Settings, Sun, Moon, ChartColumn, Sparkles, Shuffle } from 'lucide-react'
 import { Toaster } from '@/components/ui/sonner'
 import { Basketball } from '@/components/league/BasketballIcons'
 import type { Quarter } from '@/types/league'
@@ -104,23 +104,24 @@ function TabNav({ orgSlug, leagueId, leagueName, onOpenLogin, showDraft }: { org
   //     우측 상단 프로필 칩(사진+이름)으로 옮겼다 — 모바일 하단 탭이 이미 쓰던 패턴과 같다.
   //   두 경로 모두 우측 액션 영역에서 닿으므로 진입 자체가 사라진 건 아니다.
   const clubFeatures = useClub().features
-  const tabs: { href: string; label: string; match: string[]; ariaLabel?: string }[] = [
+  // PC 탭 아이콘(2026-12-03 운영진 — 글자만 있어 심심했다, 폰 하단 메뉴와 같은 아이콘)
+  const tabs: { href: string; label: string; match: string[]; ariaLabel?: string; Icon?: typeof Home }[] = [
     // 2026-11-24 운영진: PC 는 홈 · 경기 · 스탯 · 하이라이트(홈이 맨 왼쪽 — 폰만 홈이 가운데)
-    { href: base, label: '홈', match: [] },
-    { href: `${base}/schedule`, label: '경기', match: [`${base}/schedule`, `${base}/boxscore`, `${base}/record`] },
+    { href: base, label: '홈', match: [], Icon: Home },
+    { href: `${base}/schedule`, label: '경기', match: [`${base}/schedule`, `${base}/boxscore`, `${base}/record`], Icon: Calendar },
     // 선수 명단 탭 부활(2026-10-16 사용자 요청) — 경기와 스탯 사이
     // 리뉴얼 R2 (2026-10-31): 「스탯」 탭을 「선수」에 합쳤다 — 선수 탭이 명단 + 순위. 옛 스탯·팀·기록실 화면은
     //   주소로는 그대로 열리고(선수 탭 「표로 보기」·홈 링크) 선수 탭이 켜진다. 「하이라이트」 → 「영상」.
     //   되돌리기: docs/renewal-rollback.md (R2).
     // 2026-11 운영진: 「선수」 → 「기록」(서브탭 리더보드 · 선수 · 팀). 기록실(/records)은 운영진 전용 「영상」 서브탭.
     // 2026-11-04: 기록실(/records, 운영진)은 다시 「기록」 탭 안 — 서브탭 명단 · 리더보드 · 팀 · 기록실
-    { href: `${base}/players`, label: '스탯', match: [`${base}/players`, `${base}/stats`, `${base}/teams`, `${base}/records`] },
+    { href: `${base}/players`, label: '스탯', match: [`${base}/players`, `${base}/stats`, `${base}/teams`, `${base}/records`], Icon: ChartColumn },
     // 영상·드래프트는 동호회 기능 스위치로(2026-11-10 플랫폼화 3단계)
-    ...(clubFeatures.youtube ? [{ href: `${base}/highlights`, label: '하이라이트', match: [`${base}/highlights`] }] : []),
+    ...(clubFeatures.youtube ? [{ href: `${base}/highlights`, label: '하이라이트', match: [`${base}/highlights`], Icon: PlayCircle }] : []),
     // AI 분석(2026-11-29 운영진) — PC 는 하이라이트 오른쪽 탭, 폰은 떠 있는 단추(FloatingChatButton)
-    ...(clubFeatures.ai ? [{ href: `${base}/analysis`, label: '분석', match: [`${base}/analysis`] }] : []),
+    ...(clubFeatures.ai ? [{ href: `${base}/analysis`, label: '분석', match: [`${base}/analysis`], Icon: Sparkles }] : []),
     // 드래프트는 주장·운영진 전용 절차다(2026-10-12) — 일반 회원 탭 줄에는 띄우지 않는다.
-    ...(showDraft && isEditMode && clubFeatures.draft ? [{ href: `${base}/draft`, label: '드래프트', match: [`${base}/draft`] }] : []),
+    ...(showDraft && isEditMode && clubFeatures.draft ? [{ href: `${base}/draft`, label: '드래프트', match: [`${base}/draft`], Icon: Shuffle }] : []),
   ]
 
   // 프로필 칩 활성 판정 — /me 를 흡수한다.
@@ -216,7 +217,8 @@ function TabNav({ orgSlug, leagueId, leagueName, onOpenLogin, showDraft }: { org
                         : 'text-[color:var(--mm-muted)] font-medium hover:text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-panel-alt)]'
                     }`}
                   >
-                    {tab.label}
+                    {tab.Icon && <tab.Icon size={18} strokeWidth={isActive ? 2.5 : 2} className="mr-1.5 shrink-0" aria-hidden />}
+                    <span className="whitespace-nowrap">{tab.label}</span>
                     {/* 밑줄은 위 컨테이너의 인디케이터 하나가 옮겨 다니며 그린다(탭별 렌더 제거) */}
                   </Link>
                 )
