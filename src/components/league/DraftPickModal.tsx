@@ -2,12 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { X, Clock, AlertTriangle, Crown } from 'lucide-react'
-import { Input } from '@/components/ui/input'
 import ConfirmModal from '@/components/league/ConfirmModal'
 import { teamInk, swatchEdge } from '@/lib/util/contrastColor'
 import { MAX_EXTENSIONS, EXTENSION_SECONDS } from '@/lib/draftTimer'
 import { POSITION_GROUP_ORDER, POSITION_META, primaryPosition, type PositionGroup } from '@/lib/draft/positions'
-import { positionLabelOf } from '@/lib/league/positionGroup'
+import { positionShortOf, positionLabelOf } from '@/lib/league/positionGroup'
 
 export interface PickModalPlayer {
   id: string
@@ -70,7 +69,7 @@ export default function DraftPickModal({
   /** 남은 선수 보기 전용(내 차례가 아닌 팀장) — 고르기·시계·연장 없음 */
   viewOnly?: boolean
 }) {
-  const [query, setQuery] = useState('')
+  const query = ''  // 검색창은 뺐다(2026-12-03 운영진)
   // 지명 확인 대화상자 대상. 행 안의 「픽 확정」은 이 창을 열 뿐이고,
   // 실제 전송은 창에서 한 번 더 누를 때만 일어난다(리허설: 목록에서 손가락이 미끄러져 오지명).
   const [confirmId, setConfirmId] = useState<string | null>(null)
@@ -201,27 +200,17 @@ export default function DraftPickModal({
         {myPicks.length === 0 ? (
           <span className="text-xs text-[var(--mm-muted)]">아직 없음</span>
         ) : (
-          myPicks.map(p => (
-            <span
-              key={p.pick_number}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--mm-panel)] border border-[var(--mm-rule)] text-xs sm:text-sm text-[var(--mm-ink)]"
-            >
-              <span className="font-bold">{p.player_name}</span>
-              {positionLabelOf(p.player_position) && <span className="text-[var(--mm-muted)]">{positionLabelOf(p.player_position)}</span>}
-            </span>
-          ))
+          // 한 줄 목록(2026-12-03 운영진) — 「김로빈 가드 · 최강 포워드」
+          <span className="min-w-0 text-sm text-[var(--mm-ink)]">
+            {myPicks.map((p, i) => (
+              <span key={p.pick_number} className="whitespace-nowrap">
+                {i > 0 && <span className="text-[var(--mm-muted)] mx-1">·</span>}
+                <span className="font-bold">{p.player_name}</span>
+                {positionShortOf(p.player_position) && <span className="text-[var(--mm-muted)] ml-0.5">{positionShortOf(p.player_position)}</span>}
+              </span>
+            ))}
+          </span>
         )}
-      </div>
-
-      {/* 검색 — 한 줄. 풀이 커지면 포지션 열만으로는 이름을 못 찾는다. */}
-      <div className="shrink-0 px-1 py-2">
-        <Input
-          value={query}
-          onChange={e => setQuery(e.target.value)}
-          placeholder="이름·번호 검색"
-          aria-label="선수 이름 또는 등번호 검색"
-          className="bg-[var(--mm-panel)] border-[var(--mm-rule)] text-[var(--mm-ink)] h-10 text-base"
-        />
       </div>
 
       {/* (c) 포지션 그룹별 선수 목록 — 1280 에서는 전체가 한 화면. 390 에서는 이 영역만 스크롤한다

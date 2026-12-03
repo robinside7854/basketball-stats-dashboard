@@ -38,7 +38,7 @@ export async function POST(
   const { leagueId } = await params
   const session = await requireCeoSession()
   const body = await req.json().catch(() => null) as
-    | { quarter_id?: string; method?: 'snake'|'linear'; leaders?: Record<string, string | null>; pool_player_ids?: string[]; is_test?: boolean }
+    | { quarter_id?: string; method?: 'snake'|'linear'; leaders?: Record<string, string | null>; pool_player_ids?: string[]; is_test?: boolean; voice_on?: boolean }
     | null
 
   if (!body?.quarter_id) {
@@ -104,6 +104,7 @@ export async function POST(
       draft_order: [],
       method,
       is_test: isTest,
+      voice_on: body.voice_on === true,
       // 실전 세션은 항상 NULL — 팀장은 league_team_quarter_leaders 가 정본이다
       test_leaders: isTest ? testLeaders : null,
       created_by: session?.user?.email ?? null,

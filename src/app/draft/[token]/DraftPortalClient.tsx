@@ -13,7 +13,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { KeyRound, Trophy, Crown, ShieldCheck, CheckCircle2, Circle, LogOut, Timer, Users, Dice5, Hand, Video, Volume2, VolumeX, FlaskConical, Mic, MicOff } from 'lucide-react'
+import { KeyRound, Trophy, Crown, ShieldCheck, CheckCircle2, Circle, LogOut, Timer, Users, Dice5, Hand, Video, Volume2, VolumeX, FlaskConical } from 'lucide-react'
 import BodyPortal from '@/components/ui/BodyPortal'
 import DraftSessionControl from '@/components/league/DraftSessionControl'
 import DraftLotteryReveal from '@/components/league/DraftLotteryReveal'
@@ -31,7 +31,7 @@ import { teamInk, teamAccentOnDark, maxTintAlphaForLightText, swatchEdge } from 
 import { createClient } from '@/lib/supabase/client'
 import { useVisiblePolling } from '@/lib/hooks/useVisiblePolling'
 import { positionShortOf } from '@/lib/league/positionGroup'
-import { prefetchVoice, say, isVoiceOn, setVoiceOn, stopVoice, teamClip, unlockVoice, onVoiceFail, primeVoice } from '@/lib/draftVoice'
+import { prefetchVoice, say, setVoiceOn, stopVoice, teamClip, onVoiceFail, primeVoice } from '@/lib/draftVoice'
 
 interface Team { id: string; name: string; color: string }
 interface Player { id: string; name: string; number: number | null; position: string | null; plus_one: boolean }
@@ -278,13 +278,6 @@ export default function DraftPortalClient({
       setShowCodeModal(false)
       setCodeInput('')
       selectPlayer(null)
-      const teamName = state?.teams.find(t => t.id === sa.teamId)?.name
-      toast.success(
-        sa.role === 'supervisor'
-          ? `총무로 입장했습니다 — 단계별 안내가 표시됩니다 (${sa.label})`
-          : `${teamName ?? ''} 단장으로 입장했습니다 — 준비 완료를 눌러주세요 (${sa.label})`,
-        { duration: 5000 },
-      )
     } catch {
       toast.error('인증 실패')
     } finally {
@@ -311,7 +304,6 @@ export default function DraftPortalClient({
     setSoundMuted(next)
     // 첫 상호작용에서 오디오 컨텍스트를 깨운다 — 자동재생 정책 때문에 제스처 없이는 소리가 안 난다
     if (!next) { try { primeAudio() } catch { /* ignore */ } }
-    toast(next ? '소리 끔' : '소리 켬', { duration: 1500, position: 'bottom-center' })
   }
 
   function openCodeModal() {
@@ -689,7 +681,6 @@ export default function DraftPortalClient({
       const data = await r.json().catch(() => ({}))
       if (data?.ok && data?.picked_player_id) {
         const playerName = state?.available_players.find(p => p.id === data.picked_player_id)?.name ?? '선수'
-        toast.message(`🎲 무작위 자동 픽: ${playerName}`, { duration: 4000, position: 'bottom-center' })
       }
       fetchState()
     }).catch(err => {
@@ -757,7 +748,6 @@ export default function DraftPortalClient({
       })
       const data = await r.json()
       if (!r.ok) { toast.error(data.error ?? '실패'); return }
-      toast.success('🎬 추첨 대기 화면 열림 — 모두 시청 중')
       fetchState()
     } finally {
       setActingLottery(false)
@@ -775,7 +765,6 @@ export default function DraftPortalClient({
       })
       const data = await r.json()
       if (!r.ok) { toast.error(data.error ?? '추첨 실패'); return }
-      toast.success('추첨 완료!')
       fetchState()
     } finally {
       setActingLottery(false)
@@ -809,7 +798,6 @@ export default function DraftPortalClient({
       })
       const data = await r.json()
       if (!r.ok) { toast.error(data.error ?? '시작 실패'); return }
-      toast.success('🏀 드래프트 시작!')
       fetchState()
     } finally {
       setActingLottery(false)
@@ -836,7 +824,6 @@ export default function DraftPortalClient({
       })
       const data = await r.json()
       if (!r.ok) { toast.error(data.error ?? 'READY 변경 실패'); return }
-      toast.success(currentlyReady ? '준비 해제' : '✅ 준비 완료 — 총무에게 신호 전송됨')
       fetchState()
     } finally {
       setTogglingReady(false)
@@ -867,7 +854,6 @@ export default function DraftPortalClient({
       })
       const data = await r.json()
       if (!r.ok) { toast.error(data.error ?? '연장 실패'); return }
-      toast.success(`⏱ +${EXTENSION_SECONDS}초 연장`)
       fetchState()
     } finally {
       setExtending(false)
@@ -918,7 +904,6 @@ export default function DraftPortalClient({
       } else {
         // 본 화면에서 폭죽 이팩트(DraftPickReveal)가 메인 피드백.
         // 단장 본인은 클릭 직후 빠른 확인용으로 작은 토스트만.
-        toast.success('픽 전송됨', { duration: 1800, position: 'bottom-center' })
         selectPlayer(null)
         // 확정됐으면 모달을 닫는다 — 열린 채로 두면 이미 뽑힌 선수가 잠깐 남아 다시 눌린다.
         setPickModalOpen(false)
@@ -1032,7 +1017,6 @@ export default function DraftPortalClient({
     const deadlineKey = draft?.pick_deadline ?? `nodl:${draft?.total_picks ?? 0}`
     if (lastPickFiredRef.current !== deadlineKey) {
       lastPickFiredRef.current = deadlineKey
-      toast.message(`🎯 마지막 선수입니다 — ${onlyPlayer.name} 자동 등록됩니다`, { duration: 4000, position: 'bottom-center' })
     }
     lastPickTimerRef.current = {
       key: timerKey,
@@ -1104,7 +1088,7 @@ export default function DraftPortalClient({
     setOpeningReady(true)
     const res = await fetch(`/api/leagues/${leagueId}/drafts/${state.draft.id}/open-ready`, { method: 'POST', headers: { 'X-Draft-Code': auth.plain } })
     setOpeningReady(false)
-    if (res.ok) { toast.success('준비 체크 시작'); void fetchState() }
+    if (res.ok) { void fetchState() }
     else { const d = await res.json().catch(() => ({})); toast.error((d as { error?: string }).error ?? '시작 실패') }
   }
 
@@ -1123,7 +1107,6 @@ export default function DraftPortalClient({
       }
       lotteryShownRef.current = true
       setShowLottery(false)
-      toast.success('혼자 시험 시작 · 차례마다 그 팀으로 고르기')
     } finally {
       setOpeningReady(false)
       void fetchState()
@@ -1132,21 +1115,20 @@ export default function DraftPortalClient({
 
   // ────────────────── 사회자 목소리 (2026-12-03) ──────────────────
   // 상태가 「바뀌는 순간」에만 말한다(첫 로드·새로고침에서는 지난 일을 다시 말하지 않는다).
-  const [voiceOn, setVoiceOnState] = useState(false)
-  useEffect(() => { setVoiceOnState(isVoiceOn()) }, [])
+  // 2026-12-03 운영진: 켜고 끄기는 세션을 만들 때 어드민이 정한다(league_drafts.voice_on) — 진행 중엔 못 바꾼다
+  const voiceOn = (state?.draft as { voice_on?: boolean } | undefined)?.voice_on === true
   useEffect(() => {
-    onVoiceFail(() => toast.error('목소리 재생이 막혔어요. 「AI 목소리」를 한 번 더 눌러 주세요.', { position: 'bottom-center' }))
-    const prime = () => { if (isVoiceOn()) primeVoice() }
+    setVoiceOn(voiceOn)
+    if (!voiceOn) return
+    // 폰은 화면을 한 번 눌러야 소리가 난다 — 첫 터치에서 재생 권한을 연다
+    const prime = () => primeVoice()
     window.addEventListener('pointerdown', prime, { once: true })
-    return () => { window.removeEventListener('pointerdown', prime); onVoiceFail(null); stopVoice() }
+    return () => window.removeEventListener('pointerdown', prime)
+  }, [voiceOn])
+  useEffect(() => {
+    onVoiceFail(() => toast.error('소리 재생이 막혔어요. 화면을 한 번 눌러 주세요.', { position: 'bottom-center' }))
+    return () => { onVoiceFail(null); stopVoice() }
   }, [])
-  function toggleVoice() {
-    const next = !voiceOn
-    setVoiceOn(next)
-    setVoiceOnState(next)
-    if (next) unlockVoice('welcome')
-    toast(next ? 'AI 사회자 목소리 켬 · 이 기기만' : 'AI 사회자 목소리 끔', { duration: 2000, position: 'bottom-center' })
-  }
   // 화면 꺼짐 막기 — 드래프트가 진행 중인 동안만(2026-12-03 운영진). 다른 앱으로 넘어가면 브라우저가 풀고, 돌아오면 다시 건다
   const liveStatus = state?.draft?.status
   useEffect(() => {
@@ -1327,7 +1309,6 @@ export default function DraftPortalClient({
       {/* 상단 헤더 */}
       <div className="flex items-center justify-between gap-2 sm:gap-3 mb-3 sm:mb-5">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-          <Trophy size={24} className="text-[var(--mm-yellow-strong)] shrink-0" />
           <div className="min-w-0 flex-1">
             {draft && (draft.status === 'in_progress' || draft.status === 'completed') ? null : embedded ? (
               <p className="text-lg font-black whitespace-nowrap">{year ? `${String(year).slice(2)}.${quarter}Q 드래프트` : '드래프트'}</p>
@@ -1348,17 +1329,6 @@ export default function DraftPortalClient({
             className="min-w-11 min-h-11 inline-flex items-center justify-center rounded-md text-[var(--mm-muted)] hover:text-[var(--mm-ink)] hover:bg-[var(--mm-panel-alt)] cursor-pointer transition-colors duration-200 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
           >
             {soundMuted ? <VolumeX size={20} /> : <Volume2 size={20} />}
-          </button>
-          {/* AI 사회자 목소리 — 기본 꺼짐 · 이 기기만. 빔·스피커 한 대에서만 켠다 */}
-          <button
-            type="button"
-            onClick={toggleVoice}
-            aria-pressed={voiceOn}
-            title={voiceOn ? 'AI 사회자 목소리 끄기' : 'AI 사회자 목소리 켜기 (이 기기만)'}
-            className={`min-h-11 px-2.5 inline-flex items-center gap-1.5 rounded-md border text-sm font-bold whitespace-nowrap cursor-pointer shrink-0 ${voiceOn ? 'bg-[var(--mm-yellow)] border-[var(--mm-yellow-strong)] text-[var(--mm-black)]' : 'border-[var(--mm-rule)] text-[var(--mm-muted)] hover:text-[var(--mm-ink)]'}`}
-          >
-            {voiceOn ? <Mic size={16} aria-hidden /> : <MicOff size={16} aria-hidden />}
-            <span className="hidden sm:inline">AI 목소리</span>
           </button>
           {!auth && embedded ? (
             loginState === 'login' && onLogin ? (
@@ -1544,7 +1514,7 @@ export default function DraftPortalClient({
                     {iAmReady ? '준비 해제' : '준비 완료'}
                   </button>
                 )}
-                {action === 'view' && (
+                {(action === 'view' || (action === 'pick' && draft.is_test)) && (
                   <button type="button" onClick={() => setPoolViewOpen(true)}
                     className="mt-3 w-full sm:w-auto min-h-11 px-5 rounded-xl border border-[var(--mm-rule)] bg-[var(--mm-panel)] text-[var(--mm-ink)] text-base font-bold cursor-pointer whitespace-nowrap">
                     남은 선수 보기
@@ -1693,7 +1663,7 @@ export default function DraftPortalClient({
       )}
 
       {/* 남은 선수 보기 — 내 차례가 아닌 사람도 명단을 본다(2026-12-03 운영진) */}
-      {!isMyTurn && draft && poolViewOpen && (
+      {draft && poolViewOpen && (
         <BodyPortal><DraftPickModal
           open
           viewOnly

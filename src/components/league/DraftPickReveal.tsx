@@ -324,7 +324,9 @@ function StandardPickReveal({
   }, [data])
 
   // brief 가 없으면 빈 배열 → 요약 카드를 통째로 렌더하지 않는다(기존 화면 그대로).
-  const standardBoxes = useMemo(() => buildStatBoxes(brief), [brief])
+  const strengthLine = useMemo(() => strengthOf(brief), [brief])
+  // 큰 숫자 셋 = 리그 순위가 가장 높은 셋(스틸·블록형 선수도 강점이 보이게, 2026-12-03 운영진)
+  const topBoxes = useMemo(() => buildStatBoxes(brief).filter(b => b.key !== 'prev'), [brief])
 
   if (!data) return null
 
@@ -466,6 +468,13 @@ function StandardPickReveal({
           >
             {data.playerName.toUpperCase()}
           </p>
+          {brief && (
+            <p className="flex justify-center">
+              <span className="text-xs sm:text-sm font-black px-2.5 py-0.5 rounded-full whitespace-nowrap" style={{ background: '#27272a', color: '#f4f4f5' }}>
+                직전 분기 {brief.prev_pick ? `${brief.prev_pick.pick}순위` : 'NEW'}
+              </span>
+            </p>
+          )}
           {data.playerPosition && (
             <div className="flex items-center justify-center gap-2 mt-2">
               <div className="h-px w-8 bg-[#374151]" />
@@ -487,20 +496,31 @@ function StandardPickReveal({
           )}
         </div>
 
-        {/* 2라운드 이후 픽 — 요약 카드 한 장. 단계 연출 없이 한 번에 뜬다(4.5초 안에 읽혀야 한다). */}
-        {standardBoxes.length > 0 && (
-          <div className="pr-stats mt-4 sm:mt-5 rounded-2xl border px-3 py-3 text-left"
+        {/* 시즌 요약(2026-12-03 운영진 추천안) — 강점 한 줄 + 득점·리바·어시 큰 숫자 셋 */}
+        {brief && (
+          <div className="pr-stats mt-4 sm:mt-5 rounded-2xl border px-3 py-3"
             style={{ background: '#111114', borderColor: `${data.teamColor}55` }}>
-            <p className="text-xs sm:text-sm font-bold text-[#e4e4e7] mb-2">
+            <p className="text-xs sm:text-sm font-bold text-[#e4e4e7] break-keep">
               {seasonLabel ?? '시즌'} 기록
             </p>
-            {/* 모바일 4열 × 2행 · lg 이상은 한 줄 8칸. 칸이 좁아지므로 순위 알약은
-                compact 에서 모집단 수를 떼고 "전체 7위"까지만 쓴다(390px 실측). */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2">
-              {standardBoxes.map(b => (
-                <StatBoxCell key={b.key} box={b} teamColor={data.teamColor} rankTotal={brief?.rank_total ?? 0} visible compact />
-              ))}
-            </div>
+            {brief.gp ? (
+              <>
+                {strengthLine && (
+                  <p className="mt-1 text-sm sm:text-base font-black break-keep" style={{ color: '#f5c95c' }}>{strengthLine}</p>
+                )}
+                <div className="mt-2 grid grid-cols-3 gap-2">
+                  {topBoxes.map(b => (
+                    <div key={b.key} className="flex flex-col items-center">
+                      <span className="text-3xl sm:text-5xl font-black tabular-nums text-[#ffffff] leading-none whitespace-nowrap" style={{ fontFamily: 'var(--font-bebas, sans-serif)' }}>{b.value}</span>
+                      <span className="mt-1 text-xs sm:text-sm font-bold text-[#d4d4d8] whitespace-nowrap">{b.label}</span>
+                      {b.rank != null && <span className="text-[12px] font-bold text-[#a1a1aa] whitespace-nowrap">리그 {b.rank}위</span>}
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="mt-1 text-sm text-[#d4d4d8]">시즌 기록 없음</p>
+            )}
           </div>
         )}
 
@@ -638,6 +658,20 @@ interface StatBox {
  * 고정이라 한 칸만 빠져도 격자가 어긋나고, 단계 연출의 칸 수가 선수마다 달라진다.
  * 기록이 아예 없으면 빈 배열(호출부가 "시즌 기록 없음" 한 칸을 그린다).
  */
+/** 강점 한 줄 — 리그 순위가 가장 높은 부문 하나 */
+function strengthOf(brief: DraftPlayerBrief | null | undefined): string | null {
+  if (!brief?.gp || !brief.rank) return null
+  const names: [keyof NonNullable<DraftPlayerBrief['rank']>, string][] = [
+    ['ppg', '득점'], ['rpg', '리바운드'], ['apg', '어시스트'], ['spg', '스틸'], ['bpg', '블록'], ['fg_pct', '야투율'], ['fg3_pct', '3점슛'],
+  ]
+  let best: [string, number] | null = null
+  for (const [k, n] of names) {
+    const r = brief.rank[k]
+    if (r != null && (!best || r < best[1])) best = [n, r]
+  }
+  return best ? `${best[0]} 리그 ${best[1]}위` : null
+}
+
 function buildStatBoxes(brief: DraftPlayerBrief | null | undefined): StatBox[] {
   // 2026-12-03 운영진: 숫자가 많아 읽기 힘들다 → 강점 세 개 + 직전 분기 지명만(포지션은 이름 아래에 이미 있다)
   if (!brief) return []

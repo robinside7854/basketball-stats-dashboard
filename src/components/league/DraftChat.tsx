@@ -276,13 +276,13 @@ export default function DraftChat({ leagueId, draftId, authedCode, teams, authed
       {showMobileFab && (
         <button onClick={() => setOpen(true)}
           aria-label={unread > 0 ? `채팅 (읽지 않은 메시지 ${unread}건)` : '채팅 열기'}
-          className={`mm-press ${pinned ? 'lg:hidden ' : ''}fixed right-4 z-40 flex items-center gap-2 px-4 py-2.5 min-h-[48px] min-w-[48px] rounded-full bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] shadow-2xl cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]`}
+          className={`mm-press ${pinned ? 'lg:hidden ' : ''}fixed right-4 z-40 flex items-center justify-center gap-2 px-4 py-3 min-h-16 min-w-16 rounded-full border-[3px] border-[var(--mm-ink)] bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] shadow-2xl cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]`}
           // 390px 에서 bottom-4 는 운영 패널의 「팀장 지정」 select 위에 그대로 얹혔다(2026-09-18 실측).
           // 한 칸(5.5rem) 올려 폼 컨트롤과 겹치지 않게 한다.
           style={{ bottom: 'calc(5.5rem + env(safe-area-inset-bottom))' }}
         >
-          <MessageCircle size={20} />
-          <span className="text-sm font-bold hidden sm:inline">채팅</span>
+          <MessageCircle size={30} />
+          <span className="text-base font-bold hidden sm:inline">채팅</span>
           {unread > 0 && (
             <span className="min-w-5 h-5 px-1.5 rounded-full bg-[var(--mm-black)] text-[var(--mm-yellow)] text-xs font-black flex items-center justify-center">{unread > 99 ? '99+' : unread}</span>
           )}
