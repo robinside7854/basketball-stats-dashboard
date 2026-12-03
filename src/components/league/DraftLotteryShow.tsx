@@ -215,10 +215,16 @@ export default function DraftLotteryShow({
                     </span>
                   )}
                   <div className="relative w-full max-w-[170px] aspect-square">
-                    <Sprite src={`${PLAYER_ART.has(leaders[s.id]?.id ?? '') ? `p-${leaders[s.id]?.id}` : `ld${(seatIdx % 3) + 1}`}-${mood === 'happy' ? 'cheer' : mood}`}
-                      frame={mood === 'nervous' ? loopFrame(t, 9)
-                        : mood === 'slump' ? Math.min(8, Math.floor((t - endAt) / 120))
-                        : (() => { const f = Math.floor((t - cheerAt(rank ?? 1)) / 110); return f < 9 ? Math.max(0, f) : 5 + ((f - 9) % 4) })()} />
+                    {(() => {
+                      const own = PLAYER_ART.has(leaders[s.id]?.id ?? '')
+                      const n = own ? 17 : 9
+                      const step = own ? 70 : 120   // 17칸 그림은 더 촘촘히 넘겨 같은 길이로
+                      const f = mood === 'nervous' ? Math.floor(Math.max(0, t) / step) % n
+                        : mood === 'slump' ? Math.min(n - 1, Math.floor((t - endAt) / step))
+                        : (() => { const i = Math.floor((t - cheerAt(rank ?? 1)) / step); const tail = Math.floor(n / 2); return i < n ? Math.max(0, i) : n - tail + ((i - n) % tail) })()
+                      return <Sprite n={n} frame={f}
+                        src={`${own ? `p-${leaders[s.id]?.id}` : `ld${(seatIdx % 3) + 1}`}-${mood === 'happy' ? 'cheer' : mood}`} />
+                    })()}
                   </div>
                   <p className="relative mt-1 text-sm sm:text-base font-black whitespace-nowrap" style={{ color: teamAccentOnDark(s.color) }}>{s.name}</p>
                   <p className="relative text-xs sm:text-sm text-[#d1d5db] whitespace-nowrap">{leaders[s.id]?.name ?? '팀장'}</p>
@@ -282,10 +288,10 @@ const PLAYER_ART = new Set([
 const loopFrame = (t: number, n: number) => Math.floor(Math.max(0, t) / 125) % n
 
 /** PixelLab 동작 그림(가로 9칸 띠)에서 한 칸을 보인다 */
-function Sprite({ src, frame }: { src: string; frame: number }) {
+function Sprite({ src, frame, n = 9 }: { src: string; frame: number; n?: number }) {
   return (
     <div aria-hidden className="w-full h-full"
-      style={{ backgroundImage: `url(${ART}/${src}.png)`, backgroundSize: '900% 100%', backgroundPosition: `${(Math.max(0, Math.min(8, frame)) / 8) * 100}% 0`, imageRendering: 'pixelated' }} />
+      style={{ backgroundImage: `url(${ART}/${src}.png)`, backgroundSize: `${n * 100}% 100%`, backgroundPosition: `${(Math.max(0, Math.min(n - 1, frame)) / (n - 1)) * 100}% 0`, imageRendering: 'pixelated' }} />
   )
 }
 
