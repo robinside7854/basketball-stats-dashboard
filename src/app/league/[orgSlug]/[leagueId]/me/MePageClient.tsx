@@ -14,8 +14,8 @@ const InstaLucide = ({ size = 20 }: { size?: number }) => <InstagramIcon classNa
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { LucideIcon } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import { BookOpen, ClipboardList, LayoutGrid, Wallet } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { BookOpen, ClipboardList, Wallet } from 'lucide-react'
 import { useCurrentUser } from '@/contexts/LeagueAuthContext'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { useActiveDraft } from '@/lib/hooks/useActiveDraft'
@@ -59,14 +59,14 @@ export default function MePageClient({ orgSlug, leagueId }: Props) {
     return () => { alive = false }
   }, [leagueId, user])
 
-  // 바로가기(월렛·드래프트·인스타그램·가이드) — 세로 줄 대신 아이콘 하나 → 누르면 작은 메뉴(2026-12-03 운영진).
+  // 바로가기(월렛·드래프트·인스타그램·가이드) — 아이콘 하나씩 한 줄(2026-12-03 운영진).
   //   프로필 카드가 맨 위에 오도록 프로필 머리 오른쪽에 둔다.
   const items: MenuItem[] = [
     ...(user && wallet ? [{ href: `${base}/wallet`, Icon: Wallet, label: wallet.name, right: wallet.balance != null ? `${wallet.balance.toLocaleString()}P` : undefined }] : []),
-    ...(showDraft && clubFeatures.draft ? [{ href: `${base}/draft`, Icon: ClipboardList, label: '드래프트' }] : []),
-    ...(instagram ? [{ href: instagram, Icon: InstaLucide, label: '인스타그램', external: true }] : []),
-    { href: `${base}/guide`, Icon: BookOpen, label: '이용 가이드' },
-    ...(isEditMode ? [{ href: `${base}/guide/admin`, Icon: BookOpen, label: '어드민 가이드' }] : []),
+    ...(showDraft && clubFeatures.draft ? [{ href: `${base}/draft`, Icon: ClipboardList, label: '드래프트', short: '드래프트' }] : []),
+    ...(instagram ? [{ href: instagram, Icon: InstaLucide, label: '인스타그램', short: '인스타', external: true }] : []),
+    { href: `${base}/guide`, Icon: BookOpen, label: '이용 가이드', short: '가이드' },
+    ...(isEditMode ? [{ href: `${base}/guide/admin`, Icon: BookOpen, label: '어드민 가이드', short: '어드민' }] : []),
   ]
   const shortcuts = <ShortcutMenu items={items} />
   // PC 왼쪽 칸 아래에는 계정만 — 월렛·드래프트는 PC·폰 모두 제목 바로 아래(2026-11-09 운영진 — PC 에서도 안 보였다)
@@ -88,7 +88,7 @@ export default function MePageClient({ orgSlug, leagueId }: Props) {
       ) : (
         <>
           <LoginTeaser />
-          <div className="flex justify-end">{shortcuts}</div>
+          <div className="lg:max-w-[360px]" style={{ background: "var(--mm-panel)", border: "1px solid var(--mm-rule)", borderRadius: "var(--mm-radius-ctl)" }}>{shortcuts}</div>
           {/* 비로그인: 앱 설치만 남는 계정 카드 */}
           <div className="lg:max-w-[360px]"><AccountCard leagueId={leagueId} /></div>
         </>
@@ -97,54 +97,25 @@ export default function MePageClient({ orgSlug, leagueId }: Props) {
   )
 }
 
-type MenuItem = { href: string; Icon: LucideIcon | ((p: { size?: number }) => React.ReactElement); label: string; external?: boolean; right?: string }
+type MenuItem = { href: string; Icon: LucideIcon | ((p: { size?: number }) => React.ReactElement); label: string; external?: boolean; right?: string; short?: string }
 
 function ShortcutMenu({ items }: { items: MenuItem[] }) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    document.addEventListener('mousedown', close)
-    document.addEventListener('keydown', esc)
-    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc) }
-  }, [open])
+  // 바로가기마다 아이콘 하나씩 한 줄(2026-12-03 운영진 — 메뉴 안에 숨기면 찾기 힘들다)
   return (
-    <div ref={ref} className="relative shrink-0">
-      <button
-        type="button"
-        aria-label="바로가기"
-        aria-expanded={open}
-        onClick={() => setOpen(v => !v)}
-        className="mm-press inline-flex items-center justify-center w-11 h-11 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
-        style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}
-      >
-        <LayoutGrid size={20} aria-hidden />
-      </button>
-      {open && (
-        <div
-          role="menu"
-          className="absolute right-0 top-full mt-2 z-30 w-[220px] py-1"
-          style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', boxShadow: 'var(--mm-shadow-md)' }}
+    <nav aria-label="바로가기" className="grid grid-flow-col auto-cols-fr gap-1 px-2 py-2" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
+      {items.map(it => (
+        <Link
+          key={it.href + it.label}
+          href={it.href}
+          title={it.label}
+          {...(it.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+          className="flex flex-col items-center justify-center gap-1 min-h-[56px] px-1 hover:bg-[color:var(--mm-panel-alt)]"
+          style={{ color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}
         >
-          {items.map(it => (
-            <Link
-              key={it.href + it.label}
-              href={it.href}
-              role="menuitem"
-              onClick={() => setOpen(false)}
-              {...(it.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-              className="flex items-center gap-3 px-3 min-h-[44px] hover:bg-[color:var(--mm-panel-alt)] break-keep"
-              style={{ color: 'var(--mm-ink)' }}
-            >
-              <it.Icon size={18} aria-hidden />
-              <span className="flex-1 font-bold text-sm whitespace-nowrap">{it.label}</span>
-              {it.right && <span className="font-black text-sm tabular-nums whitespace-nowrap">{it.right}</span>}
-            </Link>
-          ))}
-        </div>
-      )}
-    </div>
+          <it.Icon size={22} aria-hidden />
+          <span className="text-[12px] font-bold whitespace-nowrap tabular-nums">{it.right ?? it.short ?? it.label}</span>
+        </Link>
+      ))}
+    </nav>
   )
 }

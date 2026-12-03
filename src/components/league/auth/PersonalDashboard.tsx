@@ -189,8 +189,8 @@ export default function PersonalDashboard({ leagueId, orgSlug, base, side, top, 
                   </div>
                 )}
               </div>
-              {headerAction}
             </header>
+            {headerAction}
 
             {/* 내가 마지막으로 뛴 날 (2026-10-26 점검 MVP 1) — 「내 기록」 첫 화면에 숫자가 하나도 없었다.
                 홈과 같은 카드(MyLastDay) · 같은 계산(그날 박스스코어 한 번). */}
@@ -220,9 +220,6 @@ export default function PersonalDashboard({ leagueId, orgSlug, base, side, top, 
                 <IdCard size={20} aria-hidden />
                 내 선수 카드 열기
               </button>
-              <p className="text-xs font-medium mt-2 text-center break-keep" style={{ color: 'var(--mm-muted)' }}>
-                하루 평균 · 순위 · 슛 · 연속 기록 — {currentQuarter ? `${String(currentQuarter.year).slice(2)}.${currentQuarter.quarter}Q 기준으로 열려요` : '전체 기간으로 열려요'}
-              </p>
             </div>
 
           </SectionCard>
@@ -650,7 +647,7 @@ function HighlightCTA({ available, href, date }: { available: boolean; href: str
             나의 최근 하이라이트
           </div>
           <div className="text-xs md:text-sm font-medium mt-0.5" style={{ color: available ? 'var(--mm-muted)' : undefined, wordBreak: 'keep-all' }}>
-            {available ? `${formatDate(date)} 경기 기록 · 내 하이라이트 바로 보기` : '아직 참여 기록이 없어요'}
+            {available ? `${formatDate(date)} 내 하이라이트` : '아직 참여 기록이 없어요'}
           </div>
         </div>
       </div>
