@@ -1092,7 +1092,7 @@ export default function DraftPortalClient({
     else { const d = await res.json().catch(() => ({})); toast.error((d as { error?: string }).error ?? '시작 실패') }
   }
 
-  // 테스트 세션 혼자 시험 — 준비 체크·추첨을 한 번에 지나 바로 1픽으로(2026-12-03 운영진).
+  // 테스트 세션 혼자 시험 — 준비 체크를 건너뛰고 추첨까지 바로(추첨 연출은 보임, 2026-12-03 운영진).
   // 순서는 추첨으로 정해지고, 운영진이 차례가 온 팀 대신 고른다(actingTeamId).
   async function soloQuickStart() {
     if (!auth || !state?.draft?.is_test) return
@@ -1101,12 +1101,11 @@ export default function DraftPortalClient({
     const h = { 'Content-Type': 'application/json', 'X-Draft-Code': auth.plain }
     const base = `/api/leagues/${leagueId}/drafts/${state.draft.id}`
     try {
-      for (const [path, body] of [['/open-ready', {}], ['/lottery/open', { force: true }], ['/lottery', {}], ['/start-draft', {}]] as const) {
+      for (const [path, body] of [['/open-ready', {}], ['/lottery/open', { force: true }], ['/lottery', {}]] as const) {
         const r = await fetch(base + path, { method: 'POST', headers: h, body: JSON.stringify(body) })
         if (!r.ok) { const d = await r.json().catch(() => ({})); toast.error((d as { error?: string }).error ?? '시작 실패'); return }
       }
-      lotteryShownRef.current = true
-      setShowLottery(false)
+      // 추첨 연출은 보여 준다(2026-12-03 운영진) — 끝나면 「드래프트 시작」 단추로 1픽
     } finally {
       setOpeningReady(false)
       void fetchState()
