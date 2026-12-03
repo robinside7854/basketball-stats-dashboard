@@ -1148,7 +1148,7 @@ export default function DraftPortalClient({
       else if (cur.status === 'completed') sayLater(4000, 'draft_end')
     }
     if (!prev.race && cur.race) say('lottery_go')
-    if (prev.status !== 'lottery_done' && cur.status === 'lottery_done') sayLater(6000, 'lottery_done')
+    if (prev.status !== 'lottery_done' && cur.status === 'lottery_done') window.setTimeout(() => { if (voicePrevRef.current?.status === 'lottery_done') say('lottery_done') }, 6000)  // 그새 시작을 눌렀으면 추첨 안내는 건너뜀
     if (cur.picks > prev.picks) {
       const latest = [...(state?.picks ?? [])].sort((a, b) => b.pick_number - a.pick_number)[0]
       if (latest) {
