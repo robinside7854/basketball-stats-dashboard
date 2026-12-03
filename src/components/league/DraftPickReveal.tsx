@@ -325,6 +325,8 @@ function StandardPickReveal({
 
   // brief 가 없으면 빈 배열 → 요약 카드를 통째로 렌더하지 않는다(기존 화면 그대로).
   const strengthLine = useMemo(() => strengthOf(brief), [brief])
+  // 큰 숫자 셋 = 리그 순위가 가장 높은 셋(스틸·블록형 선수도 강점이 보이게, 2026-12-03 운영진)
+  const topBoxes = useMemo(() => buildStatBoxes(brief).filter(b => b.key !== 'prev'), [brief])
 
   if (!data) return null
 
@@ -507,10 +509,11 @@ function StandardPickReveal({
                   <p className="mt-1 text-sm sm:text-base font-black break-keep" style={{ color: '#f5c95c' }}>{strengthLine}</p>
                 )}
                 <div className="mt-2 grid grid-cols-3 gap-2">
-                  {([['득점', brief.ppg], ['리바운드', brief.rpg], ['어시스트', brief.apg]] as const).map(([l, v]) => (
-                    <div key={l} className="flex flex-col items-center">
-                      <span className="text-3xl sm:text-5xl font-black tabular-nums text-[#ffffff] leading-none" style={{ fontFamily: 'var(--font-bebas, sans-serif)' }}>{v.toFixed(1)}</span>
-                      <span className="mt-1 text-xs sm:text-sm font-bold text-[#d4d4d8] whitespace-nowrap">{l}</span>
+                  {topBoxes.map(b => (
+                    <div key={b.key} className="flex flex-col items-center">
+                      <span className="text-3xl sm:text-5xl font-black tabular-nums text-[#ffffff] leading-none whitespace-nowrap" style={{ fontFamily: 'var(--font-bebas, sans-serif)' }}>{b.value}</span>
+                      <span className="mt-1 text-xs sm:text-sm font-bold text-[#d4d4d8] whitespace-nowrap">{b.label}</span>
+                      {b.rank != null && <span className="text-[12px] font-bold text-[#a1a1aa] whitespace-nowrap">리그 {b.rank}위</span>}
                     </div>
                   ))}
                 </div>
