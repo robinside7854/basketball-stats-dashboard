@@ -9,7 +9,7 @@
 //     ✓ 참(맨 위) · ? 아직 답 안 함 · ✕ 불참. 게스트는 「이름(나이) / 포지션 / 신장」.
 import { useState, type DragEvent } from 'react'
 import { toast } from 'sonner'
-import { GripVertical, Check, X, HelpCircle, Crown, Ticket, CheckCircle2 } from 'lucide-react'
+import { GripVertical, Check, X, HelpCircle, Crown, Ticket, CheckCircle2, ArrowLeftRight, Coins, Banknote } from 'lucide-react'
 import { positionShortOf } from '@/lib/league/positionGroup'
 import Sheet from '@/components/league/ui/Sheet'
 import { UNIFORM_FILL, UNIFORM_NAME, KIND_LABEL, guestLine, type RsvpEntryView, type RsvpRes } from './rsvpTypes'
@@ -215,8 +215,21 @@ export default function RsvpTeamBoard({
   )
 
   // 폰·태블릿(끌기가 안 되는 화면)용 팀 고르기 — 비정규·게스트 줄에만(2026-11-09 운영진 「폰에서도 배치」)
-  const MobilePlace = ({ m }: { m: RsvpEntryView }) => (!admin || m.kind === 'regular') ? null : (
-    <select aria-label={`${m.name} 팀 배치`} value={m.placed_team_id ?? ''} disabled={busy}
+  // 팀에 배치된 줄은 ⇄ 아이콘만(2026-12-03 운영진 — 고르기 칸이 줄을 넘겼다). 대기명단은 「대기명단 ▾」 그대로.
+  const MobilePlace = ({ m }: { m: RsvpEntryView }) => (!admin || m.kind === 'regular') ? null : m.placed_team_id ? (
+    <span className="lg:hidden ml-auto relative inline-flex items-center justify-center w-7 h-7 border self-center shrink-0"
+      title="다른 팀으로 옮기기"
+      style={{ borderColor: 'var(--mm-rule)', background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)', borderRadius: 'var(--mm-radius-chip)' }}>
+      <ArrowLeftRight size={14} aria-hidden />
+      <select aria-label={`${m.name} 팀 옮기기`} value={m.placed_team_id} disabled={busy}
+        onChange={ev => { void move(m, ev.target.value || null) }}
+        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+        <option value="">대기명단</option>
+        {teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+      </select>
+    </span>
+  ) : (
+    <select aria-label={`${m.name} 팀 배치`} value="" disabled={busy}
       onChange={ev => { void move(m, ev.target.value || null) }}
       className="lg:hidden ml-auto min-h-9 max-w-[5rem] px-0.5 text-xs font-bold border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] self-center"
       style={{ color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}>
@@ -229,7 +242,7 @@ export default function RsvpTeamBoard({
     <li
       draggable={admin}
       onDragStart={admin ? (ev => { ev.dataTransfer.setData('text/plain', m.player_id); ev.dataTransfer.effectAllowed = 'move' }) : undefined}
-      className={`flex items-center gap-x-1.5 sm:gap-x-2 gap-y-1 flex-wrap ${m.kind === 'guest' || (m.kind === 'non_regular' && !m.placed_team_id) ? '' : '@[18rem]:flex-nowrap'} ${admin ? 'cursor-grab active:cursor-grabbing select-none' : ''}`}
+      className={`flex items-center gap-x-1 sm:gap-x-2 gap-y-1 flex-wrap ${!m.placed_team_id && m.kind !== 'regular' ? '' : '@[18rem]:flex-nowrap'} ${admin ? 'cursor-grab active:cursor-grabbing select-none' : ''}`}
       title={admin ? '끌어서 다른 팀이나 대기명단에 놓기' : undefined}
       // 게스트 줄·대기명단 비정규 줄은 넘기게 둔다 — 「입금」·「포인트로 자동」·「운영진」·「취소」가 칸 밖으로 삐져나왔다(2026-11-09 · 11-11 폰 360)
     >
@@ -241,7 +254,7 @@ export default function RsvpTeamBoard({
         <>
           <span className="text-base whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{m.name}</span>
           {positionShortOf(m.position) && <span className="text-sm" style={{ color: 'var(--mm-muted)' }}>{positionShortOf(m.position)}</span>}
-          <span className="inline-flex items-center self-center px-1.5 text-xs font-black whitespace-nowrap"
+          <span className="inline-flex items-center self-center px-1 text-xs font-black whitespace-nowrap"
             style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}>게스트</span>
         </>
       ) : m.kind === 'guest' ? (
@@ -265,22 +278,22 @@ export default function RsvpTeamBoard({
       )}
       {showKind && m.kind !== 'guest' && <span className="text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>{KIND_LABEL[m.kind]}</span>}
       {admin && m.kind === 'guest' && m.guest_pay === 'points' && (
-        // 게스트비를 부른 회원 포인트로 — 배치될 때 자동으로 빠지고 풀리면 돌려준다(127). 어드민이 누를 것 없음.
-        <span className="inline-flex items-center gap-0.5 min-h-8 px-1.5 text-xs font-black whitespace-nowrap border self-center"
-          title={m.guest_fee_charged ? '부른 회원 포인트로 게스트비 입금 완료(자동)' : '팀에 배치하면 부른 회원 포인트에서 빠지고 입금 완료로 바뀌어요'}
+        // 게스트비 = 부른 회원 포인트(127) — 배치 때 자동. 글자 없이 아이콘만(2026-12-03 운영진): 동전 = 포인트, 초록 ✓ = 받음
+        <span className="inline-flex items-center justify-center gap-0.5 h-7 px-1 border self-center shrink-0"
+          title={m.guest_fee_charged ? '게스트비 받음 · 부른 회원 포인트(자동)' : '게스트비 · 팀에 배치하면 부른 회원 포인트에서 빠져요'}
+          aria-label={m.guest_fee_charged ? `${m.name} 게스트비 포인트로 받음` : `${m.name} 게스트비 포인트로 배치 때`}
           style={{ borderColor: m.guest_fee_charged ? '#047857' : 'var(--mm-rule)', background: m.guest_fee_charged ? '#047857' : 'transparent', color: m.guest_fee_charged ? '#fff' : 'var(--mm-muted)', borderRadius: 'var(--mm-radius-chip)' }}>
-          {/* 배치되면 자동 「입금✓」(통장 입금 확인과 같은 모양) — 2026-11-09 운영진 */}
-          {m.guest_fee_charged ? <>입금<Check size={12} strokeWidth={3} aria-hidden /><span className="font-bold opacity-80"> 포인트</span></> : '포인트 · 배치 때'}
+          <Coins size={13} aria-hidden />{m.guest_fee_charged && <Check size={13} strokeWidth={3} aria-hidden />}
         </span>
       )}
       {admin && m.kind === 'guest' && m.guest_pay !== 'points' && (
-        // 게스트비(통장 입금) 받음 표시 — 누를 때마다 바뀐다(종전 참가 명단 목록의 체크를 여기로 옮겼다)
+        // 게스트비(통장 입금) 받음 표시 — 누를 때마다 바뀐다. 아이콘만: 지폐 = 통장, 초록 ✓ = 받음(2026-12-03 운영진)
         <button type="button" disabled={busy} onClick={() => toggleGuestPaid(m)} aria-pressed={m.guest_paid}
           title={m.guest_paid ? '게스트비 입금 확인됨 — 누르면 취소' : '게스트비 입금 확인하면 누르기'}
           aria-label={`${m.name} 게스트비 ${m.guest_paid ? '입금 확인됨' : '입금 미확인'}`}
-          className="mm-press inline-flex items-center gap-0.5 min-h-8 px-1.5 text-xs font-black whitespace-nowrap border disabled:opacity-50 self-center"
+          className="mm-press inline-flex items-center justify-center gap-0.5 h-7 px-1 border disabled:opacity-50 self-center shrink-0"
           style={{ borderColor: m.guest_paid ? '#047857' : 'var(--mm-rule)', background: m.guest_paid ? '#047857' : 'transparent', color: m.guest_paid ? '#fff' : 'var(--mm-muted)', borderRadius: 'var(--mm-radius-chip)' }}>
-          입금{m.guest_paid && <Check size={12} strokeWidth={3} aria-hidden />}
+          <Banknote size={13} aria-hidden />{m.guest_paid && <Check size={13} strokeWidth={3} aria-hidden />}
         </button>
       )}
       {admin && m.kind === 'non_regular' && !m.placed_team_id && (
@@ -298,7 +311,7 @@ export default function RsvpTeamBoard({
       <MobilePlace m={m} />
       {admin && m.kind !== 'regular' && m.placed_team_id && (
         // 팀에 배치된 뒤에는 정규와 같은 ✓ / ✕ 모양(2026-11-10 운영진 「배치된 이후에는 통일」) — ✓ 는 지금 상태, ✕ = 참가 취소
-        <span className="ml-auto inline-flex gap-1 self-center">
+        <span className="lg:ml-auto inline-flex gap-1 self-center shrink-0">
           <span aria-label={`${m.name} 참`} className="inline-flex items-center justify-center w-7 h-7 border"
             style={{ borderColor: '#047857', background: '#047857', color: '#fff', borderRadius: 'var(--mm-radius-chip)' }}><Check size={14} aria-hidden /></span>
           <button type="button" disabled={busy} onClick={() => adminCancel(m)} aria-label={`${m.name} 참가 취소`}

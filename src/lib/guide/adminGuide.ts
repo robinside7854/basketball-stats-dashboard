@@ -146,7 +146,7 @@ export const ADMIN_GUIDE: AdminSection[] = [
       {
         kind: 'status', title: '「최근 받은 알림」 읽는 법', items: [
           { tone: 'ok', title: '요청 자동 승인 · 입금 자동 충전', desc: '이름·금액이 맞아 저절로 처리됐어요', action: '할 일 없음' },
-          { tone: 'ok', title: '게스트비 확인', desc: '통장 게스트비가 「입금✓」 됐어요 · 신청보다 먼저 온 입금도 이틀 안이면 짝지어요', action: '할 일 없음' },
+          { tone: 'ok', title: '게스트비 확인', desc: '게스트 줄 지폐 아이콘이 초록 ✓ 로 바뀌었어요 · 신청보다 먼저 온 입금도 이틀 안이면 짝지어요', action: '할 일 없음' },
           { tone: 'warn', title: '매칭 불가', desc: '명단에 없는 이름이거나 다른 이름으로 보냈어요 · 홈에 「입금 매칭 불가 N건」', action: '회원 고르기 → 「이 회원에게 충전」' },
           { tone: 'warn', title: '매칭 불가(여러 명)', desc: '같은 이름·같은 금액이 둘이에요', action: '회원 고르기 → 「이 회원에게 충전」' },
           { tone: 'bad', title: '알림이 아예 없음', desc: '폰이 꺼졌거나 앱이 멈췄어요 · 홈에 「입금 알림이 N시간째 안 와요」', action: '폰 확인 · 그동안은 직접 승인' },
