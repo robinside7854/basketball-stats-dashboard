@@ -8,7 +8,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo, type MouseEvent } from 'react'
 import { Loader2, Play } from 'lucide-react'
 import { playDrumroll, playLotteryHorn, playBeep, primeAudio } from '@/lib/draftSounds'
-import { teamInk, teamAccentOnDark } from '@/lib/util/contrastColor'
+import { teamInk, teamAccentOnDark, textOnBg } from '@/lib/util/contrastColor'
 
 interface Team { id: string; name: string; color: string }
 export interface ShowPerson { id?: string | null; name: string | null; photo_url: string | null }
@@ -233,7 +233,7 @@ export default function DraftLotteryShow({
                   )}
                   {rank != null && (
                     <span className="dls-pop absolute left-1/2 -translate-x-1/2 bottom-full mb-0.5 z-10 rounded-full px-2 py-0.5 text-xs sm:text-base font-black whitespace-nowrap"
-                      style={{ background: loser ? '#374151' : ink.bg, color: loser ? '#d1d5db' : ink.fg, border: `2px solid ${loser ? '#4b5563' : ink.border}` }}>
+                      style={{ background: loser ? '#374151' : ink.bg, color: loser ? '#d1d5db' : textOnBg(ink.bg), border: `2px solid ${loser ? '#4b5563' : ink.border}` }}>
                       {rank}픽
                     </span>
                   )}
@@ -260,15 +260,15 @@ export default function DraftLotteryShow({
           </div>
 
           {phase === 'list' && (
-            <div className="dls-pop mx-auto mt-1 w-full max-w-xl px-4 grid grid-cols-3 gap-2">
+            <div className="dls-pop mx-auto mt-1 w-full max-w-xl px-3 grid grid-cols-3 gap-1.5">
               {order.map((tid, idx) => {
                 const tm = teamMap[tid]
                 const ink = teamInk(tm?.color)
                 return (
-                  <div key={tid} className="rounded-xl border bg-[#111827e6] px-2 py-2 text-center"
+                  <div key={tid} className="rounded-xl border bg-[#111827e6] px-1.5 py-1.5 flex items-baseline justify-center gap-1 whitespace-nowrap"
                     style={{ borderColor: idx === 0 ? ink.bg : '#374151', animationDelay: `${idx * 120}ms` }}>
-                    <p className={`text-2xl sm:text-3xl font-black leading-none ${idx === 0 ? 'text-amber-300' : 'text-[#e5e7eb]'}`}>{idx + 1}<span className="text-sm">픽</span></p>
-                    <p className="mt-1 text-sm sm:text-base font-black whitespace-nowrap" style={{ color: teamAccentOnDark(tm?.color ?? '#fff') }}>{tm?.name}</p>
+                    <p className={`text-base sm:text-2xl font-black leading-none ${idx === 0 ? 'text-amber-300' : 'text-[#e5e7eb]'}`}>{idx + 1}<span className="text-sm">픽</span></p>
+                    <p className="text-[13px] sm:text-base font-black whitespace-nowrap" style={{ color: teamAccentOnDark(tm?.color ?? '#fff') }}>{tm?.name}</p>
                   </div>
                 )
               })}

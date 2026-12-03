@@ -5,7 +5,9 @@
 //   결과: 'copied' | 'shared' | 'downloaded' | 'cancelled' — 실패면 throw.
 export async function copyNodeImage(node: HTMLElement, fileName: string, title: string, bg = '#ffffff'): Promise<'copied' | 'shared' | 'downloaded' | 'cancelled'> {
   const blobP = import('html-to-image')
-    .then(({ toBlob }) => toBlob(node, { pixelRatio: 2, backgroundColor: bg, cacheBust: true }))
+    .then(({ toBlob }) => toBlob(node, { pixelRatio: 2, backgroundColor: bg, cacheBust: true,
+      // 화면 밖(fixed·left −10000px)에 둔 복제본은 위치까지 복사돼 그림이 비어 검게 나왔다 — 그림 안에선 제자리로
+      style: { position: 'static', left: '0', top: '0', margin: '0' } }))
     .then(b => { if (!b) throw new Error('빈 그림'); return b })
   const CI = (window as unknown as { ClipboardItem?: typeof ClipboardItem }).ClipboardItem
   if (CI && navigator.clipboard?.write) {
