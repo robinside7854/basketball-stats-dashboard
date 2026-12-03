@@ -23,6 +23,7 @@ import SectionHeader from '@/components/league/ui/SectionHeader'
 import SegmentedTabs from '@/components/league/ui/SegmentedTabs'
 import { type GridGame } from '@/components/league/TeamDailyRecordGrid'
 import TeamBoard from '@/components/league/teams/TeamBoard'
+import QuarterTrophies from '@/components/league/teams/QuarterTrophies'
 import { VersusBar } from '@/components/league/ui/viz'
 import { textOnBg, accentOrInk, swatchEdge } from '@/lib/util/contrastColor'
 import { tovPct, teamRatingsFromLines } from '@/lib/stats/advanced'
@@ -1038,6 +1039,8 @@ function LeagueTeamsPageInner() {
           onChange={setSelectedQId}
         />
       </SectionCard>
+      {/* 분기 우승 트로피(2026-12-03 운영진) — 끝난 분기만 */}
+      {status !== 'login' && <QuarterTrophies leagueId={leagueId} />}
 
       {status === 'login' ? (
         // 401 — 선수 기록은 승인 회원만(리그 비공개 유지). 빈 화면 대신 한 줄 안내
