@@ -14,14 +14,13 @@ const InstaLucide = ({ size = 20 }: { size?: number }) => <InstagramIcon classNa
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { LucideIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { BookOpen, ChevronRight, ClipboardList, Wallet } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { BookOpen, ClipboardList, LayoutGrid, Wallet } from 'lucide-react'
 import { useCurrentUser } from '@/contexts/LeagueAuthContext'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { useActiveDraft } from '@/lib/hooks/useActiveDraft'
 import { deriveLeagueBase } from '../_components/LeagueLayoutClient'
 import PersonalDashboard, { LoginTeaser, AccountCard } from '@/components/league/auth/PersonalDashboard'
-import SectionCard from '@/components/league/ui/SectionCard'
 import MePageSkeleton from '@/components/league/auth/MePageSkeleton'
 
 interface Props {
@@ -60,24 +59,16 @@ export default function MePageClient({ orgSlug, leagueId }: Props) {
     return () => { alive = false }
   }, [leagueId, user])
 
-  // 월렛 · 드래프트 바로가기 — PC·폰 모두 제목 바로 아래. 계정 카드는 PC 왼쪽 칸 아래 · 폰 맨 아래.
-  // 이용 가이드(2026-11-10 운영진)는 늘 마지막 줄
-  const shortcuts = (
-    <SectionCard variant="standalone" pad="none">
-      {user && wallet && (
-        <ShortcutRow
-          href={`${base}/wallet`} Icon={Wallet} label={wallet.name}
-          sub="충전 · 티켓 · 내역" accent
-          right={wallet.balance != null && <span className="shrink-0 font-black text-xl tabular-nums" style={{ color: 'var(--mm-ink)' }}>{wallet.balance.toLocaleString()}P</span>}
-        />
-      )}
-      {showDraft && clubFeatures.draft && <ShortcutRow href={`${base}/draft`} Icon={ClipboardList} label="드래프트" sub="진행 중인 드래프트 세션" />}
-      {instagram && <ShortcutRow href={instagram} external Icon={InstaLucide} label="인스타그램" sub="우리 동호회 계정 보러 가기" />}
-      <ShortcutRow href={`${base}/guide`} Icon={BookOpen} label="이용 가이드" sub="가입 · 참가신청 · 월렛 · 기록 보는 법" last={!isEditMode} />
-      {/* 어드민 가이드 — 운영진에게만(2026-11-10) */}
-      {isEditMode && <ShortcutRow href={`${base}/guide/admin`} Icon={BookOpen} label="어드민 가이드" sub="배치 · 월렛 · 매달 준비 · 입금 자동 확인" last />}
-    </SectionCard>
-  )
+  // 바로가기(월렛·드래프트·인스타그램·가이드) — 세로 줄 대신 아이콘 하나 → 누르면 작은 메뉴(2026-12-03 운영진).
+  //   프로필 카드가 맨 위에 오도록 프로필 머리 오른쪽에 둔다.
+  const items: MenuItem[] = [
+    ...(user && wallet ? [{ href: `${base}/wallet`, Icon: Wallet, label: wallet.name, right: wallet.balance != null ? `${wallet.balance.toLocaleString()}P` : undefined }] : []),
+    ...(showDraft && clubFeatures.draft ? [{ href: `${base}/draft`, Icon: ClipboardList, label: '드래프트' }] : []),
+    ...(instagram ? [{ href: instagram, Icon: InstaLucide, label: '인스타그램', external: true }] : []),
+    { href: `${base}/guide`, Icon: BookOpen, label: '이용 가이드' },
+    ...(isEditMode ? [{ href: `${base}/guide/admin`, Icon: BookOpen, label: '어드민 가이드' }] : []),
+  ]
+  const shortcuts = <ShortcutMenu items={items} />
   // PC 왼쪽 칸 아래에는 계정만 — 월렛·드래프트는 PC·폰 모두 제목 바로 아래(2026-11-09 운영진 — PC 에서도 안 보였다)
   const side = <AccountCard leagueId={leagueId} />
 
@@ -91,13 +82,13 @@ export default function MePageClient({ orgSlug, leagueId }: Props) {
         <>
           {/* 월렛·드래프트 바로가기는 왼쪽 칸 맨 위(폰은 맨 위) — 칸 폭에 맞춰 아래 프로필·계정 박스와 끝선이 같다.
               종전엔 720px 따로 된 줄이라 아래 두 칸과 끝선이 어긋났다(2026-11-10 운영진 「박스 간 통일감」). */}
-          <PersonalDashboard leagueId={leagueId} orgSlug={orgSlug} base={base} side={side} top={shortcuts} />
+          <PersonalDashboard leagueId={leagueId} orgSlug={orgSlug} base={base} side={side} headerAction={shortcuts} />
           <div className="lg:hidden"><AccountCard leagueId={leagueId} /></div>
         </>
       ) : (
         <>
           <LoginTeaser />
-          <div className="lg:max-w-[720px]">{shortcuts}</div>
+          <div className="flex justify-end">{shortcuts}</div>
           {/* 비로그인: 앱 설치만 남는 계정 카드 */}
           <div className="lg:max-w-[360px]"><AccountCard leagueId={leagueId} /></div>
         </>
@@ -106,28 +97,54 @@ export default function MePageClient({ orgSlug, leagueId }: Props) {
   )
 }
 
-function ShortcutRow({
-  href, external = false, Icon, label, sub, last = false, right, accent = false,
-}: { href: string; external?: boolean; Icon: LucideIcon | ((p: { size?: number }) => React.ReactElement); label: string; sub: string; last?: boolean; right?: React.ReactNode; accent?: boolean }) {
+type MenuItem = { href: string; Icon: LucideIcon | ((p: { size?: number }) => React.ReactElement); label: string; external?: boolean; right?: string }
+
+function ShortcutMenu({ items }: { items: MenuItem[] }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', close)
+    document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc) }
+  }, [open])
   return (
-    <Link
-      href={href}
-      {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-      className="mm-press flex items-center gap-3 px-4 md:px-5 py-3.5 min-h-[44px] hover:bg-[color:var(--mm-panel-alt)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--mm-yellow-strong)]"
-      style={last ? undefined : { borderBottom: '1px solid var(--mm-rule)' }}
-    >
-      <span
-        className="shrink-0 inline-flex items-center justify-center w-10 h-10"
-        style={{ background: accent ? 'var(--mm-yellow)' : 'var(--mm-panel-alt)', color: accent ? 'var(--mm-black)' : 'var(--mm-ink-soft)', borderRadius: 'var(--mm-radius-ctl)' }}
+    <div ref={ref} className="relative shrink-0">
+      <button
+        type="button"
+        aria-label="바로가기"
+        aria-expanded={open}
+        onClick={() => setOpen(v => !v)}
+        className="mm-press inline-flex items-center justify-center w-11 h-11 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+        style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}
       >
-        <Icon size={20} aria-hidden />
-      </span>
-      <div className="flex-1 min-w-0">
-        <div className="font-bold text-sm md:text-base" style={{ color: 'var(--mm-ink)' }}>{label}</div>
-        <div className="text-xs" style={{ color: 'var(--mm-muted)' }}>{sub}</div>
-      </div>
-      {right}
-      <ChevronRight size={20} className="shrink-0" style={{ color: 'var(--mm-muted)' }} aria-hidden />
-    </Link>
+        <LayoutGrid size={20} aria-hidden />
+      </button>
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-full mt-2 z-30 w-[220px] py-1"
+          style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', boxShadow: 'var(--mm-shadow-md)' }}
+        >
+          {items.map(it => (
+            <Link
+              key={it.href + it.label}
+              href={it.href}
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              {...(it.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              className="flex items-center gap-3 px-3 min-h-[44px] hover:bg-[color:var(--mm-panel-alt)] break-keep"
+              style={{ color: 'var(--mm-ink)' }}
+            >
+              <it.Icon size={18} aria-hidden />
+              <span className="flex-1 font-bold text-sm whitespace-nowrap">{it.label}</span>
+              {it.right && <span className="font-black text-sm tabular-nums whitespace-nowrap">{it.right}</span>}
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }

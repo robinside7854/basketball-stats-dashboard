@@ -91,9 +91,11 @@ interface Props {
   side?: ReactNode
   /** 왼쪽 칸 맨 위(폰은 맨 위) — 월렛·드래프트 바로가기. 칸 폭에 맞춰 다른 박스와 끝선이 같다(2026-11-10 운영진) */
   top?: ReactNode
+  /** 프로필 머리 오른쪽 — 바로가기 아이콘 하나(2026-12-03 운영진) */
+  headerAction?: ReactNode
 }
 
-export default function PersonalDashboard({ leagueId, orgSlug, base, side, top }: Props) {
+export default function PersonalDashboard({ leagueId, orgSlug, base, side, top, headerAction }: Props) {
   const { user, loading: authLoading } = useCurrentUser()
   const [data, setData] = useState<DashboardData | null>(null)
   const [loading, setLoading] = useState(false)
@@ -187,6 +189,7 @@ export default function PersonalDashboard({ leagueId, orgSlug, base, side, top }
                   </div>
                 )}
               </div>
+              {headerAction}
             </header>
 
             {/* 내가 마지막으로 뛴 날 (2026-10-26 점검 MVP 1) — 「내 기록」 첫 화면에 숫자가 하나도 없었다.
