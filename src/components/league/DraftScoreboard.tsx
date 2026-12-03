@@ -6,7 +6,7 @@
 //
 // 모바일(375px): 2열, sm: 4열, lg: 6열, xl: 8열.
 
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Trophy } from 'lucide-react'
 import { seededShuffle } from '@/lib/draft/shuffle'
 import { teamInk, teamAccentOnDark, blendHex } from '@/lib/util/contrastColor'
@@ -57,12 +57,16 @@ function formatSec(sec: number): string {
 
 export default function DraftScoreboard({ title, teams, picks, draftOrder, method, totalPicks, currentPickIndex, status, pickDurations, autoPickNumbers, hideOrder = false }: Props) {
   const autoSet = new Set(autoPickNumbers ?? [])
+  // 라운드 탭(2026-12-03 운영진 「세로로 무한정 쌓지 말고」) — 기본은 지금 라운드, 고르면 그 라운드에 머문다
+  const [pickedRound, setPickedRound] = useState<number | null>(null)
   if (draftOrder.length === 0) return null
   const teamMap = Object.fromEntries(teams.map(t => [t.id, t]))
   const rounds = Math.max(1, Math.ceil(totalPicks / draftOrder.length))
   const picksByNumber = new Map<number, Pick>()
   for (const p of picks) picksByNumber.set(p.pick_number, p)
   const currentPickNumber = status === 'in_progress' ? currentPickIndex + 1 : -1
+  const liveRound = status === 'in_progress' ? Math.min(rounds, Math.floor(currentPickIndex / draftOrder.length) + 1) : 1
+  const shownRound = Math.min(rounds, pickedRound ?? liveRound)
 
   return (
     <div className="rounded-2xl border-2 border-amber-700/60 overflow-hidden mb-3 sm:mb-4 shadow-[0_0_32px_rgba(245,158,11,0.18)]"
@@ -126,8 +130,24 @@ export default function DraftScoreboard({ title, teams, picks, draftOrder, metho
         </div>
       ) : (
       /* 본문 — 라운드별 그리드. auto-fit + minmax 로 가용 폭을 모두 채워 픽 셀이 좌측에만 몰리는 현상 방지. */
-      <div className="p-3 sm:p-4 lg:p-5 space-y-6 sm:space-y-8">
-        {Array.from({ length: rounds }).map((_, idx) => {
+      <div className="p-3 sm:p-4 lg:p-5 space-y-3">
+        {rounds > 1 && (
+          <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="라운드">
+            <span className="text-sm font-bold text-amber-200 mr-1 whitespace-nowrap">라운드</span>
+            {Array.from({ length: rounds }).map((_, i) => {
+              const r = i + 1
+              const on = r === shownRound
+              return (
+                <button key={r} type="button" role="tab" aria-selected={on}
+                  onClick={() => setPickedRound(r === liveRound ? null : r)}
+                  className={`min-h-11 min-w-11 px-2 rounded-lg border tabular-nums text-sm font-black whitespace-nowrap cursor-pointer ${on ? 'bg-amber-400 text-[#111] border-amber-300' : 'bg-[#111114] text-amber-100 border-amber-800/60'}`}>
+                  {r}{r === liveRound && status === 'in_progress' && <span className="ml-1 inline-block w-2 h-2 rounded-full bg-red-500 align-middle" aria-label="진행 중" />}
+                </button>
+              )
+            })}
+          </div>
+        )}
+        {[shownRound - 1].map(idx => {
           const round = idx + 1
           const orderForRound = method === 'snake' && round % 2 === 0 ? [...draftOrder].reverse() : draftOrder
           return (
@@ -137,8 +157,8 @@ export default function DraftScoreboard({ title, teams, picks, draftOrder, metho
                 Round {round}
               </p>
               <div
-                className="grid gap-3 sm:gap-4"
-                style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}
+                className="grid gap-1.5 sm:gap-4"
+                style={{ gridTemplateColumns: draftOrder.length <= 4 ? `repeat(${draftOrder.length}, minmax(0, 1fr))` : 'repeat(auto-fit, minmax(150px, 1fr))' }}
               >
                 {orderForRound.map((teamId, i) => {
                   const pickNumber = (round - 1) * draftOrder.length + i + 1
@@ -165,7 +185,7 @@ export default function DraftScoreboard({ title, teams, picks, draftOrder, metho
                   return (
                     <div
                       key={pickNumber}
-                      className={`relative rounded-lg border-2 p-4 sm:p-5 lg:p-6 min-h-[80px] sm:min-h-[100px] lg:min-h-[120px] flex flex-col gap-1.5 sm:gap-2 min-w-0 transition-all duration-200 ${
+                      className={`relative rounded-lg border-2 p-2 sm:p-5 lg:p-6 min-h-[80px] sm:min-h-[100px] lg:min-h-[120px] flex flex-col gap-1.5 sm:gap-2 min-w-0 transition-all duration-200 ${
                         isCurrent ? 'draft-current-cell animate-pulse' : ''
                       } ${isCompleted ? '' : 'opacity-80'}`}
                       style={cellStyle}
@@ -199,19 +219,19 @@ export default function DraftScoreboard({ title, teams, picks, draftOrder, metho
                           />
                         </svg>
                       )}
-                      <div className="flex items-center gap-2 min-w-0 relative">
-                        <span className="text-base sm:text-lg font-black tabular-nums shrink-0"
+                      <div className="flex flex-wrap items-center gap-x-1.5 sm:gap-2 min-w-0 relative">
+                        <span className="text-sm sm:text-lg font-black tabular-nums shrink-0"
                           style={{ color: numberColor, fontFamily: 'var(--font-bebas, system-ui, sans-serif)' }}>
                           #{pickNumber}
                         </span>
-                        <span className="w-4 h-4 sm:w-5 sm:h-5 rounded-full shrink-0 border" style={{ background: teamInk(color).bg, borderColor: teamInk(color).border }} />
-                        <span className="text-sm sm:text-base font-bold text-[#f3f4f6] truncate min-w-0 break-keep">
+                        <span className="hidden sm:inline-block w-5 h-5 rounded-full shrink-0 border" style={{ background: teamInk(color).bg, borderColor: teamInk(color).border }} />
+                        <span className="text-xs sm:text-base font-bold text-[#f3f4f6] whitespace-nowrap">
                           {team?.name ?? '?'}
                         </span>
                       </div>
                       {pick ? (
                         <>
-                          <p className="text-xl sm:text-2xl lg:text-3xl font-black text-[#ffffff] truncate leading-tight break-keep relative">
+                          <p className="text-base sm:text-2xl lg:text-3xl font-black text-[#ffffff] whitespace-nowrap leading-tight relative">
                             {pick.player_number != null && (
                               <span className="text-amber-300 mr-1 tabular-nums">#{pick.player_number}</span>
                             )}
@@ -228,7 +248,7 @@ export default function DraftScoreboard({ title, teams, picks, draftOrder, metho
                           )}
                         </>
                       ) : isCurrent ? (
-                        <p className="text-xl sm:text-2xl lg:text-3xl font-black text-amber-200 tracking-wide relative">선택 중...</p>
+                        <p className="text-base sm:text-2xl lg:text-3xl font-black text-amber-200 whitespace-nowrap relative">선택 중...</p>
                       ) : (
                         <p className="text-base sm:text-lg text-[color:var(--mm-muted)] font-mono">—</p>
                       )}

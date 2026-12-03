@@ -35,7 +35,7 @@ function RoundSlateInner({ round, onDone }: { round: number; onDone: () => void 
 
   return (
     <div
-      className="dp-slate fixed inset-0 z-[95] flex items-center justify-center pointer-events-none"
+      className="dp-slate fixed inset-0 z-[99] flex items-center justify-center pointer-events-none"
       role="status"
       aria-live="polite"
     >
