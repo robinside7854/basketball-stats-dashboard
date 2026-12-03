@@ -224,7 +224,7 @@ export default function HighlightsFeedChips({ leagueId, days: allDays, knownPlay
                 <button
                   type="button"
                   onClick={() => { setDateOpen(false); go({ f: 'all', date: null }) }}
-                  className="mm-press w-full flex items-center gap-2 min-h-11 px-2 text-sm font-bold cursor-pointer rounded hover:bg-[color:var(--mm-panel-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+                  className="mm-press w-full flex items-center gap-2 min-h-11 px-2 text-sm font-bold cursor-pointer rounded-[var(--mm-radius-ctl)] hover:bg-[color:var(--mm-panel-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
                   style={{ color: 'var(--mm-muted)' }}
                 >
                   <X size={16} aria-hidden /> 날짜 해제
@@ -239,7 +239,7 @@ export default function HighlightsFeedChips({ leagueId, days: allDays, knownPlay
                     type="button"
                     onClick={() => { setDateOpen(false); go({ f: 'all', date: d.date }) }}
                     aria-current={active || undefined}
-                    className="mm-press w-full flex items-center justify-between gap-3 min-h-11 px-2 text-sm cursor-pointer rounded hover:bg-[color:var(--mm-panel-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+                    className="mm-press w-full flex items-center justify-between gap-3 min-h-11 px-2 text-sm cursor-pointer rounded-[var(--mm-radius-ctl)] hover:bg-[color:var(--mm-panel-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
                     style={active ? { background: 'var(--mm-yellow-soft)', color: 'var(--mm-ink)' } : { color: 'var(--mm-ink)' }}
                   >
                     <span className="font-bold">{formatFeedDate(d.date, true)}</span>
@@ -276,7 +276,7 @@ export default function HighlightsFeedChips({ leagueId, days: allDays, knownPlay
             <button
               type="button"
               onClick={() => { setPlayerOpen(false); go({ player: null }) }}
-              className="mm-press w-full flex items-center gap-2 min-h-11 px-2 text-sm font-bold cursor-pointer rounded hover:bg-[color:var(--mm-panel-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+              className="mm-press w-full flex items-center gap-2 min-h-11 px-2 text-sm font-bold cursor-pointer rounded-[var(--mm-radius-ctl)] hover:bg-[color:var(--mm-panel-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
               style={{ color: 'var(--mm-muted)' }}
             >
               <X size={16} aria-hidden /> 선수 해제
@@ -319,7 +319,7 @@ export default function HighlightsFeedChips({ leagueId, days: allDays, knownPlay
                         go({ f: kind === 'best' ? 'best' : 'all', player: p.id })
                       }}
                       aria-current={active || undefined}
-                      className="mm-press w-full flex items-center gap-2.5 min-h-12 px-2 text-left cursor-pointer rounded hover:bg-[color:var(--mm-panel-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+                      className="mm-press w-full flex items-center gap-2.5 min-h-12 px-2 text-left cursor-pointer rounded-[var(--mm-radius-ctl)] hover:bg-[color:var(--mm-panel-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
                       style={active ? { background: 'var(--mm-yellow-soft)' } : undefined}
                     >
                       <Avatar src={p.photo_url} name={p.name} size={32} decorative />

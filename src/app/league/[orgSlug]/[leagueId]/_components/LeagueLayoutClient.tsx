@@ -51,7 +51,7 @@ function ThemeToggleButton() {
     <button
       type="button"
       onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-      className="flex items-center justify-center w-11 h-11 rounded-md text-[color:var(--mm-muted)] hover:text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-panel-alt)] transition-colors cursor-pointer btn-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+      className="flex items-center justify-center w-11 h-11 rounded-[var(--mm-radius-ctl)] text-[color:var(--mm-muted)] hover:text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-panel-alt)] transition-colors cursor-pointer btn-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
     >
       <Moon size={20} aria-hidden className="block dark:hidden" />
       <Sun size={20} aria-hidden className="hidden dark:block" />
@@ -166,7 +166,7 @@ function TabNav({ orgSlug, leagueId, leagueName, onOpenLogin, showDraft }: { org
           <Link
             href={base}
             aria-label={`${leagueName ?? '온볼'} 홈으로`}
-            className="min-w-0 flex items-center min-h-[44px] pr-2 sm:pr-3 lg:pr-4"
+            className="min-w-0 flex items-center min-h-11 pr-2 sm:pr-3 lg:pr-4"
           >
             {/* 폭 상한을 고정값(110px)으로 두니 390px 에서 「미라클모닝농구단」(122px)이 늘 잘렸다.
                 모바일·태블릿은 상한을 없애고, 우측 액션(shrink-0)이 자리를 잡은 뒤 남는 폭을
@@ -214,7 +214,7 @@ function TabNav({ orgSlug, leagueId, leagueName, onOpenLogin, showDraft }: { org
                     className={`relative shrink-0 flex items-center min-w-0 px-3 lg:px-4 py-3.5 lg:py-4 text-sm lg:text-base rounded-t-md transition-colors duration-200 ${
                       isActive
                         ? 'text-[color:var(--mm-ink)] font-bold bg-[color:var(--mm-panel-alt)]'
-                        : 'text-[color:var(--mm-muted)] font-medium hover:text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-panel-alt)]'
+                        : 'text-[color:var(--mm-muted)] font-bold hover:text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-panel-alt)]'
                     }`}
                   >
                     {tab.Icon && <tab.Icon size={18} strokeWidth={isActive ? 2.5 : 2} className="mr-1.5 shrink-0" aria-hidden />}
@@ -241,7 +241,7 @@ function TabNav({ orgSlug, leagueId, leagueName, onOpenLogin, showDraft }: { org
               <button
                 onClick={onOpenLogin}
                 aria-label={signupPending ? '가입 승인 대기중 — 로그인' : '가입 또는 로그인'}
-                className="relative flex items-center gap-1.5 px-2.5 py-2 rounded-md bg-[color:var(--mm-panel-alt)] hover:bg-[color:var(--mm-yellow-soft)] border border-[color:var(--mm-rule)] text-[color:var(--mm-ink-soft)] hover:text-[color:var(--mm-ink)] text-xs font-medium cursor-pointer transition-colors min-h-[44px] min-w-[44px] justify-center"
+                className="relative flex items-center gap-1.5 px-2.5 py-2 rounded-[var(--mm-radius-ctl)] bg-[color:var(--mm-panel-alt)] hover:bg-[color:var(--mm-yellow-soft)] border border-[color:var(--mm-rule)] text-[color:var(--mm-ink-soft)] hover:text-[color:var(--mm-ink)] text-xs font-bold cursor-pointer transition-colors min-h-11 min-w-[44px] justify-center"
               >
                 <LogIn size={16} />
                 {/* 프로필 칩이 우측 상단으로 오면서 데스크톱의 '가입하기' 탭이 사라졌다 (2026-08-15).
@@ -269,7 +269,7 @@ function TabNav({ orgSlug, leagueId, leagueName, onOpenLogin, showDraft }: { org
                 href={`${base}/settings`}
                 aria-label={pendingCount > 0 ? `리그 설정 · ${pendingLabel} 대기` : '리그 설정'}
                 title={pendingCount > 0 ? `${pendingLabel} 대기` : undefined}
-                className="relative flex items-center justify-center w-11 h-11 rounded-md text-[color:var(--mm-muted)] hover:text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-panel-alt)] transition-colors cursor-pointer btn-press"
+                className="relative flex items-center justify-center w-11 h-11 rounded-[var(--mm-radius-ctl)] text-[color:var(--mm-muted)] hover:text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-panel-alt)] transition-colors cursor-pointer btn-press"
               >
                 <Settings size={20} />
                 {/* 대기 중인 가입 신청 배지 — 홈이 아닌 탭에 있어도 알 수 있게 한다.
@@ -307,7 +307,7 @@ function TabNav({ orgSlug, leagueId, leagueName, onOpenLogin, showDraft }: { org
                 href={`${base}/me`}
                 aria-label={meAriaLabel}
                 aria-current={meActive ? 'page' : undefined}
-                className={`hidden lg:flex items-center gap-2 pl-1.5 pr-3 min-h-[44px] rounded-full border transition-colors cursor-pointer btn-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] ${
+                className={`hidden lg:flex items-center gap-2 pl-1.5 pr-3 min-h-11 rounded-full border transition-colors cursor-pointer btn-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] ${
                   meActive
                     ? 'bg-[color:var(--mm-panel-alt)] border-[color:var(--mm-ink-soft)] text-[color:var(--mm-ink)]'
                     : 'border-[color:var(--mm-rule)] text-[color:var(--mm-ink-soft)] hover:text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-panel-alt)] hover:border-[color:var(--mm-ink-soft)]'

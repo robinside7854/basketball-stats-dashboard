@@ -11,7 +11,7 @@
 //   하이라이트 보기가 펼쳐진다), 카드 맨 아래 「전체 일정 보기 →」(홈 탭 「지난 경기일」을 대신한다).
 import Link from 'next/link'
 import { useState } from 'react'
-import { ArrowRight, ChevronDown, ClipboardList, PlayCircle } from 'lucide-react'
+import { ChevronRight, ChevronDown, ClipboardList, PlayCircle } from 'lucide-react'
 import SectionCard from '@/components/league/ui/SectionCard'
 import { accentOrInk, swatchEdge } from '@/lib/util/contrastColor'
 import { RecordBar, MarginFigure } from '@/components/league/ui/viz'
@@ -109,7 +109,7 @@ export function LastRoundTimeline({ round, orgSlug, leagueId }: { round: RoundSu
             // 재생은 박스스코어에서 한 번 더 눌러야 시작된다(iPhone 은 사용자 탭 안에서만 재생 — DayHighlightsLauncher)
             <Link
               href={`${base}/boxscore/${round.date}?hl=mine`}
-              className="mm-press inline-flex items-center gap-1 min-h-[44px] -my-2 px-2 -mr-2 text-xs font-black whitespace-nowrap hover:brightness-90"
+              className="mm-press inline-flex items-center gap-1 min-h-11 -my-2 px-2 -mr-2 text-xs font-black whitespace-nowrap hover:brightness-90"
               style={{ color: 'var(--mm-ink)' }}
             >
               내 하이라이트
@@ -131,7 +131,7 @@ export function LastRoundTimeline({ round, orgSlug, leagueId }: { round: RoundSu
         <div className="mt-3 grid grid-cols-2 gap-2">
           <Link
             href={`${base}/boxscore/${round.date}${myCount > 0 ? '?me=1' : ''}`}
-            className="mm-press inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 text-sm font-black whitespace-nowrap hover:brightness-95"
+            className="mm-press inline-flex items-center justify-center gap-1.5 min-h-11 px-3 text-sm font-black whitespace-nowrap hover:brightness-95"
             style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
           >
             <ClipboardList size={14} aria-hidden />
@@ -139,7 +139,7 @@ export function LastRoundTimeline({ round, orgSlug, leagueId }: { round: RoundSu
           </Link>
           <Link
             href={`${base}/highlights/${round.date}`}
-            className="mm-press inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 text-sm font-black whitespace-nowrap hover:brightness-95"
+            className="mm-press inline-flex items-center justify-center gap-1.5 min-h-11 px-3 text-sm font-black whitespace-nowrap hover:brightness-95"
             style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-yellow)', borderRadius: 'var(--mm-radius-ctl)' }}
           >
             <PlayCircle size={14} aria-hidden />
@@ -163,7 +163,7 @@ export function LastRoundTimeline({ round, orgSlug, leagueId }: { round: RoundSu
             onClick={() => setOpen(o => !o)}
             aria-expanded={open}
             aria-controls={`day-games-${round.date}`}
-            className="mm-press w-full inline-flex items-center justify-center gap-1 min-h-[44px] text-sm font-black hover:brightness-95"
+            className="mm-press w-full inline-flex items-center justify-center gap-1 min-h-11 text-sm font-black hover:brightness-95"
             style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
           >
             {open ? '경기별 결과 접기' : `경기별 결과 ${games.length}경기 보기${myCount > 0 ? ` · 내 경기 ${myCount}` : ''}`}
@@ -238,11 +238,11 @@ export function LastRoundTimeline({ round, orgSlug, leagueId }: { round: RoundSu
       <div className="px-4 lg:px-5 pb-3" style={{ borderTop: games.length > 0 && open ? '1px solid var(--mm-rule)' : 'none' }}>
         <Link
           href={`${base}/schedule`}
-          className="mm-press flex items-center justify-center gap-1 min-h-[44px] text-sm font-black hover:brightness-90"
+          className="mm-press flex items-center justify-center gap-1 min-h-11 text-sm font-black hover:brightness-90"
           style={{ color: 'var(--mm-ink-soft)' }}
         >
           전체 일정 보기
-          <ArrowRight size={15} aria-hidden />
+          <ChevronRight size={15} aria-hidden />
         </Link>
       </div>
     </SectionCard>

@@ -9,7 +9,7 @@ import Image from 'next/image'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
-import { Plus, Trash2, Loader2, Download, Upload, Crown, Users, ShieldCheck, ChevronDown, ArrowRight } from 'lucide-react'
+import { Plus, Trash2, Loader2, Download, Upload, Crown, Users, ShieldCheck, ChevronDown, ChevronRight } from 'lucide-react'
 import { BasketballLoader } from '@/components/league/BasketballIcons'
 import EmptyState from '@/components/league/EmptyState'
 import SectionCard from '@/components/league/ui/SectionCard'
@@ -702,7 +702,7 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
                     {isEditMode ? (
                       <button
                         onClick={e => { e.stopPropagation(); togglePlusOne(p.id, p.plus_one) }}
-                        className={`mm-press shrink-0 inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-2 rounded-md text-sm font-black whitespace-nowrap border transition-colors duration-200 cursor-pointer ${
+                        className={`mm-press shrink-0 inline-flex items-center justify-center min-h-11 min-w-[44px] px-2 rounded-[var(--mm-radius-ctl)] text-sm font-black whitespace-nowrap border transition-colors duration-200 cursor-pointer ${
                           p.plus_one
                             ? 'bg-[var(--mm-panel-alt)] text-[var(--mm-ink)] border-[var(--mm-ink-soft)] hover:brightness-95'
                             : 'bg-[var(--mm-panel-alt)] text-[var(--mm-muted)] border-[var(--mm-rule)] hover:border-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)]'
@@ -720,7 +720,7 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
                       <button
                         onClick={e => { e.stopPropagation(); deletePlayer(p.id) }}
                         disabled={deletingId === p.id}
-                        className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-[var(--mm-muted)] hover:text-[var(--mm-live)] transition-colors cursor-pointer disabled:opacity-40 shrink-0"
+                        className="inline-flex items-center justify-center min-h-11 min-w-[44px] text-[var(--mm-muted)] hover:text-[var(--mm-live)] transition-colors cursor-pointer disabled:opacity-40 shrink-0"
                         title="선수 삭제"
                         aria-label="선수 삭제"
                       >
@@ -796,7 +796,7 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
                   {/* 이모지·글리프 화살표 대신 lucide 아이콘 (CLAUDE.md 아이콘 규칙) */}
                   <p className="mt-2 pt-2 border-t border-[var(--mm-rule)] t-label font-medium flex items-center gap-1 group-hover:text-[var(--mm-ink)] transition-colors duration-200">
                     카드 열기
-                    <ArrowRight size={14} aria-hidden />
+                    <ChevronRight size={14} aria-hidden />
                   </p>
                   </div>{/* flex-1 end */}
                 </div>
@@ -816,7 +816,7 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
           <div className="mm-seg gap-2">
             <button
               onClick={downloadTemplate}
-              className="flex items-center gap-1.5 text-sm px-3 min-h-11 rounded-md border border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] hover:border-[var(--mm-ink-soft)] transition-colors duration-200 cursor-pointer font-medium whitespace-nowrap"
+              className="flex items-center gap-1.5 text-sm px-3 min-h-11 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] hover:border-[var(--mm-ink-soft)] transition-colors duration-200 cursor-pointer font-bold whitespace-nowrap"
               title="엑셀 템플릿 다운로드"
             >
               <Download size={14} />템플릿
@@ -824,7 +824,7 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
             <button
               onClick={() => fileInputRef.current?.click()}
               disabled={bulkUploading}
-              className="flex items-center gap-1.5 text-sm px-3 min-h-11 rounded-md border border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] hover:border-[var(--mm-ink-soft)] transition-colors duration-200 cursor-pointer disabled:opacity-40 font-medium whitespace-nowrap"
+              className="flex items-center gap-1.5 text-sm px-3 min-h-11 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] hover:border-[var(--mm-ink-soft)] transition-colors duration-200 cursor-pointer disabled:opacity-40 font-bold whitespace-nowrap"
               title="엑셀 파일로 대량 등록"
             >
               {bulkUploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}대량 등록
@@ -832,7 +832,7 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
             <input ref={fileInputRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={handleBulkUpload} />
             <button
               onClick={() => setShowForm(v => !v)}
-              className="mm-press inline-flex items-center gap-1 px-3 min-h-11 rounded-md text-sm font-black whitespace-nowrap bg-[var(--mm-ink)] text-[var(--mm-panel)] hover:brightness-95 transition-colors duration-200 cursor-pointer"
+              className="mm-press inline-flex items-center gap-1 px-3 min-h-11 rounded-[var(--mm-radius-ctl)] text-sm font-black whitespace-nowrap bg-[var(--mm-ink)] text-[var(--mm-panel)] hover:brightness-95 transition-colors duration-200 cursor-pointer"
             >
               <Plus size={14} className="mr-0.5" />선수 추가
             </button>
@@ -870,7 +870,7 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
                   type="button"
                   aria-pressed={form.position === code}
                   onClick={() => setForm(f => ({ ...f, position: f.position === code ? null : code }))}
-                  className={`px-3 min-h-11 rounded-md text-sm font-medium whitespace-nowrap border transition-colors duration-200 cursor-pointer ${
+                  className={`px-3 min-h-11 rounded-[var(--mm-radius-ctl)] text-sm font-bold whitespace-nowrap border transition-colors duration-200 cursor-pointer ${
                     form.position === code
                       ? 'bg-[var(--mm-ink)] border-[var(--mm-ink)] text-[var(--mm-panel)]'
                       : 'bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:border-[var(--mm-ink-soft)]'
@@ -885,13 +885,13 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
             <button
               onClick={addPlayer}
               disabled={saving}
-              className="mm-press inline-flex items-center gap-1 px-3 min-h-11 rounded-md text-sm font-black whitespace-nowrap bg-[var(--mm-ink)] text-[var(--mm-panel)] hover:brightness-95 disabled:opacity-50 transition-colors duration-200 cursor-pointer"
+              className="mm-press inline-flex items-center gap-1 px-3 min-h-11 rounded-[var(--mm-radius-ctl)] text-sm font-black whitespace-nowrap bg-[var(--mm-ink)] text-[var(--mm-panel)] hover:brightness-95 disabled:opacity-50 transition-colors duration-200 cursor-pointer"
             >
               {saving ? <Loader2 size={14} className="animate-spin mr-1" /> : null}추가
             </button>
             <button
               onClick={() => setShowForm(false)}
-              className="inline-flex items-center gap-1 px-3 min-h-11 rounded-md text-sm font-medium whitespace-nowrap border border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] transition-colors duration-200 cursor-pointer"
+              className="inline-flex items-center gap-1 px-3 min-h-11 rounded-[var(--mm-radius-ctl)] text-sm font-bold whitespace-nowrap border border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] transition-colors duration-200 cursor-pointer"
             >
               취소
             </button>
@@ -937,7 +937,7 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
                 <button
                   key={key}
                   onClick={() => setSortKey(key)}
-                  className={`px-2.5 lg:px-3 min-h-11 rounded-md text-sm font-medium whitespace-nowrap transition-colors duration-200 cursor-pointer ${
+                  className={`px-2.5 lg:px-3 min-h-11 rounded-[var(--mm-radius-ctl)] text-sm font-bold whitespace-nowrap transition-colors duration-200 cursor-pointer ${
                     sortKey === key
                       ? 'bg-[var(--mm-ink)] text-[var(--mm-panel)] border border-[var(--mm-ink)]'
                       : 'bg-[var(--mm-panel)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] hover:border-[var(--mm-ink-soft)] border border-[var(--mm-rule)]'
@@ -957,7 +957,7 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
                 <button
                   key={code}
                   onClick={() => setFilterPosition(code)}
-                  className={`px-2.5 lg:px-3 min-h-11 rounded-md text-sm font-medium whitespace-nowrap transition-colors duration-200 cursor-pointer ${
+                  className={`px-2.5 lg:px-3 min-h-11 rounded-[var(--mm-radius-ctl)] text-sm font-bold whitespace-nowrap transition-colors duration-200 cursor-pointer ${
                     filterPosition === code
                       ? 'bg-[var(--mm-panel)] text-[var(--mm-ink)] border border-[color:var(--mm-yellow-strong)]'
                       : 'bg-[var(--mm-panel)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] hover:border-[var(--mm-ink-soft)] border border-[var(--mm-rule)]'
@@ -978,7 +978,7 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
               <button
                 onClick={() => setOnlyVerified(v => !v)}
                 aria-pressed={onlyVerified}
-                className={`px-2.5 lg:px-3 min-h-11 rounded-md text-sm font-medium whitespace-nowrap transition-colors duration-200 cursor-pointer flex items-center gap-1.5 ${
+                className={`px-2.5 lg:px-3 min-h-11 rounded-[var(--mm-radius-ctl)] text-sm font-bold whitespace-nowrap transition-colors duration-200 cursor-pointer flex items-center gap-1.5 ${
                   onlyVerified
                     ? 'bg-[var(--mm-panel)] text-[var(--mm-ink)] border border-[color:var(--mm-yellow-strong)]'
                     : 'bg-[var(--mm-panel)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] hover:border-[var(--mm-ink-soft)] border border-[var(--mm-rule)]'
@@ -1024,7 +1024,7 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
         >
           <button
             onClick={() => { setFilterPosition('ALL'); setSortKey('name'); setOnlyVerified(false) }}
-            className="text-sm font-medium whitespace-nowrap text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] cursor-pointer transition-colors duration-200 underline underline-offset-4 decoration-[var(--mm-ink-soft)]"
+            className="text-sm font-bold whitespace-nowrap text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] cursor-pointer transition-colors duration-200 underline underline-offset-4 decoration-[var(--mm-ink-soft)]"
           >
             필터 초기화
           </button>
@@ -1085,7 +1085,7 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
             <h3 className="font-black text-[20px] text-[var(--mm-ink)] tracking-tight">분기 관리</h3>
             <button
               onClick={() => setShowQForm(v => !v)}
-              className="flex items-center gap-1.5 text-sm px-3.5 min-h-11 rounded-md border border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] hover:border-[var(--mm-ink-soft)] cursor-pointer transition-colors duration-200 font-bold"
+              className="flex items-center gap-1.5 text-sm px-3.5 min-h-11 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] hover:border-[var(--mm-ink-soft)] cursor-pointer transition-colors duration-200 font-bold"
             >
               <Plus size={16} />지난 분기 직접 추가
             </button>
@@ -1136,7 +1136,7 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
                 <button
                   onClick={() => inheritTargetId && runInherit(inheritTargetId, true)}
                   disabled={inheriting || !inheritTargetId}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 min-h-11 rounded-md text-base font-bold border border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] hover:border-[var(--mm-ink-soft)] disabled:opacity-50 transition-colors duration-200 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 min-h-11 rounded-[var(--mm-radius-ctl)] text-base font-bold border border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] hover:border-[var(--mm-ink-soft)] disabled:opacity-50 transition-colors duration-200 cursor-pointer"
                 >
                   {inheriting && !inheritPreview ? <Loader2 size={16} className="animate-spin" /> : <Users size={16} />}
                   미리보기
@@ -1156,13 +1156,13 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
                     <button
                       onClick={() => runInherit(inheritPreview.target.quarter_id, false)}
                       disabled={inheriting || inheritPreview.candidates === 0}
-                      className="mm-press inline-flex items-center justify-center gap-1 px-4 min-h-11 rounded-md text-base font-black bg-[var(--mm-ink)] text-[var(--mm-panel)] hover:brightness-95 disabled:opacity-50 transition-colors duration-200 cursor-pointer"
+                      className="mm-press inline-flex items-center justify-center gap-1 px-4 min-h-11 rounded-[var(--mm-radius-ctl)] text-base font-black bg-[var(--mm-ink)] text-[var(--mm-panel)] hover:brightness-95 disabled:opacity-50 transition-colors duration-200 cursor-pointer"
                     >
                       {inheriting ? <Loader2 size={16} className="animate-spin" /> : '실행'}
                     </button>
                     <button
                       onClick={() => setInheritPreview(null)}
-                      className="inline-flex items-center justify-center px-4 min-h-11 rounded-md text-base font-bold border border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] transition-colors duration-200 cursor-pointer"
+                      className="inline-flex items-center justify-center px-4 min-h-11 rounded-[var(--mm-radius-ctl)] text-base font-bold border border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] transition-colors duration-200 cursor-pointer"
                     >취소</button>
                   </div>
                 </div>
@@ -1216,13 +1216,13 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
                 <button
                   onClick={createQuarter}
                   disabled={savingQ}
-                  className="mm-press inline-flex items-center justify-center gap-1 px-4 min-h-11 rounded-md text-base font-black bg-[var(--mm-ink)] text-[var(--mm-panel)] hover:brightness-95 disabled:opacity-50 transition-colors duration-200 cursor-pointer"
+                  className="mm-press inline-flex items-center justify-center gap-1 px-4 min-h-11 rounded-[var(--mm-radius-ctl)] text-base font-black bg-[var(--mm-ink)] text-[var(--mm-panel)] hover:brightness-95 disabled:opacity-50 transition-colors duration-200 cursor-pointer"
                 >
                   {savingQ ? <Loader2 size={16} className="animate-spin" /> : '생성'}
                 </button>
                 <button
                   onClick={() => setShowQForm(false)}
-                  className="inline-flex items-center justify-center gap-1 px-4 min-h-11 rounded-md text-base font-bold border border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] transition-colors duration-200 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1 px-4 min-h-11 rounded-[var(--mm-radius-ctl)] text-base font-bold border border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] transition-colors duration-200 cursor-pointer"
                 >
                   취소
                 </button>

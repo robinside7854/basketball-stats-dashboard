@@ -96,7 +96,7 @@ export default function SegmentedTabs<K extends string>({
               disabled={t.disabled}
               onClick={() => select(t.key, false)}
               className={`mm-press ${fullWidth ? 'flex-1' : ''} shrink-0 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-inset ${tabCls} ${
-                on ? 'font-black' : 'font-semibold hover:text-[color:var(--mm-ink)]'
+                on ? 'font-black' : 'font-bold hover:text-[color:var(--mm-ink)]'
               }`}
               style={{
                 borderRadius: 'var(--mm-radius-chip)',

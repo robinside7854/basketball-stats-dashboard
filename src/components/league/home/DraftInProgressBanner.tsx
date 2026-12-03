@@ -11,7 +11,7 @@ export default function DraftInProgressBanner({ orgSlug, leagueId }: { orgSlug: 
     <Link
       href={`/league/${orgSlug}/${leagueId}/draft`}
       className="mm-press flex items-center justify-between gap-2 min-h-12 px-4 text-sm font-black hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-black)]"
-      style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)', borderRadius: 'var(--mm-radius-card)' }}
+      style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}
     >
       <span className="inline-flex items-center gap-2 min-w-0">
         <ListOrdered size={16} aria-hidden className="shrink-0" />

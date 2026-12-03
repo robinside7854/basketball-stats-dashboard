@@ -458,7 +458,7 @@ export default async function LeagueDetailPage({
           aria-label="이용 가이드" title="이용 가이드"
           // 폰(sm 아래)은 책 아이콘만 — 로고·이름·인스타·「이용 가이드」 글자가 한 줄에 다 안 들어가
           //   화면이 옆으로 밀려 잘려 보였다(2026-11-22 운영진, 설치 앱 화면).
-          className={`mm-press ${instagram ? '' : 'ml-auto'} shrink-0 inline-flex items-center justify-center gap-1.5 min-h-9 min-w-9 sm:min-h-10 sm:min-w-10 px-2 sm:px-3 text-sm font-bold whitespace-nowrap`}
+          className={`mm-press ${instagram ? '' : 'ml-auto'} shrink-0 inline-flex items-center justify-center gap-1.5 min-h-11 min-w-9 sm:min-h-10 sm:min-w-10 px-2 sm:px-3 text-sm font-bold whitespace-nowrap`}
           style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', color: 'var(--mm-ink)' }}>
           <BookOpen className="w-4 h-4" aria-hidden /><span className="hidden sm:inline">이용 가이드</span>
         </Link>

@@ -849,7 +849,7 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                     onClick={() => setTeamFilter('all')}
                     aria-pressed={teamFilter === 'all'}
                     type="button"
-                    className="mm-press px-2 py-1.5 text-[12px] font-bold whitespace-nowrap transition-colors duration-200 cursor-pointer min-h-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
+                    className="mm-press px-2 py-1.5 text-xs font-bold whitespace-nowrap transition-colors duration-200 cursor-pointer min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
                     style={teamFilter === 'all'
                       ? { background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)', borderRadius: 'var(--mm-radius-chip)' }
                       : { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}
@@ -860,7 +860,7 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                       onClick={() => setTeamFilter(t.id)}
                       aria-pressed={teamFilter === t.id}
                       type="button"
-                      className="mm-press px-2 py-1.5 text-[12px] font-bold whitespace-nowrap transition-colors duration-200 cursor-pointer min-h-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
+                      className="mm-press px-2 py-1.5 text-xs font-bold whitespace-nowrap transition-colors duration-200 cursor-pointer min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
                       style={teamFilter === t.id
                         // 팀 컬러가 흰색 등 밝은 색이면 하드코딩 '#fff' 텍스트가 사라진다 →
                         // 배경 밝기에 맞춰 textOnBg 로 대비색 자동 결정 (2026-08-08 핫픽스).
@@ -889,7 +889,7 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                         type="button"
                         onClick={() => setOppFilter(o.id)}
                         aria-pressed={on}
-                        className="mm-press px-1.5 py-1 text-[12px] font-bold cursor-pointer min-h-11 inline-flex flex-col items-center justify-center leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
+                        className="mm-press px-1.5 py-1 text-xs font-bold cursor-pointer min-h-11 inline-flex flex-col items-center justify-center leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
                         style={on
                           ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)', border: '1px solid var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' }
                           : { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}

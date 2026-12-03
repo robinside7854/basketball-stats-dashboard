@@ -232,7 +232,7 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
                   {r.kind === 'refund' && accountDigits(r.refund_account) && (
                     // 계좌번호만 복사(은행 이름·예금주 빼고) — 송금 앱에 바로 붙여 넣게(2026-11-09 운영진)
                     <button type="button" onClick={() => copyAccount(r.refund_account)}
-                      className="mm-press mt-1 inline-flex items-center gap-1 min-h-9 px-2 text-xs font-bold border border-[color:var(--mm-rule)]"
+                      className="mm-press mt-1 inline-flex items-center gap-1 min-h-11 px-2 text-xs font-bold border border-[color:var(--mm-rule)]"
                       style={{ color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' }}>
                       <Copy size={13} aria-hidden />계좌번호 복사 <span className="tabular-nums" style={{ color: 'var(--mm-muted)' }}>{accountDigits(r.refund_account)}</span>
                     </button>
@@ -476,7 +476,7 @@ function MemberBalances({ data, query, setQuery, onlyShort, setOnlyShort, showEm
             return (
               <li key={m.player_id} style={{ borderBottom: '1px solid var(--mm-rule)' }}>
                 <button type="button" onClick={() => onOpen(m)} title={sh ? '부족 — 남은 티켓 없고 비정규 한 번 값보다 적어요' : undefined}
-                  className="mm-press w-full flex flex-wrap items-center gap-x-1 min-h-10 px-1 py-1 text-left hover:bg-[color:var(--mm-panel-alt)]">
+                  className="mm-press w-full flex flex-wrap items-center gap-x-1 min-h-11 px-1 py-1 text-left hover:bg-[color:var(--mm-panel-alt)]">
                   <span className="font-bold text-sm whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{m.name}</span>
                   {/* 정규권 = 검정 표 + 금색 테(왕관은 팀장 표시라 쓰지 않는다 — 2026-11-12 운영진) · 비정규 = 노란 표 */}
                   {m.pass && <span title="이번 달 정규권" aria-label="이번 달 정규권" className="inline-flex items-center justify-center px-0.5 h-4 shrink-0" style={{ background: '#111', color: '#D4AF37', boxShadow: 'inset 0 0 0 1px #D4AF37', borderRadius: 'var(--mm-radius-chip)' }}><Ticket size={11} strokeWidth={2.5} aria-hidden /></span>}
@@ -500,7 +500,7 @@ function MemberBalances({ data, query, setQuery, onlyShort, setOnlyShort, showEm
       {!q && !onlyShort && empty.length > 0 && (
         <div className="mt-3">
           <button type="button" onClick={() => setShowEmpty(!showEmpty)} aria-expanded={showEmpty}
-            className="mm-press inline-flex items-center gap-1 min-h-10 text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>
+            className="mm-press inline-flex items-center gap-1 min-h-11 text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>
             잔액 없음 {empty.length}명
             <ChevronDown size={16} aria-hidden style={{ transform: showEmpty ? 'rotate(180deg)' : undefined, transition: 'transform .15s' }} />
           </button>
@@ -508,7 +508,7 @@ function MemberBalances({ data, query, setQuery, onlyShort, setOnlyShort, showEm
             <div className="flex flex-wrap gap-1.5 mt-1">
               {empty.map(m => (
                 <button key={m.player_id} type="button" onClick={() => onOpen(m)}
-                  className="mm-press min-h-9 px-2.5 text-sm border whitespace-nowrap"
+                  className="mm-press min-h-11 px-2.5 text-sm border whitespace-nowrap"
                   style={{ borderColor: 'var(--mm-rule)', color: 'var(--mm-ink-soft)', borderRadius: 'var(--mm-radius-chip)' }}>{m.name}</button>
               ))}
             </div>

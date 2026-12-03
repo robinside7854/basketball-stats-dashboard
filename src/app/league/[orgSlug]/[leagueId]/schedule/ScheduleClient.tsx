@@ -164,7 +164,7 @@ function ScheduleDetailEditor({
           type="button"
           onClick={() => onSave({ start_time: time, place, capacity })}
           disabled={saving}
-          className="inline-flex items-center justify-center gap-1.5 text-sm font-black whitespace-nowrap px-4 py-2 min-h-[44px] cursor-pointer disabled:opacity-50 transition-shadow duration-200"
+          className="inline-flex items-center justify-center gap-1.5 text-sm font-black whitespace-nowrap px-4 py-2 min-h-11 cursor-pointer disabled:opacity-50 transition-shadow duration-200"
           style={{ background: 'var(--mm-ink)', color: 'var(--mm-panel)' }}
         >
           {saving && <Loader2 size={14} className="animate-spin" aria-hidden />}
@@ -173,7 +173,7 @@ function ScheduleDetailEditor({
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex items-center justify-center text-sm font-medium whitespace-nowrap px-4 py-2 min-h-[44px] cursor-pointer transition-colors hover:bg-[color:var(--mm-panel-alt)]"
+          className="inline-flex items-center justify-center text-sm font-bold whitespace-nowrap px-4 py-2 min-h-11 cursor-pointer transition-colors hover:bg-[color:var(--mm-panel-alt)]"
           style={{ border: '1px solid var(--mm-rule)', color: 'var(--mm-muted)' }}
         >
           취소
@@ -491,7 +491,7 @@ function ScheduleContent({ venueDefaults }: { venueDefaults: VenueDefaults | nul
             const boxscoreEl = datesWithStats.has(sd.date) ? (
               <Link
                 href={`/league/${orgSlug}/${leagueId}/boxscore/${sd.date}`}
-                className="inline-flex items-center justify-center gap-1.5 text-sm font-black whitespace-nowrap px-4 py-2 min-h-[44px] transition-colors cursor-pointer btn-press"
+                className="inline-flex items-center justify-center gap-1.5 text-sm font-black whitespace-nowrap px-4 py-2 min-h-11 transition-colors cursor-pointer btn-press"
                 style={{ background: 'var(--mm-yellow-soft)', color: 'var(--mm-yellow-strong)', border: '1px solid var(--mm-yellow)' }}
               >
                 <BarChart2 size={14} />박스스코어
@@ -563,7 +563,7 @@ function ScheduleContent({ venueDefaults }: { venueDefaults: VenueDefaults | nul
                       <Link
                         href={`/league/${orgSlug}/${leagueId}/record?date=${sd.date}`}
                         title={done ? '눌러서 다시 기록하기' : undefined}
-                        className="inline-flex items-center gap-1.5 justify-center text-sm font-bold whitespace-nowrap px-3 py-2 min-h-[44px] transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 justify-center text-sm font-bold whitespace-nowrap px-3 py-2 min-h-11 transition-colors cursor-pointer"
                         style={done
                           ? { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)' }
                           : { background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-yellow)' }}
@@ -577,7 +577,7 @@ function ScheduleContent({ venueDefaults }: { venueDefaults: VenueDefaults | nul
                   {!sd.is_skipped && (
                     <button
                       onClick={() => setRosterDate(rosterDate === sd.date ? null : sd.date)}
-                      className="inline-flex items-center justify-center gap-1.5 text-sm font-bold whitespace-nowrap px-2 min-h-[44px] cursor-pointer underline underline-offset-4 decoration-1"
+                      className="inline-flex items-center justify-center gap-1.5 text-sm font-bold whitespace-nowrap px-2 min-h-11 cursor-pointer underline underline-offset-4 decoration-1"
                       style={{ color: 'var(--mm-ink)' }}
                       aria-expanded={rosterDate === sd.date}
                       // 박스 대신 밑줄(2026-11-24 운영진 — 「기록하기」·「박스스코어」 버튼과 모양이 겹쳤다)
@@ -592,7 +592,7 @@ function ScheduleContent({ venueDefaults }: { venueDefaults: VenueDefaults | nul
                     <button
                       onClick={() => toggleSkip(sd.date, !sd.is_skipped)}
                       disabled={savingDate === sd.date}
-                      className="inline-flex items-center gap-1.5 justify-center text-sm font-medium whitespace-nowrap px-3 py-2 min-h-[44px] transition-colors cursor-pointer disabled:opacity-50 hover:bg-[color:var(--mm-panel-alt)]"
+                      className="inline-flex items-center gap-1.5 justify-center text-sm font-bold whitespace-nowrap px-3 py-2 min-h-11 transition-colors cursor-pointer disabled:opacity-50 hover:bg-[color:var(--mm-panel-alt)]"
                       style={{ border: '1px solid var(--mm-rule)', color: 'var(--mm-muted)' }}
                     >
                       <CalendarOff size={14} aria-hidden />
@@ -602,7 +602,7 @@ function ScheduleContent({ venueDefaults }: { venueDefaults: VenueDefaults | nul
                   {upcoming && (
                     <button
                       onClick={() => setEditingDate(editingDate === sd.date ? null : sd.date)}
-                      className="inline-flex items-center justify-center gap-1.5 text-sm font-medium whitespace-nowrap px-3 py-2 min-h-[44px] transition-colors cursor-pointer hover:bg-[color:var(--mm-panel-alt)]"
+                      className="inline-flex items-center justify-center gap-1.5 text-sm font-bold whitespace-nowrap px-3 py-2 min-h-11 transition-colors cursor-pointer hover:bg-[color:var(--mm-panel-alt)]"
                       style={{ border: '1px solid var(--mm-rule)', color: 'var(--mm-ink-soft)' }}
                       aria-expanded={editingDate === sd.date}
                     >
@@ -613,7 +613,7 @@ function ScheduleContent({ venueDefaults }: { venueDefaults: VenueDefaults | nul
                   <button
                     onClick={() => removeDate(sd.date)}
                     disabled={deletingDate === sd.date}
-                    className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] ml-auto transition-colors cursor-pointer disabled:opacity-40 hover:bg-[color:var(--mm-panel-alt)]"
+                    className="inline-flex items-center justify-center min-h-11 min-w-[44px] ml-auto transition-colors cursor-pointer disabled:opacity-40 hover:bg-[color:var(--mm-panel-alt)]"
                     style={{ color: 'var(--mm-muted)' }}
                     aria-label="일정 삭제"
                   >
@@ -672,7 +672,7 @@ function ScheduleContent({ venueDefaults }: { venueDefaults: VenueDefaults | nul
                             <li key={g.id}>
                               <Link
                                 href={`/league/${orgSlug}/${leagueId}/boxscore/${sd.date}?game=${g.id}`}
-                                className="mm-press flex items-center gap-1.5 min-h-[44px] px-2.5 text-xs tabular-nums hover:brightness-95"
+                                className="mm-press flex items-center gap-1.5 min-h-11 px-2.5 text-xs tabular-nums hover:brightness-95"
                                 style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', color: 'var(--mm-ink-soft)' }}
                                 aria-label={`${num}경기 ${g.home} ${g.home_score} 대 ${g.away_score} ${g.away}${g.is_exhibition ? ' 친선전' : ''} 박스스코어`}
                               >
@@ -744,7 +744,7 @@ function ScheduleContent({ venueDefaults }: { venueDefaults: VenueDefaults | nul
             <button
               type="button"
               onClick={() => setVisibleCount(c => c + REVEAL_STEP)}
-              className="inline-flex items-center justify-center gap-1.5 text-sm font-medium whitespace-nowrap px-5 py-2.5 min-h-[44px] transition-colors cursor-pointer hover:bg-[color:var(--mm-panel-alt)]"
+              className="inline-flex items-center justify-center gap-1.5 text-sm font-bold whitespace-nowrap px-5 py-2.5 min-h-11 transition-colors cursor-pointer hover:bg-[color:var(--mm-panel-alt)]"
               style={{ border: '1px solid var(--mm-rule)', color: 'var(--mm-muted)' }}
             >
               <ChevronDown size={14} aria-hidden />

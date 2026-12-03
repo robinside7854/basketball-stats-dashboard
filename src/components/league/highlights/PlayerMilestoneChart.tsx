@@ -184,7 +184,7 @@ export default function PlayerMilestoneChart({ players }: Props) {
           <button
             type="button"
             onClick={() => setPinnedPid(null)}
-            className="mm-press inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 min-h-[36px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+            className="mm-press inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 min-h-11 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
             style={{
               background: 'var(--mm-panel-alt)',
               color: 'var(--mm-ink-soft)',

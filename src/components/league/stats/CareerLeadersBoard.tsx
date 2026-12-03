@@ -244,7 +244,7 @@ function LeaderCard({ label, unit, top, wide, selected, onSelect }: {
           ? 'var(--mm-yellow-soft)'
           : 'var(--mm-panel)',
         border: `1px solid ${selected ? 'var(--mm-yellow-strong)' : 'var(--mm-rule)'}`,
-        borderRadius: 'var(--mm-radius-card)',
+        borderRadius: 'var(--mm-radius-ctl)',
         boxShadow: 'var(--mm-edge-light), var(--mm-shadow-sm)',
         opacity: first ? 1 : 0.6,
       }}

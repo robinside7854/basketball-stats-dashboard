@@ -138,7 +138,7 @@ export default function TopFiveSlot({ metricKey, metricLabel, metricFullLabel, p
                 type="button"
                 className="topfive-slot mm-lift min-w-0 text-left flex flex-col cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
                 style={{
-                  borderRadius: 'var(--mm-radius-card)',
+                  borderRadius: 'var(--mm-radius-ctl)',
                   background: isFirst ? 'var(--mm-yellow-soft)' : 'var(--mm-panel-alt)',
                   border: '1px solid var(--mm-rule)',
                   // stagger — 각 슬롯이 순차 등장

@@ -43,7 +43,7 @@ export default function PendingSignupsAlert({ leagueId }: { leagueId: string }) 
       style={{
         background: 'var(--mm-yellow-soft)',
         border: '1px solid var(--mm-yellow)',
-        borderRadius: 'var(--mm-radius-card)',
+        borderRadius: 'var(--mm-radius-ctl)',
       }}
       aria-label={`가입 신청 ${pending.length}건 처리하기`}
     >

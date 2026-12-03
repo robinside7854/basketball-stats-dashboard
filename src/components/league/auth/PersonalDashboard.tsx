@@ -608,7 +608,7 @@ export function LoginTeaser({ onDismiss }: { onDismiss?: () => void }) {
           <button
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent('mm-open-login'))}
-            className="mm-press mt-3 inline-flex items-center gap-1.5 px-4 py-2 font-bold text-sm cursor-pointer hover:brightness-95 min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+            className="mm-press mt-3 inline-flex items-center gap-1.5 px-4 py-2 font-bold text-sm cursor-pointer hover:brightness-95 min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
             style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}
           >
             로그인 · 가입 신청 <ChevronRight size={16} />
@@ -619,7 +619,7 @@ export function LoginTeaser({ onDismiss }: { onDismiss?: () => void }) {
             type="button"
             onClick={onDismiss}
             aria-label="닫기"
-            className="mm-press absolute top-2 right-2 min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+            className="mm-press absolute top-2 right-2 min-h-11 min-w-[44px] flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
             style={{ color: 'var(--mm-muted)', borderRadius: 'var(--mm-radius-ctl)' }}
           >
             <X size={16} />

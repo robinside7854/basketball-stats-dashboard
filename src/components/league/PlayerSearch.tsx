@@ -147,7 +147,7 @@ export default function PlayerSearch({ leagueId }: { leagueId: string }) {
         onClick={() => setOpen(true)}
         aria-label="선수 검색"
         aria-haspopup="dialog"
-        className="flex items-center justify-center gap-2 min-h-[44px] min-w-[44px] lg:px-3 rounded-md text-[color:var(--mm-muted)] hover:text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-panel-alt)] lg:border lg:border-[color:var(--mm-rule)] transition-colors cursor-pointer btn-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+        className="flex items-center justify-center gap-2 min-h-11 min-w-[44px] lg:px-3 rounded-[var(--mm-radius-ctl)] text-[color:var(--mm-muted)] hover:text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-panel-alt)] lg:border lg:border-[color:var(--mm-rule)] transition-colors cursor-pointer btn-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
       >
         <Search size={20} aria-hidden className="lg:w-4 lg:h-4" />
         <span className="hidden lg:inline text-sm">선수 검색</span>
@@ -193,7 +193,7 @@ export default function PlayerSearch({ leagueId }: { leagueId: string }) {
                 type="button"
                 onClick={close}
                 aria-label="검색 닫기"
-                className="flex items-center justify-center w-10 h-10 rounded cursor-pointer"
+                className="flex items-center justify-center w-10 h-10 rounded-[var(--mm-radius-ctl)] cursor-pointer"
                 style={{ color: 'var(--mm-muted)' }}
               >
                 <X size={20} />

@@ -179,7 +179,7 @@ export default function LeagueStatsPanel({
         <td className="t-td text-left">
           <button
             onClick={() => setQuickViewId(s.player_id)}
-            className="font-semibold text-[color:var(--mm-ink)] hover:text-[color:var(--mm-yellow-strong)] transition-colors duration-200 cursor-pointer text-left underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow)]"
+            className="font-bold text-[color:var(--mm-ink)] hover:text-[color:var(--mm-yellow-strong)] transition-colors duration-200 cursor-pointer text-left underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow)]"
           >
             {p ? `${p.number ? `#${p.number} ` : ''}${p.name}` : s.player_id.slice(0, 6)}
           </button>
@@ -235,7 +235,7 @@ export default function LeagueStatsPanel({
     return (
       <button
         onClick={() => setQuickViewId(s.player_id)}
-        className="w-full text-left bg-[color:var(--mm-panel)] border border-[color:var(--mm-rule)] rounded-lg px-2.5 py-2 min-h-11 cursor-pointer hover:bg-[color:var(--mm-yellow-soft)] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow)]"
+        className="w-full text-left bg-[color:var(--mm-panel)] border border-[color:var(--mm-rule)] rounded-[var(--mm-radius-ctl)] px-2.5 py-2 min-h-11 cursor-pointer hover:bg-[color:var(--mm-yellow-soft)] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow)]"
       >
         <div className="flex items-center gap-2 mb-1.5">
           <div className="flex-1 min-w-0">

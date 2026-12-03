@@ -217,7 +217,7 @@ export default function TournamentBoard({
             <button
               type="button"
               onClick={() => setEditing({ name: '', start_date: null, end_date: null, tournament_type: null, description: null })}
-              className="mm-press inline-flex items-center gap-2 min-h-[44px] px-5 text-sm font-black rounded-sm cursor-pointer transition-colors duration-200 hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow)]"
+              className="mm-press inline-flex items-center gap-2 min-h-11 px-5 text-sm font-black rounded-[var(--mm-radius-ctl)] cursor-pointer transition-colors duration-200 hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow)]"
               style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-yellow)' }}
             >
               <Plus size={16} aria-hidden />
@@ -259,7 +259,7 @@ export default function TournamentBoard({
           <button
             type="button"
             onClick={() => setEditing({ name: '', start_date: null, end_date: null, tournament_type: null, description: null })}
-            className="mm-press shrink-0 inline-flex items-center gap-1.5 min-h-[44px] px-4 text-sm font-black rounded-sm cursor-pointer transition-colors duration-200 hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow)]"
+            className="mm-press shrink-0 inline-flex items-center gap-1.5 min-h-11 px-4 text-sm font-black rounded-[var(--mm-radius-ctl)] cursor-pointer transition-colors duration-200 hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow)]"
             style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-yellow)' }}
           >
             <Plus size={16} aria-hidden />
@@ -393,7 +393,7 @@ export default function TournamentBoard({
               <Link
                 key={q.id}
                 href={`/league/${orgSlug}/${leagueId}/schedule?quarter=${q.id}`}
-                className="group block p-4 min-h-[44px] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_36px_-8px_rgba(0,0,0,0.20)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow)]"
+                className="group block p-4 min-h-11 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_36px_-8px_rgba(0,0,0,0.20)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow)]"
                 style={cardStyle}
                 aria-label={`${q.name ?? '대회'} 경기 목록`}
               >
@@ -459,7 +459,7 @@ function CardAction({
       type="button"
       disabled={disabled}
       onClick={(e) => { e.preventDefault(); e.stopPropagation(); onClick() }}
-      className="mm-press inline-flex items-center gap-1 min-h-[44px] px-2.5 text-xs font-bold whitespace-nowrap rounded-sm cursor-pointer transition-colors duration-200 hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow)]"
+      className="mm-press inline-flex items-center gap-1 min-h-11 px-2.5 text-xs font-bold whitespace-nowrap rounded-[var(--mm-radius-ctl)] cursor-pointer transition-colors duration-200 hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow)]"
       style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)' }}
       aria-label={ariaLabel}
     >

@@ -49,7 +49,7 @@ export default function ShareLeagueButton({ leagueName, label, compact = false }
       onClick={share}
       aria-label={label ? `${label} — 링크 공유` : '이 팀 페이지 링크 공유'}
       title="링크 공유"
-      className={`shrink-0 inline-flex items-center justify-center gap-1.5 ${compact ? 'w-9 h-9 sm:w-10 sm:h-10' : 'min-w-[44px] min-h-[44px]'} cursor-pointer transition-colors hover:bg-[color:var(--mm-panel-alt)] ${label ? 'px-3 text-sm lg:text-base font-bold whitespace-nowrap' : ''}`}
+      className={`shrink-0 inline-flex items-center justify-center gap-1.5 ${compact ? 'w-9 h-9 sm:w-10 sm:h-10' : 'min-w-[44px] min-h-11'} cursor-pointer transition-colors hover:bg-[color:var(--mm-panel-alt)] ${label ? 'px-3 text-sm lg:text-base font-bold whitespace-nowrap' : ''}`}
       style={{
         border: '1px solid var(--mm-rule)',
         ...(compact ? { background: 'var(--mm-panel)' } : {}),

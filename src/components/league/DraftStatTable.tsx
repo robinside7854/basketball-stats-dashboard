@@ -109,14 +109,14 @@ export default function DraftStatTable({ leagueId, availablePlayers, prevStats, 
         <span className="text-sm text-[color:var(--mm-ink-soft)]">{availablePlayers.length}명 · 지표 클릭 정렬{canPick ? ' · 행 선택 후 픽' : ''}</span>
         <div className="ml-auto flex items-center gap-2">
           {canPick && !isGated && (
-            <button onClick={recommend} className="inline-flex items-center gap-1 text-sm px-3 min-h-11 rounded-lg bg-purple-700/70 hover:bg-purple-600 text-purple-100 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400">
+            <button onClick={recommend} className="inline-flex items-center gap-1 text-sm px-3 min-h-11 rounded-[var(--mm-radius-ctl)] bg-purple-700/70 hover:bg-purple-600 text-purple-100 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400">
               <Shuffle size={14} /> 랜덤픽(추천)
             </button>
           )}
           <div className="flex bg-[color:var(--mm-panel-alt)] rounded-lg p-0.5">
             {(['prev', 'all'] as const).map(s => (
               <button key={s} onClick={() => setScope(s)}
-                className={`px-3 min-h-11 rounded-md text-sm font-bold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${scope === s ? 'bg-blue-600 text-[#fff]' : 'text-[color:var(--mm-ink-soft)] hover:text-[color:var(--mm-ink)]'}`}>
+                className={`px-3 min-h-11 rounded-[var(--mm-radius-ctl)] text-sm font-bold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${scope === s ? 'bg-blue-600 text-[#fff]' : 'text-[color:var(--mm-ink-soft)] hover:text-[color:var(--mm-ink)]'}`}>
                 {s === 'prev' ? (prevQuarterLabel ?? '지난 분기') : '전체 누적'}
               </button>
             ))}
@@ -130,7 +130,7 @@ export default function DraftStatTable({ leagueId, availablePlayers, prevStats, 
           <Lock size={16} className="text-amber-300 shrink-0" aria-hidden />
           <span className="text-sm text-[color:var(--mm-ink)]">로그인하면 지난 분기 성적이 보입니다</span>
           <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('mm-open-login'))}
-            className="mm-press ml-auto inline-flex items-center gap-1.5 px-3 min-h-11 rounded-lg bg-amber-500 hover:brightness-95 text-[color:var(--mm-black)] text-sm font-bold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">
+            className="mm-press ml-auto inline-flex items-center gap-1.5 px-3 min-h-11 rounded-[var(--mm-radius-ctl)] bg-amber-500 hover:brightness-95 text-[color:var(--mm-black)] text-sm font-bold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">
             <LogIn size={16} aria-hidden /> 로그인
           </button>
         </div>
@@ -216,7 +216,7 @@ export default function DraftStatTable({ leagueId, availablePlayers, prevStats, 
       {canPick && selectedId && (
         <div className="p-3 border-t border-emerald-800/40 bg-emerald-950/30">
           <button onClick={() => onPick?.(selectedId)} disabled={!!picking}
-            className="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-[#fff] font-bold cursor-pointer flex items-center justify-center gap-2">
+            className="w-full py-2.5 rounded-[var(--mm-radius-ctl)] bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-[#fff] font-bold cursor-pointer flex items-center justify-center gap-2">
             <Check size={16} /> {picking ? '픽 처리 중...' : `${selectedName} 최종 확인 (픽)`}
           </button>
         </div>

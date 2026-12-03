@@ -69,7 +69,7 @@ export default function CompetitionSwitcher({
             onClick={() => setOpen(v => !v)}
             aria-haspopup="listbox"
             aria-expanded={open}
-            className="flex items-center gap-1.5 pl-2.5 pr-2 py-2 min-h-[44px] rounded-md border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel-alt)] text-[color:var(--mm-ink)] text-xs font-bold cursor-pointer hover:border-[color:var(--mm-ink-soft)] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+            className="flex items-center gap-1.5 pl-2.5 pr-2 py-2 min-h-11 rounded-[var(--mm-radius-ctl)] border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel-alt)] text-[color:var(--mm-ink)] text-xs font-bold cursor-pointer hover:border-[color:var(--mm-ink-soft)] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
           >
             {current.mode === 'tournament'
               ? <Trophy size={14} className="text-[color:var(--mm-yellow-strong)] shrink-0" aria-hidden />
@@ -91,7 +91,7 @@ export default function CompetitionSwitcher({
                   role="option"
                   aria-selected={c.id === leagueId}
                   onClick={() => setOpen(false)}
-                  className={`flex items-center gap-2 px-3 py-2.5 min-h-[44px] text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--mm-yellow-strong)] ${
+                  className={`flex items-center gap-2 px-3 py-2.5 min-h-11 text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--mm-yellow-strong)] ${
                     c.id === leagueId
                       ? 'bg-[color:var(--mm-panel-alt)] text-[color:var(--mm-ink)] font-bold'
                       : 'text-[color:var(--mm-ink-soft)] hover:bg-[color:var(--mm-panel-alt)] hover:text-[color:var(--mm-ink)]'

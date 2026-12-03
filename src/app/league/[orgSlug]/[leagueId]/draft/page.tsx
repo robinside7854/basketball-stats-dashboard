@@ -104,7 +104,7 @@ export default function LeagueDraftPage() {
           <div className="flex gap-2 flex-wrap">
             {quarters.map(x => (
               <button key={x.id} onClick={() => { if (x.id !== qid) { setLoaded(false); setQid(x.id) } }}
-                className={`px-3.5 min-h-11 rounded-sm text-sm font-bold border whitespace-nowrap cursor-pointer ${
+                className={`px-3.5 min-h-11 rounded-[var(--mm-radius-ctl)] text-sm font-bold border whitespace-nowrap cursor-pointer ${
                   qid === x.id ? 'bg-[color:var(--mm-yellow)] border-[color:var(--mm-yellow)] text-[color:var(--mm-black)]' : 'bg-[color:var(--mm-panel-alt)] border-[color:var(--mm-rule)] text-[color:var(--mm-ink-soft)]'
                 }`}>
                 {String(x.year).slice(2)}.{x.quarter}Q

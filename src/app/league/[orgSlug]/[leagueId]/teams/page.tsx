@@ -1000,7 +1000,7 @@ function LeagueTeamsPageInner() {
       type="button"
       onClick={toggleEditing}
       aria-pressed={editing}
-      className="inline-flex items-center gap-1.5 px-3 min-h-11 min-w-11 rounded-md text-sm font-bold whitespace-nowrap border cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow)] focus-visible:ring-offset-1"
+      className="inline-flex items-center gap-1.5 px-3 min-h-11 min-w-11 rounded-[var(--mm-radius-ctl)] text-sm font-bold whitespace-nowrap border cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow)] focus-visible:ring-offset-1"
       style={editing
         ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)', borderColor: 'var(--mm-ink)' }
         : { background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)', borderColor: 'var(--mm-rule)' }}
@@ -1109,7 +1109,7 @@ function LeagueTeamsPageInner() {
                   const active = statMode === k
                   return (
                     <button key={k} onClick={() => setStatMode(k)} aria-pressed={active}
-                      className="px-3 py-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors duration-200 min-h-11"
+                      className="px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors duration-200 min-h-11"
                       style={{
                         background: active ? 'var(--mm-ink)' : 'var(--mm-panel)',
                         color: active ? 'var(--mm-panel)' : 'var(--mm-muted)',
@@ -1125,7 +1125,7 @@ function LeagueTeamsPageInner() {
                   const active = viewMode === m
                   return (
                     <button key={m} onClick={() => setViewMode(m)} aria-pressed={active}
-                      className="px-3 py-1.5 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors duration-200 min-h-11"
+                      className="px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors duration-200 min-h-11"
                       style={{
                         background: active ? 'var(--mm-ink)' : 'var(--mm-panel)',
                         color: active ? 'var(--mm-panel)' : 'var(--mm-muted)',

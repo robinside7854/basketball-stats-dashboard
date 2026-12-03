@@ -27,7 +27,7 @@ function Bar({ tone, icon, title, sub, href, action }: {
   const red = tone === 'red'
   return (
     <Link href={href} className="mm-press flex items-center gap-3 px-4 py-3 md:px-5 break-keep"
-      style={{ background: red ? 'color-mix(in srgb, var(--mm-live-bg) 8%, var(--mm-panel))' : 'var(--mm-yellow-soft)', border: `1px solid ${red ? 'var(--mm-live-bg)' : 'var(--mm-yellow)'}`, borderRadius: 'var(--mm-radius-card)' }}>
+      style={{ background: red ? 'color-mix(in srgb, var(--mm-live-bg) 8%, var(--mm-panel))' : 'var(--mm-yellow-soft)', border: `1px solid ${red ? 'var(--mm-live-bg)' : 'var(--mm-yellow)'}`, borderRadius: 'var(--mm-radius-ctl)' }}>
       <span className="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-full" style={{ background: red ? 'var(--mm-live-bg)' : '#111', color: red ? '#fff' : '#E8B931' }} aria-hidden>{icon}</span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-black" style={{ color: 'var(--mm-ink)' }}>{title}</span>
@@ -102,12 +102,12 @@ export default function AdminPassAlert({ leagueId, base }: { leagueId: string; b
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             <button type="button" onClick={() => copy(m)}
-              className="mm-press inline-flex items-center gap-1 min-h-9 px-3 text-xs font-bold"
+              className="mm-press inline-flex items-center gap-1 min-h-11 px-3 text-xs font-bold"
               style={{ background: 'var(--mm-ink)', color: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-ctl)' }}>
               <Copy size={14} aria-hidden />단톡방 안내 복사
             </button>
             <Link href={`${base}/wallet?tab=admin`}
-              className="mm-press inline-flex items-center gap-0.5 min-h-9 px-3 text-xs font-bold border"
+              className="mm-press inline-flex items-center gap-0.5 min-h-11 px-3 text-xs font-bold border"
               style={{ borderColor: 'var(--mm-rule)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}>
               월렛 어드민<ChevronRight size={14} aria-hidden />
             </Link>

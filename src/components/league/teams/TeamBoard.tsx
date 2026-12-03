@@ -169,7 +169,7 @@ function Group({ title, keys, teams, metrics }: { title: string; keys: MetricKey
       {shown.map(k => <MetricBars key={k} m={METRIC[k]} teams={teams} metrics={metrics} />)}
       {keys.length > 1 && (
         <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
-          className="mm-press w-full min-h-10 text-xs font-bold cursor-pointer break-keep"
+          className="mm-press w-full min-h-11 text-xs font-bold cursor-pointer break-keep"
           style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', color: 'var(--mm-ink-soft)' }}>
           {open ? '접기' : `더 보기 · ${keys.slice(1).map(k => METRIC[k].label).join(' · ')}`}
         </button>
@@ -352,7 +352,7 @@ function WinTrend({ teams, games }: { teams: BoardTeam[]; games: BoardGame[] }) 
         {teams.map(t => (
           <li key={t.key}>
             <button type="button" onClick={() => setFocus(f => f === t.key ? null : t.key)} aria-pressed={focus === t.key}
-              className="mm-press inline-flex items-center gap-1.5 min-h-8 px-2 cursor-pointer"
+              className="mm-press inline-flex items-center gap-1.5 min-h-11 px-2 cursor-pointer"
               style={{ borderRadius: 'var(--mm-radius-chip)', border: `1px solid ${focus === t.key ? 'var(--mm-ink)' : 'transparent'}`, opacity: focus && focus !== t.key ? 0.45 : 1 }}>
               <Dot color={t.color} size={8} />{t.name}
             </button>

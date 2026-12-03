@@ -76,7 +76,7 @@ export default function Chip(props: ChipProps) {
         aria-pressed={selected}
         aria-label={ariaLabel}
         title={title}
-        className={`mm-press inline-flex items-center justify-center shrink-0 whitespace-nowrap tabular-nums cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1 focus-visible:ring-offset-[color:var(--mm-ground)] ${selected ? 'font-black' : 'font-semibold hover:text-[color:var(--mm-ink)] hover:border-[color:var(--mm-muted)]'} ${sizeCls} ${className}`}
+        className={`mm-press inline-flex items-center justify-center shrink-0 whitespace-nowrap tabular-nums cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1 focus-visible:ring-offset-[color:var(--mm-ground)] ${selected ? 'font-black' : 'font-bold hover:text-[color:var(--mm-ink)] hover:border-[color:var(--mm-muted)]'} ${sizeCls} ${className}`}
         style={{ ...style, borderRadius: 'var(--mm-radius-chip)' }}
       >
         {iconEl}

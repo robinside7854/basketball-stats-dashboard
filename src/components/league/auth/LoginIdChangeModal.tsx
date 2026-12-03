@@ -44,7 +44,7 @@ export default function LoginIdChangeModal({ leagueId, current, onClose, onDone 
         style={{ border: '1px solid var(--mm-yellow)', borderRadius: 'var(--mm-radius-card)' }}>
         <div className="flex items-center justify-between gap-3 px-4 py-3" style={{ background: 'var(--mm-yellow)', borderBottom: '1px solid var(--mm-black)' }}>
           <span className="inline-flex items-center gap-2 text-xs font-black text-[color:var(--mm-black)]"><AtSign size={16} aria-hidden />아이디 변경</span>
-          <button type="button" onClick={onClose} aria-label="닫기" className="mm-press min-w-[44px] min-h-[44px] inline-flex items-center justify-center cursor-pointer text-[color:var(--mm-black)]"><X size={20} /></button>
+          <button type="button" onClick={onClose} aria-label="닫기" className="mm-press min-w-[44px] min-h-11 inline-flex items-center justify-center cursor-pointer text-[color:var(--mm-black)]"><X size={20} /></button>
         </div>
         <div className="p-4 space-y-3">
           <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>지금 아이디 <b style={{ color: 'var(--mm-ink)' }}>{current}</b></p>
@@ -59,9 +59,9 @@ export default function LoginIdChangeModal({ leagueId, current, onClose, onDone 
           </div>
         </div>
         <div className="flex items-center justify-end gap-2 px-4 py-3" style={{ borderTop: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
-          <button type="button" onClick={onClose} className="mm-press min-h-[44px] px-4 text-xs font-bold cursor-pointer"
+          <button type="button" onClick={onClose} className="mm-press min-h-11 px-4 text-xs font-bold cursor-pointer"
             style={{ borderRadius: 'var(--mm-radius-ctl)', background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)' }}>취소</button>
-          <button type="button" onClick={submit} disabled={saving} className="mm-press min-h-[44px] px-4 text-xs font-black cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-50"
+          <button type="button" onClick={submit} disabled={saving} className="mm-press min-h-11 px-4 text-xs font-black cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-50"
             style={{ borderRadius: 'var(--mm-radius-ctl)', background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)' }}>
             {saving ? <Loader2 size={14} className="animate-spin" /> : <AtSign size={14} aria-hidden />}변경
           </button>

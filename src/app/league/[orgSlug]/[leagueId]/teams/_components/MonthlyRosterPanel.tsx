@@ -210,7 +210,7 @@ export default function MonthlyRosterPanel({ leagueId, quarters, teams, teamOver
               onClick={() => onToggleLeader(qId, tid, r.id)}
               aria-label={isLeader ? `${r.name} 팀장 해제` : `${r.name} 팀장으로 지정`}
               title={isLeader ? '팀장 해제' : '팀장으로 지정'}
-              className={`w-7 h-7 inline-flex items-center justify-center rounded cursor-pointer transition-opacity duration-200 hover:bg-[var(--mm-panel-alt)] ${
+              className={`w-7 h-7 inline-flex items-center justify-center rounded-[var(--mm-radius-ctl)] cursor-pointer transition-opacity duration-200 hover:bg-[var(--mm-panel-alt)] ${
                 isLeader ? 'text-[var(--mm-ink)]' : 'text-[var(--mm-muted)] opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
               }`}
             >
@@ -225,7 +225,7 @@ export default function MonthlyRosterPanel({ leagueId, quarters, teams, teamOver
             onClick={() => revert(r)}
             aria-label={`${r.name} 분기대로 되돌리기`}
             title={`분기대로 (${qTeam ? teamName(qTeam) : '정규 아님'})`}
-            className="w-7 h-7 inline-flex items-center justify-center rounded text-[var(--mm-muted)] hover:text-[var(--mm-ink)] hover:bg-[var(--mm-panel-alt)] cursor-pointer"
+            className="w-7 h-7 inline-flex items-center justify-center rounded-[var(--mm-radius-ctl)] text-[var(--mm-muted)] hover:text-[var(--mm-ink)] hover:bg-[var(--mm-panel-alt)] cursor-pointer"
           >
             <RotateCcw size={13} />
           </button>
@@ -251,7 +251,7 @@ export default function MonthlyRosterPanel({ leagueId, quarters, teams, teamOver
             type="button"
             onClick={() => setMonth(m)}
             aria-pressed={m === month}
-            className={`mm-press min-h-11 px-3.5 rounded-md text-sm font-black border cursor-pointer transition-colors duration-200 ${
+            className={`mm-press min-h-11 px-3.5 rounded-[var(--mm-radius-ctl)] text-sm font-black border cursor-pointer transition-colors duration-200 ${
               m === month
                 ? 'bg-[var(--mm-ink)] text-[var(--mm-panel)] border-[var(--mm-ink)]'
                 : 'border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)]'
@@ -310,7 +310,7 @@ export default function MonthlyRosterPanel({ leagueId, quarters, teams, teamOver
                         const on = (uniforms[c.key] ?? null) === u
                         return (
                           <button key={u} type="button" aria-pressed={on} onClick={() => pickUniform(c.key, u)}
-                            className={`mm-press inline-flex items-center gap-1 h-8 px-2 rounded-md border text-xs font-bold cursor-pointer transition-colors duration-200 ${
+                            className={`mm-press inline-flex items-center gap-1 h-8 px-2 rounded-[var(--mm-radius-ctl)] border text-xs font-bold cursor-pointer transition-colors duration-200 ${
                               on ? 'border-[var(--mm-ink)] text-[var(--mm-ink)] bg-[var(--mm-panel-alt)]' : 'border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)]'
                             }`}>
                             <span aria-hidden className="w-3 h-3 rounded-full shrink-0"

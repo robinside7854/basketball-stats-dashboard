@@ -134,7 +134,7 @@ export default function TournamentFormModal({ leagueId, initial, onClose, onSave
           </span>
           <button
             type="button" onClick={onClose} disabled={saving} aria-label="닫기"
-            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded transition-colors duration-200 hover:bg-black/10 cursor-pointer disabled:cursor-not-allowed"
+            className="min-w-[44px] min-h-11 inline-flex items-center justify-center rounded-[var(--mm-radius-ctl)] transition-colors duration-200 hover:bg-black/10 cursor-pointer disabled:cursor-not-allowed"
             style={{ color: 'var(--mm-black)' }}
           >
             <X size={20} />
@@ -215,14 +215,14 @@ export default function TournamentFormModal({ leagueId, initial, onClose, onSave
         >
           <button
             type="button" onClick={onClose} disabled={saving}
-            className="mm-press min-h-[44px] px-4 text-sm font-bold rounded-sm cursor-pointer transition-colors duration-200 hover:brightness-95 disabled:cursor-not-allowed"
+            className="mm-press min-h-11 px-4 text-sm font-bold rounded-[var(--mm-radius-ctl)] cursor-pointer transition-colors duration-200 hover:brightness-95 disabled:cursor-not-allowed"
             style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)' }}
           >
             취소
           </button>
           <button
             type="button" onClick={save} disabled={saving}
-            className="mm-press min-h-[44px] px-5 text-sm font-black rounded-sm cursor-pointer inline-flex items-center gap-2 transition-colors duration-200 hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mm-press min-h-11 px-5 text-sm font-black rounded-[var(--mm-radius-ctl)] cursor-pointer inline-flex items-center gap-2 transition-colors duration-200 hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
             style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-yellow)' }}
           >
             {saving && <Loader2 size={16} className="animate-spin" aria-hidden />}

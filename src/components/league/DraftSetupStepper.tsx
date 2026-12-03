@@ -120,7 +120,7 @@ export default function DraftSetupStepper({
               type="button"
               onClick={() => setOpenStep(s.id)}
               aria-current={isCurrent ? 'step' : undefined}
-              className={`w-full flex items-center gap-3 px-3.5 min-h-14 rounded-lg border text-left cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow-strong)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)] ${
+              className={`w-full flex items-center gap-3 px-3.5 min-h-14 rounded-[var(--mm-radius-ctl)] border text-left cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow-strong)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)] ${
                 isCurrent
                   ? 'border-[var(--mm-yellow-strong)] bg-[var(--mm-yellow-soft)]'
                   : 'border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] hover:border-[var(--mm-ink-soft)]'

@@ -91,7 +91,7 @@ export default function DraftPlayerStatsModal({ player, stats, poolIds, prevQuar
               <div className="flex bg-[color:var(--mm-panel-alt)] rounded-lg p-0.5">
                 {(['avg', 'cum'] as const).map(t => (
                   <button key={t} onClick={() => setTab(t)}
-                    className={`px-3 py-1 rounded-md text-xs font-bold cursor-pointer transition-colors ${tab === t ? 'bg-blue-600 text-[#fff]' : 'text-[color:var(--mm-ink-soft)] hover:text-[color:var(--mm-ink)]'}`}>
+                    className={`px-3 py-1 rounded-[var(--mm-radius-ctl)] text-xs font-bold cursor-pointer transition-colors ${tab === t ? 'bg-blue-600 text-[#fff]' : 'text-[color:var(--mm-ink-soft)] hover:text-[color:var(--mm-ink)]'}`}>
                     {t === 'avg' ? '평균' : '누적'}
                   </button>
                 ))}

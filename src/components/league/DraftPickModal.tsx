@@ -170,7 +170,7 @@ export default function DraftPickModal({
           onClick={onExtend}
           // 시계 시작 전 연장은 서버가 409 로 막는다 — 누를 수 있게 두면 실패 토스트만 뜬다
           disabled={extLeft === 0 || extending || inGrace || clockPending}
-          className="mm-press shrink-0 min-h-11 px-2.5 inline-flex items-center gap-1 rounded-md bg-[var(--mm-panel-alt)] hover:brightness-95 text-[var(--mm-ink)] border border-[var(--mm-rule)] text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
+          className="mm-press shrink-0 min-h-11 px-2.5 inline-flex items-center gap-1 rounded-[var(--mm-radius-ctl)] bg-[var(--mm-panel-alt)] hover:brightness-95 text-[var(--mm-ink)] border border-[var(--mm-rule)] text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
           aria-label={`픽 시간 ${EXTENSION_SECONDS}초 연장, ${extLeft}회 남음`}
         >
           <Clock size={14} aria-hidden />+{EXTENSION_SECONDS}초
@@ -180,7 +180,7 @@ export default function DraftPickModal({
           onClick={onClose}
           disabled={confirming}
           aria-label="선수 선택 창 닫기"
-          className="shrink-0 min-w-11 min-h-11 inline-flex items-center justify-center rounded-md text-[var(--mm-muted)] hover:text-[var(--mm-ink)] hover:bg-[var(--mm-panel-alt)] cursor-pointer transition-colors duration-200 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
+          className="shrink-0 min-w-11 min-h-11 inline-flex items-center justify-center rounded-[var(--mm-radius-ctl)] text-[var(--mm-muted)] hover:text-[var(--mm-ink)] hover:bg-[var(--mm-panel-alt)] cursor-pointer transition-colors duration-200 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
         >
           <X size={20} />
         </button>
@@ -254,7 +254,7 @@ export default function DraftPickModal({
                           type="button"
                           onClick={() => { if (!viewOnly) onSelect(isSel ? null : p.id) }}
                           aria-pressed={isSel}
-                          className={`w-full min-h-11 px-1.5 sm:px-2 rounded-md border flex items-center gap-1.5 text-sm font-bold text-left cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)] ${
+                          className={`w-full min-h-11 px-1.5 sm:px-2 rounded-[var(--mm-radius-ctl)] border flex items-center gap-1.5 text-sm font-bold text-left cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)] ${
                             isSel ? 'border-transparent' : 'bg-[var(--mm-panel)] border-[var(--mm-rule)] text-[var(--mm-ink)] hover:border-[var(--mm-yellow)]'
                           }`}
                           // 좌측 4px 은 포지션 색 — 행 하나만 봐도 어느 열의 선수인지 알 수 있다.
@@ -296,7 +296,7 @@ export default function DraftPickModal({
                                 disabled={confirming}
                                 tabIndex={isSel ? 0 : -1}
                                 aria-hidden={!isSel}
-                                className="w-full min-h-11 rounded-md text-sm sm:text-base font-black whitespace-nowrap cursor-pointer disabled:cursor-not-allowed disabled:bg-[var(--mm-panel-alt)] disabled:text-[var(--mm-muted)] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
+                                className="w-full min-h-11 rounded-[var(--mm-radius-ctl)] text-sm sm:text-base font-black whitespace-nowrap cursor-pointer disabled:cursor-not-allowed disabled:bg-[var(--mm-panel-alt)] disabled:text-[var(--mm-muted)] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
                                 style={confirming ? undefined : { backgroundColor: color, color: onColor, boxShadow: `inset 0 0 0 1px ${ink.border}` }}
                               >
                                 {confirming ? '등록 중' : <><span className="hidden sm:inline">{p.name} </span>픽 확정</>}
@@ -307,7 +307,7 @@ export default function DraftPickModal({
                                 disabled={confirming}
                                 tabIndex={isSel ? 0 : -1}
                                 aria-hidden={!isSel}
-                                className="w-full min-h-11 rounded-md text-sm font-bold text-[var(--mm-muted)] hover:text-[var(--mm-ink)] hover:bg-[var(--mm-panel-alt)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
+                                className="w-full min-h-11 rounded-[var(--mm-radius-ctl)] text-sm font-bold text-[var(--mm-muted)] hover:text-[var(--mm-ink)] hover:bg-[var(--mm-panel-alt)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
                               >
                                 취소
                               </button>

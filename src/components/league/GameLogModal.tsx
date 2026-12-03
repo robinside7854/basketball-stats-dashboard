@@ -267,13 +267,13 @@ export default function GameLogModal({ videoForQuarter, gameId, leagueId, league
             {isEditMode && (
               <button
                 onClick={() => setConfirmReset(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-900/30 hover:bg-red-900/50 border border-red-800/40 text-red-400 text-xs font-bold cursor-pointer transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--mm-radius-ctl)] bg-red-900/30 hover:bg-red-900/50 border border-red-800/40 text-red-400 text-xs font-bold cursor-pointer transition-colors"
               >
                 <RotateCcw size={14} />
                 전체 초기화
               </button>
             )}
-            <button type="button" onClick={onClose} aria-label="닫기" className="rounded-lg hover:bg-[color:var(--mm-panel-alt)] text-[color:var(--mm-muted)] hover:text-[color:var(--mm-ink)] cursor-pointer transition-colors inline-flex items-center justify-center min-h-11 min-w-11">
+            <button type="button" onClick={onClose} aria-label="닫기" className="rounded-[var(--mm-radius-ctl)] hover:bg-[color:var(--mm-panel-alt)] text-[color:var(--mm-muted)] hover:text-[color:var(--mm-ink)] cursor-pointer transition-colors inline-flex items-center justify-center min-h-11 min-w-11">
               <X size={20} />
             </button>
           </div>
@@ -422,11 +422,11 @@ export default function GameLogModal({ videoForQuarter, gameId, leagueId, league
 
                   <div className="flex gap-2 pt-0.5">
                     <button onClick={() => handleSave(e.id)} disabled={saving}
-                      className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-blue-600 hover:bg-blue-500 text-[#fff] text-xs font-bold rounded-lg cursor-pointer disabled:opacity-50 transition-colors">
+                      className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-blue-600 hover:bg-blue-500 text-[#fff] text-xs font-bold rounded-[var(--mm-radius-ctl)] cursor-pointer disabled:opacity-50 transition-colors">
                       {saving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}저장
                     </button>
                     <button onClick={() => setEditingId(null)}
-                      className="flex-1 py-2 bg-[color:var(--mm-panel-alt)] hover:bg-[color:var(--mm-rule)] text-[color:var(--mm-ink)] text-xs font-bold rounded-lg cursor-pointer transition-colors">
+                      className="flex-1 py-2 bg-[color:var(--mm-panel-alt)] hover:bg-[color:var(--mm-rule)] text-[color:var(--mm-ink)] text-xs font-bold rounded-[var(--mm-radius-ctl)] cursor-pointer transition-colors">
                       취소
                     </button>
                   </div>
@@ -458,7 +458,7 @@ export default function GameLogModal({ videoForQuarter, gameId, leagueId, league
                   <div className="flex items-center gap-2 flex-wrap">
                     <button
                       onClick={() => e.league_player_id && setQuickViewId(e.league_player_id)}
-                      className="text-[color:var(--mm-ink)] text-sm font-semibold hover:text-blue-300 transition-colors cursor-pointer hover:underline underline-offset-2"
+                      className="text-[color:var(--mm-ink)] text-sm font-bold hover:text-blue-300 transition-colors cursor-pointer hover:underline underline-offset-2"
                     >
                       {player ? `${player.number != null ? `#${player.number} ` : ''}${player.name}` : '—'}
                     </button>
@@ -482,11 +482,11 @@ export default function GameLogModal({ videoForQuarter, gameId, leagueId, league
                 {isEditMode && (
                   <div className="flex items-center gap-1 shrink-0 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                     <button onClick={() => startEdit(e)}
-                      className="rounded-lg bg-[color:var(--mm-panel-alt)] hover:bg-blue-900/40 text-[color:var(--mm-muted)] hover:text-blue-400 cursor-pointer transition-colors inline-flex items-center justify-center min-h-11 min-w-11">
+                      className="rounded-[var(--mm-radius-ctl)] bg-[color:var(--mm-panel-alt)] hover:bg-blue-900/40 text-[color:var(--mm-muted)] hover:text-blue-400 cursor-pointer transition-colors inline-flex items-center justify-center min-h-11 min-w-11">
                       <Pencil size={14} />
                     </button>
                     <button onClick={() => handleDelete(e.id)} disabled={deletingId === e.id}
-                      className="rounded-lg bg-[color:var(--mm-panel-alt)] hover:bg-red-900/40 text-[color:var(--mm-muted)] hover:text-red-400 cursor-pointer transition-colors disabled:opacity-50 inline-flex items-center justify-center min-h-11 min-w-11">
+                      className="rounded-[var(--mm-radius-ctl)] bg-[color:var(--mm-panel-alt)] hover:bg-red-900/40 text-[color:var(--mm-muted)] hover:text-red-400 cursor-pointer transition-colors disabled:opacity-50 inline-flex items-center justify-center min-h-11 min-w-11">
                       {deletingId === e.id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
                     </button>
                   </div>
@@ -515,11 +515,11 @@ export default function GameLogModal({ videoForQuarter, gameId, leagueId, league
             </div>
             <div className="flex gap-3">
               <button onClick={() => setConfirmReset(false)}
-                className="flex-1 py-2.5 bg-[color:var(--mm-panel-alt)] hover:bg-[color:var(--mm-rule)] text-[color:var(--mm-ink)] text-sm font-bold rounded-xl cursor-pointer transition-colors">
+                className="flex-1 py-2.5 bg-[color:var(--mm-panel-alt)] hover:bg-[color:var(--mm-rule)] text-[color:var(--mm-ink)] text-sm font-bold rounded-[var(--mm-radius-ctl)] cursor-pointer transition-colors">
                 취소
               </button>
               <button onClick={handleReset} disabled={resetting}
-                className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-red-600 hover:bg-red-500 text-[#fff] text-sm font-bold rounded-xl cursor-pointer disabled:opacity-50 transition-colors">
+                className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-red-600 hover:bg-red-500 text-[#fff] text-sm font-bold rounded-[var(--mm-radius-ctl)] cursor-pointer disabled:opacity-50 transition-colors">
                 {resetting ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />}
                 초기화
               </button>

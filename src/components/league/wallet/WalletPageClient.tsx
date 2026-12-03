@@ -82,7 +82,7 @@ function RegularPassCard({ month, owned, onBuy, sale }: { month: string; owned: 
     return (
       <button type="button" onClick={open ? onBuy : undefined} disabled={!open}
         className="mm-press flex flex-col items-start justify-between p-3 min-h-[84px] text-left disabled:cursor-default"
-        style={{ border: `1.5px dashed ${open ? GOLD : 'var(--mm-rule)'}`, borderRadius: 'var(--mm-radius-card)', color: 'var(--mm-muted)' }}>
+        style={{ border: `1.5px dashed ${open ? GOLD : 'var(--mm-rule)'}`, borderRadius: 'var(--mm-radius-ctl)', color: 'var(--mm-muted)' }}>
         <span className="inline-flex items-center gap-1 text-xs font-bold"><Ticket size={14} aria-hidden />{mon(month)} 정규권</span>
         <span className="text-sm font-black break-keep" style={{ color: open ? 'var(--mm-ink)' : 'var(--mm-ink-soft)' }}>{open ? `${saleLine(sale, month)} · 사기` : saleLine(sale, month)}</span>
       </button>
@@ -207,7 +207,7 @@ function History({ rows, fill = false }: { rows: Row[]; fill?: boolean }) {
         <div className="mm-seg gap-1.5" role="group" aria-label="내역 필터">
           {chips.map(c => (
             <button key={c.key} type="button" aria-pressed={filter === c.key} onClick={() => { setFilter(c.key); setPage(0) }}
-              className="mm-press min-h-9 px-3 text-sm font-bold"
+              className="mm-press min-h-11 px-3 text-sm font-bold"
               style={{ background: filter === c.key ? 'var(--mm-ink)' : 'var(--mm-panel-alt)', color: filter === c.key ? 'var(--mm-panel)' : 'var(--mm-ink-soft)', borderRadius: 999 }}>
               {c.label}
             </button>
@@ -448,7 +448,7 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-black text-lg" style={{ color: 'var(--mm-ink)' }}>내 티켓</h3>
                 <button type="button" onClick={() => openBuy(openMonths.length > 0 ? 'regular_pass' : 'non_regular')}
-                  className="mm-press min-h-9 px-3 text-sm font-black inline-flex items-center gap-1" style={BTN_PRIMARY}>
+                  className="mm-press min-h-11 px-3 text-sm font-black inline-flex items-center gap-1" style={BTN_PRIMARY}>
                   <Plus size={15} aria-hidden />티켓 사기
                 </button>
               </div>
@@ -457,7 +457,7 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
               </div>
               <button type="button" onClick={() => openBuy('non_regular')}
                 className="mm-press mt-2 w-full flex items-center justify-between gap-2 p-3 text-left"
-                style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-card)' }}>
+                style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}>
                 <span className="min-w-0">
                   <span className="block text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>비정규 티켓 · 팀에 배치될 때 1장</span>
                   {nonRegularLeft > 0 ? (
@@ -489,8 +489,8 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
             <button type="button" role="radio" aria-checked={buyKind === 'regular_pass'} onClick={() => { setBuyKind('regular_pass'); if (!buyMonth || !openMonths.includes(buyMonth)) setBuyMonth(openMonths[0] ?? null) }}
               className="mm-press p-3 text-left"
               style={buyKind === 'regular_pass'
-                ? { background: '#1a1a1a', border: `2px solid ${GOLD}`, color: '#fff', borderRadius: 'var(--mm-radius-card)' }
-                : { background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-card)' }}>
+                ? { background: '#1a1a1a', border: `2px solid ${GOLD}`, color: '#fff', borderRadius: 'var(--mm-radius-ctl)' }
+                : { background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}>
               <span className="inline-flex items-center gap-1 text-sm font-black" style={{ color: buyKind === 'regular_pass' ? GOLD : 'var(--mm-ink)' }}><Ticket size={15} aria-hidden />정규권</span>
               <span className="block mt-1 font-black tabular-nums">{fmtP(regPrice)}<span className="text-xs font-bold"> / 한 달</span></span>
               <span className="block text-xs mt-0.5" style={{ opacity: 0.75 }}>그 달 경기 모두</span>
@@ -498,8 +498,8 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
             <button type="button" role="radio" aria-checked={buyKind === 'non_regular'} onClick={() => setBuyKind('non_regular')}
               className="mm-press p-3 text-left"
               style={buyKind === 'non_regular'
-                ? { background: 'var(--mm-yellow)', border: '2px solid var(--mm-black)', color: 'var(--mm-black)', borderRadius: 'var(--mm-radius-card)' }
-                : { background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-card)' }}>
+                ? { background: 'var(--mm-yellow)', border: '2px solid var(--mm-black)', color: 'var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }
+                : { background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}>
               <span className="inline-flex items-center gap-1 text-sm font-black"><Ticket size={15} aria-hidden />비정규</span>
               <span className="block mt-1 font-black tabular-nums">{fmtP(nrPrice)}<span className="text-xs font-bold"> / 1회</span></span>
               <span className="block text-xs mt-0.5" style={{ opacity: 0.75 }}>배치될 때 1장씩</span>

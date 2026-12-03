@@ -167,7 +167,7 @@ export default function MilestoneFeed({ leagueId, initialData }: Props) {
                   <button
                     type="button"
                     onClick={() => setQuickPlayer({ id: r.player_id, name: r.name })}
-                    className="flex-1 flex items-center gap-3 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-rule)] focus-visible:ring-offset-1 min-w-0 min-h-[44px]"
+                    className="flex-1 flex items-center gap-3 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-rule)] focus-visible:ring-offset-1 min-w-0 min-h-11"
                     aria-label={`${r.name} 선수 상세 보기`}
                   >
                     <span
@@ -229,12 +229,12 @@ export default function MilestoneFeed({ leagueId, initialData }: Props) {
                       if (playable) setClip(r)
                     }}
                     disabled={!playable}
-                    className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-rule)] focus-visible:ring-offset-1 disabled:cursor-not-allowed"
+                    className="inline-flex items-center justify-center min-h-11 min-w-[44px] shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-rule)] focus-visible:ring-offset-1 disabled:cursor-not-allowed"
                     style={{
                       background: playable ? 'var(--mm-ink)' : 'var(--mm-panel)',
                       color: playable ? 'var(--mm-panel)' : 'var(--mm-muted)',
                       border: `1px solid ${playable ? 'var(--mm-ink)' : 'var(--mm-rule)'}`,
-                      borderRadius: '4px',
+                      borderRadius: 'var(--mm-radius-ctl)',
                       opacity: playable ? 1 : 0.5,
                     }}
                     aria-label={playable ? `${r.name} ${r.target} 달성 순간 재생` : '영상 없음'}
@@ -262,7 +262,7 @@ export default function MilestoneFeed({ leagueId, initialData }: Props) {
                 color: 'var(--mm-ink-soft)',
                 background: 'var(--mm-panel-alt)',
                 border: '1px solid var(--mm-rule)',
-                borderRadius: '4px',
+                borderRadius: 'var(--mm-radius-ctl)',
               }}
             >
               전체 마일스톤 보기

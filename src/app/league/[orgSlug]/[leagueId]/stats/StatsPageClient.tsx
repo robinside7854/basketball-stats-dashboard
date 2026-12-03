@@ -1059,7 +1059,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
             <button
               type="button"
               onClick={() => setReloadKey(k => k + 1)}
-              className="mm-press inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-11 text-sm font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+              className="mm-press inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-11 text-sm font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
               style={{ background: 'var(--mm-ink)', color: 'var(--mm-panel)', border: '1px solid var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}
             >
               <RotateCw size={16} aria-hidden="true" />
@@ -1076,7 +1076,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
             <button
               type="button"
               onClick={() => setSelectedQuarterId('all')}
-              className="mm-press inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-11 text-sm font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+              className="mm-press inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-11 text-sm font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
               style={{ background: 'var(--mm-ink)', color: 'var(--mm-panel)', border: '1px solid var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}
             >
               전체 기간 보기
@@ -1120,7 +1120,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
                       }
                       setViewMode(m)
                     }} aria-pressed={viewMode === m}
-                      className="px-3 py-2 text-sm font-semibold whitespace-nowrap cursor-pointer transition-colors mm-press min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--mm-yellow-strong)]"
+                      className="px-3 py-2 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors mm-press min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--mm-yellow-strong)]"
                       style={viewMode === m
                         ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)' }
                         : { background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)' }
@@ -1143,7 +1143,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
                   type="button"
                   onClick={toggleShowAll}
                   aria-pressed={showAll}
-                  className="flex-1 sm:flex-none shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-11 text-sm font-semibold whitespace-nowrap cursor-pointer transition-colors mm-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+                  className="flex-1 sm:flex-none shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-11 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors mm-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
                   style={showAll
                     ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)', border: '1px solid var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }
                     : { background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
@@ -1178,7 +1178,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
                   type="button"
                   onClick={() => setShowMoreCols(v => !v)}
                   aria-expanded={moreOpen}
-                  className="mm-press inline-flex items-center gap-1 px-3 min-h-9 text-xs font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+                  className="mm-press inline-flex items-center gap-1 px-3 min-h-11 text-xs font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
                   style={{ color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', background: 'var(--mm-panel)' }}
                 >
                   {moreOpen ? <ChevronUp size={14} aria-hidden /> : <ChevronDown size={14} aria-hidden />}
@@ -1337,7 +1337,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
                 <button
                   type="button"
                   onClick={() => setVisibleCount(c => c + REVEAL_STEP)}
-                  className="mm-press inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-5 py-2.5 min-h-[44px] transition-colors cursor-pointer hover:bg-[color:var(--mm-panel-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+                  className="mm-press inline-flex items-center justify-center gap-1.5 text-xs font-bold px-5 py-2.5 min-h-11 transition-colors cursor-pointer hover:bg-[color:var(--mm-panel-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
                   style={{ border: '1px solid var(--mm-rule)', color: 'var(--mm-muted)', borderRadius: 'var(--mm-radius-ctl)' }}
                 >
                   <ChevronDown size={14} aria-hidden />

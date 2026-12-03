@@ -56,7 +56,7 @@ export default function PlayerMiniTabs({
               aria-selected={isActive}
               onClick={() => onChange(t.key)}
               // 밑줄 탭 — 아래 기간 칩·고르기와 다른 모양(2026-12-03 운영진 「칩이 8개 넘는 것처럼 보인다」)
-              className="flex-[1_1_auto] whitespace-nowrap px-1.5 min-h-[44px] text-sm font-black leading-tight break-keep text-center cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow)] focus-visible:ring-offset-1"
+              className="flex-[1_1_auto] whitespace-nowrap px-1.5 min-h-11 text-sm font-black leading-tight break-keep text-center cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow)] focus-visible:ring-offset-1"
               style={isActive
                 ? { background: 'transparent', color: 'var(--mm-ink)', borderBottom: '3px solid var(--mm-ink)' }
                 : { background: 'transparent', color: 'var(--mm-muted)', borderBottom: '3px solid transparent' }

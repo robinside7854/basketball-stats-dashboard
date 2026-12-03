@@ -51,7 +51,7 @@ export default function MyClipsCard({
       scroll
       onClick={() => writeSeen(leagueId, date)}
       className={`group flex ${wide ? 'items-stretch' : 'sm:block'} overflow-hidden mm-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]`}
-      style={{ background: 'var(--mm-panel)', border: '2px solid var(--mm-yellow)', borderRadius: 'var(--mm-radius-card)' }}
+      style={{ background: 'var(--mm-panel)', border: '2px solid var(--mm-yellow)', borderRadius: 'var(--mm-radius-ctl)' }}
       aria-label={`내 클립 보기 — 지난 경기일 ${label} ${count}개${isNew ? ', 새 클립' : ''}`}
     >
       {/* 폰은 왼쪽 작은 썸네일 + 오른쪽 글 — 영상 탭 날짜 카드와 같은 모양(2026-11-04) */}

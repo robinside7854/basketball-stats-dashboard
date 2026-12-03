@@ -209,12 +209,12 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
               background: adminOpen ? 'var(--mm-black)' : 'var(--mm-panel-alt)',
               color: adminOpen ? 'var(--mm-yellow)' : 'var(--mm-ink-soft)',
               border: `1px solid ${adminOpen ? 'var(--mm-black)' : 'var(--mm-rule)'}`,
-              borderRadius: '3px',
+              borderRadius: 'var(--mm-radius-ctl)',
             }}
           >
             <ShieldCheck size={14} aria-hidden />어드민 지정
           </button>
-          <button type="button" onClick={load} aria-label="새로고침" className={`${ICON_BTN} rounded`} style={{ color: 'var(--mm-muted)' }}>
+          <button type="button" onClick={load} aria-label="새로고침" className={`${ICON_BTN} rounded-[var(--mm-radius-ctl)]`} style={{ color: 'var(--mm-muted)' }}>
             <RefreshCw size={14} />
           </button>
         </div>
@@ -235,7 +235,7 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
                   disabled={busyId === r.id}
                   aria-label={`${r.player?.name ?? ''} 어드민 해제`}
                   title="어드민 해제"
-                  className="inline-flex items-center justify-center min-h-9 min-w-9 cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center justify-center min-h-11 min-w-9 cursor-pointer disabled:opacity-50"
                 >
                   <X size={14} />
                 </button>
@@ -265,7 +265,7 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
                     onClick={() => act(r, 'set_role', 'admin')}
                     disabled={busyId === r.id}
                     className="inline-flex items-center gap-1 px-3 min-h-11 text-sm font-bold cursor-pointer disabled:opacity-50"
-                    style={{ background: 'var(--mm-panel)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: '3px' }}
+                    style={{ background: 'var(--mm-panel)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
                   >
                     <ShieldCheck size={14} aria-hidden />{nameOf(r)} 지정
                   </button>
@@ -296,7 +296,7 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
                     onClick={() => act(r, 'approve')}
                     disabled={busyId === r.id}
                     className="inline-flex items-center gap-1 text-xs font-black px-3 min-h-11 cursor-pointer disabled:opacity-50"
-                    style={{ background: '#047857', color: '#fff', borderRadius: '3px' }}
+                    style={{ background: '#047857', color: '#fff', borderRadius: 'var(--mm-radius-ctl)' }}
                   >
                     <Check size={14} aria-hidden />승인
                   </button>
@@ -305,7 +305,7 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
                     onClick={() => act(r, 'reject')}
                     disabled={busyId === r.id}
                     className="inline-flex items-center gap-1 text-xs font-black px-3 min-h-11 cursor-pointer disabled:opacity-50"
-                    style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-negative)', border: '1px solid var(--mm-negative)', borderRadius: '3px' }}
+                    style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-negative)', border: '1px solid var(--mm-negative)', borderRadius: 'var(--mm-radius-ctl)' }}
                   >
                     <X size={14} aria-hidden />반려
                   </button>

@@ -296,7 +296,7 @@ function PassSaleBanner({ sale, base, admin = false }: { sale: SaleNow; base: st
         <div className="mt-2 pt-2 flex items-center justify-between gap-2 flex-wrap text-sm"
           style={{ borderTop: dark ? '1px solid rgba(255,255,255,0.18)' : '1px solid var(--mm-rule)' }}>
           <span className="font-bold whitespace-nowrap">운영진 · 판매 {sale.sold}/{sale.capacity}명</span>
-          <Link href={`${base}/wallet?tab=admin#pass`} className="mm-press inline-flex items-center gap-0.5 min-h-9 px-3 font-black whitespace-nowrap"
+          <Link href={`${base}/wallet?tab=admin#pass`} className="mm-press inline-flex items-center gap-0.5 min-h-11 px-3 font-black whitespace-nowrap"
             style={{ border: '1px solid #c9a227', borderRadius: 'var(--mm-radius-ctl)' }}>
             신청 현황<ChevronRight size={15} aria-hidden />
           </Link>

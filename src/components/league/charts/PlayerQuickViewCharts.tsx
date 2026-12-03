@@ -38,7 +38,7 @@ export function MonthlyStatsChart({ data, title = '월별 성장지표' }: { dat
         <div className="mm-seg gap-1">
           {MONTH_STATS.map(s => (
             <button key={s.key} onClick={() => setMonthStat(s.key)}
-              className="px-2.5 min-h-11 whitespace-nowrap text-sm font-semibold rounded-sm border cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2"
+              className="px-2.5 min-h-11 whitespace-nowrap text-sm font-bold rounded-[var(--mm-radius-ctl)] border cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2"
               style={monthStat === s.key
                 ? { background: 'var(--mm-yellow)', borderColor: 'var(--mm-black)', color: 'var(--mm-black)' }
                 : { background: 'var(--mm-panel-alt)', borderColor: 'var(--mm-rule)', color: 'var(--mm-muted)' }
@@ -109,7 +109,7 @@ export function GameTrendChart({ log }: { log: GameLogPoint[] }) {
         <div className="mm-seg gap-1">
           {TREND_STATS.map(s => (
             <button key={s.key} onClick={() => setTrendStat(s.key)}
-              className="px-2.5 min-h-11 whitespace-nowrap text-sm font-semibold rounded-sm border cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2"
+              className="px-2.5 min-h-11 whitespace-nowrap text-sm font-bold rounded-[var(--mm-radius-ctl)] border cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2"
               style={trendStat === s.key
                 ? { background: 'var(--mm-yellow)', borderColor: 'var(--mm-black)', color: 'var(--mm-black)' }
                 : { background: 'var(--mm-panel-alt)', borderColor: 'var(--mm-rule)', color: 'var(--mm-muted)' }

@@ -114,7 +114,7 @@ export default function NextQuarterButton({ leagueId, quarters, authHeaders = {}
         type="button"
         onClick={() => setOpen(true)}
         disabled={saving}
-        className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-11 rounded-sm text-sm sm:text-base font-bold border border-dashed border-[color:var(--mm-rule)] bg-[color:var(--mm-panel-alt)] text-[color:var(--mm-ink-soft)] hover:text-[color:var(--mm-ink)] hover:border-[color:var(--mm-ink-soft)] cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--mm-ground)] disabled:opacity-50 disabled:cursor-not-allowed"
+        className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-11 rounded-[var(--mm-radius-ctl)] text-sm sm:text-base font-bold border border-dashed border-[color:var(--mm-rule)] bg-[color:var(--mm-panel-alt)] text-[color:var(--mm-ink-soft)] hover:text-[color:var(--mm-ink)] hover:border-[color:var(--mm-ink-soft)] cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--mm-ground)] disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <Plus size={16} aria-hidden /> 다음 분기 추가 ({next.label})
       </button>

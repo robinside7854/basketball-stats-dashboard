@@ -542,13 +542,13 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
                       className="h-11 w-11 shrink-0 rounded border border-[var(--mm-rule)] cursor-pointer bg-transparent" />
                     <input aria-label="이번 분기 팀 이름" value={teamNameDraft} maxLength={40} onChange={e => setTeamNameDraft(e.target.value)}
                       className="flex-1 min-w-0 bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded px-2 min-h-11 text-sm text-[var(--mm-ink)]" />
-                    <button type="button" onClick={() => void saveTeamName(t.id)} aria-label="팀 이름 저장" className="min-h-11 min-w-11 inline-flex items-center justify-center rounded border border-[var(--mm-rule)] cursor-pointer"><Check size={16} /></button>
-                    <button type="button" onClick={() => setEditTeam(null)} aria-label="취소" className="min-h-11 min-w-11 inline-flex items-center justify-center rounded border border-[var(--mm-rule)] cursor-pointer"><X size={16} /></button>
+                    <button type="button" onClick={() => void saveTeamName(t.id)} aria-label="팀 이름 저장" className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] cursor-pointer"><Check size={16} /></button>
+                    <button type="button" onClick={() => setEditTeam(null)} aria-label="취소" className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] cursor-pointer"><X size={16} /></button>
                   </>
                 ) : (
                   <>
                     <span className="text-[var(--mm-ink)] font-bold text-sm flex-1">{t.name}</span>
-                    <button type="button" onClick={() => { setEditTeam(t.id); setTeamNameDraft(t.name); setTeamColorDraft(/^#[0-9a-fA-F]{6}$/.test(t.color ?? '') ? t.color! : '#888888') }} title="이번 분기 팀 이름·색 바꾸기" aria-label={`${t.name} 이름 바꾸기`} className="min-h-11 min-w-11 inline-flex items-center justify-center rounded text-[var(--mm-muted)] hover:text-[var(--mm-ink)] cursor-pointer"><Pencil size={15} /></button>
+                    <button type="button" onClick={() => { setEditTeam(t.id); setTeamNameDraft(t.name); setTeamColorDraft(/^#[0-9a-fA-F]{6}$/.test(t.color ?? '') ? t.color! : '#888888') }} title="이번 분기 팀 이름·색 바꾸기" aria-label={`${t.name} 이름 바꾸기`} className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-[var(--mm-radius-ctl)] text-[var(--mm-muted)] hover:text-[var(--mm-ink)] cursor-pointer"><Pencil size={15} /></button>
                   </>
                 )}
               </div>
@@ -587,7 +587,7 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
             return (
               <button key={p.id} disabled={isLeader}
                 onClick={() => setPoolSel(prev => { const n = new Set(prev); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n })}
-                className={`flex items-center gap-2 px-2.5 py-2 min-h-11 rounded-lg border text-left text-sm transition-colors min-w-0 ${
+                className={`flex items-center gap-2 px-2.5 py-2 min-h-11 rounded-[var(--mm-radius-ctl)] border text-left text-sm transition-colors min-w-0 ${
                   isLeader ? 'bg-[var(--mm-yellow-soft)] border-[var(--mm-yellow-strong)]/40 opacity-70 cursor-not-allowed'
                   : checked ? 'bg-[var(--mm-positive-bg)] border-[var(--mm-positive)]/50 cursor-pointer'
                   : 'bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] hover:border-[var(--mm-muted)] cursor-pointer'
@@ -631,7 +631,7 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
             <code className="font-mono text-sm text-[var(--mm-ink)] flex-1 truncate select-all">
               {typeof window !== 'undefined' ? `${window.location.origin}/draft/${draft.share_token}` : `/draft/${draft.share_token}`}
             </code>
-            <button onClick={copyShareUrl} aria-label={tokenCopied ? '공유 링크 복사됨' : '공유 링크 복사'} className={`px-3 min-h-11 rounded text-sm font-bold cursor-pointer flex items-center gap-1 transition-colors duration-200 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow-strong)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)] ${tokenCopied ? 'bg-[var(--mm-positive-bg)] text-[var(--mm-positive-fg)]' : 'bg-[var(--mm-ink)] text-[var(--mm-panel)] hover:opacity-90'}`}>
+            <button onClick={copyShareUrl} aria-label={tokenCopied ? '공유 링크 복사됨' : '공유 링크 복사'} className={`px-3 min-h-11 rounded-[var(--mm-radius-ctl)] text-sm font-bold cursor-pointer flex items-center gap-1 transition-colors duration-200 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow-strong)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)] ${tokenCopied ? 'bg-[var(--mm-positive-bg)] text-[var(--mm-positive-fg)]' : 'bg-[var(--mm-ink)] text-[var(--mm-panel)] hover:opacity-90'}`}>
               {tokenCopied ? <Check size={16} /> : <Copy size={16} />}
               {tokenCopied ? '복사됨' : '복사'}
             </button>

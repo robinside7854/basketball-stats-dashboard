@@ -403,7 +403,7 @@ function PlayerCardTile({ p, gp, rate, total, totalRounds, priority, onOpen, sta
       onClick={onOpen}
       disabled={!onOpen}
       className="group text-left min-w-0 flex flex-col overflow-hidden cursor-pointer transition-[translate,scale,border-color,box-shadow] duration-200 border border-[color:var(--mm-rule)] hover:-translate-y-0.5 hover:border-[color:var(--mm-yellow-strong)] shadow-[var(--mm-shadow-sm)] hover:shadow-[var(--mm-shadow-md)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[color:var(--mm-yellow-strong)] active:translate-y-0 disabled:cursor-default disabled:hover:translate-y-0 disabled:hover:border-[color:var(--mm-rule)] disabled:hover:shadow-none motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-      style={{ background: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-card)' }}
+      style={{ background: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-ctl)' }}
       aria-label={`${p.name} 선수 카드 열기`}
     >
       {/* 얼굴이 주인공 — 카드 폭 전체, 4:5 */}

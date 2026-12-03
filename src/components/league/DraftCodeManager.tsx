@@ -36,7 +36,7 @@ function PlainCodeLine({ plain }: { plain: string | null }) {
         type="button"
         onClick={copy}
         aria-label={copied ? '코드 복사됨' : '코드 복사'}
-        className={`shrink-0 px-3 min-h-11 rounded text-sm font-bold cursor-pointer flex items-center gap-1 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow-strong)] ${copied ? 'bg-[var(--mm-positive-bg)] text-[var(--mm-positive-fg)]' : 'bg-[var(--mm-ink)] text-[var(--mm-panel)] hover:opacity-90'}`}
+        className={`shrink-0 px-3 min-h-11 rounded-[var(--mm-radius-ctl)] text-sm font-bold cursor-pointer flex items-center gap-1 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow-strong)] ${copied ? 'bg-[var(--mm-positive-bg)] text-[var(--mm-positive-fg)]' : 'bg-[var(--mm-ink)] text-[var(--mm-panel)] hover:opacity-90'}`}
         title="복사"
       >
         {copied ? <Check size={16} /> : <Copy size={16} />}
@@ -237,7 +237,7 @@ export default function DraftCodeManager({ leagueId, quarterId, teams, authHeade
                   <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: t.color, boxShadow: swatchEdge(t.color) }} />
                   <span className="font-bold text-[var(--mm-ink)] text-base flex-1 min-w-0 truncate">{t.name}</span>
                   {/* 항상 보이는 편집 버튼 — hover 로만 나타나면 터치 기기에서는 존재 자체를 알 수 없다 */}
-                  <button onClick={() => setEditingTeam({ id: t.id, name: t.name, color: t.color })} aria-label={`${t.name} 팀 정보 수정`} className="shrink-0 w-11 h-11 -my-2 flex items-center justify-center rounded text-[var(--mm-muted)] hover:text-[var(--mm-ink)] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow-strong)]" title="팀 정보 수정">
+                  <button onClick={() => setEditingTeam({ id: t.id, name: t.name, color: t.color })} aria-label={`${t.name} 팀 정보 수정`} className="shrink-0 w-11 h-11 -my-2 flex items-center justify-center rounded-[var(--mm-radius-ctl)] text-[var(--mm-muted)] hover:text-[var(--mm-ink)] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow-strong)]" title="팀 정보 수정">
                     <Pencil size={14} />
                   </button>
                 </div>
@@ -275,12 +275,12 @@ export default function DraftCodeManager({ leagueId, quarterId, teams, authHeade
                       <PlainCodeLine plain={existing.plain_code} />
                     </div>
                     <div className="flex gap-1.5">
-                      <button onClick={() => setEditingCode({ id: existing.id, label: existing.label, plain_code: '', playerId: existing.league_player_id ?? '' })} aria-label={`${codeOwnerName(existing)} 코드 수정`} className="min-w-11 min-h-11 px-3 rounded-md border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] hover:border-[var(--mm-muted)] text-[var(--mm-ink-soft)] font-bold cursor-pointer flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow-strong)]" title="수정"><Pencil size={16} /></button>
-                      <button onClick={() => toggleActive(existing)} className={`flex-1 min-h-11 rounded-md text-sm font-bold cursor-pointer flex items-center justify-center gap-1 border transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow-strong)] ${existing.is_active ? 'bg-[var(--mm-positive-bg)] border-[var(--mm-positive)]/40 text-[var(--mm-positive-fg)]' : 'bg-[var(--mm-neutral-bg)] border-[var(--mm-rule)] text-[var(--mm-neutral-fg)]'}`}>
+                      <button onClick={() => setEditingCode({ id: existing.id, label: existing.label, plain_code: '', playerId: existing.league_player_id ?? '' })} aria-label={`${codeOwnerName(existing)} 코드 수정`} className="min-w-11 min-h-11 px-3 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] hover:border-[var(--mm-muted)] text-[var(--mm-ink-soft)] font-bold cursor-pointer flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow-strong)]" title="수정"><Pencil size={16} /></button>
+                      <button onClick={() => toggleActive(existing)} className={`flex-1 min-h-11 rounded-[var(--mm-radius-ctl)] text-sm font-bold cursor-pointer flex items-center justify-center gap-1 border transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow-strong)] ${existing.is_active ? 'bg-[var(--mm-positive-bg)] border-[var(--mm-positive)]/40 text-[var(--mm-positive-fg)]' : 'bg-[var(--mm-neutral-bg)] border-[var(--mm-rule)] text-[var(--mm-neutral-fg)]'}`}>
                         {existing.is_active ? <ToggleRight size={16} /> : <ToggleLeft size={16} />}{existing.is_active ? '활성' : '비활성'}
                       </button>
                       {/* 파괴 액션 — 수정·활성 토글과 같은 톤이면 손이 안 멈춘다 */}
-                      <button onClick={() => setPendingDelete(existing)} aria-label={`${codeOwnerName(existing)} 코드 삭제`} className="min-w-11 min-h-11 px-3 rounded-md border border-[var(--mm-negative)]/30 bg-[var(--mm-negative-bg)] text-[var(--mm-negative)] hover:border-[var(--mm-negative)]/60 font-bold cursor-pointer flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-negative)]" title="삭제"><Trash2 size={16} /></button>
+                      <button onClick={() => setPendingDelete(existing)} aria-label={`${codeOwnerName(existing)} 코드 삭제`} className="min-w-11 min-h-11 px-3 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-negative)]/30 bg-[var(--mm-negative-bg)] text-[var(--mm-negative)] hover:border-[var(--mm-negative)]/60 font-bold cursor-pointer flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-negative)]" title="삭제"><Trash2 size={16} /></button>
                     </div>
                   </div>
                 )
@@ -332,11 +332,11 @@ export default function DraftCodeManager({ leagueId, quarterId, teams, authHeade
                   <p className="text-base text-[var(--mm-ink)] font-bold">{c.label}</p>
                   <PlainCodeLine plain={c.plain_code} />
                   <div className="flex gap-1.5 pt-1">
-                    <button onClick={() => setEditingSup({ id: c.id, label: c.label, plain_code: '' })} aria-label={`${c.label} 코드 수정`} className="min-w-11 min-h-11 px-3 rounded-md border border-[var(--mm-rule)] bg-[var(--mm-panel)] hover:border-[var(--mm-muted)] text-[var(--mm-ink-soft)] font-bold cursor-pointer flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow-strong)]" title="수정"><Pencil size={16} /></button>
-                    <button onClick={() => toggleActive(c)} className={`flex-1 min-h-11 rounded-md text-sm font-bold cursor-pointer flex items-center justify-center gap-1 border transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow-strong)] ${c.is_active ? 'bg-[var(--mm-positive-bg)] border-[var(--mm-positive)]/40 text-[var(--mm-positive-fg)]' : 'bg-[var(--mm-neutral-bg)] border-[var(--mm-rule)] text-[var(--mm-neutral-fg)]'}`}>
+                    <button onClick={() => setEditingSup({ id: c.id, label: c.label, plain_code: '' })} aria-label={`${c.label} 코드 수정`} className="min-w-11 min-h-11 px-3 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel)] hover:border-[var(--mm-muted)] text-[var(--mm-ink-soft)] font-bold cursor-pointer flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow-strong)]" title="수정"><Pencil size={16} /></button>
+                    <button onClick={() => toggleActive(c)} className={`flex-1 min-h-11 rounded-[var(--mm-radius-ctl)] text-sm font-bold cursor-pointer flex items-center justify-center gap-1 border transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow-strong)] ${c.is_active ? 'bg-[var(--mm-positive-bg)] border-[var(--mm-positive)]/40 text-[var(--mm-positive-fg)]' : 'bg-[var(--mm-neutral-bg)] border-[var(--mm-rule)] text-[var(--mm-neutral-fg)]'}`}>
                       {c.is_active ? <ToggleRight size={16} /> : <ToggleLeft size={16} />}{c.is_active ? '활성' : '비활성'}
                     </button>
-                    <button onClick={() => setPendingDelete(c)} aria-label={`${c.label} 코드 삭제`} className="min-w-11 min-h-11 px-3 rounded-md border border-[var(--mm-negative)]/30 bg-[var(--mm-negative-bg)] text-[var(--mm-negative)] hover:border-[var(--mm-negative)]/60 font-bold cursor-pointer flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-negative)]" title="삭제"><Trash2 size={16} /></button>
+                    <button onClick={() => setPendingDelete(c)} aria-label={`${c.label} 코드 삭제`} className="min-w-11 min-h-11 px-3 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-negative)]/30 bg-[var(--mm-negative-bg)] text-[var(--mm-negative)] hover:border-[var(--mm-negative)]/60 font-bold cursor-pointer flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-negative)]" title="삭제"><Trash2 size={16} /></button>
                   </div>
                 </div>
               )
@@ -355,7 +355,7 @@ export default function DraftCodeManager({ leagueId, quarterId, teams, authHeade
             </div>
           </div>
         ) : (
-          <button onClick={() => setSupDraft({ open: true, label: '', code: '' })} className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 min-h-11 rounded-lg bg-[var(--mm-yellow-soft)] hover:opacity-90 border border-[var(--mm-yellow-strong)]/40 text-[var(--mm-yellow-strong)] text-sm font-bold cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow-strong)]">
+          <button onClick={() => setSupDraft({ open: true, label: '', code: '' })} className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 min-h-11 rounded-[var(--mm-radius-ctl)] bg-[var(--mm-yellow-soft)] hover:opacity-90 border border-[var(--mm-yellow-strong)]/40 text-[var(--mm-yellow-strong)] text-sm font-bold cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow-strong)]">
             <Plus size={16} /> 총무 코드 발급
           </button>
         )}

@@ -139,12 +139,12 @@ export default function MilestoneClipModal({ clip, onClose }: Props) {
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] cursor-pointer transition-colors shrink-0"
+            className="inline-flex items-center justify-center min-h-11 min-w-[44px] cursor-pointer transition-colors shrink-0"
             style={{
               background: 'var(--mm-panel-alt)',
               border: '1px solid var(--mm-rule)',
               color: 'var(--mm-ink-soft)',
-              borderRadius: '4px',
+              borderRadius: 'var(--mm-radius-ctl)',
             }}
             aria-label="닫기"
           >

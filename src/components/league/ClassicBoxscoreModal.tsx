@@ -96,7 +96,7 @@ export default function ClassicBoxscoreModal({ leagueId, game, onClose }: Props)
             type="button"
             onClick={onClose}
             aria-label="닫기"
-            className="shrink-0 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-md cursor-pointer transition-colors hover:bg-[color:var(--mm-panel-alt)]"
+            className="shrink-0 min-w-[44px] min-h-11 inline-flex items-center justify-center rounded-[var(--mm-radius-ctl)] cursor-pointer transition-colors hover:bg-[color:var(--mm-panel-alt)]"
             style={{ color: 'var(--mm-ink-soft)' }}
           >
             <X size={20} />

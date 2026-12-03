@@ -52,7 +52,7 @@ export default function PassResultShare({ sale, buyers }: { sale: PassSale; buye
     <>
       <button type="button" onClick={copy} disabled={busy || !full}
         title={full ? '팀별 정규권 결과를 그림으로 복사' : `정원 마감 후 사용 (${sale.sold}/${sale.capacity}명)`}
-        className="mm-press inline-flex items-center gap-1 min-h-10 px-3 text-sm font-bold border whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
+        className="mm-press inline-flex items-center gap-1 min-h-11 px-3 text-sm font-bold border whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
         style={{ borderColor: 'var(--mm-rule)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}>
         {busy ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <ImageIcon size={14} aria-hidden />}결과 이미지
       </button>

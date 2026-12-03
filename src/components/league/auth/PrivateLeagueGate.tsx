@@ -80,12 +80,12 @@ export default function PrivateLeagueGate({ leagueId, leagueName, logo }: Props)
         <GuideContent top={
           <div className="mm-seg gap-2">
             <button type="button" onClick={() => { setStartStep('signup'); setLoginOpen(true) }}
-              className="mm-press inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-md font-bold text-sm lg:text-base cursor-pointer"
+              className="mm-press inline-flex items-center gap-1.5 px-4 min-h-11 rounded-[var(--mm-radius-ctl)] font-bold text-sm lg:text-base cursor-pointer"
               style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)' }}>
               <UserPlus size={16} aria-hidden />가입 요청하기
             </button>
             <button type="button" onClick={() => { setStartStep('login'); setLoginOpen(true) }}
-              className="mm-press inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-md font-bold text-sm lg:text-base cursor-pointer"
+              className="mm-press inline-flex items-center gap-1.5 px-4 min-h-11 rounded-[var(--mm-radius-ctl)] font-bold text-sm lg:text-base cursor-pointer"
               style={{ background: 'var(--mm-panel)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)' }}>
               <LogIn size={16} aria-hidden />로그인
             </button>
@@ -145,7 +145,7 @@ export default function PrivateLeagueGate({ leagueId, leagueName, logo }: Props)
             <button
               type="button"
               onClick={() => { setStartStep('login'); setLoginOpen(true) }}
-              className="mm-press mt-6 w-full inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-md font-bold text-sm cursor-pointer transition-all duration-200 hover:brightness-95 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-black)] min-h-[44px]"
+              className="mm-press mt-6 w-full inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-[var(--mm-radius-ctl)] font-bold text-sm cursor-pointer transition-all duration-200 hover:brightness-95 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-black)] min-h-11"
               style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)' }}
             >
               <LogIn size={16} aria-hidden />
@@ -157,7 +157,7 @@ export default function PrivateLeagueGate({ leagueId, leagueName, logo }: Props)
           <button
             type="button"
             onClick={() => { setStartStep('signup'); setLoginOpen(true) }}
-            className="mm-press mt-6 w-full inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-md font-bold text-sm cursor-pointer transition-all duration-200 hover:brightness-95 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-black)] min-h-[44px]"
+            className="mm-press mt-6 w-full inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-[var(--mm-radius-ctl)] font-bold text-sm cursor-pointer transition-all duration-200 hover:brightness-95 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-black)] min-h-11"
             style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)' }}
           >
             <UserPlus size={16} aria-hidden />
@@ -167,7 +167,7 @@ export default function PrivateLeagueGate({ leagueId, leagueName, logo }: Props)
           <button
             type="button"
             onClick={() => { setStartStep('login'); setLoginOpen(true) }}
-            className="mt-2 w-full inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-md font-bold text-sm cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] min-h-[44px]"
+            className="mt-2 w-full inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-[var(--mm-radius-ctl)] font-bold text-sm cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] min-h-11"
             style={{ background: 'var(--mm-panel)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)' }}
           >
             <LogIn size={16} aria-hidden />
@@ -179,7 +179,7 @@ export default function PrivateLeagueGate({ leagueId, leagueName, logo }: Props)
             명단에 있는 회원은 가입 요청하면 바로 열려요.
           </p>
           <Link href={`${base}/guide`}
-            className="mt-3 inline-flex items-center gap-1.5 min-h-[44px] font-bold text-sm underline underline-offset-4"
+            className="mt-3 inline-flex items-center gap-1.5 min-h-11 font-bold text-sm underline underline-offset-4"
             style={{ color: 'var(--mm-ink)' }}>
             <BookOpen size={16} aria-hidden />이용 가이드 먼저 보기
           </Link>

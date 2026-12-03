@@ -5,7 +5,7 @@
 //   가입: 아이디 + 실명 + 생년월일 6자리(초기 비밀번호) — 명단 실명과 맞으면 바로 승인(2026-11-10)
 //   로그인: 아이디 + 비번 → 성공 시 세션 쿠키 · 컨텍스트 refresh
 import { useState, useEffect } from 'react'
-import { X, LogIn, UserPlus, ArrowRight, Info } from 'lucide-react'
+import { X, LogIn, UserPlus, ChevronRight, Info } from 'lucide-react'
 import { toast } from 'sonner'
 import { useOptionalCurrentUser } from '@/contexts/LeagueAuthContext'
 
@@ -53,7 +53,7 @@ export default function LoginModal({ leagueId, onClose, initialStep = 'intro' }:
           <h2 className="font-black text-lg" style={{ color: 'var(--mm-ink)', letterSpacing: '-0.005em' }}>
             {step === 'intro' ? '로그인 안내' : step === 'login' ? '로그인' : '가입 요청'}
           </h2>
-          <button onClick={onClose} className="p-1.5 min-h-[36px] min-w-[36px] flex items-center justify-center rounded cursor-pointer" style={{ color: 'var(--mm-muted)' }} aria-label="닫기">
+          <button onClick={onClose} className="p-1.5 min-h-11 min-w-[36px] flex items-center justify-center rounded-[var(--mm-radius-ctl)] cursor-pointer" style={{ color: 'var(--mm-muted)' }} aria-label="닫기">
             <X size={20} />
           </button>
         </div>
@@ -106,11 +106,11 @@ function IntroStep({ onProceed }: { onProceed: () => void }) {
 
       <button
         onClick={onProceed}
-        className="w-full flex items-center justify-center gap-2 min-h-[44px] font-bold text-sm cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-black)]"
-        style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: 'none', borderRadius: '4px' }}
+        className="w-full flex items-center justify-center gap-2 min-h-11 font-bold text-sm cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-black)]"
+        style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: 'none', borderRadius: 'var(--mm-radius-ctl)' }}
       >
         로그인하기
-        <ArrowRight size={16} />
+        <ChevronRight size={16} />
       </button>
     </div>
   )
@@ -164,8 +164,8 @@ function LoginForm({ leagueId, onSuccess, onSwitchSignup }: { leagueId: string; 
       <button
         type="submit"
         disabled={busy}
-        className="w-full flex items-center justify-center gap-2 min-h-[44px] font-bold text-sm cursor-pointer transition-colors"
-        style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: 'none', borderRadius: '4px', opacity: busy ? 0.6 : 1 }}
+        className="w-full flex items-center justify-center gap-2 min-h-11 font-bold text-sm cursor-pointer transition-colors"
+        style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: 'none', borderRadius: 'var(--mm-radius-ctl)', opacity: busy ? 0.6 : 1 }}
       >
         <LogIn size={16} />
         {busy ? '로그인 중…' : '로그인'}
@@ -177,7 +177,7 @@ function LoginForm({ leagueId, onSuccess, onSwitchSignup }: { leagueId: string; 
           className="text-xs font-bold underline cursor-pointer"
           style={{ color: 'var(--mm-muted)' }}
         >
-          아직 계정이 없나요? 가입 요청 →
+          아직 계정이 없나요? 가입 요청
         </button>
       </div>
       <p className="text-xs text-center pt-2" style={{ color: 'var(--mm-muted)' }}>
@@ -260,8 +260,8 @@ function SignupForm({ leagueId, onDone, onSwitchLogin }: { leagueId: string; onD
         </p>
         <button
           onClick={onDone}
-          className="w-full min-h-[44px] font-bold text-sm cursor-pointer"
-          style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: '4px' }}
+          className="w-full min-h-11 font-bold text-sm cursor-pointer"
+          style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
         >
           로그인 화면으로
         </button>
@@ -316,8 +316,8 @@ function SignupForm({ leagueId, onDone, onSwitchLogin }: { leagueId: string; onD
       <button
         type="submit"
         disabled={busy}
-        className="w-full flex items-center justify-center gap-2 min-h-[44px] font-bold text-sm cursor-pointer transition-colors"
-        style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: 'none', borderRadius: '4px', opacity: busy ? 0.6 : 1 }}
+        className="w-full flex items-center justify-center gap-2 min-h-11 font-bold text-sm cursor-pointer transition-colors"
+        style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: 'none', borderRadius: 'var(--mm-radius-ctl)', opacity: busy ? 0.6 : 1 }}
       >
         <UserPlus size={16} />
         {busy ? '접수 중…' : '가입 요청'}

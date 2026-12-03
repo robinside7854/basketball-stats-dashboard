@@ -72,7 +72,7 @@ export default function PasswordChangeModal({ leagueId, isDefaultPassword, onClo
             <span className="text-xs font-black text-[color:var(--mm-black)]">비밀번호 변경</span>
           </div>
           <button type="button" onClick={onClose} aria-label="닫기"
-            className="mm-press min-w-[44px] min-h-[44px] inline-flex items-center justify-center transition-colors hover:bg-black/10 cursor-pointer text-[color:var(--mm-black)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-black)]" style={{ borderRadius: 'var(--mm-radius-ctl)' }}>
+            className="mm-press min-w-[44px] min-h-11 inline-flex items-center justify-center transition-colors hover:bg-black/10 cursor-pointer text-[color:var(--mm-black)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-black)]" style={{ borderRadius: 'var(--mm-radius-ctl)' }}>
             <X size={20} />
           </button>
         </div>
@@ -94,7 +94,7 @@ export default function PasswordChangeModal({ leagueId, isDefaultPassword, onClo
               <input type={show ? 'text' : 'password'} value={nw} onChange={e => setNw(e.target.value)}
                 autoComplete="new-password" className={inputCls} style={{ color: 'var(--mm-ink)', paddingRight: 44 }} placeholder="새 비밀번호 (4자 이상)" />
               <button type="button" onClick={() => setShow(v => !v)} aria-label={show ? '비밀번호 숨기기' : '비밀번호 표시'}
-                className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] inline-flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]" style={{ color: 'var(--mm-muted)', borderRadius: 'var(--mm-radius-ctl)' }}>
+                className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[40px] min-h-11 inline-flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]" style={{ color: 'var(--mm-muted)', borderRadius: 'var(--mm-radius-ctl)' }}>
                 {show ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
@@ -109,12 +109,12 @@ export default function PasswordChangeModal({ leagueId, isDefaultPassword, onClo
 
         <div className="flex items-center justify-end gap-2 px-4 py-3 shrink-0" style={{ borderTop: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
           <button type="button" onClick={onClose}
-            className="mm-press min-h-[44px] px-4 py-2 text-xs font-bold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+            className="mm-press min-h-11 px-4 py-2 text-xs font-bold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
             style={{ borderRadius: 'var(--mm-radius-ctl)', background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)' }}>
             취소
           </button>
           <button type="button" onClick={submit} disabled={saving}
-            className="mm-press min-h-[44px] px-4 py-2 text-xs font-black cursor-pointer transition-colors inline-flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+            className="mm-press min-h-11 px-4 py-2 text-xs font-black cursor-pointer transition-colors inline-flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
             style={{ borderRadius: 'var(--mm-radius-ctl)', background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)' }}>
             {saving ? <Loader2 size={14} className="animate-spin" /> : <KeyRound size={14} aria-hidden />}
             변경

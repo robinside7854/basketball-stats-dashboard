@@ -143,7 +143,7 @@ export default function TournamentRosterPanel({ leagueId, quarterId, quarterName
           </div>
           <button
             type="button" onClick={onClose} aria-label="닫기"
-            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded transition-colors hover:bg-black/10 cursor-pointer text-[color:var(--mm-black)] shrink-0"
+            className="min-w-[44px] min-h-11 inline-flex items-center justify-center rounded-[var(--mm-radius-ctl)] transition-colors hover:bg-black/10 cursor-pointer text-[color:var(--mm-black)] shrink-0"
           >
             <X size={20} />
           </button>
@@ -164,7 +164,7 @@ export default function TournamentRosterPanel({ leagueId, quarterId, quarterName
               <p className="text-xs font-bold" style={{ color: 'var(--mm-ink-soft)' }}>{loadError}</p>
               <button
                 type="button" onClick={load}
-                className="mt-1 min-h-[40px] px-4 text-xs font-bold rounded-sm cursor-pointer"
+                className="mt-1 min-h-11 px-4 text-xs font-bold rounded-[var(--mm-radius-ctl)] cursor-pointer"
                 style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)' }}
               >
                 다시 시도

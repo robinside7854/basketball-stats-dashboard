@@ -346,7 +346,7 @@ export default function RsvpTeamBoard({
       )}
       {admin && m.kind !== 'regular' && !m.placed_team_id && (
         <button type="button" disabled={busy} onClick={() => adminCancel(m)} aria-label={`${m.name} 참가 취소`}
-          className="mm-press ml-auto inline-flex items-center gap-0.5 min-h-8 px-1.5 text-xs font-bold whitespace-nowrap border disabled:opacity-50 self-center"
+          className="mm-press ml-auto inline-flex items-center gap-0.5 min-h-11 px-1.5 text-xs font-bold whitespace-nowrap border disabled:opacity-50 self-center"
           style={{ borderColor: 'color-mix(in srgb, var(--mm-live-bg) 40%, transparent)', color: 'var(--mm-live-bg)', borderRadius: 'var(--mm-radius-chip)' }}>
           <X size={12} strokeWidth={3} aria-hidden />취소
         </button>

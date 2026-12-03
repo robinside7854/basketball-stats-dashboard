@@ -572,7 +572,7 @@ export function MobileStatCards({ rows, showGP = false, ddKinds, onPlayerPick, h
       <div className="flex items-center justify-between gap-2 flex-wrap">
         {!hideSort ? <SortSelect value={sortKey} options={sortBtns} onChange={setSortKey} /> : <span />}
         <button type="button" onClick={flip} aria-pressed={view === 'shoot'}
-          className="mm-press inline-flex items-center gap-1 min-h-9 px-3 text-xs font-bold cursor-pointer"
+          className="mm-press inline-flex items-center gap-1 min-h-11 px-3 text-xs font-bold cursor-pointer"
           style={{ color: 'var(--mm-ink-soft)', background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-chip)' }}>
           {view === 'basic' ? '슈팅 기록 보기' : '기본 기록 보기'}
         </button>

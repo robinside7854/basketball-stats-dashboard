@@ -62,7 +62,7 @@ export default function AdminDayShare({ round, leagueId, base }: { round: RoundS
       type="button"
       onClick={share}
       disabled={busy}
-      className="mm-press w-full inline-flex items-center justify-center gap-2 px-4 min-h-[44px] text-sm font-black cursor-pointer disabled:opacity-60"
+      className="mm-press w-full inline-flex items-center justify-center gap-2 px-4 min-h-11 text-sm font-black cursor-pointer disabled:opacity-60"
       style={{ background: 'var(--mm-panel)', color: 'var(--mm-ink)', border: '1px dashed var(--mm-yellow-strong)', borderRadius: 'var(--mm-radius-ctl)' }}
     >
       {busy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Send size={16} aria-hidden />}

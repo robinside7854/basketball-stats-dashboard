@@ -77,7 +77,7 @@ export default function HexRadar({
               type="button"
               aria-pressed={on}
               onClick={() => setActive(on ? null : i)}
-              className="min-h-10 px-1 text-xs font-bold rounded-sm border cursor-pointer tabular-nums transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+              className="min-h-11 px-1 text-xs font-bold rounded-[var(--mm-radius-ctl)] border cursor-pointer tabular-nums transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
               style={on
                 ? { background: 'var(--mm-yellow)', borderColor: 'var(--mm-black)', color: 'var(--mm-black)' }
                 : { background: 'var(--mm-panel-alt)', borderColor: 'var(--mm-rule)', color: 'var(--mm-ink-soft)' }}
