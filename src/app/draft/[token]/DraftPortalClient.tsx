@@ -13,7 +13,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { KeyRound, Trophy, Crown, ShieldCheck, CheckCircle2, Circle, LogOut, Timer, Users, Dice5, Hand, Video, Volume2, VolumeX, FlaskConical } from 'lucide-react'
+import { KeyRound, Trophy, Crown, ShieldCheck, CheckCircle2, Circle, LogOut, Timer, Users, Dice5, Hand, Video, Volume2, VolumeX, FlaskConical, Mic, MicOff } from 'lucide-react'
 import DraftSessionControl from '@/components/league/DraftSessionControl'
 import DraftLotteryReveal from '@/components/league/DraftLotteryReveal'
 import DraftPickReveal, { type PickRevealData, type DraftPlayerBrief } from '@/components/league/DraftPickReveal'
@@ -29,6 +29,7 @@ import { primeAudio, playMyTurnBeep, playBeep, setMuted, isMuted } from '@/lib/d
 import { teamInk, teamAccentOnDark, maxTintAlphaForLightText, swatchEdge } from '@/lib/util/contrastColor'
 import { createClient } from '@/lib/supabase/client'
 import { useVisiblePolling } from '@/lib/hooks/useVisiblePolling'
+import { say, sayLater, isVoiceOn, setVoiceOn, stopVoice, teamClip } from '@/lib/draftVoice'
 
 interface Team { id: string; name: string; color: string }
 interface Player { id: string; name: string; number: number | null; position: string | null; plus_one: boolean }
@@ -736,7 +737,8 @@ export default function DraftPortalClient({
       const r = await fetch(`/api/leagues/${leagueId}/drafts/${draftId}/lottery/open`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Draft-Code': auth.plain },
-        body: JSON.stringify({}),
+        // 테스트 세션은 단장 준비 없이도 연다(혼자 테스트)
+        body: JSON.stringify(state?.draft?.is_test ? { force: true } : {}),
       })
       const data = await r.json()
       if (!r.ok) { toast.error(data.error ?? '실패'); return }
@@ -826,17 +828,27 @@ export default function DraftPortalClient({
     }
   }
 
+  // 혼자 테스트(2026-12-03 운영진) — 테스트 세션에서 총무(어드민)는 지금 차례 팀의 단장을 대신한다.
+  // 서버도 테스트 세션에서만 총무 코드로 픽·연장을 받는다(verifyDraftCode).
+  function actingTeamId(): string | null {
+    if (!auth) return null
+    if (auth.role === 'manager') return auth.teamId
+    if (auth.role === 'supervisor' && state?.draft?.is_test) return state?.current_team_id ?? null
+    return null
+  }
+
   // ────────────────── 픽 연장 ──────────────────
   // extending 락으로 스팸 클릭이 여러 번의 연장을 소비하는 것을 방지.
   async function extendPick() {
-    if (!auth || auth.role !== 'manager' || !auth.teamId) return
+    const actTeam = actingTeamId()
+    if (!auth || !actTeam) return
     if (extending) return
     setExtending(true)
     try {
       const r = await fetch(`/api/leagues/${leagueId}/drafts/${draftId}/extend`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Draft-Code': auth.plain },
-        body: JSON.stringify({ team_id: auth.teamId }),
+        body: JSON.stringify({ team_id: actTeam }),
       })
       const data = await r.json()
       if (!r.ok) { toast.error(data.error ?? '연장 실패'); return }
@@ -872,7 +884,8 @@ export default function DraftPortalClient({
   // 실제 픽 제출 — 선수 선택 모달의 확정 바에서 호출.
   // playerId 를 명시적으로 받아 모달 상태와 selectedPlayerId 의 desync 위험 차단.
   async function makePick(playerId: string) {
-    if (!auth || auth.role !== 'manager' || !auth.teamId || !playerId) return
+    const actTeam = actingTeamId()
+    if (!auth || !actTeam || !playerId) return
     try { primeAudio() } catch { /* ignore */ }
     setPicking(true)
     try {
@@ -882,7 +895,7 @@ export default function DraftPortalClient({
           'Content-Type': 'application/json',
           'X-Draft-Code': auth.plain,
         },
-        body: JSON.stringify({ team_id: auth.teamId, league_player_id: playerId }),
+        body: JSON.stringify({ team_id: actTeam, league_player_id: playerId }),
       })
       const data = await r.json()
       if (!r.ok) {
@@ -918,9 +931,13 @@ export default function DraftPortalClient({
 
   const draft = state?.draft
   const teamsById = Object.fromEntries((state?.teams ?? []).map(t => [t.id, t]))
-  const myTeam = auth?.teamId ? teamsById[auth.teamId] : null
+  // 혼자 테스트(테스트 세션의 총무)에서는 「내 팀」 = 지금 차례 팀
+  const myTeamId = auth?.role === 'supervisor' && draft?.is_test ? (state?.current_team_id ?? null) : (auth?.teamId ?? null)
+  const myTeam = myTeamId ? teamsById[myTeamId] : null
   const currentTeam = state?.current_team_id ? teamsById[state.current_team_id] : null
-  const isMyTurn = !!(auth?.role === 'manager' && state?.current_team_id && state.current_team_id === auth.teamId && draft?.status === 'in_progress')
+  const soloTest = auth?.role === 'supervisor' && !!draft?.is_test
+  const isMyTurn = !!(state?.current_team_id && draft?.status === 'in_progress'
+    && ((auth?.role === 'manager' && state.current_team_id === auth.teamId) || soloTest))
 
   // ────────────────── 내 차례 알림 (오디오 + 타이틀 깜빡임) ──────────────────
   // 백그라운드 탭에 있는 단장도 자기 차례 진입을 알아챌 수 있도록.
@@ -1044,14 +1061,65 @@ export default function DraftPortalClient({
   // 모달 (b) 영역용 파생값
   const myPicks = useMemo(
     () => (state?.picks ?? [])
-      .filter(p => p.team_id === auth?.teamId)
+      .filter(p => p.team_id === myTeamId)
       .sort((a, b) => a.pick_number - b.pick_number),
-    [state?.picks, auth?.teamId],
+    [state?.picks, myTeamId],
   )
   const myCaptainName = useMemo(
-    () => (state?.leaders ?? []).find(l => l.team_id === auth?.teamId)?.leader_player_name ?? null,
-    [state?.leaders, auth?.teamId],
+    () => (state?.leaders ?? []).find(l => l.team_id === myTeamId)?.leader_player_name ?? null,
+    [state?.leaders, myTeamId],
   )
+
+  // ────────────────── 사회자 목소리 (2026-12-03) ──────────────────
+  // 상태가 「바뀌는 순간」에만 말한다(첫 로드·새로고침에서는 지난 일을 다시 말하지 않는다).
+  const [voiceOn, setVoiceOnState] = useState(false)
+  useEffect(() => { setVoiceOnState(isVoiceOn()) }, [])
+  useEffect(() => () => stopVoice(), [])
+  function toggleVoice() {
+    const next = !voiceOn
+    setVoiceOn(next)
+    setVoiceOnState(next)
+    if (next) say('welcome')
+    toast(next ? 'AI 사회자 목소리 켬 · 이 기기만' : 'AI 사회자 목소리 끔', { duration: 2000, position: 'bottom-center' })
+  }
+  const voicePrevRef = useRef<{ status: string; race: string | null; picks: number; round: number; clockKey: string | null } | null>(null)
+  useEffect(() => {
+    const d = state?.draft
+    if (!d) return
+    const cur = { status: d.status, race: d.race_started_at ?? null, picks: d.total_picks, round: d.current_round, clockKey: voicePrevRef.current?.clockKey ?? null }
+    const prev = voicePrevRef.current
+    voicePrevRef.current = cur
+    if (!prev || !voiceOn) return
+    if (prev.status !== cur.status) {
+      if (cur.status === 'lottery_waiting') say('lottery_open')
+      else if (cur.status === 'in_progress' && prev.status !== 'in_progress') say('draft_start', 'round_1')
+      else if (cur.status === 'completed') sayLater(4000, 'draft_end')
+    }
+    if (!prev.race && cur.race) say('lottery_go')
+    if (prev.status !== 'lottery_done' && cur.status === 'lottery_done') sayLater(6000, 'lottery_done')
+    if (cur.picks > prev.picks) {
+      const latest = [...(state?.picks ?? [])].sort((a, b) => b.pick_number - a.pick_number)[0]
+      if (latest) {
+        const team = state?.teams.find(t => t.id === latest.team_id)
+        const head = [latest.is_auto ? 'auto_pick' : null, teamClip(latest.team_id, team?.name)]
+        // 1라운드는 이름을 감췄다가 약 12초 뒤에 공개한다 — 목소리도 그때 이름을 부른다
+        if (latest.round_number === 1) { say(...head); sayLater(11500, `player_${latest.player_id}`) }
+        else say(...head, `player_${latest.player_id}`)
+      }
+    }
+    if (cur.status === 'in_progress' && cur.round > prev.round && cur.round > 1) {
+      sayLater(3500, cur.round <= 5 ? `round_${cur.round}` : null)
+    }
+  }, [state?.draft, state?.picks, state?.teams, voiceOn])
+  // 10초 남음 — 마감마다 한 번
+  useEffect(() => {
+    if (!voiceOn || draftRow?.status !== 'in_progress' || !draftRow.pick_deadline) return
+    if (remainingSeconds !== 10) return
+    const p = voicePrevRef.current
+    if (!p || p.clockKey === draftRow.pick_deadline) return
+    p.clockKey = draftRow.pick_deadline
+    say('clock_10')
+  }, [voiceOn, remainingSeconds, draftRow?.status, draftRow?.pick_deadline])
   // 총 라운드 = 팀당 슬롯 수. TeamPickRoster 의 expectedRounds 와 같은 식이라 두 화면 숫자가 어긋나지 않는다.
   const totalRounds = Math.max(
     1,
@@ -1180,6 +1248,17 @@ export default function DraftPortalClient({
             className="min-w-11 min-h-11 inline-flex items-center justify-center rounded-md text-[var(--mm-muted)] hover:text-[var(--mm-ink)] hover:bg-[var(--mm-panel-alt)] cursor-pointer transition-colors duration-200 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
           >
             {soundMuted ? <VolumeX size={20} /> : <Volume2 size={20} />}
+          </button>
+          {/* AI 사회자 목소리 — 기본 꺼짐 · 이 기기만. 빔·스피커 한 대에서만 켠다 */}
+          <button
+            type="button"
+            onClick={toggleVoice}
+            aria-pressed={voiceOn}
+            title={voiceOn ? 'AI 사회자 목소리 끄기' : 'AI 사회자 목소리 켜기 (이 기기만)'}
+            className={`min-h-11 px-2.5 inline-flex items-center gap-1.5 rounded-md border text-sm font-bold whitespace-nowrap cursor-pointer shrink-0 ${voiceOn ? 'bg-[var(--mm-yellow)] border-[var(--mm-yellow-strong)] text-[var(--mm-black)]' : 'border-[var(--mm-rule)] text-[var(--mm-muted)] hover:text-[var(--mm-ink)]'}`}
+          >
+            {voiceOn ? <Mic size={16} aria-hidden /> : <MicOff size={16} aria-hidden />}
+            <span className="hidden sm:inline">AI 목소리</span>
           </button>
           {!auth && embedded ? (
             loginState === 'login' && onLogin ? (
@@ -1476,7 +1555,7 @@ export default function DraftPortalClient({
           inGrace={graceInfo.inGrace}
           graceSeconds={graceInfo.remaining}
           clockPending={clockPending}
-          extensionsUsed={auth?.teamId ? (draft.extensions_used?.[auth.teamId] ?? 0) : 0}
+          extensionsUsed={myTeamId ? (draft.extensions_used?.[myTeamId] ?? 0) : 0}
           onExtend={extendPick}
           extending={extending}
           team={myTeam ?? null}

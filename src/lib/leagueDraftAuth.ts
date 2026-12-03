@@ -59,10 +59,16 @@ export async function verifyDraftCode(
     .limit(1)
 
   const row = (rows ?? [])[0] as { id: string; code_hash: string; plain_code?: string | null; label: string; team_id: string; role: 'manager' | 'supervisor' } | undefined
-  if (!row) return { valid: false }
-
-  const ok = await codeMatches(plain, row)
-  if (!ok) return { valid: false }
+  const ok = row ? await codeMatches(plain, row) : false
+  if (!row || !ok) {
+    // 혼자 테스트(2026-12-03 운영진): 그 분기 세션이 **테스트 세션**이면 총무 코드로도 모든 팀의 픽·연장·준비를 받는다.
+    // 실전 세션에서는 절대 통과하지 않는다 — 팀 대신 지명은 리허설 전용.
+    const { data: dr } = await supabase.from('league_drafts').select('is_test').eq('quarter_id', quarterId).maybeSingle()
+    if (!(dr as { is_test?: boolean } | null)?.is_test) return { valid: false }
+    const sup = await verifySupervisorCode(req, leagueId, quarterId)
+    if (!sup.valid) return { valid: false }
+    return { valid: true, codeId: sup.codeId, teamId, label: sup.label, role: 'manager' }
+  }
 
   // 마지막 사용 시각 갱신 (비차단 — await 으로 처리하지만 빠름)
   await supabase
