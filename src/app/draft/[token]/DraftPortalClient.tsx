@@ -505,11 +505,14 @@ export default function DraftPortalClient({
     setPickReveal(data)
   }, [state?.picks, state?.teams, state?.available_players, showLottery, auth?.role, auth?.teamId, selectPlayer])
 
-  // 드래프트 완료 감지 — completed 진입 시 자동 풀스크린 결과 모달.
-  // 사용자가 명시적으로 '닫기' 누르기 전까지는 새로고침/재방문 시에도 자동 재오픈.
-  // (이전: sessionStorage 가드로 1회만 노출 → 사용자가 우연히 닫으면 결과를 못 보는 문제)
+  // 드래프트 완료 감지 — 이 화면에서 「진행 중 → 완료」로 바뀌는 순간에만 결과 창을 띄운다(2026-12-03 운영진).
+  // 이미 끝난 분기를 열 때는 띄우지 않는다 — 「결과 보기」를 눌러야 나온다.
+  const finalPrevStatusRef = useRef<string | null>(null)
   useEffect(() => {
-    if (state?.draft?.status !== 'completed') return
+    const st = state?.draft?.status ?? null
+    const prev = finalPrevStatusRef.current
+    finalPrevStatusRef.current = st
+    if (st !== 'completed' || !prev || prev === 'completed') return
     if (finalDismissedThisSession) return
     setShowFinal(true)
   }, [state?.draft?.status, finalDismissedThisSession])
@@ -1434,7 +1437,7 @@ export default function DraftPortalClient({
                     onClick={() => setShowFinal(true)}
                     className="mt-3 w-full sm:w-auto min-h-11 px-5 rounded-xl bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] text-base font-bold cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
                   >
-                    결과 다시 보기
+                    결과 보기
                   </button>
                 )}
               </div>
