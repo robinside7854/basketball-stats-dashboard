@@ -1079,6 +1079,17 @@ export default function DraftPortalClient({
   const statusNow = state?.draft?.status
   useEffect(() => { if (statusNow) onStatus?.(statusNow) }, [statusNow, onStatus])
 
+  // 준비 단계 → 준비 체크 열기(2026-12-03 — 드래프트 탭에서 시작 단추가 사라졌다)
+  const [openingReady, setOpeningReady] = useState(false)
+  async function openReadyCheck() {
+    if (!auth || !state?.draft) return
+    setOpeningReady(true)
+    const res = await fetch(`/api/leagues/${leagueId}/drafts/${state.draft.id}/open-ready`, { method: 'POST', headers: { 'X-Draft-Code': auth.plain } })
+    setOpeningReady(false)
+    if (res.ok) { toast.success('준비 체크 시작'); void fetchState() }
+    else { const d = await res.json().catch(() => ({})); toast.error((d as { error?: string }).error ?? '시작 실패') }
+  }
+
   // ────────────────── 사회자 목소리 (2026-12-03) ──────────────────
   // 상태가 「바뀌는 순간」에만 말한다(첫 로드·새로고침에서는 지난 일을 다시 말하지 않는다).
   const [voiceOn, setVoiceOnState] = useState(false)
@@ -1341,13 +1352,14 @@ export default function DraftPortalClient({
             let title = ''
             let helper = ''
             let tint = 'border-[var(--mm-rule)] bg-[var(--mm-panel)]'
-            let action: 'ready' | 'pick' | 'final' | null = null
+            let action: 'open' | 'ready' | 'pick' | 'final' | null = null
 
             if (status === 'setup') {
               title = '곧 시작합니다'
               helper = isSupervisor
-                ? '아래 운영 패널에서 명단·팀장 정리.'
+                ? '명단·팀장 확인 뒤 시작.'
                 : '총무가 참가 명단을 정리하는 중입니다. 이 화면을 켜두세요.'
+              if (isSupervisor) action = 'open'
             } else if (status === 'ready_check') {
               if (isManager && iAmReady) {
                 title = `준비 완료 — ${readyDone}/${readyTotal}명`
@@ -1408,6 +1420,16 @@ export default function DraftPortalClient({
                 <h2 className="text-xl sm:text-3xl lg:text-5xl font-black text-[var(--mm-ink)] leading-tight break-keep text-balance">{title}</h2>
                 {helper && <p className="text-sm sm:text-base text-[var(--mm-ink-soft)] mt-2 leading-relaxed break-keep">{helper}</p>}
                 {/* 이 카드의 유일한 주요 액션 */}
+                {action === 'open' && (
+                  <button
+                    type="button"
+                    onClick={openReadyCheck}
+                    disabled={openingReady}
+                    className="mt-3 w-full sm:w-auto min-h-[56px] px-6 rounded-xl bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] text-lg font-black cursor-pointer disabled:opacity-60"
+                  >
+                    드래프트 시작 (준비 체크)
+                  </button>
+                )}
                 {action === 'ready' && (
                   <button
                     type="button"
