@@ -1,8 +1,14 @@
 // 드래프트 효과음 — ElevenLabs 로 만든 파일(public/draft-sound, 2026-12-04 운영진).
 // 종전 WebAudio 합성음(삐- 소리)은 촌스럽다고 해서 모두 파일로 바꿨다. 함수 이름·음소거 토글은 그대로.
 
+// 소리 끄기 — 이 기기에 기억한다(새로고침해도 유지, 2026-12-04 점검). 효과음·배경음악·사회자 목소리 모두 이 값을 본다.
+const MUTE_KEY = 'draft_sound_muted'
 let muted = false
-export function setMuted(m: boolean) { muted = m }
+try { if (typeof window !== 'undefined') muted = localStorage.getItem(MUTE_KEY) === '1' } catch { /* ignore */ }
+export function setMuted(m: boolean) {
+  muted = m
+  try { localStorage.setItem(MUTE_KEY, m ? '1' : '0') } catch { /* ignore */ }
+}
 export function isMuted() { return muted }
 /** 예전엔 오디오 컨텍스트를 열었다 — 파일 재생이라 할 일이 없다(부르는 곳은 그대로 둔다) */
 export function primeAudio() { /* no-op */ }

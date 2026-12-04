@@ -68,7 +68,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ leagueI
       if (error || !ins) return NextResponse.json({ error: error?.message ?? '총무 입장 실패' }, { status: 500 })
       row = { id: (ins as { id: string }).id, plain_code: plain }
     }
-    return NextResponse.json({ matched: { code_id: row.id, role: 'supervisor', team_id: null, label: supLabel, plain } })
+    // 운영진 겸 팀장(실전) — 자기 팀 준비·지명은 총무 코드로 한다(verifyDraftCode ②). 화면이 「내 팀」을 알게 팀을 같이 준다.
+    let ownTeam: string | null = null
+    if (!d.is_test) {
+      const { data: l } = await sb.from('league_team_quarter_leaders')
+        .select('team_id').eq('quarter_id', d.quarter_id).eq('leader_player_id', session.pid).limit(1)
+      ownTeam = ((l ?? [])[0] as { team_id?: string } | undefined)?.team_id ?? null
+    }
+    return NextResponse.json({ matched: { code_id: row.id, role: 'supervisor', team_id: ownTeam, label: supLabel, plain } })
   }
 
   // ② 팀장 → 단장

@@ -51,7 +51,7 @@ export function resumeBgm() {
 }
 
 export function playSfx(id: Sfx, volume = 0.6) {
-  if (typeof window === 'undefined') return
+  if (typeof window === 'undefined' || muteAll) return
   const a = new Audio(`/draft-sound/${id}.mp3`)
   a.volume = volume
   a.play().catch(() => {})

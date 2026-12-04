@@ -63,7 +63,7 @@ export async function POST(
   if (d.applied_at) return NextResponse.json({ error: '이미 리그에 반영한 드래프트예요 — 소속은 팀 탭 「명단 편집」에서 고쳐 주세요' }, { status: 409 })
 
   // 감사 로그에 "몇 명의 분기 멤버십이 되돌아갔는지" 를 남기기 위해 블록 밖에서 센다.
-  let revertedMemberships = 0
+  const revertedMemberships = 0
 
   if (deletePicks) {
     // 픽 기록 조회 (멤버십 정리용)
