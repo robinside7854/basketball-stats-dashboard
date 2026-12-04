@@ -748,7 +748,7 @@ export default function DraftPortalClient({
 
   // 지명부터 다시(2026-12-04 운영진) — 추첨 순서는 그대로, 픽만 지우고 1라운드 1픽으로
   const [confirmRepick, setConfirmRepick] = useState(false)
-  async function restartPicks(mode: 'lottery' | 'picks') {
+  async function restartPicks(mode: 'full' | 'lottery' | 'picks') {
     setConfirmRepick(false)
     if (!auth || auth.role !== 'supervisor') return
     const r = await fetch(`/api/admin/leagues/${leagueId}/drafts/${draftId}/reset`, {
@@ -758,7 +758,7 @@ export default function DraftPortalClient({
     }).catch(() => null)
     const d = await r?.json().catch(() => ({}))
     if (!r?.ok) { toast.error((d as { error?: string })?.error ?? '다시 시작 실패'); return }
-    toast.success(mode === 'lottery' ? '추첨 시작 전으로 돌아갔어요' : '지명을 처음부터 다시 시작해요')
+    toast.success(mode === 'full' ? '세션 설정 단계로 돌아갔어요' : mode === 'lottery' ? '추첨 시작 전으로 돌아갔어요' : '지명을 처음부터 다시 시작해요')
   }
 
   async function openLotteryScreen() {
@@ -1431,6 +1431,11 @@ export default function DraftPortalClient({
                     <div className="w-full max-w-sm rounded-xl bg-[var(--mm-panel)] p-4 space-y-3" onClick={e => e.stopPropagation()}>
                       <p className="text-lg font-black text-[var(--mm-ink)]">어디서부터 다시 할까요?</p>
                       <p className="text-sm text-[var(--mm-ink-soft)] break-keep">지명한 선수는 모두 지워져요.</p>
+                      <button type="button" onClick={() => void restartPicks('full')}
+                        className="mm-press w-full min-h-11 px-3 py-2 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] text-[var(--mm-ink)] text-left cursor-pointer">
+                        <span className="block text-base font-black">0. 세션 설정부터 다시 하기</span>
+                        <span className="block text-xs font-bold break-keep">팀장·참여 선수·추첨 확률을 다시 정해요. 준비 확인도 다시.</span>
+                      </button>
                       <button type="button" onClick={() => void restartPicks('lottery')}
                         className="mm-press w-full min-h-11 px-3 py-2 rounded-[var(--mm-radius-ctl)] bg-[var(--mm-yellow)] text-[var(--mm-black)] text-left cursor-pointer">
                         <span className="block text-base font-black">1. 추첨부터 다시 하기</span>
