@@ -2,7 +2,7 @@
 import { useOpenPlayerCard } from '@/contexts/PlayerCardContext'
 import { Fragment, useState, useEffect, useMemo, useRef, Suspense } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
-import { Trophy, TrendingUp, ChevronUp, ChevronDown, ArrowDown, ArrowUp, RotateCw } from 'lucide-react'
+import { Trophy, TrendingUp, ChevronUp, ChevronDown, RotateCw } from 'lucide-react'
 import { useOptionalCurrentUser } from '@/contexts/LeagueAuthContext'
 import StatsSkeleton from '@/components/league/stats/StatsSkeleton'
 import TopFiveSlot, { type TopFivePlayer } from '@/components/league/stats/TopFiveSlot'
@@ -131,6 +131,8 @@ function rankTier(rank: number | null): { color: string; bg: string; accent: str
 // 폰(<md)에서는 넓은 표 대신 카드 한 장에 한 사람. 정렬 지표를 크게, 보조 숫자 3~4개는 아래 한 줄에.
 // (1위 대비 막대는 2026-10-25 운영진 결정으로 걷어냈다 — 막대 계산·범례도 2026-10-26 정리)
 // 카드 전체가 선수 상세(퀵뷰) 열기. 안에 용어 툴팁 버튼이 있어 <button> 대신 role="button" div.
+// 적을수록 좋은 지표 — 정렬·TOP 3 모두 적은 순
+const LOW_BETTER = new Set<string>(['tov_pct', 'topg', 'tov'])
 type CardItem = { key: string; label: string; value: string; active?: boolean; sub?: string; onTap?: () => void }
 
 // 「내 기록」 강조 — 2026-11-08 운영진: 바탕을 칠하지 않고 노란 테두리만. 목록 안 원래 자리와 맨 위 고정 줄이 같은 모양.
@@ -274,7 +276,8 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   const [error, setError] = useState(false)  // 응답 실패·네트워크 오류 — 「데이터 없음」과 구분한다
   const [reloadKey, setReloadKey] = useState(0)  // 「다시 시도」 — 같은 조건으로 한 번 더 부른다
   const [sortKey, setSortKey] = useState<SortKey>('ppg')
-  const [sortDir, setSortDir] = useState<'asc'|'desc'>('desc')
+  // 정렬 방향은 늘 「좋은 순」(2026-12-04 운영진 — 내림차순 단추 삭제). 턴오버·턴오버율만 적은 순.
+  const sortDir: 'asc' | 'desc' = LOW_BETTER.has(sortKey) ? 'asc' : 'desc'
   // 「고급 지표」 표는 2026-12-04 운영진 결정으로 없앴다 — 속공 득점·더블더블·유효 야투율만 정렬 고르기에 합침(어시/턴오버·트리플더블 삭제).
   const [viewMode, setViewMode] = useState<ViewMode>('avg')
   // 「전체 순위 | 같은 포지션」 (2026-10-17) — 같은 포지션이면 그 그룹 선수만 모아 같은 규칙으로 순위를 다시 센다.
@@ -289,28 +292,29 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   const listRef = useRef<HTMLDivElement>(null)
   const topRef = useRef<HTMLDivElement>(null)
   const [navH, setNavH] = useState(0)
-  const [barH, setBarH] = useState(0)
+  const barH = 0  // 따라다니던 정렬 줄은 2026-12-04 에 없앴다(칩 격자는 TOP 3 바로 위에 붙박이)
   useEffect(() => {
     const nav = document.querySelector<HTMLElement>('.mm-rec-hide.sticky')
     const measure = () => {
       setNavH(nav ? nav.getBoundingClientRect().height : 0)
-      setBarH(sortBarRef.current ? sortBarRef.current.getBoundingClientRect().height : 0)
     }
     measure()
     const ro = new ResizeObserver(measure)
     if (nav) ro.observe(nav)
-    if (sortBarRef.current) ro.observe(sortBarRef.current)
     return () => ro.disconnect()
   }, [])
   // 표 머리가 화면 위쪽(정렬 줄 바로 아래)에 오게 — 이미 그 근처면 움직이지 않는다
   // (2026-12-04 운영진) 종목을 바꾸면 TOP 3 로 간다 — 목록(4위부터)으로 내려가 1~3위가 화면 밖이었다
   function scrollToList() {
     requestAnimationFrame(() => {
-      const el = topRef.current ?? listRef.current
-      if (!el) return
+      const top3 = topRef.current
+      const el = sortBarRef.current ?? top3
+      if (!el || !top3) return
+      const r = top3.getBoundingClientRect()
+      // TOP 3 사진이 이미 화면 안에 있으면 움직이지 않는다
+      if (r.top >= navH && r.top < window.innerHeight * 0.55) return
       const top = el.getBoundingClientRect().top
-      const target = navH + barH + 8
-      if (Math.abs(top - target) < 24) return
+      const target = navH + 8
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       window.scrollTo({ top: window.scrollY + top - target, behavior: reduce ? 'auto' : 'smooth' })
     })
@@ -389,9 +393,9 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   }, [teamParam, teamOptions])
 
   function handleSort(key: SortKey) {
-    if (key === sortKey) setSortDir(d => d === 'desc' ? 'asc' : 'desc')
+    if (key === sortKey) return
     // 턴오버율은 낮을수록 좋다 — 처음 누르면 낮은 순(TOP 5 와 같은 방향)
-    else { setSortKey(key); setSortDir(key === 'tov_pct' ? 'asc' : 'desc') }
+    setSortKey(key)
   }
 
   // 자동 임계값: 해당 기간 내 열린 라운드(경기일)의 30% 이상 참여.
@@ -560,7 +564,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
       const pool = (pk ? eligibleBase.filter(p => meetsAttemptMin(p, pk)) : eligibleBase)
         .filter(p => sortKey !== 'tov_pct' || p.tov_pct != null)
       // 턴오버·턴오버율은 낮을수록 좋다 — TOP 5 도 낮은 순
-      const low = sortKey === 'tov_pct'
+      const low = LOW_BETTER.has(sortKey)
       const sorted = [...pool].sort((a, b) => (low ? -1 : 1) * (((b[sortKey] as number) ?? 0) - ((a[sortKey] as number) ?? 0))).slice(0, 3)
       return {
         key: `basic:${sortKey}:${viewMode}`,
@@ -597,7 +601,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   // 맨 위 고정은 5위 밖일 때만 — 5위 안이면 TOP 5·목록 첫 화면에 이미 보여 같은 기록이 두 번 나왔다(2026-11-08 운영진)
   const pinBasic = me != null && !(myBasicRank != null && myBasicRank <= 5)
   // 폰 카드 목록은 4위부터(2026-12-04) — 1~3위는 바로 위 TOP 3 사진 칸에 있다. 뒤집어 정렬했을 땐 그대로 다 보인다
-  const skipTop3 = sortDir === (sortKey === 'tov_pct' ? 'asc' : 'desc') && topFive.players.length === 3
+  const skipTop3 = topFive.players.length === 3
     && visibleBasic.slice(0, 3).every((p, i) => p.player_id === topFive.players[i]?.id)
   // 모바일 카드 — 세 모드가 목록·고정 줄에서 같은 모양을 쓴다
   function basicCard(p: PlayerStat, rank: number | null, opts: { pinned?: boolean; key?: string } = {}) {
@@ -750,72 +754,74 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
       </tr>
     )
   }
-  // TOP 5 바로 아래 한 줄 — 정렬(폰) · 순위 범위. 첫 화면에 숫자가 먼저 들어오게 머리 카드에서 내렸다(2026-10-26).
-  //   PC 는 표 머리를 눌러 정렬하므로 정렬 선택은 폰에만 둔다.
-  const sortOpts = { cols: ALL_COLS.map(c => ({ key: c.key as string, label: c.label, more: !!c.more })), active: sortKey as string, dir: sortDir, onPick: (k: string) => { setSortKey(k as SortKey); setSortDir(k === 'tov_pct' ? 'asc' : 'desc') }, flip: () => setSortDir(d => d === 'desc' ? 'asc' : 'desc') }
-  const selectCls = 'min-w-0 flex-1 md:flex-none min-h-11 px-2 text-base font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]'
-  const selectStyle: React.CSSProperties = { background: 'var(--mm-panel)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }
-  const scopeValue = rankScope === 'pos' ? posGroup : 'all'
-  const scopeSelect = (
-    <select aria-label="순위 범위" value={scopeValue}
-      onChange={e => {
-        const v = e.target.value
-        if (v === 'all') setRankScope('all')
-        else { setRankScope('pos'); setPosGroup(v as PositionGroupCode) }
-        scrollToList()
-      }}
-      className={selectCls} style={selectStyle}>
-      <option value="all">전체 순위</option>
-      {POSITION_GROUPS.map(g => <option key={g.code} value={g.code}>{g.label} 중 순위</option>)}
-    </select>
-  )
-  // 정렬 고르기는 TOP 5 카드 밖, 화면 위에 붙어 따라다니는 줄로 옮겼다(2026-11-08 운영진 —
-  //   「스탯을 누르면 표가 바뀌는데 그 사이가 멀어 누르고 스크롤해야 한다」). 고르면 표 머리로 저절로 스크롤.
-  //   PC 는 표 머리를 눌러도 되고, 같은 정렬을 이 줄의 칩으로도 고른다.
+  // 종목 고르기 = 칩 격자 · 순위 범위 = 세 칸 스위치(2026-12-04 운영진 — 드롭다운·방향 단추 지양).
+  //   폰 4칸×2줄(주요 8개) + 「더 보기」(자유투·속공·더블더블·유효 야투율) · PC 는 12개 한 번에.
+  //   TOP 3 바로 위에 붙박이 — 고르면 바로 아래 TOP 3 가 바뀐다(화면 밖이면 그 자리로 스크롤).
+  const EXTRA_KEYS = new Set<string>(['ft_pct', 'ftm', 'fbpg', 'fb_pts', 'dd2', 'efg_pct'])
+  const sortCols = ALL_COLS.filter(c => c.key !== 'gp')
+  const mainCols = sortCols.filter(c => !EXTRA_KEYS.has(c.key))
+  const extraCols = sortCols.filter(c => EXTRA_KEYS.has(c.key))
+  const [extraOpen, setExtraOpen] = useState(false)
+  const extraShown = extraOpen || EXTRA_KEYS.has(sortKey)
   const topFiveFooter = (
     <div className="mt-3">
       <AttemptRuleCaption k={basicPctKey} />
     </div>
   )
-  const pickSort = (k: string) => { sortOpts.onPick(k); scrollToList() }
-  const flipSort = () => { sortOpts.flip(); scrollToList() }
+  const pickSort = (k: string) => { setSortKey(k as SortKey); scrollToList() }
+  const segBtn = (on: boolean): React.CSSProperties => on
+    ? { background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)' }
+    : { background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)' }
+  const catBtn = (c: BasicCol) => (
+    <button key={c.key} type="button" aria-pressed={sortKey === c.key} onClick={() => pickSort(c.key)}
+      className="mm-press min-h-11 px-1 text-sm font-bold whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+      style={{ ...segBtn(sortKey === c.key), borderRadius: 'var(--mm-radius-chip)' }}>
+      {c.label}
+    </button>
+  )
+  const scopeOpts: { v: string; label: string }[] = [{ v: 'all', label: '전체' }, ...POSITION_GROUPS.map(g => ({ v: g.code as string, label: g.label }))]
+  const scopeValue = rankScope === 'pos' ? posGroup : 'all'
   const sortBar = (
-    <div
-      ref={sortBarRef}
-      className="sticky z-[9] -mx-1 px-1 py-2"
-      style={{ top: navH, background: 'var(--mm-ground)', boxShadow: '0 1px 0 var(--mm-rule)' }}
-    >
-      <div className="flex items-center gap-2 lg:hidden">
-        <select aria-label="정렬 기준 (TOP 3 함께 바뀜)" value={sortOpts.active} onChange={e => pickSort(e.target.value)}
-          className={selectCls} style={selectStyle}>
-          {sortOpts.cols.filter(c => !c.more).map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
-          {sortOpts.cols.some(c => c.more) && (
-            <optgroup label="그 밖의 지표">
-              {sortOpts.cols.filter(c => c.more).map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
-            </optgroup>
-          )}
-        </select>
-        <button type="button" onClick={flipSort}
-          aria-label={sortOpts.dir === 'desc' ? '높은 순 — 눌러서 낮은 순으로' : '낮은 순 — 눌러서 높은 순으로'}
-          className="mm-press shrink-0 inline-flex items-center justify-center size-11 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
-          style={selectStyle}>
-          {sortOpts.dir === 'desc' ? <ArrowDown size={16} aria-hidden /> : <ArrowUp size={16} aria-hidden />}
-        </button>
-        {scopeSelect}
+    <SectionCard variant="standalone">
+      <div ref={sortBarRef} style={{ scrollMarginTop: navH + 8 }} className="space-y-2">
+        <div role="group" aria-label="종목 (TOP 3 함께 바뀜)" className="grid grid-cols-4 gap-1.5 lg:grid-cols-6 xl:grid-cols-12">
+          {mainCols.map(catBtn)}
+          {/* PC 는 넉넉해 「더 보기」 없이 다 보인다 */}
+          {extraCols.map(c => <span key={c.key} className="hidden lg:contents">{catBtn(c)}</span>)}
+        </div>
+        {extraCols.length > 0 && (
+          <div className="lg:hidden">
+            {extraShown ? (
+              <div role="group" aria-label="그 밖의 종목" className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">{extraCols.map(catBtn)}</div>
+            ) : (
+              <button type="button" onClick={() => setExtraOpen(true)} aria-expanded={false}
+                className="w-full min-h-11 text-xs font-bold cursor-pointer break-keep underline underline-offset-4"
+                style={{ color: 'var(--mm-ink-soft)' }}>
+                + 더 보기 · {extraCols.map(c => c.label).join(' · ')}
+              </button>
+            )}
+          </div>
+        )}
+        <div role="group" aria-label="순위 범위" className="mm-seg-full gap-0 overflow-hidden lg:max-w-md"
+          style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
+          {scopeOpts.map((o, i) => {
+            const on = scopeValue === o.v
+            return (
+              <button key={o.v} type="button" aria-pressed={on}
+                onClick={() => {
+                  if (o.v === 'all') setRankScope('all')
+                  else { setRankScope('pos'); setPosGroup(o.v as PositionGroupCode) }
+                  scrollToList()
+                }}
+                className="min-h-11 px-1 text-sm font-bold whitespace-nowrap cursor-pointer"
+                style={{ ...(on ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)' } : { background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)' }), ...(i > 0 ? { borderLeft: '1px solid var(--mm-rule)' } : {}) }}>
+                {o.label}
+              </button>
+            )
+          })}
+        </div>
       </div>
-      <div className="hidden lg:flex flex-wrap items-center gap-1.5">
-        {sortOpts.cols.filter(c => c.key !== 'gp').map(c => (
-          <Chip key={c.key} as="button" size="md" selected={sortOpts.active === c.key}
-            onClick={() => (sortOpts.active === c.key ? flipSort() : pickSort(c.key))}>
-            <span className="inline-flex items-center gap-1">
-              {c.label}
-              {sortOpts.active === c.key && (sortOpts.dir === 'desc' ? <ArrowDown size={13} aria-hidden /> : <ArrowUp size={13} aria-hidden />)}
-            </span>
-          </Chip>
-        ))}
-        <span className="ml-auto">{scopeSelect}</span>
-      </div>
-    </div>
+    </SectionCard>
   )
 
   if (gated) {
