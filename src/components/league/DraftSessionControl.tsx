@@ -97,6 +97,22 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
   const [pool, setPool] = useState<string[]>([])
   const [leaders, setLeaders] = useState<Leader[]>([])
   const [players, setPlayers] = useState<Player[]>([])
+  // 지난 분기 출석률(선수 id → 0~1) — 참여 선수 정렬용
+  const [prevAttend, setPrevAttend] = useState<Record<string, number>>({})
+  useEffect(() => {
+    let off = false
+    void (async () => {
+      const qs = await fetch(`/api/leagues/${leagueId}/quarters`).then(r => r.json()).catch(() => []) as { id: string; year: number; quarter: number; kind?: string }[]
+      const list = (Array.isArray(qs) ? qs : []).filter(q => q.kind !== 'tournament').sort((a, b) => a.year - b.year || a.quarter - b.quarter)
+      const i = list.findIndex(q => q.id === quarterId)
+      const prev = i > 0 ? list[i - 1] : null
+      if (!prev) return
+      const res = await fetch(`/api/leagues/${leagueId}/roster-cards?quarterId=${prev.id}`).then(r => (r.ok ? r.json() : null)).catch(() => null) as { players?: { id: string; attendance?: { quarter?: { rate: number } | null } }[] } | null
+      if (off || !res?.players) return
+      setPrevAttend(Object.fromEntries(res.players.map(p => [p.id, p.attendance?.quarter?.rate ?? 0])))
+    })()
+    return () => { off = true }
+  }, [leagueId, quarterId])
   const [loading, setLoading] = useState(true)
   const [acting, setActing] = useState(false)
 
@@ -210,7 +226,9 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
   // 탈퇴 회원(is_active=false)·게스트 제외한 별도 리스트. 게스트는 그날 한 번 뛰러 온 사람이라
   // 분기 소속을 정하는 드래프트 대상이 아니다.
   const rosterPlayers = players.filter(p => p.is_active !== false)
+  // 지난 분기 출석률 높은 순(2026-12-04 운영진) — 같으면 이름순
   const activePlayers = rosterPlayers.filter(p => !isGuestPlayer(p))
+    .sort((a, b) => (prevAttend[b.id] ?? -1) - (prevAttend[a.id] ?? -1) || a.name.localeCompare(b.name, 'ko'))
   const guestExcluded = rosterPlayers.length - activePlayers.length
 
   async function createSession() {
@@ -587,22 +605,21 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
             <button onClick={() => setPoolSel(new Set())} className={chipButton}>해제</button>
           </div>
         </div>
-        <div className="max-h-72 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-1.5 pr-1">
+        <div className="max-h-96 overflow-y-auto grid grid-cols-3 lg:grid-cols-5 gap-1.5 pr-1">
           {activePlayers.map(p => {
             const isLeader = leaderIds.has(p.id)
             const checked = poolSel.has(p.id)
             return (
               <button key={p.id} disabled={isLeader}
                 onClick={() => setPoolSel(prev => { const n = new Set(prev); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n })}
-                className={`flex items-center gap-2 px-2.5 py-2 min-h-11 rounded-[var(--mm-radius-ctl)] border text-left text-sm transition-colors min-w-0 ${
+                className={`flex items-center gap-1 sm:gap-2 px-1.5 sm:px-2.5 py-2 min-h-11 rounded-[var(--mm-radius-ctl)] border text-left text-sm transition-colors min-w-0 ${
                   isLeader ? 'bg-[var(--mm-yellow-soft)] border-[var(--mm-yellow-strong)]/40 opacity-70 cursor-not-allowed'
                   : checked ? 'bg-[var(--mm-positive-bg)] border-[var(--mm-positive)]/50 cursor-pointer'
                   : 'bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] hover:border-[var(--mm-muted)] cursor-pointer'
                 }`}>
                 {isLeader ? <Crown size={14} className="text-[var(--mm-yellow-strong)] shrink-0" /> : checked ? <CheckCircle2 size={14} className="text-[var(--mm-positive)] shrink-0" /> : <Circle size={14} className="text-[var(--mm-muted)] shrink-0" />}
                 <span className="text-[var(--mm-ink)] font-bold whitespace-nowrap">{p.name}</span>
-                {p.number != null && <span className="hidden sm:inline text-sm text-[var(--mm-muted)] shrink-0">#{p.number}</span>}
-                {isLeader && <span className="hidden sm:inline text-sm text-[var(--mm-yellow-strong)] ml-auto shrink-0 font-bold">팀장</span>}
+                {prevAttend[p.id] != null && <span className="hidden sm:inline ml-auto text-xs text-[var(--mm-muted)] whitespace-nowrap shrink-0">{Math.round(prevAttend[p.id] * 100)}%</span>}
               </button>
             )
           })}
@@ -676,51 +693,7 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
         </div>
         {editorBlock}
 
-        {/* 추첨 확률 — 균등 / 가중 */}
-        <div className="rounded-lg border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] p-3 space-y-2">
-          <p className="text-base font-bold text-[var(--mm-ink)]">추첨 확률</p>
-          <div className="mm-seg gap-2">
-            {(['equal', 'weighted'] as const).map(m => (
-              <button key={m} type="button" onClick={() => setOddsMode(m)} aria-pressed={oddsMode === m}
-                className={`min-h-11 px-3 rounded-[var(--mm-radius-ctl)] border text-sm font-bold cursor-pointer ${oddsMode === m ? 'bg-[var(--mm-yellow)] text-[var(--mm-black)] border-[var(--mm-yellow-strong)]' : 'bg-[var(--mm-panel)] text-[var(--mm-ink)] border-[var(--mm-rule)]'}`}>
-                {m === 'equal' ? '균등' : '가중치'}
-              </button>
-            ))}
-          </div>
-          {oddsMode === 'weighted' && (
-            <div className="space-y-1.5">
-              {teams.map(t => (
-                <label key={t.id} className="flex items-center gap-2">
-                  <span className="flex-1 min-w-0 text-sm font-bold text-[var(--mm-ink)] whitespace-nowrap">{t.name}</span>
-                  <input type="number" inputMode="decimal" min={0} max={100} value={weights[t.id] ?? ''}
-                    onChange={e => setWeights(w => ({ ...w, [t.id]: e.target.value }))}
-                    className="w-20 min-h-11 px-2 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel)] text-right text-base" />
-                  <span className="text-sm text-[var(--mm-ink-soft)]">%</span>
-                </label>
-              ))}
-              <p className="text-xs text-[var(--mm-ink-soft)]">합 {teams.reduce((a, t) => a + (Number(weights[t.id]) || 0), 0)}% · 100% 로 맞추기</p>
-            </div>
-          )}
-        </div>
-
-        {/* 사회자 목소리 — 생성 때만 정한다(진행 중엔 못 끈다, 2026-12-03 운영진) */}
-        <div className="rounded-lg border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] p-3">
-          <label className="flex items-start gap-3 min-h-11 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={voiceNew}
-              onChange={e => setVoiceNew(e.target.checked)}
-              className="mt-1 w-5 h-5 shrink-0 cursor-pointer accent-[var(--mm-yellow-strong)]"
-            />
-            <span className="min-w-0">
-              <span className="block text-base font-bold text-[var(--mm-ink)] break-keep">AI 사회자 목소리</span>
-              <span className="block text-sm text-[var(--mm-ink-soft)] leading-relaxed mt-1 break-keep">
-                켜면 모든 참가자 화면에서 나와요. 진행 중엔 못 바꿔요.
-              </span>
-            </span>
-          </label>
-        </div>
-
+        {/* 추첨 확률·사회자 목소리는 세션을 만든 뒤 진행 화면 「운영 패널」에서 정한다(2026-12-04 운영진) */}
         {/* 리허설 스위치 — 생성 시점에만 고를 수 있다 */}
         <div className="rounded-lg border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] p-3">
           <label className="flex items-start gap-3 min-h-11 cursor-pointer">
