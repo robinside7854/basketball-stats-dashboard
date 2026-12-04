@@ -353,7 +353,7 @@ export default async function HighlightsFeedPage({
     )
   } else if (playerId) {
     if (!playerData) {
-      body = <EmptyState icon={UserX} title="선수를 찾을 수 없어요" description="명단에 없거나 잘못된 링크. 위 「선수」에서 다시 선택." />
+      body = <EmptyState icon={UserX} title="선수를 찾을 수 없어요" description="잘못된 링크 · 위 「선수」에서 선택" />
     } else {
       // 핀 상태 · 편집 UI 초기값 (개인 상태라 캐시 밖). team_id 로 소속 확인 — 명단은 팀 소유.
       const sb = createClient()
@@ -483,7 +483,7 @@ function DayCards({ hl, rounds, records, lead }: { hl: string; rounds: LandingRo
       <EmptyState
         icon={Film}
         title="아직 경기한 날이 없어요"
-        description="경기가 열리면 날짜 표시. 영상·기록 뒤 재생 가능."
+        description="경기가 열리면 날짜가 보여요"
       />
     )
   }
