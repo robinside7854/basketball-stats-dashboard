@@ -236,6 +236,15 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   // 페이지 간 분기 선택 공유 + 분기 목록의 단일 출처 (LeagueQuarterContext).
   //   목록·기본 분기(지금 분기) 판정은 컨텍스트가 한다 — 여기서 /quarters 를 다시 부르지 않는다.
   const { selectedQuarterId, setSelectedQuarterId, quarters, ready: quarterReady } = useLeagueQuarter()
+  // 시작한 분기만(오늘 KST 기준 시작일이 지났거나 지금 분기) · 대회 분기 제외
+  const startedQuarters = useMemo(() => {
+    const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
+    return quarters.filter(q => q.kind !== 'tournament' && (q.is_current || q.id === selectedQuarterId || !q.start_date || q.start_date <= today))
+  }, [quarters, selectedQuarterId])
+  const seasonYears = useMemo(() => [...new Set(startedQuarters.map(q => q.year))].sort((a, b) => b - a), [startedQuarters])
+  const [seasonPick, setSeasonPick] = useState<number | null>(null)
+  const selectedYear = quarters.find(q => q.id === selectedQuarterId)?.year
+  const season = seasonPick ?? selectedYear ?? seasonYears[0] ?? new Date().getFullYear()
   const [rawPlayers, setPlayers] = useState<PlayerStat[]>(initial?.players ?? [])
   // 「소속」(2026-11-15 운영진) = 그 분기 정규 팀(이번 분기면 이 달 정규 먼저 — roster-cards 의 team), 없으면 「비정규」.
   //   기록은 어느 팀에서 뛰었든 합친 그대로다. 전체 기간이면 지금 분기 소속.
@@ -1007,11 +1016,26 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
       <SectionCard variant="standalone" className="space-y-3">
         <h2 className="mm-page-title">리그 스탯</h2>
         {/* 1줄: 분기 선택 */}
-        <QuarterChips
-          quarters={quarters.map(q => ({ id: q.id, label: `${String(q.year).slice(2)}.${q.quarter}Q`, isCurrent: q.is_current }))}
-          value={selectedQuarterId}
-          onChange={setSelectedQuarterId}
-        />
+        {/* 분기 고르기 — 아직 시작 안 한 분기는 빼고(2026-12-04 운영진 「27.1Q 때문에 칸이 좁다」),
+            해가 둘 이상이면 시즌을 먼저 고른다(선수 카드와 같은 방식). */}
+        <div className="flex items-center gap-2">
+          {seasonYears.length > 1 && (
+            <select aria-label="시즌" value={season}
+              onChange={e => { const y = Number(e.target.value); setSeasonPick(y); const first = startedQuarters.filter(q => q.year === y).at(-1); if (first) setSelectedQuarterId(first.id) }}
+              className="min-h-11 shrink-0 px-2 text-sm font-bold rounded-[var(--mm-radius-ctl)] border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-[color:var(--mm-ink)]">
+              {seasonYears.map(y => <option key={y} value={y}>{y} 시즌</option>)}
+            </select>
+          )}
+          <div className="min-w-0 flex-1">
+            <QuarterChips
+              quarters={startedQuarters.filter(q => seasonYears.length <= 1 || q.year === season)
+                .map(q => ({ id: q.id, label: seasonYears.length > 1 ? `${q.quarter}Q` : `${String(q.year).slice(2)}.${q.quarter}Q`, isCurrent: q.is_current }))}
+              allLabel={seasonYears.length > 1 ? '통산' : '전체'}
+              value={selectedQuarterId}
+              onChange={setSelectedQuarterId}
+            />
+          </div>
+        </div>
         {/* 팀 필터 — 여러 개 고르기 */}
         {teamOptions.length > 1 && (() => {
           // 진짜 팀은 한 줄(긴 팀명도 꺾이지 않게) · 비정규·「팀 전체」는 아랫줄 (2026-12-01 운영진)
