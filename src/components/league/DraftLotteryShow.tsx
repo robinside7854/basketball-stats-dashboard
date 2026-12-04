@@ -377,7 +377,7 @@ export default function DraftLotteryShow({
                 if (mood === 'slump') return Math.floor((t - endAt) / (1600 / n))
                 if (mood === 'cheer') { const i = Math.floor((t - cheerAt(rank ?? 1)) / step); return i < n ? Math.max(0, i) : pingpong(i - n, Math.floor(n / 2), n - 1) }
                 // 반복 동작 — 끊김 없이 앞뒤로 오간다
-                return pingpong(Math.floor((Math.max(0, t) + seatIdx * 900) / (step * (mood === 'nervous' ? 1.6 : 1.3))), 0, n - 1)
+                return pingpong(Math.floor((Math.max(0, paused ? rawT : t) + seatIdx * 900) / (step * (mood === 'nervous' ? 1.6 : 1.3))), 0, n - 1)
               }
               // 입장(2026-12-04 운영진) — 빈 의자 → 걸어 들어와 앉기. 본인 그림이 없는 팀장은 앉은 채로 나타난다.
               // 왼쪽 밖에서 걸어 들어와 자기 의자에 앉는다 — 오른쪽 자리 사람이 먼저(2026-12-04 운영진)

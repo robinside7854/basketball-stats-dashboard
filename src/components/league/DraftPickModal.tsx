@@ -102,6 +102,8 @@ export default function DraftPickModal({
   // 지명 확인 대화상자 대상. 행 안의 「픽 확정」은 이 창을 열 뿐이고,
   // 실제 전송은 창에서 한 번 더 누를 때만 일어난다(리허설: 목록에서 손가락이 미끄러져 오지명).
   const [confirmId, setConfirmId] = useState<string | null>(null)
+  // 폰·태블릿 — 선수를 누르면 그 아래 시즌 기록 카드(PC 는 줄에 8칸이 이미 보인다, 2026-12-04 운영진)
+  const [peekId, setPeekId] = useState<string | null>(null)
 
   // Escape 로 닫기 — 확정 전송 중에는 무시(중복 제출/혼란 방지).
   // 확인 창이 떠 있으면 Esc 는 그 창만 닫아야 한다 → 여기서는 건너뛴다.
@@ -296,7 +298,7 @@ export default function DraftPickModal({
                       <div key={p.id}>
                         <button
                           type="button"
-                          onClick={() => { if (!viewOnly) onSelect(isSel ? null : p.id) }}
+                          onClick={() => { setPeekId(id => (id === p.id ? null : p.id)); if (!viewOnly) onSelect(isSel ? null : p.id) }}
                           aria-pressed={isSel}
                           className={`w-full min-h-11 lg:min-h-14 px-1.5 sm:px-2 rounded-[var(--mm-radius-ctl)] border flex items-center gap-1.5 lg:grid lg:[grid-template-columns:var(--dpm-row)] lg:gap-x-0.5 text-sm font-bold text-left cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)] ${
                             isSel ? 'border-transparent' : 'bg-[var(--mm-panel)] border-[var(--mm-rule)] text-[var(--mm-ink)] hover:border-[var(--mm-yellow)]'
@@ -314,6 +316,7 @@ export default function DraftPickModal({
                           </span>
                           <StatCells s={seasonStats?.get(p.id) ?? null} />
                         </button>
+                        {peekId === p.id && <StatCard s={seasonStats?.get(p.id) ?? null} loading={!seasonStats} />}
 
                         {/* 인라인 확정 — 고른 그 자리에서 끝낸다. 하단 고정 확정 바는 없앴다
                             (같은 일을 하는 버튼이 둘이라 어느 쪽이 "진짜"인지 매번 물었다).
@@ -459,7 +462,7 @@ type SeasonLine = { gp: number; pts: number; reb: number; ast: number; stl: numb
 function useSeasonStats(leagueId?: string) {
   const [map, setMap] = useState<Map<string, SeasonLine> | null>(null)
   useEffect(() => {
-    if (!leagueId || typeof window === 'undefined' || !window.matchMedia('(min-width: 1024px)').matches) return
+    if (!leagueId || typeof window === 'undefined') return
     const y = new Date().getFullYear()
     let alive = true
     fetch(`/api/leagues/${leagueId}/stats?from=${y}-01-01&to=${y}-12-31`)
@@ -494,6 +497,31 @@ function StatCells({ s }: { s: SeasonLine | null }) {
       return <span key={c.key} className="hidden lg:block text-center text-sm font-black tabular-nums whitespace-nowrap">{t}</span>
     })}
   </>
+}
+
+/** 폰·태블릿 시즌 기록 카드 — 4칸 × 2줄 · 하루 평균 */
+function StatCard({ s, loading }: { s: SeasonLine | null; loading: boolean }) {
+  return (
+    <div className="lg:hidden mt-1 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] p-2">
+      <p className="text-xs font-bold text-[var(--mm-muted)] mb-1 whitespace-nowrap">
+        {loading ? '시즌 기록 불러오는 중' : s?.gp ? `올해 시즌 · ${s.gp}일 출전 · 하루 평균` : '올해 출전 기록 없음'}
+      </p>
+      {!!s?.gp && (
+        <div className="grid grid-cols-4 gap-1">
+          {STAT_COLS.map(c => {
+            const v = statValue(s, c.key)
+            const t = v == null ? '—' : c.key === 'fg' || c.key === 'fg3' ? `${Math.round(v * 100)}%` : v.toFixed(1)
+            return (
+              <div key={c.key} className="rounded bg-[var(--mm-panel)] py-1 text-center">
+                <p className="text-xs font-bold text-[var(--mm-muted)] whitespace-nowrap">{c.label}</p>
+                <p className="text-base font-black tabular-nums text-[var(--mm-ink)] whitespace-nowrap">{t}</p>
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
 }
 
 /** 강점 = 리그 순위가 높은 부문 셋(「득점 3위」) — 공개 화면(DraftPickReveal)과 같은 재료 */
