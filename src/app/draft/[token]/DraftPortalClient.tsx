@@ -1878,6 +1878,7 @@ export default function DraftPortalClient({
           raceStartedAt={state.draft.race_started_at ?? null}
           canStart={auth?.role === 'supervisor'}
           onStart={startRace}
+          title={`${year ?? new Date().getFullYear()}${quarter ? ` Q${quarter}` : ''} DRAFT`}
           onRedo={auth?.role === 'supervisor' ? () => { setShowLottery(false); setConfirmRepick(true) } : undefined}
           onResult={() => { if (state.draft?.status === 'lottery_done') { if (voiceOn) playSfx('cheer', 0.6); say('lottery_done') } }}
           onClose={() => {

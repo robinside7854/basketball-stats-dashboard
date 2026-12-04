@@ -50,8 +50,8 @@ const SWITCHES: number[] = (() => {
 type Phase = 'wait' | 'show' | 'list'
 
 export default function DraftLotteryShow({
-  order, odds, teams, onClose, onResult, raceStartedAt, canStart = false, onStart, host, leaders = {}, onRedo,
-}: Props & { onRedo?: () => void }) {
+  order, odds, teams, onClose, onResult, raceStartedAt, canStart = false, onStart, host, leaders = {}, onRedo, title,
+}: Props & { onRedo?: () => void; title?: string }) {
   const teamMap = useMemo(() => Object.fromEntries(teams.map(t => [t.id, t])), [teams])
   // 자리 순서 = 팀 목록 순서(추첨 순서로 앉히면 결과가 미리 보인다)
   // 처음 자리 = 무대 현수막 순서(그림 public/draft-show/studio.png 왼쪽부터, 2026-12-04 운영진) — 팀장이 자기 현수막 아래 앉는다.
@@ -301,9 +301,6 @@ export default function DraftLotteryShow({
                 </div>
               )
             })}
-            {/* 커튼 */}
-            <div className="absolute inset-y-0 left-0 w-1/2 z-40" style={{ background: 'repeating-linear-gradient(90deg,#8b0f1a 0 14px,#a3141f 14px 28px)', transform: `translateX(${-curtainOpen * 100}%)` }} />
-            <div className="absolute inset-y-0 right-0 w-1/2 z-40" style={{ background: 'repeating-linear-gradient(90deg,#a3141f 0 14px,#8b0f1a 14px 28px)', transform: `translateX(${curtainOpen * 100}%)` }} />
           </div>
           {/* 이름표 — 의자와 같은 가로 위치 */}
           <div className="relative w-full h-14 mx-auto" style={{ maxWidth: `calc((100dvh - ${phase === 'list' ? 330 : 190}px) * 4 / 3)` }}>
@@ -344,7 +341,7 @@ export default function DraftLotteryShow({
             </div>
           )}
           {phase === 'wait' && (
-            <div className="absolute inset-x-0 bottom-0 z-40 flex flex-col items-center gap-3 px-4 pb-6 pt-10 bg-[#000000cc]">
+            <div className="absolute inset-x-0 bottom-0 z-50 flex flex-col items-center gap-3 px-4 pb-6 pt-10 bg-[#000000cc]">
               <p className="text-base sm:text-lg text-[#f3f4f6] font-bold text-center break-keep">총무가 시작하면 추첨 시작</p>
               {canStart ? (
                 <button type="button" onClick={handleStart} disabled={starting}
@@ -355,6 +352,22 @@ export default function DraftLotteryShow({
               ) : <p className="text-sm text-[#d1d5db]">잠시만 기다려 주세요</p>}
             </div>
           )}
+        </div>
+      )}
+      {/* 커튼 — 화면 전체를 덮는다(2026-12-04 운영진: 걷히기 전엔 팀장 이름도 안 보이게) · 열리며 제목도 사라진다 */}
+      {curtainOpen < 1 && (
+        <div aria-hidden className="absolute inset-0 z-[45] pointer-events-none overflow-hidden">
+          <div className="absolute inset-y-0 left-0 w-1/2" style={{ background: 'repeating-linear-gradient(90deg,#8b0f1a 0 14px,#a3141f 14px 28px)', transform: `translateX(${-curtainOpen * 100}%)` }} />
+          <div className="absolute inset-y-0 right-0 w-1/2" style={{ background: 'repeating-linear-gradient(90deg,#a3141f 0 14px,#8b0f1a 14px 28px)', transform: `translateX(${curtainOpen * 100}%)` }} />
+          <div className="absolute inset-x-0 top-[22%] flex flex-col items-center text-center px-4" style={{ opacity: Math.max(0, 1 - curtainOpen * 2.5) }}>
+            <p className="text-[#fbbf24] text-sm sm:text-lg font-black tracking-[0.5em] pl-[0.5em]">THE</p>
+            <p className="text-[#ffffff] font-black italic leading-none tracking-[0.08em] text-6xl sm:text-8xl" style={{ fontFamily: 'Georgia, \'Times New Roman\', serif', textShadow: '0 4px 0 #5b0a12, 0 0 24px #000000aa' }}>MIRACLE</p>
+            <div className="mt-3 flex items-center gap-3 whitespace-nowrap">
+              <span className="h-px w-10 sm:w-16 bg-[#fbbf24]" />
+              <p className="text-[#fbbf24] text-xl sm:text-3xl font-black tracking-[0.3em] pl-[0.3em]">{title ?? 'DRAFT'}</p>
+              <span className="h-px w-10 sm:w-16 bg-[#fbbf24]" />
+            </div>
+          </div>
         </div>
       )}
     </div>
