@@ -7,15 +7,15 @@
 //   2026-11 운영진: 하단 탭 이름을 「기록」으로, 서브탭은 리더보드(/stats) · 선수(/players) · 팀(/teams),
 //   기록실(/records)은 운영진 전용으로 「영상」 탭 안에 →
 //   2026-11-04 운영진: 순위는 리더보드 한 곳 · 선수 탭은 「명단」(맨 왼쪽), 기록실은 다시 「기록」 탭 안(운영진만).
+//   2026-12-04 운영진: 첫 화면 = 리더보드(맨 왼쪽) · 기록실 삭제(한 달 8명 — 리더보드 「통산 + 누적」이 같은 숫자).
 import type { LeagueGroupTab } from './LeagueGroupTabs'
 
-export type StatsTabKey = 'players' | 'leaderboard' | 'teams' | 'records'
+export type StatsTabKey = 'players' | 'leaderboard' | 'teams'
 
-export function getStatsGroupTabs(base: string, active: StatsTabKey, isAdmin = false): LeagueGroupTab[] {
+export function getStatsGroupTabs(base: string, active: StatsTabKey): LeagueGroupTab[] {
   return [
-    { href: `${base}/players`, label: '명단', active: active === 'players' },
     { href: `${base}/stats`, label: '리더보드', active: active === 'leaderboard' },
+    { href: `${base}/players`, label: '명단', active: active === 'players' },
     { href: `${base}/teams`, label: '팀', active: active === 'teams' },
-    ...(isAdmin ? [{ href: `${base}/records`, label: '기록실 (운영진)', active: active === 'records' }] : []),
   ]
 }

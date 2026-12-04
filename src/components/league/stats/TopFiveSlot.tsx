@@ -76,13 +76,13 @@ export default function TopFiveSlot({ metricKey, metricLabel, metricFullLabel, p
 
   return (
     // pad="none" — 머리(SectionHeader)가 자기 패딩을 가진다. 본문만 아래에서 같은 폭으로 감싼다(이중 패딩 방지).
-    <SectionCard variant="standalone" ariaLabel="TOP 5 리더 슬롯" pad="none">
+    <SectionCard variant="standalone" ariaLabel="TOP 3" pad="none">
       <SectionHeader
         divider={false}
         icon={<Trophy size={18} />}
         title={
           <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1 min-w-0">
-            <span className="whitespace-nowrap">TOP 5 리더</span>
+            <span className="whitespace-nowrap">TOP 3</span>
             {active && (
               <span
                 className="basis-full sm:basis-auto min-w-0 font-bold text-base break-keep"
@@ -118,9 +118,9 @@ export default function TopFiveSlot({ metricKey, metricLabel, metricFullLabel, p
         <div
           key={metricKey}
           // 폰 3칸(5명이 두 줄) · PC 5칸 — 가로 스크롤 없음(2026-11-03 운영진). 종전 폰은 한 줄 가로 밀기.
-          className="grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-5"
+          className="grid grid-cols-3 gap-2 sm:gap-3 lg:max-w-2xl"
         >
-          {players.slice(0, 5).map((p, i) => {
+          {players.slice(0, 3).map((p, i) => {
             const rank = i + 1
             const isFirst = rank === 1
             const rankColor = isFirst

@@ -115,7 +115,7 @@ function TabNav({ orgSlug, leagueId, leagueName, onOpenLogin, showDraft }: { org
     //   되돌리기: docs/renewal-rollback.md (R2).
     // 2026-11 운영진: 「선수」 → 「기록」(서브탭 리더보드 · 선수 · 팀). 기록실(/records)은 운영진 전용 「영상」 서브탭.
     // 2026-11-04: 기록실(/records, 운영진)은 다시 「기록」 탭 안 — 서브탭 명단 · 리더보드 · 팀 · 기록실
-    { href: `${base}/players`, label: '스탯', match: [`${base}/players`, `${base}/stats`, `${base}/teams`, `${base}/records`], Icon: ChartColumn },
+    { href: `${base}/stats`, label: '스탯', match: [`${base}/players`, `${base}/stats`, `${base}/teams`, `${base}/records`], Icon: ChartColumn },
     // 영상·드래프트는 동호회 기능 스위치로(2026-11-10 플랫폼화 3단계)
     ...(clubFeatures.youtube ? [{ href: `${base}/highlights`, label: '하이라이트', match: [`${base}/highlights`], Icon: PlayCircle }] : []),
     // AI 분석(2026-11-29 운영진) — PC 는 하이라이트 오른쪽 탭, 폰은 떠 있는 단추(FloatingChatButton)
@@ -366,7 +366,7 @@ function BottomNav({ orgSlug, leagueId }: { orgSlug: string; leagueId: string })
   const mainTabs: { href: string; label: string; Icon: typeof Home; ariaLabel?: string }[] = [
     // 2026-11-24 운영진: 경기 · 스탯 · 홈(가운데, 둥근 큰 단추) · 하이라이트 · 프로필
     { href: `${base}/schedule`,    label: '경기',     Icon: Calendar },
-    { href: `${base}/players`,     label: '스탯',     Icon: ChartColumn },  // 막대그래프(2026-12-02 운영진 — 사람 모양은 명단처럼 보였다)
+    { href: `${base}/stats`,       label: '스탯',     Icon: ChartColumn },  // 막대그래프(2026-12-02 운영진 — 사람 모양은 명단처럼 보였다)
     { href: base,                  label: '홈',      Icon: Home },
     ...(clubFeatures.youtube ? [{ href: `${base}/highlights`, label: '하이라이트', Icon: PlayCircle }] : []),
     { href: `${base}/me`,          label: user ? '프로필' : '가입하기', Icon: user ? UserIcon : UserPlus, ariaLabel: meAriaLabel },
@@ -383,7 +383,7 @@ function BottomNav({ orgSlug, leagueId }: { orgSlug: string; leagueId: string })
   //   (인스타 카드 생성기 /social 은 2026-10-12 폐지)
   const isActive = (href: string) => {
     if (href === base) return pathname === base
-    if (href === `${base}/players`) return pathname.startsWith(`${base}/players`) || pathname.startsWith(`${base}/stats`) || pathname.startsWith(`${base}/teams`) || pathname.startsWith(`${base}/records`)
+    if (href === `${base}/stats`) return pathname.startsWith(`${base}/players`) || pathname.startsWith(`${base}/stats`) || pathname.startsWith(`${base}/teams`) || pathname.startsWith(`${base}/records`)
     if (href === `${base}/highlights`) return pathname.startsWith(`${base}/highlights`)
     if (href === `${base}/schedule`) return pathname.startsWith(`${base}/schedule`) || pathname.startsWith(`${base}/boxscore`) || pathname.startsWith(`${base}/record`)
     if (href === `${base}/me`) return pathname.startsWith(`${base}/me`) || pathname.startsWith(`${base}/draft`) || pathname.startsWith(`${base}/settings`)

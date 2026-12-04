@@ -330,6 +330,8 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
 function PlayerRow({ p, rank, label, main, sub, onOpen }: {
   p: RosterCard; rank: number | null; label: string; main: string; sub: string | null; onOpen?: () => void
 }) {
+  // 가입·미가입 표시는 운영진에게만(2026-12-04 — 회원에게는 쓸모없는 정보)
+  const showJoin = useLeagueEditMode().isEditMode
   const group = groupOfCard(p)
   return (
     <button type="button" onClick={onOpen} disabled={!onOpen}
@@ -352,7 +354,7 @@ function PlayerRow({ p, rank, label, main, sub, onOpen }: {
             </span>
           )}
           <TeamBadge p={p} small />
-          {!p.has_account && <span className="inline-flex items-center h-5 text-[12px] font-semibold" style={{ color: 'var(--mm-muted)' }}>미가입</span>}
+          {showJoin && !p.has_account && <span className="inline-flex items-center h-5 text-[12px] font-semibold" style={{ color: 'var(--mm-muted)' }}>미가입</span>}
         </span>
       </span>
       {/* 순위 밖(출전일·시도 부족)은 흐리게 — 카드 보기와 같은 규칙 */}
@@ -394,6 +396,8 @@ function PlayerCardTile({ p, gp, rate, total, totalRounds, priority, onOpen, sta
   /** 고른 순위 지표 — 없으면(출석·이름 정렬) 종전처럼 출석만 */
   stat: { label: string; main: string; sub: string | null; rank: number | null } | null
 }) {
+  // 가입·미가입 표시는 운영진에게만(2026-12-04 — 회원에게는 쓸모없는 정보)
+  const showJoin = useLeagueEditMode().isEditMode
   const pct = Math.round(rate * 100)
   const noRounds = totalRounds === 0
   const initial = p.name.trim().charAt(0) || '?'
@@ -452,9 +456,9 @@ function PlayerCardTile({ p, gp, rate, total, totalRounds, priority, onOpen, sta
             </span>
           )}
           <TeamBadge p={p} />
-          {p.has_account
+          {showJoin && (p.has_account
             ? <Chip tone="positive" icon={BadgeCheck}>가입</Chip>
-            : <Chip tone="neutral">미가입</Chip>}
+            : <Chip tone="neutral">미가입</Chip>)}
         </div>
         {stat ? (
           // 고른 지표 숫자 하나를 크게 + 성공률은 성공/시도 — 순위 밖(출전일·시도 부족)이면 흐리게

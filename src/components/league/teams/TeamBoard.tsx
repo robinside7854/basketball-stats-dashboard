@@ -52,10 +52,10 @@ export default function TeamBoard({ teams, games, shots }: { teams: BoardTeam[];
 
       <Block title="팀 지표" sub="지표마다 팀 순위 · 이 분기 팀끼리">
         <div className="grid gap-3 lg:grid-cols-2">
-          <Group title="공격" keys={['ortg', 'ppg', 'efg', 'astRatio', 'fbpg']} teams={teams} metrics={metrics} />
-          <ShotGroup teams={teams} shots={shots} />
+          {/* 세 칸(2026-12-04 운영진) — 「턴오버 · 볼 보호」는 공격 칸 「더 보기」로 합쳤다 */}
+          <Group title="공격" keys={['ortg', 'ppg', 'efg', 'astRatio', 'fbpg', 'topg', 'orpg']} teams={teams} metrics={metrics} />
           <Group title="수비" keys={['drtg', 'oppg', 'spg', 'bpg', 'drpg']} teams={teams} metrics={metrics} />
-          <Group title="턴오버 · 볼 보호" keys={['topg', 'orpg']} teams={teams} metrics={metrics} />
+          <div className="lg:col-span-2"><ShotGroup teams={teams} shots={shots} /></div>
         </div>
       </Block>
     </div>
@@ -171,7 +171,7 @@ function Group({ title, keys, teams, metrics }: { title: string; keys: MetricKey
         <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
           className="mm-press w-full min-h-11 text-xs font-bold cursor-pointer break-keep"
           style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', color: 'var(--mm-ink-soft)' }}>
-          {open ? '접기' : `더 보기 · ${keys.slice(1).map(k => METRIC[k].label).join(' · ')}`}
+          {open ? '접기' : `더 보기 · 지표 ${keys.length - 1}개`}
         </button>
       )}
     </div>

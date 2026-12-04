@@ -1,8 +1,8 @@
 'use client'
 import { useOpenPlayerCard } from '@/contexts/PlayerCardContext'
 import { Fragment, useState, useEffect, useMemo, useRef, Suspense } from 'react'
-import { useParams, useSearchParams, useRouter } from 'next/navigation'
-import { Trophy, TrendingUp, ChevronUp, ChevronDown, Users, ArrowDown, ArrowUp, RotateCw, FlaskConical } from 'lucide-react'
+import { useParams, useSearchParams } from 'next/navigation'
+import { Trophy, TrendingUp, ChevronUp, ChevronDown, ArrowDown, ArrowUp, RotateCw } from 'lucide-react'
 import { useOptionalCurrentUser } from '@/contexts/LeagueAuthContext'
 import StatsSkeleton from '@/components/league/stats/StatsSkeleton'
 import TopFiveSlot, { type TopFivePlayer } from '@/components/league/stats/TopFiveSlot'
@@ -22,7 +22,7 @@ import { COURT_GROUPS as POSITION_GROUPS, courtGroupOf as positionGroupOf, court
 import type { PlayerStat } from '@/types/league'
 import { swatchEdge } from '@/lib/util/contrastColor'
 import StatGate from '@/components/league/auth/StatGate'
-import { calcUsg, tovPct } from '@/lib/stats/advanced'
+import { tovPct } from '@/lib/stats/advanced'
 import { splitEligible, leagueMinRounds, isPctStatKey, meetsAttemptMin, attemptRuleLabel, type PctStatKey } from '@/lib/stats/eligibility'
 
 type ViewMode = 'avg' | 'total'
@@ -48,10 +48,7 @@ const AVG_TO_TOTAL: Partial<Record<SortKey, SortKey>> = {
   orp: 'oreb', drp: 'dreb', topg: 'tov', fbpg: 'fb_pts',
 }
 const TOTAL_TO_AVG: Partial<Record<SortKey, SortKey>> = Object.fromEntries(Object.entries(AVG_TO_TOTAL).map(([a, t]) => [t, a]))
-type SortKey = 'ppg'|'rpg'|'orp'|'drp'|'apg'|'spg'|'bpg'|'topg'|'fg_pct'|'fg3_pct'|'ft_pct'|'efg_pct'|'gp'|'pts'|'reb'|'oreb'|'dreb'|'ast'|'stl'|'blk'|'tov'|'fgm'|'fg3m'|'ftm'|'minutes_est'|'fbpg'|'fb_pts'|'tov_pct'
-type AdvKey = 'at_ratio'|'a1_total'|'dd2_total'|'td3_total'|'trb_pct'|'usg_pct'|'ts_pct'|'fg2_pct'|'efg_pct'|'fb_pg'|'fb_total'
-type StatMode = 'basic'|'advanced'
-
+type SortKey = 'ppg'|'rpg'|'orp'|'drp'|'apg'|'spg'|'bpg'|'topg'|'fg_pct'|'fg3_pct'|'ft_pct'|'efg_pct'|'gp'|'pts'|'reb'|'oreb'|'dreb'|'ast'|'stl'|'blk'|'tov'|'fgm'|'fg3m'|'ftm'|'minutes_est'|'fbpg'|'fb_pts'|'tov_pct'|'dd2'
 // SortKey → 한글 풀네임 (TopFiveSlot 상단 라벨용)
 const BASIC_FULL_LABELS: Partial<Record<SortKey, string>> = {
   tov_pct: '턴오버율',
@@ -78,7 +75,10 @@ const BASIC_FULL_LABELS: Partial<Record<SortKey, string>> = {
   fg_pct:  '야투율',
   fg3_pct: '3점 성공률',
   ft_pct:  '자유투 성공률',
-  efg_pct: '유효야투율',
+  efg_pct: '유효 야투율',
+  fbpg:    '속공 득점',
+  fb_pts:  '속공 득점 (누적)',
+  dd2:     '더블더블 (날 수)',
 }
 
 // 슛 분포 — 막대 없이 글자로만(2026-10-25 운영진: 막대가 화면을 복잡하게 만든다).
@@ -272,18 +272,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   const [reloadKey, setReloadKey] = useState(0)  // 「다시 시도」 — 같은 조건으로 한 번 더 부른다
   const [sortKey, setSortKey] = useState<SortKey>('ppg')
   const [sortDir, setSortDir] = useState<'asc'|'desc'>('desc')
-  const router = useRouter()
-  // 표 모드(basic/shooting/advanced)는 로컬 상태.
-  // (2026-10-16) 「기록실」은 스탯 서브탭(/records)으로 승격 — 옛 ?mode=records 링크는 그쪽으로 보낸다.
-  const [statMode, setStatMode] = useState<StatMode>('basic')
-  const legacyRecords = searchParams.get('mode') === 'records'
-  useEffect(() => {
-    if (legacyRecords) router.replace(`/league/${orgSlug}/${leagueId}/records`)
-  }, [legacyRecords, router, orgSlug, leagueId])
-  const [advSortKey, setAdvSortKeyRaw] = useState<AdvKey>('at_ratio')
-  // 옛 「속공 누적」 기억값은 속공 득점으로(2026-12-01)
-  const setAdvSortKey = (k: AdvKey) => setAdvSortKeyRaw(k === 'fb_total' ? 'fb_pg' : k)
-  const [advSortDir, setAdvSortDir] = useState<'asc'|'desc'>('desc')
+  // 「고급 지표」 표는 2026-12-04 운영진 결정으로 없앴다 — 속공 득점·더블더블·유효 야투율만 정렬 고르기에 합침(어시/턴오버·트리플더블 삭제).
   const [viewMode, setViewMode] = useState<ViewMode>('avg')
   // 「전체 순위 | 같은 포지션」 (2026-10-17) — 같은 포지션이면 그 그룹 선수만 모아 같은 규칙으로 순위를 다시 센다.
   //   자격 커트라인(leagueMinRounds)은 리그 전체 기준 그대로 — 그룹마다 기준이 달라지면 「가드 1위」가 다른 잣대가 된다.
@@ -322,7 +311,6 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     })
   }
   // 기본 모드의 덜 보는 열(공리·수리·턴오버)은 접어 둔다 — 데이터·정렬은 그대로(2026-10-26)
-  const [showMoreCols, setShowMoreCols] = useState(false)
   const [rebOpen, setRebOpen] = useState(false)
   // 로그인 회원 본인 — 표·카드 맨 위에 「내 기록」으로 고정한다(프로바이더 밖이면 null → 아무것도 안 그림)
   const myPlayerId = useOptionalCurrentUser()?.user?.player_id ?? null
@@ -376,7 +364,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   // 엉뚱한 구간이 이어서 보인다.
   useEffect(() => {
     setVisibleCount(INITIAL_VISIBLE)
-  }, [sortKey, sortDir, statMode, viewMode, advSortKey, advSortDir, selectedQuarterId, showAll, rankScope, posGroup, teamSel])
+  }, [sortKey, sortDir, viewMode, selectedQuarterId, showAll, rankScope, posGroup, teamSel])
 
   // 분기를 바꾸면 팀 구성이 달라지므로 팀 필터를 비운다
   const [teamSelQ, setTeamSelQ] = useState(selectedQuarterId)
@@ -386,6 +374,14 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     for (const p of players) if (p.team_name && !m.has(p.team_name)) m.set(p.team_name, p.team_color ?? '#9ca3af')
     return [...m].map(([name, color]) => ({ name, color })).sort((a, b) => a.name.localeCompare(b.name, 'ko'))
   }, [players])
+  // 팀 탭 「이 팀 선수 기록 보기」(?team=팀이름)로 들어오면 그 팀만 고른 채로 연다 — 한 번만(2026-12-04)
+  const teamParam = searchParams.get('team')
+  const teamParamDone = useRef(false)
+  useEffect(() => {
+    if (teamParamDone.current || !teamParam || teamOptions.length === 0) return
+    teamParamDone.current = true
+    if (teamOptions.some(t => t.name === teamParam)) setTeamSel(new Set([teamParam]))
+  }, [teamParam, teamOptions])
 
   function handleSort(key: SortKey) {
     if (key === sortKey) setSortDir(d => d === 'desc' ? 'asc' : 'desc')
@@ -474,6 +470,10 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     { key: 'spg', label: '스틸', term: '스틸' }, { key: 'bpg', label: '블록', term: '블록' },
     { key: 'fg_pct', label: '야투율', term: 'FG%' }, { key: 'fg3_pct', label: '3점률', term: '3P%' }, { key: 'ft_pct', label: '자유투율', term: 'FT%' },
     { key: 'topg', label: '턴오버', term: '턴오버' },
+    // 정렬로 골랐을 때만 표에 한 칸 더 나온다(2026-12-04 — 옛 「고급 지표」 표에서 남긴 셋)
+    { key: 'fbpg', label: '속공 득점', term: '속공', more: true },
+    { key: 'dd2', label: '더블더블', term: '더블더블', more: true },
+    { key: 'efg_pct', label: '유효 야투율', term: 'eFG%', more: true },
     // (2026-11-03 운영진) 공리·수리·턴오버는 기본으로 보이고, 유효야투(eFG)는 「고급」으로. 「더 보기」 접힘 열은 없다.
   ]
   const TOTAL_COLS: BasicCol[] = [
@@ -484,69 +484,21 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     // MIN 은 누적 뷰에만 둔다 — 교체 기록이 거의 없어 이벤트 시각으로 추정한 값이라
     // 하루 평균까지 내면 오차가 두 번 곱해진다. 추정이 섞이면 값 옆에 * 를 붙인다.
     { key: 'tov', label: '턴오버', term: 'TOV' },
+    { key: 'fb_pts', label: '속공 득점', term: '속공', more: true },
+    { key: 'dd2', label: '더블더블', term: '더블더블', more: true },
+    { key: 'efg_pct', label: '유효 야투율', term: 'eFG%', more: true },
   ]
-
-  // Advanced stats 컬럼 (Shooting 제외 — 효율/볼소유/리바운드 비중)
-  const ADV_COLS: { key: AdvKey; label: string; term: string; desc: string }[] = [
-    { key: 'at_ratio',  label: '어시/턴오버', term: 'A/T',  desc: '어시스트/턴오버 비율' },
-    // 속공(2026-11-14 운영진 — 메인 지표가 아니라 고급으로). 정의 fastBreak.ts
-    // 속공 득점 하나(2026-12-01 운영진 — 누적 칸과 합침): 하루 평균 보기면 하루 평균, 누적 보기면 누적
-    { key: 'fb_pg',     label: '속공 득점',   term: '속공', desc: '속공 득점 · 수비 리바·스틸·상대 득점 뒤 10초 안에 넣은 득점' },
-    // 2026-11-04 운영진 — 하루 합계 기준 「그런 날」 수(트리플더블인 날은 더블더블에 안 셈)
-    { key: 'dd2_total', label: '더블더블',    term: '더블더블', desc: '더블더블 날 수 · 하루 합계로 득점·리바·어시·스틸·블록 중 2개가 두 자릿수' },
-    { key: 'td3_total', label: '트리플더블',  term: '트리플더블', desc: '트리플더블 날 수 · 하루 합계로 3개 이상이 두 자릿수' },
-    { key: 'efg_pct',   label: '유효야투',    term: 'eFG%', desc: '유효 야투율 · (FGM+0.5×3PM)/FGA' },
-  ]
-
-  // usg_pct·at_ratio 는 null 가능(분모 0) — 0% 로 찍으면 "공격을 안 했다"로 읽혀 거짓이 된다
-  function calcAdv(p: PlayerStat): Record<AdvKey, number | null> {
-    const a1 = p.and_one ?? 0
-    const teamReb = p.team_reb_in_games ?? 0
-    return {
-      // 턴오버 0 이면 나눌 수 없다 — 「99」로 1위에 앉히지 않고 null(화면 「—」, 정렬 맨 뒤, TOP 5 제외)
-      at_ratio:  p.tov > 0 ? +(p.ast / p.tov).toFixed(2) : null,
-      fb_pg:     viewMode === 'avg' ? (p.fbpg ?? (p.gp > 0 ? +((p.fb_pts ?? 0) / p.gp).toFixed(1) : 0)) : (p.fb_pts ?? 0),
-      fb_total:  p.fb_pts ?? 0,
-      a1_total:  a1,
-      dd2_total: p.dd2 ?? 0,
-      td3_total: p.td3 ?? 0,
-      trb_pct:   teamReb > 0 ? +(p.reb / teamReb * 100).toFixed(1) : 0,
-      usg_pct:   calcUsg(p, p.team_poss_in_games ?? 0),
-      // 슈팅 효율 — 종전 「슈팅」 모드에서 옮겨 왔다(2026-11-02). 시도가 없으면 null(「—」)
-      ts_pct:    (p.fga + 0.44 * p.fta) > 0 ? +(p.pts / (2 * (p.fga + 0.44 * p.fta)) * 100).toFixed(1) : null,
-      efg_pct:   p.fga > 0 ? (p.efg_pct ?? 0) : null,
-      fg2_pct:   (p.fga - p.fg3a) > 0 ? (p.fg2_pct ?? 0) : null,
-    }
-  }
-
-  // Advanced 정렬된 리스트
-  const filteredAdv = [...filtered]
-    .map(p => ({ p, adv: calcAdv(p) }))
-    .sort((a, b) => {
-      // null(분모 없음)은 정렬 방향과 무관하게 맨 뒤
-      const av = a.adv[advSortKey], bv = b.adv[advSortKey]
-      if (av == null || bv == null) return av == null ? (bv == null ? 0 : 1) : -1
-      const diff = av - bv
-      return advSortDir === 'desc' ? -diff : diff
-    })
 
   // 노출 상한 적용 — 세 모드가 **같은 visibleCount** 를 쓴다. 모드마다 따로 두면
   // Basic → Shooting 으로 옮길 때 보이는 인원이 튄다. 셋 다 같은 자격자 목록(filtered)에서
   // 정렬만 다시 한 것이라 남은 인원 수도 항상 같다.
   const visibleBasic = filtered.slice(0, visibleCount)
 
-  const visibleAdv = filteredAdv.slice(0, visibleCount)
   const hiddenCount = Math.max(0, filtered.length - visibleCount)
 
-  function handleAdvSort(key: AdvKey) {
-    if (key === advSortKey) setAdvSortDir(d => d === 'desc' ? 'asc' : 'desc')
-    else { setAdvSortKey(key); setAdvSortDir('desc') }
-  }
   const ALL_COLS = viewMode === 'avg' ? AVG_COLS : TOTAL_COLS
-  // 접힌 열로 정렬 중이면(모바일 선택에서 골랐을 때) 표에서도 펼쳐 보인다
-  const moreOpen = showMoreCols || ALL_COLS.some(c => c.more && c.key === sortKey)
-  const COLS = moreOpen ? ALL_COLS : ALL_COLS.filter(c => !c.more)
-  const moreLabels = ALL_COLS.filter(c => c.more).map(c => c.label).join('·')
+  // 덜 보는 열(more)은 그 열로 정렬 중일 때만 표에 나온다
+  const COLS = ALL_COLS.filter(c => !c.more || c.key === sortKey)
 
   // 리바운드 = 하나로 보이고, 누르면 공격·수비(2026-11-15 운영진)
   function rebSplit(p: PlayerStat, key: SortKey): string {
@@ -559,6 +511,8 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   }
   function cellVal(p: PlayerStat, key: SortKey): string {
     if (key === 'tov_pct') return p.tov_pct != null ? `${fmt1(p.tov_pct)}%` : '—'
+    if (key === 'dd2') return String(p.dd2 ?? 0)
+    if (key === 'fbpg') return fmt1(p.fbpg ?? (p.gp > 0 ? (p.fb_pts ?? 0) / p.gp : 0))
     if (viewMode === 'avg') {
       if (key === 'gp') return String(p.gp)
       if (key === 'fg_pct')  return p.fga  > 0 ? `${fmt1(p.fg_pct)}%`  : '—'
@@ -592,7 +546,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     }
     const eligibleBase = rankPlayers.filter(p => p.gp >= effectiveMinGP)
 
-    if (statMode === 'basic') {
+    {
       const col = (viewMode === 'avg' ? AVG_COLS : TOTAL_COLS).find(c => c.key === sortKey)
       const label = col?.label ?? String(sortKey)
       const fullLabel = BASIC_FULL_LABELS[sortKey] ?? label
@@ -602,7 +556,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
         .filter(p => sortKey !== 'tov_pct' || p.tov_pct != null)
       // 턴오버·턴오버율은 낮을수록 좋다 — TOP 5 도 낮은 순
       const low = sortKey === 'tov_pct'
-      const sorted = [...pool].sort((a, b) => (low ? -1 : 1) * (((b[sortKey] as number) ?? 0) - ((a[sortKey] as number) ?? 0))).slice(0, 5)
+      const sorted = [...pool].sort((a, b) => (low ? -1 : 1) * (((b[sortKey] as number) ?? 0) - ((a[sortKey] as number) ?? 0))).slice(0, 3)
       return {
         key: `basic:${sortKey}:${viewMode}`,
         label,
@@ -615,53 +569,13 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
         })),
       }
     }
-
-    // advanced
-    const col = ADV_COLS.find(c => c.key === advSortKey)
-    const label = col?.label ?? advSortKey
-    const fullLabel = (col?.desc ?? label).split('·')[0].trim() || label
-    const withVals = eligibleBase
-      .map(p => ({ p, val: calcAdv(p)[advSortKey] }))
-      .filter((x): x is { p: PlayerStat; val: number } => x.val != null)
-    const sorted = withVals.sort((a, b) => b.val - a.val).slice(0, 5)
-    const isRatio = advSortKey === 'at_ratio'
-    const isCount = advSortKey === 'a1_total' || advSortKey === 'dd2_total' || advSortKey === 'td3_total' || advSortKey === 'fb_total'
-    return {
-      key: `advanced:${advSortKey}`,
-      label,
-      fullLabel,
-      players: sorted.map(({ p, val }) => ({
-        id: p.player_id,
-        name: p.name,
-        photo_url: p.photo_url,
-        value: isCount ? String(val) : isRatio ? val.toFixed(2) : advSortKey === 'fb_pg' ? (viewMode === 'avg' ? fmt1(val) : String(val)) : `${fmt1(val)}%`,
-      })),
-    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statMode, sortKey, advSortKey, rankPlayers, effectiveMinGP, viewMode])
+  }, [sortKey, rankPlayers, effectiveMinGP, viewMode])
 
   const base = `/league/${orgSlug}/${leagueId}`
   // 리더보드·팀·기록실 3개 서브탭 (2026-09-28 명단 → 팀 화면 · 2026-10-14 어워즈 삭제 · 2026-10-16 기록실 승격).
   // 배열은 공유 헬퍼(statsTabs.ts)에서 가져온다 — 페이지마다 배열이
   // 복제되면 한 곳이 빠질 때 그 화면만 탭이 달라지는 사고가 난다.
-
-  // 「고급 지표」 — 기본 표(출전·득점·…·성공률) ↔ 고급 표(어시/턴오버·앤드원·리바 비중·공격 점유·TS%·eFG%·2점률).
-  //   종전 「기본 / 슈팅 / 고급」 세 칸 중 슈팅을 기본에 합치고 고급만 버튼 하나로(2026-11-02 운영진).
-  const advOn = statMode === 'advanced'
-  const modeChips = (
-    <button
-      type="button"
-      onClick={() => setStatMode(advOn ? 'basic' : 'advanced')}
-      aria-pressed={advOn}
-      className="mm-press inline-flex items-center gap-1.5 px-3 py-2 min-h-11 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
-      style={advOn
-        ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)', border: '1px solid var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }
-        : { background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
-    >
-      <FlaskConical size={16} aria-hidden />
-      {advOn ? '기본 표로' : '고급 지표'}
-    </button>
-  )
 
   // ─── 「내 기록」 (2026-10-26) ───────────────────────────────────────────
   // 로그인 회원 본인을 표·카드 맨 위에 고정하고, 목록 안 원래 자리도 노랗게 칠한다.
@@ -675,18 +589,11 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     const i = filtered.indexOf(me)
     return i >= 0 && !lowAttempts(me, basicPctKey) ? i + 1 : null
   })()
-  const myAdv = me ? { p: me, adv: calcAdv(me) } : null
   // 맨 위 고정은 5위 밖일 때만 — 5위 안이면 TOP 5·목록 첫 화면에 이미 보여 같은 기록이 두 번 나왔다(2026-11-08 운영진)
   const pinBasic = me != null && !(myBasicRank != null && myBasicRank <= 5)
-  // 고급 표에서 값이 없는 줄(턴오버 0 의 어시/턴오버 등)은 맨 뒤 · 순위 없음
-  const advRank = (adv: Record<AdvKey, number | null>, i: number) => adv[advSortKey] == null ? null : i + 1
-  const myAdvRank = (() => {
-    if (!me || !myAdv) return null
-    const i = filteredAdv.findIndex(r => r.p === me)
-    return i >= 0 ? advRank(myAdv.adv, i) : null
-  })()
-  const pinAdv = myAdv != null && !(myAdvRank != null && myAdvRank <= 5)
-
+  // 폰 카드 목록은 4위부터(2026-12-04) — 1~3위는 바로 위 TOP 3 사진 칸에 있다. 뒤집어 정렬했을 땐 그대로 다 보인다
+  const skipTop3 = sortDir === (sortKey === 'tov_pct' ? 'asc' : 'desc') && topFive.players.length === 3
+    && visibleBasic.slice(0, 3).every((p, i) => p.player_id === topFive.players[i]?.id)
   // 모바일 카드 — 세 모드가 목록·고정 줄에서 같은 모양을 쓴다
   function basicCard(p: PlayerStat, rank: number | null, opts: { pinned?: boolean; key?: string } = {}) {
     const sortCol = ALL_COLS.find(c => c.key === sortKey)
@@ -707,7 +614,9 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     // 성공률로 정렬하면 큰 숫자 아래에 성공/시도, 누적의 성공/시도로 정렬하면 아래에 성공률(2026-11-09)
     const bigSub = (sortKey === 'fg_pct' || sortKey === 'fg3_pct' || sortKey === 'ft_pct') ? shotMadeAtt(p, sortKey)
       : (sortKey === 'fgm' || sortKey === 'fg3m' || sortKey === 'ftm') ? shotPct(p, sortKey)
-      : (sortKey === 'rpg' || sortKey === 'reb') ? rebSplit(p, sortKey) : undefined
+      : (sortKey === 'rpg' || sortKey === 'reb') ? rebSplit(p, sortKey)
+      : sortKey === 'fbpg' ? `누적 ${p.fb_pts ?? 0}점`
+      : sortKey === 'efg_pct' ? `야투 ${p.fgm}/${p.fga}` : undefined
     return (
       <MobileStatCard key={opts.key ?? p.player_id} rank={low ? null : rank} p={p} ineligible={isIneligible(p)} lowAttempts={low}
         bigLabel={sortCol?.label ?? ''} bigTerm={sortCol?.term ?? ''} bigValue={cellVal(p, sortKey)} bigSub={bigSub}
@@ -715,71 +624,6 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
         onOpen={() => setQuickViewPlayer({ id: p.player_id, name: p.name })} />
     )
   }
-  const fmtAdv = (k: AdvKey, v: number | null) =>
-    v == null ? '—' : (k === 'a1_total' || k === 'dd2_total' || k === 'td3_total' || k === 'fb_total') ? String(v) : k === 'fb_pg' ? (viewMode === 'avg' ? fmt1(v) : String(v)) : k === 'at_ratio' ? v.toFixed(2) : `${fmt1(v)}%`
-  // 고르면 선수 아래에 「그 지표가 어떻게 나왔나」(2026-12-01 운영진) — 더블더블은 어떤 항목 조합으로 몇 번인지
-  const DD_NAME: Record<string, string> = { pts: '득점', reb: '리바', ast: '어시', stl: '스틸', blk: '블록' }
-  type DetailItem = { label: string; value: string; share?: number }
-  function advDetail(p: PlayerStat, key: AdvKey): DetailItem[] {
-    if (key === 'dd2_total' || key === 'td3_total') {
-      const combo = (key === 'dd2_total' ? p.dd_combo : p.td_combo) ?? {}
-      const total = Object.values(combo).reduce((a, b) => a + b, 0)
-      return Object.entries(combo).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({
-        label: k.split('+').map(c => DD_NAME[c] ?? c).join('+'), value: `${n}회`, share: total > 0 ? n / total : 0,
-      }))
-    }
-    if (key === 'at_ratio') return [{ label: '어시스트', value: String(p.ast) }, { label: '턴오버', value: String(p.tov) }]
-    if (key === 'fb_pg' || key === 'fb_total') {
-      const fb = p.fb_pts ?? 0
-      return [
-        { label: '속공 득점', value: `${fb}점` },
-        { label: '속공 성공', value: `${p.fb_fgm ?? 0}개` },
-        { label: '득점 중', value: p.pts > 0 ? `${fmt1(fb / p.pts * 100)}%` : '—', share: p.pts > 0 ? fb / p.pts : 0 },
-      ]
-    }
-    if (key === 'a1_total') return [{ label: '앤드원', value: `${p.and_one ?? 0}회` }, { label: '출전', value: `${p.gp}일` }]
-    if (key === 'efg_pct') return [
-      // 칸이 좁다 — 성공률은 이름 옆, 값은 성공/시도만
-      { label: p.fga > 0 ? `야투 ${Math.round(p.fgm / p.fga * 100)}%` : '야투', value: `${p.fgm}/${p.fga}` },
-      { label: p.fg3a > 0 ? `3점 ${Math.round(p.fg3m / p.fg3a * 100)}%` : '3점', value: `${p.fg3m}/${p.fg3a}` },
-    ]
-    return []
-  }
-  // 한 줄만(2026-12-01 운영진 — 두 줄·삐져나옴 금지): 많은 순 앞 3칸, 칸 안은 이름 위 · 값 아래
-  function AdvDetail({ p }: { p: PlayerStat }) {
-    const items = advDetail(p, advSortKey).slice(0, 3)
-    if (items.length === 0) return null
-    return (
-      <div className="grid gap-1.5 lg:max-w-[36rem]" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
-        {items.map(it => (
-          <div key={it.label} className="px-2 py-1.5 rounded-lg min-w-0"
-            style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
-            <div className="text-[12px] font-bold leading-tight break-keep" style={{ color: 'var(--mm-ink-soft)' }}>{it.label}</div>
-            <div className="t-num text-[13px] font-black mt-0.5 break-keep" style={{ color: 'var(--mm-ink)' }}>{it.value}</div>
-            {it.share != null && (
-              <div className="mt-1 h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--mm-rule)' }}>
-                <div className="h-full rounded-full" style={{ width: `${Math.round(it.share * 100)}%`, background: 'var(--mm-yellow-strong)' }} />
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-    )
-  }
-  function advCard(p: PlayerStat, adv: Record<AdvKey, number | null>, rank: number | null, opts: { pinned?: boolean; key?: string } = {}) {
-    const sortCol = ADV_COLS.find(c => c.key === advSortKey)
-    const items: CardItem[] = ADV_COLS
-      .filter(c => c.key !== advSortKey && advDetail(p, advSortKey).length === 0)
-      .slice(0, 4)
-      .map(c => ({ key: c.key, label: c.label, value: fmtAdv(c.key, adv[c.key]) }))
-    return (
-      <MobileStatCard key={opts.key ?? p.player_id} rank={rank} p={p} ineligible={isIneligible(p)}
-        bigLabel={sortCol?.label ?? ''} bigTerm={sortCol?.term ?? ''} bigValue={fmtAdv(advSortKey, adv[advSortKey])}
-        items={items} footer={advDetail(p, advSortKey).length > 0 ? <div className="mt-3 pt-2.5" style={{ borderTop: '1px solid var(--mm-rule)' }}><AdvDetail p={p} /></div> : undefined} mine={isMe(p)} pinned={opts.pinned} note={opts.pinned ? myNote : undefined}
-        onOpen={() => setQuickViewPlayer({ id: p.player_id, name: p.name })} />
-    )
-  }
-
   // PC 표 공통 칸 — 순위 배지 · 선수 이름(고정 열)
   function rankCell(rank: number | null, title?: string) {
     const rt = rankTier(rank)
@@ -901,42 +745,9 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
       </tr>
     )
   }
-  function advRow(p: PlayerStat, adv: Record<AdvKey, number | null>, rank: number | null, pinned = false) {
-    const hasDetail = advDetail(p, advSortKey).length > 0
-    return (
-      <Fragment key={pinned ? 'mine' : p.player_id}>
-      <tr
-        className="group transition-colors hover:bg-[color:var(--mm-panel-alt)]"
-        style={rowStyle(p, pinned)}>
-        {rankCell(rank)}
-        {nameCell(p, pinned)}
-        {affCell(p)}
-        <td className="t-td" style={{ color: 'var(--mm-muted)' }}>{p.gp}{isIneligible(p) && !pinned && <IneligibleTag />}</td>
-        {ADV_COLS.map(({ key }) => {
-          const active = advSortKey === key
-          return (
-            <td key={key} className={active ? 't-td-key' : 't-td'}
-              style={{ color: active ? 'var(--mm-ink)' : 'var(--mm-ink-soft)' }}>
-              {fmtAdv(key, adv[key])}
-            </td>
-          )
-        })}
-      </tr>
-      {hasDetail && (
-        <tr style={rowStyle(p, pinned)}>
-          <td />
-          <td colSpan={3 + ADV_COLS.length} className="pb-2 pt-0 pr-3"><AdvDetail p={p} /></td>
-        </tr>
-      )}
-      </Fragment>
-    )
-  }
-
   // TOP 5 바로 아래 한 줄 — 정렬(폰) · 순위 범위. 첫 화면에 숫자가 먼저 들어오게 머리 카드에서 내렸다(2026-10-26).
   //   PC 는 표 머리를 눌러 정렬하므로 정렬 선택은 폰에만 둔다.
-  const sortOpts = statMode === 'basic'
-    ? { cols: ALL_COLS.map(c => ({ key: c.key as string, label: c.label, more: !!c.more })), active: sortKey as string, dir: sortDir, onPick: (k: string) => { setSortKey(k as SortKey); setSortDir(k === 'tov_pct' ? 'asc' : 'desc') }, flip: () => setSortDir(d => d === 'desc' ? 'asc' : 'desc') }
-    : { cols: ADV_COLS.map(c => ({ key: c.key as string, label: c.label, more: false })), active: advSortKey as string, dir: advSortDir, onPick: (k: string) => { setAdvSortKey(k as AdvKey); setAdvSortDir('desc') }, flip: () => setAdvSortDir(d => d === 'desc' ? 'asc' : 'desc') }
+  const sortOpts = { cols: ALL_COLS.map(c => ({ key: c.key as string, label: c.label, more: !!c.more })), active: sortKey as string, dir: sortDir, onPick: (k: string) => { setSortKey(k as SortKey); setSortDir(k === 'tov_pct' ? 'asc' : 'desc') }, flip: () => setSortDir(d => d === 'desc' ? 'asc' : 'desc') }
   const selectCls = 'min-w-0 flex-1 md:flex-none min-h-11 px-2 text-base font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]'
   const selectStyle: React.CSSProperties = { background: 'var(--mm-panel)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }
   const scopeValue = rankScope === 'pos' ? posGroup : 'all'
@@ -958,7 +769,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   //   PC 는 표 머리를 눌러도 되고, 같은 정렬을 이 줄의 칩으로도 고른다.
   const topFiveFooter = (
     <div className="mt-3">
-      <AttemptRuleCaption k={statMode === 'basic' ? basicPctKey : null} />
+      <AttemptRuleCaption k={basicPctKey} />
     </div>
   )
   const pickSort = (k: string) => { sortOpts.onPick(k); scrollToList() }
@@ -970,11 +781,11 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
       style={{ top: navH, background: 'var(--mm-ground)', boxShadow: '0 1px 0 var(--mm-rule)' }}
     >
       <div className="flex items-center gap-2 lg:hidden">
-        <select aria-label="정렬 기준 (TOP 5 함께 바뀜)" value={sortOpts.active} onChange={e => pickSort(e.target.value)}
+        <select aria-label="정렬 기준 (TOP 3 함께 바뀜)" value={sortOpts.active} onChange={e => pickSort(e.target.value)}
           className={selectCls} style={selectStyle}>
           {sortOpts.cols.filter(c => !c.more).map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
           {sortOpts.cols.some(c => c.more) && (
-            <optgroup label="더 보기">
+            <optgroup label="그 밖의 지표">
               {sortOpts.cols.filter(c => c.more).map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
             </optgroup>
           )}
@@ -1068,8 +879,6 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
             </div>
           )
         })()}
-        {/* 2줄: 고급 지표 버튼 */}
-        <div className="flex">{modeChips}</div>
       </SectionCard>
 
       {loading ? (
@@ -1135,7 +944,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
               className="[&>div:last-child]:w-full sm:[&>div:last-child]:w-auto"
               actions={<>
                 {/* 누적/평균 토글 (Basic 모드에서만 의미 있음) */}
-                <div className={`flex overflow-hidden shrink-0 ${statMode !== 'basic' ? 'opacity-40 pointer-events-none' : ''}`} style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
+                <div className="flex overflow-hidden shrink-0" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
                   {(['avg','total'] as ViewMode[]).map(m => (
                     <button key={m} type="button" onClick={() => {
                       if (m !== viewMode) {
@@ -1163,23 +972,11 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
                 >
                   {showAll ? `전체 명단 · 자격 최소 ${autoMinGP}일 출전` : `최소 ${autoMinGP}일 출전 · 전체 ${roundBase}일`}
                 </span>
-                <button
-                  type="button"
-                  onClick={toggleShowAll}
-                  aria-pressed={showAll}
-                  className="flex-1 sm:flex-none shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-11 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors mm-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
-                  style={showAll
-                    ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)', border: '1px solid var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }
-                    : { background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
-                >
-                  <Users size={16} aria-hidden="true" />
-                  전체 명단 보기
-                </button>
               </>}
             />
 
             {(() => {
-              const k = statMode === 'basic' ? basicPctKey : null
+              const k = basicPctKey
               return k ? (
                 <div className="px-4 py-2 lg:px-6" style={{ borderBottom: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
                   <AttemptRuleCaption k={k} />
@@ -1187,28 +984,15 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
               ) : null
             })()}
 
-            {statMode === 'basic' ? (<>
+            <>
             {/* Basic — 모바일 카드뷰 (정렬 지표 크게 + 보조 4칸). 맨 위는 「내 기록」 고정 */}
             <div className="lg:hidden p-2.5 space-y-2 md:space-y-0 md:grid md:grid-cols-2 md:gap-2">
               {pinBasic && me && basicCard(me, myBasicRank, { pinned: true, key: 'mine' })}
-              {visibleBasic.map((p, i) => basicCard(p, i + 1))}
+              {visibleBasic.map((p, i) => (skipTop3 && i < 3 && !lowAttempts(p, basicPctKey)) ? null : basicCard(p, i + 1))}
             </div>
 
             {/* Basic — 데스크탑 테이블 */}
             <div className="hidden lg:block">
-              {/* 접힌 열이 있을 때만 「더 보기」 — 2026-11-03 부터 기본 표는 전부 펼쳐져 있어 보통 안 그려진다 */}
-              {moreLabels && <div className="flex justify-end px-4 pt-2 lg:px-6">
-                <button
-                  type="button"
-                  onClick={() => setShowMoreCols(v => !v)}
-                  aria-expanded={moreOpen}
-                  className="mm-press inline-flex items-center gap-1 px-3 min-h-11 text-xs font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
-                  style={{ color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', background: 'var(--mm-panel)' }}
-                >
-                  {moreOpen ? <ChevronUp size={14} aria-hidden /> : <ChevronDown size={14} aria-hidden />}
-                  {moreOpen ? `${moreLabels} 접기` : `더 보기 (${moreLabels})`}
-                </button>
-              </div>}
               <table className="mm-fit">
                 <thead>
                   <tr style={{ background: 'var(--mm-panel-alt)', borderBottom: '1px solid var(--mm-rule)' }}>
@@ -1307,50 +1091,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
                 </div>
               )}
             </div>
-            </>) : (<>
-            {/* Advanced — 모바일 카드뷰 (정렬 지표 크게 + 나머지 3칸). 맨 위는 「내 기록」 고정 */}
-            <div className="lg:hidden p-2.5 space-y-2 md:space-y-0 md:grid md:grid-cols-2 md:gap-2">
-              {pinAdv && myAdv && advCard(myAdv.p, myAdv.adv, myAdvRank, { pinned: true, key: 'mine' })}
-              {visibleAdv.map(({ p, adv }, i) => advCard(p, adv, advRank(adv, i)))}
-            </div>
-
-            {/* Advanced — 데스크탑 테이블 */}
-            <div className="hidden lg:block">
-              <table className="mm-fit">
-                <thead>
-                  <tr style={{ background: 'var(--mm-panel-alt)', borderBottom: '1px solid var(--mm-rule)' }}>
-                    <th scope="col" className="t-th text-right pl-2 pr-1 w-11" style={{ color: 'var(--mm-ink)' }}>#</th>
-                    <th scope="col" className="t-th text-left px-2 w-[7.5rem] xl:w-36" style={{ color: 'var(--mm-ink)' }}>선수</th>
-                    <th scope="col" className="t-th text-left px-1 w-[7rem]" style={{ color: "var(--mm-ink)" }}>소속</th>
-                    <th scope="col" className="t-th"><StatHeader term="R" label="출전" /></th>
-                    {ADV_COLS.map(({ key, label, term, desc }) => (
-                      <th key={key} scope="col" aria-sort={ariaSort(advSortKey === key, advSortDir)} title={desc}
-                        className="t-th select-none"
-                        style={{
-                          color: advSortKey === key ? 'var(--mm-panel)' : 'var(--mm-ink)',
-                          background: advSortKey === key ? 'var(--mm-ink)' : 'transparent',
-                        }}>
-                        <SortHeader term={term} label={label} active={advSortKey === key} dir={advSortDir} onSort={() => handleAdvSort(key)} />
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {pinAdv && myAdv && advRow(myAdv.p, myAdv.adv, myAdvRank, true)}
-                  {visibleAdv.map(({ p, adv }, i) => advRow(p, adv, advRank(adv, i)))}
-                </tbody>
-              </table>
-              {/* 지표 설명 범례 */}
-              <div className="px-4 py-3 flex flex-wrap gap-x-4 gap-y-1" style={{ borderTop: '1px solid var(--mm-rule)' }}>
-                {ADV_COLS.map(({ key, label, desc }) => (
-                  <span key={key} className="text-xs" style={{ color: 'var(--mm-muted)' }}>
-                    <span className="font-semibold" style={{ color: 'var(--mm-ink-soft)' }}>{label}</span> {desc}
-                  </span>
-                ))}
-              </div>
-            </div>
-            </>)}
-
+            </>
 
             {/* 더 보기 — 이미 받아온 배열을 클라이언트에서 점진 노출한다(서버 재요청 없음).
                 세 모드 · 두 뷰 바깥에 한 번만 둔다: 모드마다 복제하면 언젠가 한 곳만 고쳐지고,
@@ -1366,6 +1107,16 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
                 >
                   <ChevronDown size={14} aria-hidden />
                   더 보기 ({hiddenCount}명 남음)
+                </button>
+              </div>
+            )}
+            {/* 출전이 적어 순위에 없는 선수 — 맨 아래 한 줄로(2026-12-04, 종전 표 머리의 「전체 명단 보기」 단추) */}
+            {(showAll || ineligible.length > 0) && (
+              <div className="flex justify-center px-4 py-2" style={{ borderTop: '1px solid var(--mm-rule)' }}>
+                <button type="button" onClick={toggleShowAll} aria-pressed={showAll}
+                  className="inline-flex items-center min-h-11 px-2 text-xs font-bold underline underline-offset-4 cursor-pointer break-keep"
+                  style={{ color: 'var(--mm-ink-soft)' }}>
+                  {showAll ? '출전 적은 선수 숨기기' : `출전 적은 선수 ${ineligible.length}명 보기`}
                 </button>
               </div>
             )}

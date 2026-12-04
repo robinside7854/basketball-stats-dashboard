@@ -8,7 +8,8 @@ import { useLeagueQuarter } from '@/contexts/LeagueQuarterContext'
 import { useState, useEffect, useMemo, useRef, Suspense, type ReactNode } from 'react'
 import Image from 'next/image'
 import { useParams, useSearchParams, useRouter, usePathname } from 'next/navigation'
-import { Crown, ChevronUp, ChevronDown,  Pencil, ArrowDown } from 'lucide-react'
+import { Crown, ChevronUp, ChevronDown, ChevronRight, Pencil, ArrowDown } from 'lucide-react'
+import Link from 'next/link'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { useOptionalCurrentUser } from '@/contexts/LeagueAuthContext'
 import dynamic from 'next/dynamic'
@@ -1039,8 +1040,6 @@ function LeagueTeamsPageInner() {
           onChange={setSelectedQId}
         />
       </SectionCard>
-      {/* 분기 우승 트로피(2026-12-03 운영진) — 끝난 분기만 */}
-      {status !== 'login' && <QuarterTrophies leagueId={leagueId} />}
 
       {status === 'login' ? (
         // 401 — 선수 기록은 승인 회원만(리그 비공개 유지). 빈 화면 대신 한 줄 안내
@@ -1069,162 +1068,27 @@ function LeagueTeamsPageInner() {
           shots={shotMix}
         />
 
-        {/* 명단 편집 중에는 팀별 선수 이하(섹션 2~4)를 편집 화면(아래 RosterEditor)이 대신한다 */}
-        {!editing && (<>
-        {/* 화면 순서(2026-10-26): 팀 전적 → 팀별 선수 → 승패 흐름 → 누적 맞대결.
-            「어시스트 · 공격 유형」은 팀별 선수 표 아래 「더 보기」에 접어 둔다(2026-10-18 합침 · 팀 필터는 한 벌) */}
-
-        {/* 공개 리그의 비회원 — 팀 전적·승패 흐름·맞대결은 보이고 선수 기록만 잠근다(2026-10-26 리뷰) */}
-        {data?.locked ? (
-          <SectionCard variant="standalone">
-            <div className="text-center py-8 space-y-3">
-              <p className="text-sm font-bold" style={{ color: 'var(--mm-ink)' }}>팀별 선수 기록은 로그인 회원 전용</p>
-              <button type="button" onClick={openLogin}
-                className="mm-press inline-flex items-center justify-center min-h-11 px-4 text-sm font-bold cursor-pointer"
-                style={{ background: 'var(--mm-ink)', color: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-ctl)' }}>
-                로그인
-              </button>
+        {/* 선수 표·비정규 선수 칸은 2026-12-04 운영진 결정으로 뺐다 — 리더보드에서 팀 칩을 누른 것과 같은 표였다.
+            팀 탭은 「팀 이야기」만, 선수 기록은 리더보드(팀 필터를 건 채)로 보낸다. */}
+        {!editing && !data?.locked && standings.length > 0 && (
+          <SectionCard variant="standalone" ariaLabel="팀 선수 기록">
+            <p className="text-base font-black break-keep" style={{ color: 'var(--mm-ink)' }}>팀 선수 기록</p>
+            <p className="mt-0.5 text-xs font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>리더보드에서 그 팀 선수만 보여요</p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {standings.map(o => (
+                <Link key={o.identityKey} href={`${base}/stats?team=${encodeURIComponent(o.displayName)}`}
+                  className="mm-press min-h-11 px-3 inline-flex items-center gap-2 text-sm font-bold"
+                  style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', color: 'var(--mm-ink)', background: 'var(--mm-panel-alt)' }}>
+                  <span aria-hidden className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: o.color, boxShadow: swatchEdge(o.color) }} />
+                  <span className="min-w-0 flex-1 whitespace-nowrap">{o.displayName}</span>
+                  <ChevronRight size={16} aria-hidden className="shrink-0" style={{ color: 'var(--mm-muted)' }} />
+                </Link>
+              ))}
             </div>
           </SectionCard>
-        ) : (<>
-        {/* ── 섹션 2: 팀별 선수 ── */}
-        <div className="space-y-3">
-          {/* 제목 · 보기 토글 · 읽는 법 · 팀 탭 — 한 카드로 묶는다(배경 위에 글자만 떠 있지 않게, 2026-10-13) */}
-          <SectionCard variant="standalone" pad="none" ariaLabel="팀별 선수">
-          <SectionHeader
-            title="선수 표"
-            description="팀 선택 시 선수 기록 표시"
-          />
-          <div className="px-4 py-3 lg:px-6 lg:py-4 space-y-3">
-            {/* 390px 에서 두 토글 묶음이 한 줄에 안 들어가 페이지가 406px 로 넘쳤다(글자 13.6px 로 키운 뒤).
-                묶음 단위로 줄바꿈하게 두고 버튼은 44px 터치 높이·줄바꿈 금지. */}
-            <div className="flex items-center gap-2 flex-wrap">
-              {/* 기본 / 슈팅 / 고급 — 스탯 탭과 같은 이름 */}
-              <div className="flex overflow-hidden shrink-0" style={{ border: '1px solid var(--mm-rule)' }}>
-                {([
-                  { k: 'basic'    as StatMode, label: '기본' },
-                  { k: 'shooting' as StatMode, label: '슈팅' },
-                  { k: 'advanced' as StatMode, label: '고급' },
-                ]).map(({ k, label }) => {
-                  const active = statMode === k
-                  return (
-                    <button key={k} onClick={() => setStatMode(k)} aria-pressed={active}
-                      className="px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors duration-200 min-h-11"
-                      style={{
-                        background: active ? 'var(--mm-ink)' : 'var(--mm-panel)',
-                        color: active ? 'var(--mm-panel)' : 'var(--mm-muted)',
-                      }}>
-                      {label}
-                    </button>
-                  )
-                })}
-              </div>
-              {/* 평균 / 누적 (기본 보기에서만 의미) */}
-              <div className={`flex overflow-hidden shrink-0 ${statMode !== 'basic' ? 'opacity-40 pointer-events-none' : ''}`} style={{ border: '1px solid var(--mm-rule)' }}>
-                {(['avg','total'] as const).map(m => {
-                  const active = viewMode === m
-                  return (
-                    <button key={m} onClick={() => setViewMode(m)} aria-pressed={active}
-                      className="px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors duration-200 min-h-11"
-                      style={{
-                        background: active ? 'var(--mm-ink)' : 'var(--mm-panel)',
-                        color: active ? 'var(--mm-panel)' : 'var(--mm-muted)',
-                      }}>
-                      {m === 'avg' ? '하루 평균' : '누적'}
-                    </button>
-                  )
-                })}
-              </div>
-              {/* 비정규 선수 보기 — 끄면 비정규 섹션과 팀 탭의 비정규 행이 함께 숨는다 */}
-              <label
-                className="inline-flex items-center gap-2 px-3 min-h-11 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors duration-200 shrink-0 hover:bg-[color:var(--mm-panel-alt)] focus-within:ring-2 focus-within:ring-[color:var(--mm-yellow)] focus-within:ring-offset-1"
-                style={{ border: '1px solid var(--mm-rule)', color: 'var(--mm-ink-soft)', background: 'var(--mm-panel)' }}
-              >
-                <input
-                  type="checkbox"
-                  checked={showIrregular}
-                  onChange={e => toggleShowIrregular(e.target.checked)}
-                  className="w-4 h-4 cursor-pointer focus:outline-none"
-                  style={{ accentColor: 'var(--mm-ink)' }}
-                />
-                비정규 선수 보기
-              </label>
-              {/* 「숫자 읽는 법」 시트는 뺐다 — 운영진 삭제 목록 R6(2026-11-02), 스탯 탭과 같이 */}
-            </div>
-
-          </div>
-          </SectionCard>
-
-          {standings.filter(s => s.identityKey === activeStatsTeamKey).map(s => {
-            const players = visibleTeamPlayers(s.identityKey)
-            const leaderId = s.leaderId
-            return (
-              <div
-                key={s.identityKey}
-              >
-              <SectionCard variant="standalone" pad="none" className="relative">
-                {/* 팀 컬러 좌측 accent bar */}
-                <div className="absolute top-0 left-0 bottom-0 w-1" style={{ background: s.color }} aria-hidden />
-                {/* 팀 고르기(2026-11-12 3차 — 라커룸을 없애 선수 표가 팀을 직접 고른다) */}
-                <div className="px-4 py-3 pl-5 lg:px-6 flex flex-wrap items-center gap-2" style={{ borderBottom: '1px solid var(--mm-rule)' }} role="tablist" aria-label="선수 표 팀 고르기">
-                  {standings.map(o => {
-                    const on = o.identityKey === s.identityKey
-                    return (
-                      <button key={o.identityKey} type="button" role="tab" aria-selected={on} onClick={() => setSelectedTeamId(o.identityKey)}
-                        className="mm-press min-h-11 px-3 inline-flex items-center gap-2 text-sm cursor-pointer"
-                        style={{ border: `2px solid ${on ? 'var(--mm-ink)' : 'var(--mm-rule)'}`, borderRadius: 'var(--mm-radius-chip)', fontWeight: on ? 900 : 600, color: on ? 'var(--mm-ink)' : 'var(--mm-muted)' }}>
-                        <span aria-hidden className="w-2.5 h-2.5 rounded-full" style={{ background: o.color, boxShadow: swatchEdge(o.color) }} />
-                        {o.displayName}
-                        {on && <span className="text-xs tabular-nums" style={{ color: 'var(--mm-muted)' }}>{players.length}명</span>}
-                      </button>
-                    )
-                  })}
-                </div>
-                <div className="px-4 py-3 pl-5 lg:px-6 lg:py-4">
-                  {/* 선수가 없는 팀도 탭은 남긴다(개수가 흔들리면 안 되므로). 빈 상태 문구는 StatsTable 이 갖고 있다. */}
-                  <StatsTable
-                    players={players}
-                    leaderId={leaderId}
-                    color={s.color}
-                    viewMode={viewMode}
-                    statMode={statMode}
-                  />
-                </div>
-              </SectionCard>
-              </div>
-            )
-          })}
-        </div>
-
-        </>)}
-
-
-
-        {/* ── 섹션 2-1: 비정규 선수 스탯 ── */}
-        {!data?.locked && showIrregular && irregularStats.length > 0 && (
-          <div>
-            <SectionCard variant="standalone" pad="none" ariaLabel="비정규 선수">
-              <SectionHeader
-                title={`비정규 선수${scopeSuffix}`}
-                description="팀 없이 출전한 선수"
-              />
-              <div className="px-4 py-3 lg:px-6 flex items-center gap-2" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
-                <span className="font-bold" style={{ color: 'var(--mm-ink)', fontSize: '16px' }}>비정규 참가자</span>
-                <span className="text-xs font-bold tracking-wider tabular-nums" style={{ color: 'var(--mm-muted)' }}>{irregularStats.length}명</span>
-              </div>
-              <div className="px-4 py-3 lg:px-6 lg:py-4">
-                <StatsTable
-                  players={irregularStats}
-                  viewMode={viewMode}
-                  statMode={statMode}
-                />
-              </div>
-            </SectionCard>
-          </div>
         )}
-
-
-        </>)}
+        {/* 분기 우승 트로피 — 팀 성적·지표 아래로(2026-12-04) */}
+        <QuarterTrophies leagueId={leagueId} />
         </>
       )}
       {/* dataLoading 분기 밖에 둔다 — 분기 칩을 바꿀 때 편집 중인 폼·펼침 상태가 날아가지 않게 */}
