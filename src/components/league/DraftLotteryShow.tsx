@@ -232,10 +232,10 @@ export default function DraftLotteryShow({
 
       {/* 나가기 — 총무만 · 추첨 전(세션 설정)으로 되돌린다(2026-12-04 운영진) · 두 번 눌러 확인 */}
       {onExit && phase !== 'list' && (
-        <div className="absolute top-2 left-2 z-[55] flex items-center gap-1.5" style={{ marginTop: 'env(safe-area-inset-top)' }}>
+        <div className="absolute top-2 left-2 z-[55] flex flex-col sm:flex-row items-start gap-1.5" style={{ marginTop: 'env(safe-area-inset-top)' }}>
           <button type="button" onClick={e => { e.stopPropagation(); if (exitAsk) onExit(); else setExitAsk(true) }}
-            className={`min-h-11 px-3 rounded-[var(--mm-radius-ctl)] text-sm font-bold whitespace-nowrap cursor-pointer border ${exitAsk ? 'bg-[#dc2626] border-[#dc2626] text-[#fff]' : 'bg-[#000000b3] border-[#ffffff55] text-[#fff]'}`}>
-            {exitAsk ? '정말 나가기' : '✕ 나가기'}
+            className={`min-h-11 min-w-11 px-3 rounded-[var(--mm-radius-ctl)] text-sm font-bold whitespace-nowrap cursor-pointer border ${exitAsk ? 'bg-[#dc2626] border-[#dc2626] text-[#fff]' : 'bg-[#000000b3] border-[#ffffff55] text-[#fff]'}`}>
+            {exitAsk ? '정말 나가기' : <>✕<span className="hidden sm:inline"> 나가기</span></>}
           </button>
           {exitAsk && (
             <button type="button" onClick={e => { e.stopPropagation(); setExitAsk(false) }}
@@ -245,7 +245,7 @@ export default function DraftLotteryShow({
           )}
         </div>
       )}
-      <div className="shrink-0 px-4 pt-3 pb-2 text-center">
+      <div className={`shrink-0 ${onExit && phase !== 'list' ? 'px-14' : 'px-4'} pt-3 pb-2 text-center`}>
         <p className="text-sm font-black tracking-[0.3em] text-amber-400">DRAFT LOTTERY</p>
         <h2 key={headline} className="dls-pop text-xl sm:text-3xl font-black text-[#ffffff] leading-tight break-keep">
           {phase === 'list' ? '추첨 결과' : headline}
