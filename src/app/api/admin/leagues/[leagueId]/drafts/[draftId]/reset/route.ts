@@ -50,6 +50,16 @@ export async function POST(
   if (picksMode && (!['in_progress', 'completed'].includes(d.status) || !(d.draft_order ?? []).length)) {
     return NextResponse.json({ error: '지명이 시작된 뒤에만 지명부터 다시 할 수 있어요' }, { status: 409 })
   }
+  // 이미 시작했거나 끝난 분기의 실전 드래프트는 다시 하지 않는다(2026-12-04 운영진 — 4분기 세션을 실수로 재설정).
+  //   팀이 정해진 분기라 다시 돌리면 혼란만 생긴다. 시험 세션은 그대로 허용.
+  if (!d.is_test) {
+    const { data: q } = await supabase.from('league_quarters').select('start_date').eq('id', d.quarter_id).maybeSingle()
+    const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
+    const start = (q as { start_date: string | null } | null)?.start_date
+    if (start && start <= today) {
+      return NextResponse.json({ error: '이미 시작한 분기의 드래프트는 다시 할 수 없어요 — 시험 세션으로 연습해 주세요' }, { status: 409 })
+    }
+  }
   if (d.applied_at) return NextResponse.json({ error: '이미 리그에 반영한 드래프트예요 — 소속은 팀 탭 「명단 편집」에서 고쳐 주세요' }, { status: 409 })
 
   // 감사 로그에 "몇 명의 분기 멤버십이 되돌아갔는지" 를 남기기 위해 블록 밖에서 센다.
