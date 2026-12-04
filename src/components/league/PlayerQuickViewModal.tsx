@@ -1019,7 +1019,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                 {tileView === 'stats' && <>
                 <div className="grid grid-cols-3 gap-1.5 mb-3">
                   {(statMode === 'avg'
-                    ? [...statTiles.filter(t => t.label !== '출전일'), { label: '턴오버', value: viewDetail.player_stats.topg, decimals: 1, rank: 0, total: 0 }]
+                    ? [...statTiles.filter(t => t.label !== '출전일'), { label: '턴오버', value: viewDetail.player_stats.topg, decimals: 1, rank: rk?.topg ?? 0, total: rk?.total ?? 0 }]
                     : ([['득점', viewDetail.player_stats.pts], ['리바', viewDetail.player_stats.reb], ['어시', viewDetail.player_stats.ast],
                         ['스틸', viewDetail.player_stats.stl], ['블록', viewDetail.player_stats.blk], ['턴오버', viewDetail.player_stats.tov]] as const)
                         .map(([label, value]) => ({ label, value, decimals: 0, rank: 0, total: 0 }))

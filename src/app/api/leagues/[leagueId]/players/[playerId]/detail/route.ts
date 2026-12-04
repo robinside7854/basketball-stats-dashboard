@@ -642,6 +642,8 @@ export async function GET(
     return {
       ppg: getRank('ppg'), rpg: getRank('rpg'), apg: getRank('apg'),
       spg: getRank('spg'), bpg: getRank('bpg'),
+      // 턴오버 하루 평균(2026-12-04 운영진) — 낮을수록 좋다(1위 = 가장 적음)
+      topg: competitionRank(elig, playerId, p => p.topg, false),
       total: elig.length,     // 자격 요건(min GP) 통과 인원. rank 표시 계산의 분모로 사용됨
       /** 순위 자격 최소 출전일 — 카드가 「N일 이상 출전하면 순위」를 안내한다 */
       min_rounds: effectiveMinGp,

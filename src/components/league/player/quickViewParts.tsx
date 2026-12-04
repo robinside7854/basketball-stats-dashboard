@@ -31,6 +31,7 @@ export type Rankings = {
   gp?: RankTotal; fg_pct?: RankTotal; fg3_pct?: RankTotal; ft_pct?: RankTotal
   /** 턴오버율 순위 — 낮은 쪽이 1위(2026-11-08) */
   tov_pct?: RankTotal
+  topg?: number
   /** 순위 자격 최소 출전일(leagueMinRounds) */
   min_rounds?: number
 }
