@@ -27,15 +27,6 @@ const STATUS_OPTIONS = [
   { value: 'active', label: '진행 중', color: 'text-[#047857]' },
   { value: 'completed', label: '완료', color: 'text-[color:var(--mm-muted)]' },
 ]
-
-// 설정 바로가기 칩 — 아래 카드의 id 와 짝. 분기 카드는 분기가 있어야 그려진다.
-//   2026-11-09 카드를 합쳐(기본 = 공개·상태·+1 / 일정 = 정기 일정·고정 대관 / 영상 = 채널·별칭) 칩도 줄였다.
-const SETTINGS_JUMPS: { id: string; label: string; needsQuarters?: boolean }[] = [
-  { id: 'settings-basic', label: '기본' },
-  { id: 'settings-members', label: '회원' },
-  { id: 'settings-schedule', label: '일정' },
-  { id: 'settings-video', label: '영상' },
-  { id: 'settings-quarters', label: '분기', needsQuarters: true },
 ]
 
 const CARD = 'scroll-mt-24 bg-[color:var(--mm-panel)] border border-[color:var(--mm-rule)] p-4 sm:p-5 space-y-4'
@@ -346,60 +337,29 @@ export default function LeagueSettingsPage() {
     <div className="space-y-3 lg:space-y-4 max-w-2xl">
       <h2 className="mm-page-title">리그 설정</h2>
 
-      {/* 바로가기 — 명단·월렛은 이 화면 밖에 있다. PC 는 두 칸 나란히(세로 길이 줄이기, 2026-11-09) */}
-      <div className="grid gap-2 sm:grid-cols-2">
-        <Link
-          href={`/league/${orgSlug}/${leagueId}/players?edit=1`}
-          className="mm-press flex items-center justify-between gap-2 min-h-12 px-4 text-sm font-black hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--mm-ink)]"
-          style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)' }}
-        >
-          <span className="inline-flex items-center gap-2"><Users size={16} aria-hidden />명단 관리 (선수 · 소속 · +1)</span>
-          <ChevronRight size={16} aria-hidden />
+      {/* 바로가기 한 줄(2026-12-04 운영진 「세로로 너무 길다」) — 네 개를 아이콘 칸으로 나란히.
+          같은 곳으로 가는 입구가 다른 화면에도 있다(명단 탭 편집 · 「나」 월렛·가이드 · 드래프트 탭).
+          아래 「기본·회원·일정·영상·분기」 바로가기 칩은 없앴다 — 화면이 짧아져 내리면 보인다. */}
+      <nav aria-label="운영 바로가기" className="grid grid-cols-4 gap-2">
+        <Link href={`/league/${orgSlug}/${leagueId}/players?edit=1`} className="mm-press relative flex flex-col items-center justify-center gap-1 min-h-16 px-1 text-xs font-bold text-center border rounded-[var(--mm-radius-ctl)]" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderColor: 'var(--mm-black)' }}>
+          <Users size={18} aria-hidden />명단
         </Link>
-{clubFeatures.wallet && (<>        {/* 미라클 월렛(2026-11-09) — 충전 승인은 월렛 화면의 「어드민」 탭에서(바로 그 탭으로 연다) */}
-        <Link
-          href={`/league/${orgSlug}/${leagueId}/wallet?tab=admin`}
-          className="mm-press flex items-center justify-between gap-2 min-h-12 px-4 text-sm font-black border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-panel-alt)]"
-        >
-          <span className="inline-flex items-center gap-2"><Wallet size={16} aria-hidden />월렛 · 충전 · 잔액</span>
-          <span className="inline-flex items-center gap-2">
+        {clubFeatures.wallet && (
+          <Link href={`/league/${orgSlug}/${leagueId}/wallet?tab=admin`} className="mm-press relative flex flex-col items-center justify-center gap-1 min-h-16 px-1 text-xs font-bold text-center border rounded-[var(--mm-radius-ctl)] border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-[color:var(--mm-ink)]">
+            <Wallet size={18} aria-hidden />월렛
             {chargeCount > 0 && (
-              <span className="inline-flex items-center min-h-6 px-2 text-xs font-black" style={{ background: 'var(--mm-live-bg)', color: '#FFFFFF', borderRadius: 'var(--mm-radius-chip)' }}>
-                충전 요청 {chargeCount}건
-              </span>
+              <span className="absolute top-1 right-1 inline-flex items-center justify-center min-w-5 h-5 px-1 text-xs font-black" style={{ background: 'var(--mm-live-bg)', color: '#FFFFFF', borderRadius: 999 }} aria-label={`충전 요청 ${chargeCount}건`}>{chargeCount}</span>
             )}
-            <ChevronRight size={16} aria-hidden />
-          </span>
-        </Link></>)}
-        {/* 드래프트(2026-12-03 운영진) — 설정과 진행이 드래프트 탭 한 화면에 있다 */}
-        {clubFeatures.draft && (
-          <Link
-            href={`/league/${orgSlug}/${leagueId}/draft`}
-            className="mm-press sm:col-span-2 flex items-center justify-between gap-2 min-h-12 px-4 text-sm font-black border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-panel-alt)]"
-          >
-            <span className="inline-flex items-center gap-2"><Shuffle size={16} aria-hidden />드래프트 (설정 · 진행)</span>
-            <ChevronRight size={16} aria-hidden />
           </Link>
         )}
-        {/* 어드민 가이드(2026-11-10 운영진) — 운영진이 하는 일만 모은 안내 */}
-        <Link
-          href={`/league/${orgSlug}/${leagueId}/guide/admin`}
-          className="mm-press sm:col-span-2 flex items-center justify-between gap-2 min-h-12 px-4 text-sm font-black border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-panel-alt)]"
-        >
-          <span className="inline-flex items-center gap-2"><BookOpen size={16} aria-hidden />어드민 가이드 (운영 방법)</span>
-          <ChevronRight size={16} aria-hidden />
+        {clubFeatures.draft && (
+          <Link href={`/league/${orgSlug}/${leagueId}/draft`} className="mm-press relative flex flex-col items-center justify-center gap-1 min-h-16 px-1 text-xs font-bold text-center border rounded-[var(--mm-radius-ctl)] border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-[color:var(--mm-ink)]">
+            <Shuffle size={18} aria-hidden />드래프트
+          </Link>
+        )}
+        <Link href={`/league/${orgSlug}/${leagueId}/guide/admin`} className="mm-press relative flex flex-col items-center justify-center gap-1 min-h-16 px-1 text-xs font-bold text-center border rounded-[var(--mm-radius-ctl)] border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-[color:var(--mm-ink)]">
+          <BookOpen size={18} aria-hidden />가이드
         </Link>
-      </div>
-      <nav aria-label="설정 바로가기" className="mm-seg mm-seg-full gap-1.5">
-        {SETTINGS_JUMPS.filter(j => !j.needsQuarters || quarters.length > 0).map(j => (
-          <a
-            key={j.id}
-            href={`#${j.id}`}
-            className="inline-flex items-center justify-center min-h-11 px-1 text-sm font-bold whitespace-nowrap border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-panel-alt)]"
-          >
-            {j.label}
-          </a>
-        ))}
       </nav>
 
       {/* 기본 — 공개 범위 · 리그 상태 · 플러스원 나이를 한 카드로(2026-11-09 운영진 「세로 스크롤 줄이기」).
@@ -407,7 +367,7 @@ export default function LeagueSettingsPage() {
       <div id="settings-basic" className={CARD}>
         <h3 className="font-black text-lg text-[color:var(--mm-ink)]">기본</h3>
 
-        <div className="grid gap-2 sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center">
+        <div className="grid gap-2 grid-cols-[5.5rem_minmax(0,1fr)] sm:grid-cols-[8rem_minmax(0,1fr)] items-center">
           <div className="flex items-center gap-1.5">
             {isPublic ? <Globe size={16} className="text-[color:var(--mm-muted)]" aria-hidden /> : <Lock size={16} className="text-[color:var(--mm-muted)]" aria-hidden />}
             <span className="text-sm font-bold text-[color:var(--mm-ink)]">공개 범위</span>
@@ -423,7 +383,7 @@ export default function LeagueSettingsPage() {
           </div>
         </div>
 
-        <div id="settings-status" className="scroll-mt-24 grid gap-2 sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center">
+        <div id="settings-status" className="scroll-mt-24 grid gap-2 grid-cols-[5.5rem_minmax(0,1fr)] sm:grid-cols-[8rem_minmax(0,1fr)] items-center">
           <span className="text-sm font-bold text-[color:var(--mm-ink)]">리그 상태</span>
           <div className="grid grid-cols-3 gap-2">
             {STATUS_OPTIONS.map(opt => (
@@ -491,7 +451,7 @@ export default function LeagueSettingsPage() {
           </div>
         </div>
 
-        <div className="grid gap-2 sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center">
+        <div className="grid gap-2 grid-cols-[5.5rem_minmax(0,1fr)] sm:grid-cols-[8rem_minmax(0,1fr)] items-center">
           <span className="t-label">시즌 구분</span>
           <div className="grid grid-cols-2 gap-2">
             {[
