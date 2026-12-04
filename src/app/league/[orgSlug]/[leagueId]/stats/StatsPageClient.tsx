@@ -215,7 +215,10 @@ function MobileStatCard({
               ) : (
                 <div className="t-num text-sm font-black mt-0.5 truncate" style={{ color: 'var(--mm-ink)' }}>{it.value}</div>
               )}
-              {it.sub && <div className="text-[12px] font-semibold tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{it.sub}</div>}
+              {/* 「공 x · 수 y」는 칸이 좁아 두 줄로(2026-12-04 — 한 줄이면 옆 어시스트 칸 글자와 겹쳤다) */}
+              {it.sub && it.sub.split(' · ').map(part => (
+                <div key={part} className="text-[12px] font-semibold tabular-nums whitespace-nowrap leading-tight" style={{ color: 'var(--mm-muted)' }}>{part}</div>
+              ))}
             </div>
           ))}
         </div>
@@ -284,6 +287,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   // 따라다니는 정렬 줄(2026-11-08) — 위쪽 고정 메뉴 바로 아래에 붙고, 고르면 표 머리로 스크롤한다
   const sortBarRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const topRef = useRef<HTMLDivElement>(null)
   const [navH, setNavH] = useState(0)
   const [barH, setBarH] = useState(0)
   useEffect(() => {
@@ -299,9 +303,10 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     return () => ro.disconnect()
   }, [])
   // 표 머리가 화면 위쪽(정렬 줄 바로 아래)에 오게 — 이미 그 근처면 움직이지 않는다
+  // (2026-12-04 운영진) 종목을 바꾸면 TOP 3 로 간다 — 목록(4위부터)으로 내려가 1~3위가 화면 밖이었다
   function scrollToList() {
     requestAnimationFrame(() => {
-      const el = listRef.current
+      const el = topRef.current ?? listRef.current
       if (!el) return
       const top = el.getBoundingClientRect().top
       const target = navH + barH + 8
@@ -922,6 +927,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
           {sortBar}
 
           {/* TOP 5 슬롯 — 테이블 컬럼 헤더 클릭 시 해당 지표 TOP 5 표시 */}
+          <div ref={topRef} style={{ scrollMarginTop: navH + barH + 8 }}>
           <TopFiveSlot
             metricKey={topFive.key && (rankScope === 'pos' ? `${topFive.key}:pos-${posGroup}` : topFive.key)}
             metricLabel={topFive.label}
@@ -930,6 +936,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
             onPlayerClick={(id, name) => setQuickViewPlayer({ id, name })}
             footer={topFiveFooter}
           />
+          </div>
 
           {/* 「이 표 읽는 법」 접힘 상자는 머리의 「숫자 읽는 법」 시트로 합쳤다(2026-10-14) */}
 
