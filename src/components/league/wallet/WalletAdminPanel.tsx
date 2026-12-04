@@ -322,8 +322,8 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
             return (
               <div className="space-y-2 p-3 break-keep" style={{ background: 'var(--mm-panel-alt)' }}>
                 <div className="font-bold text-sm" style={{ color: 'var(--mm-ink)' }}>{mon} 정규권 대신 사기</div>
-                <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>회원 포인트로 구매. 남은 비정규 티켓은 할인에 자동 사용.</p>
-                <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>포인트가 모자라면 외상 가능. 입금 때 자동으로 채움.</p>
+                <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>회원 포인트로 구매 · 남은 티켓 자동 할인.</p>
+                <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>모자라면 외상 · 입금 때 자동 상환.</p>
                 {owing && <p className="text-xs font-bold" style={{ color: 'var(--mm-live-bg)' }}>미납 {fmtP(-openPlayer.balance)}. 충전 후 구매 가능.</p>}
                 <button
                   type="button" disabled={busyId === 'buy_pass' || has || full || owing} onClick={buyPassFor}

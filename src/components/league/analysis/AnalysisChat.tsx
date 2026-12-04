@@ -90,7 +90,7 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
         </div>
         <p className="text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>경기 기록 숫자로 답해요.</p>
         <p className="text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>전술 그림·영상 판단은 못 해요.</p>
-        <p className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>참고용 · 최근 10개 저장 · 질문은 서비스 개선에 쓰여요</p>
+        <p className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>참고용 · 최근 10개 저장<br />질문은 서비스 개선에 쓰여요</p>
       </div>
       {!ready && (
         <p className="px-3 py-2 text-sm font-bold" style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', borderRadius: 'var(--mm-radius-chip)' }}>
@@ -168,7 +168,7 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
                 <button key={n} type="button" disabled={busy || !ready} onClick={() => ask(fillPlayer(picking, n))}
                   className="min-h-11 px-3 text-sm font-bold cursor-pointer whitespace-nowrap disabled:opacity-50" style={chipStyle}>{n}</button>
               ))}
-              {players.length === 0 && <p className="text-sm" style={{ color: 'var(--mm-muted)' }}>선수 목록을 불러오지 못했어요. 이름을 직접 적어 주세요.</p>}
+              {players.length === 0 && <p className="text-sm" style={{ color: 'var(--mm-muted)' }}>선수 목록 불러오기 실패.<br />이름을 직접 입력.</p>}
             </div>
           </div>
         ) : (

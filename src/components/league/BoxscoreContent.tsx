@@ -521,8 +521,8 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                     안 일어나므로, 이 안내가 **영영 안 떴다.** 접힌 카드에 셰브론 아이콘 하나뿐이라
                     맞대결 기록이 있는 줄도 몰랐다는 신고로 이어졌다(2026-09-18). 안내는 늘 띄운다. */}
                 <p className="text-xs -mt-1.5 mb-2.5 max-w-prose text-pretty" style={{ color: 'var(--mm-muted)' }}>
-                  {rolledUp && '쿼터별로 나눠 올린 경기는 한 경기로 묶어 보여 줘요. '}
-                  칸을 누르면 그 경기의 박스스코어가 아래에 열려요.
+                  {rolledUp && <>쿼터별 영상 경기는 한 경기로 묶음.<br /></>}
+                  칸 클릭 = 그 경기 박스스코어.
                 </p>
 
                 {/* 3열 바둑판 (2026-11 운영진 — 세로로 길게 늘어놓지 말고 3×3). 누르면 그 경기 박스스코어가 판 아래에 펼쳐진다 */}
@@ -1166,7 +1166,7 @@ function TeamComparePanel({ games }: { games: GameData[] }) {
             <span style={{ color: 'var(--mm-ink)' }}>{B.name}</span>
             {', 이날 맞대결 없음.'}
           </>}
-          description="두 팀이 실제로 맞붙은 경기 기록만 세요."
+          description="실제 맞붙은 경기만 집계."
         />
       ) : (
         // 팀 탭 「누적 맞대결」과 같이 폭을 묶어 가운데로 — PC 전폭이면 항목명과 양끝 숫자가 너무 멀다

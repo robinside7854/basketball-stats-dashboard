@@ -460,7 +460,7 @@ function ScheduleContent({ venueDefaults }: { venueDefaults: VenueDefaults | nul
         <EmptyState
           Icon={CalendarDays}
           title="등록된 일정이 없습니다"
-          description="경기 일정을 추가하면 여기에 목록으로 표시됩니다."
+          description="일정을 추가하면 여기에 보여요."
           isEditMode={isEditMode}
           editorHint="참가신청 날짜가 일정으로 등록돼요."
         />

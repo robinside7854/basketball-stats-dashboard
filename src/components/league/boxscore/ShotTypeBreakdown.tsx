@@ -315,7 +315,7 @@ export default function ShotTypeBreakdown({ rows, games, teams, players, emptyTi
             })}
           </ul>
           {shownPlayers.length === 0 && (
-            <EmptyState variant="compact" icon={Target} title="이 팀은 이 범위에서 기록된 야투가 없어요." />
+            <EmptyState variant="compact" icon={Target} title="이 범위 야투 기록 없음" />
           )}
         </div>
       )}

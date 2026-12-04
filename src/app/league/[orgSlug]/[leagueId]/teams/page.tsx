@@ -648,7 +648,7 @@ function TeamDetailPanel({
               className="mm-press w-full min-h-11 px-3 flex items-center justify-center gap-1.5 text-sm font-bold cursor-pointer transition-colors hover:bg-[color:var(--mm-yellow-soft)]"
               style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', color: 'var(--mm-ink-soft)' }}
             >
-              {moreOpen ? '접기' : '더 보기 · 공격 리바운드 · 팀 하이라이트 · 팀 특성(속공 포함)'}
+              {moreOpen ? '접기' : '더 보기 · 공격 리바 · 팀 특성 등'}
               <ChevronDown size={16} aria-hidden className={`transition-transform duration-200 ${moreOpen ? 'rotate-180' : ''}`} />
             </button>
             {moreOpen && (<>

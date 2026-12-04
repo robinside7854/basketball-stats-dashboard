@@ -607,7 +607,7 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
             </button>
           </div>
         ) : pending ? (
-          <p className="text-sm" style={{ color: 'var(--mm-ink)' }}>대기 중인 요청 있음. 요청은 한 번에 하나. 포인트 카드 「취소」 후 재요청.</p>
+          <p className="text-sm" style={{ color: 'var(--mm-ink)' }}>대기 중인 요청 있음(한 번에 하나).<br/>포인트 카드 「취소」 후 재요청.</p>
         ) : (
           <div className="space-y-3">
             {rules?.bonus_min != null && rules.bonus_pct > 0 && (
@@ -649,7 +649,7 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
             <button type="button" disabled={busy || !amount} onClick={submitCharge} className="mm-press w-full min-h-12 font-black disabled:opacity-50" style={BTN_PRIMARY}>
               {busy ? '보내는 중' : '충전 요청 보내기'}
             </button>
-            <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>{data.auto_charge ? '가족·다른 사람 계좌처럼 내 이름이 아닌 이름으로 보냈을 때만 써요. 적은 입금자명으로 들어오면 자동으로 들어가요.' : '어드민이 통장을 확인하면 포인트가 들어와요.'}</p>
+            <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>{data.auto_charge ? <>본인 이름이 아닌 입금일 때만 사용.<br/>적은 입금자명과 맞으면 자동 충전.</> : '어드민이 통장을 확인하면 포인트가 들어와요.'}</p>
           </div>
         )}
       </Sheet>

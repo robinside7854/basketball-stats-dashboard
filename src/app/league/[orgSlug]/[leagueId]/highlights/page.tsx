@@ -195,8 +195,8 @@ function one(v: string | string[] | undefined): string | null {
 }
 
 const GATE_COPY: Record<Exclude<FeedKind, 'best'>, { title: string; description: string }> = {
-  all:        { title: '하이라이트는 회원 전용', description: '클러치샷·경기 클립 영상은 승인 회원 전용.' },
-  classics:   { title: '명경기는 회원 전용',     description: '월별 명경기와 선정 이유는 승인 회원 전용.' },
+  all:        { title: '하이라이트는 회원 전용', description: '클러치샷·경기 클립은 회원 전용.' },
+  classics:   { title: '명경기는 회원 전용',     description: '월별 명경기·선정 이유는 회원 전용.' },
 }
 
 export default async function HighlightsFeedPage({
@@ -276,7 +276,7 @@ export default async function HighlightsFeedPage({
         <EmptyState
           icon={Pin}
           title="아직 핀한 베스트샷이 없어요"
-          description="선수 하이라이트 재생기 아래 농구공 버튼으로 내 베스트샷을 핀하면 여기에 모여요."
+          description="재생기 아래 농구공 버튼으로 핀한 샷이 모이는 곳."
         />
       )
     } else if (playerId && !pinner) {
@@ -284,7 +284,7 @@ export default async function HighlightsFeedPage({
         <EmptyState
           icon={Pin}
           title={`${knownPlayer?.name ?? '이 선수'}의 베스트샷이 아직 없어요`}
-          description="선수 하이라이트에서 농구공 버튼으로 핀하면 여기에 모여요."
+          description="농구공 버튼으로 핀한 샷이 모이는 곳."
           action={<FeedLinks links={[
             { href: `${hl}?player=${encodeURIComponent(playerId)}`, label: '이 선수 클립 보기' },
             { href: `${hl}?f=best`, label: '모든 베스트샷' },
@@ -316,7 +316,7 @@ export default async function HighlightsFeedPage({
           sub={`월별 1경기 · ${games.length}개월`}
         />
         {games.length === 0 ? (
-          <EmptyState icon={Trophy} title="아직 명경기가 없어요" description="경기가 쌓이면 달마다 한 경기씩 자동으로 골라요." />
+          <EmptyState icon={Trophy} title="아직 명경기가 없어요" description="경기가 쌓이면 달마다 한 경기 자동 선정." />
         ) : (
           <div className="grid gap-3 lg:grid-cols-2">
             {games.map(g => <ClassicGameCard key={g.gameId} g={g} leagueId={leagueId} />)}
@@ -334,7 +334,7 @@ export default async function HighlightsFeedPage({
           sub={`${detail.clips.length}개 클립 · ${detail.players.length}명 선수 · ${detail.teams.length}팀`}
         />
         {detail.clips.length === 0 ? (
-          <EmptyState icon={Film} title="이 날에는 하이라이트가 없어요" description="YouTube 영상이 연결되고 영상 시각이 기록된 득점 장면만 보여요." />
+          <EmptyState icon={Film} title="이 날에는 하이라이트가 없어요" description="영상 시각이 기록된 득점 장면만 표시." />
         ) : playerMissing ? (
           <EmptyState
             icon={UserX}
@@ -353,7 +353,7 @@ export default async function HighlightsFeedPage({
     )
   } else if (playerId) {
     if (!playerData) {
-      body = <EmptyState icon={UserX} title="선수를 찾을 수 없어요" description="명단에서 빠졌거나 잘못된 링크예요. 위 「선수」에서 다시 골라 주세요." />
+      body = <EmptyState icon={UserX} title="선수를 찾을 수 없어요" description="명단에 없거나 잘못된 링크. 위 「선수」에서 다시 선택." />
     } else {
       // 핀 상태 · 편집 UI 초기값 (개인 상태라 캐시 밖). team_id 로 소속 확인 — 명단은 팀 소유.
       const sb = createClient()
@@ -378,7 +378,7 @@ export default async function HighlightsFeedPage({
             avatar={{ src: p.photo_url, name: p.name }}
           />
           {playerData.clips.length === 0 ? (
-            <EmptyState icon={Film} title="이 선수의 하이라이트가 없어요" description="YouTube 영상이 연결되고 영상 시각이 기록된 득점 장면만 보여요." />
+            <EmptyState icon={Film} title="이 선수의 하이라이트가 없어요" description="영상 시각이 기록된 득점 장면만 표시." />
           ) : (
             <FeedKeyed>
               {playerId === meId && (() => {
@@ -483,7 +483,7 @@ function DayCards({ hl, rounds, records, lead }: { hl: string; rounds: LandingRo
       <EmptyState
         icon={Film}
         title="아직 경기한 날이 없어요"
-        description="경기가 시작되면 날짜가 여기 보이고, 영상과 기록이 끝나면 바로 재생할 수 있어요."
+        description="경기가 열리면 날짜 표시. 영상·기록 뒤 재생 가능."
       />
     )
   }

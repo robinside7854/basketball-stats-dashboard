@@ -101,7 +101,7 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
       </div>}
 
       {!gameDate ? (
-        <EmptyState title="지금은 열린 참가신청이 없어요" description="매주 월요일 0시에 그 주 경기 신청이 열려요." framed />
+        <EmptyState title="지금은 열린 참가신청이 없어요" description="매주 월요일 0시 신청 오픈." framed />
       ) : (
         <>
 
@@ -123,7 +123,7 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
               </div>
               <div className="mt-1.5 text-sm tabular-nums" style={{ color: 'var(--mm-ink-soft)' }}>정규 {counts.regular} · 비정규 {counts.non_regular} · 게스트 {counts.guest}</div>
               {over && <p className="text-xs font-bold mt-1" style={{ color: 'var(--mm-live-bg)' }}>정원 초과 · 팀장·총무 협의.</p>}
-              {locked && <p className="text-xs font-bold mt-1" style={{ color: 'var(--mm-ink-soft)' }}>그날 기록이 시작돼 명단은 더 고칠 수 없어요.</p>}
+              {locked && <p className="text-xs font-bold mt-1" style={{ color: 'var(--mm-ink-soft)' }}>기록 시작 · 명단 수정 불가.</p>}
               {admin && !locked && (
                 <div className="mt-3 space-y-2">
                   {unplacedRegular > 0 && (

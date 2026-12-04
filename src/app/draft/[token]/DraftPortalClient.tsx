@@ -1423,27 +1423,27 @@ export default function DraftPortalClient({
               title = '곧 시작합니다'
               helper = isSupervisor
                 ? '명단·팀장 확인 뒤 시작.'
-                : '총무가 참가 명단을 정리하는 중입니다. 이 화면을 켜두세요.'
+                : '총무가 명단 정리 중 · 화면 켜 두기'
               if (isSupervisor) action = draft.is_test ? 'solo' : 'open'
             } else if (status === 'ready_check') {
               if (isManager && iAmReady) {
                 title = `준비 완료 — ${readyDone}/${readyTotal}명`
-                helper = notYet > 0 ? `아직 안 누른 단장이 ${notYet}명 있습니다.` : '모두 준비됐습니다. 곧 순서 추첨이 시작됩니다.'
+                helper = notYet > 0 ? `아직 안 누른 단장 ${notYet}명` : '모두 준비 완료 · 곧 순서 추첨'
                 action = 'ready'
               } else if (isManager) {
                 title = '준비되셨나요?'
-                helper = '아래 버튼을 누르면 총무에게 신호가 갑니다.'
+                helper = '아래 버튼 = 총무에게 준비 신호'
                 action = 'ready'
               } else if (isSupervisor) {
                 title = `준비 확인 중 — ${readyDone}/${readyTotal}명`
-                helper = notYet > 0 ? `아직 안 누른 단장이 ${notYet}명 있습니다.` : '전원 준비됐습니다. 아래에서 추첨 화면을 여세요.'
+                helper = notYet > 0 ? `아직 안 누른 단장 ${notYet}명` : '전원 준비 완료 · 아래에서 추첨 열기'
               } else {
                 title = '준비 체크 진행 중'
-                helper = `단장 ${readyDone}/${readyTotal}명이 준비를 마쳤습니다.`
+                helper = `단장 ${readyDone}/${readyTotal}명 준비 완료`
               }
             } else if (status === 'lottery_waiting') {
               title = '잠시 후 순서 추첨'
-              helper = isSupervisor ? '아래 추첨 시작을 누르면 모두의 화면에서 추첨이 돕니다.' : '화면을 보고 계세요.'
+              helper = isSupervisor ? '「추첨 시작」 = 모두의 화면에서 추첨' : '화면을 보고 계세요.'
             } else if (status === 'lottery_done') {
               if (isManager && myOrder > 0) {
                 title = `내 순서 ${myOrder}번`

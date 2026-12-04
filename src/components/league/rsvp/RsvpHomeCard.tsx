@@ -189,13 +189,13 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
               <X size={20} aria-hidden />불
             </button>
           </div>
-          <p className="text-xs mt-2" style={{ color: 'var(--mm-ink-soft)' }}>
+          <p className="text-xs mt-2 whitespace-pre-line break-keep" style={{ color: 'var(--mm-ink-soft)' }}>
             {myTeam ? <>✅ <b style={{ color: 'var(--mm-ink)' }}>{myTeam.name}</b> 배치 완료.{open ? (locked && me.kind === 'non_regular' ? ' 불참 시 「불」. 티켓은 월렛에 남음.' : ' 불참 시 「불」 클릭.') : ''}</>
               : me.answer === 'yes'
                 ? (me.kind === 'regular' ? '정규권 확인. 팀 배치 대기 중.'
-                  : me.kind === 'guest' ? '대기명단 등록. 운영진이 팀 배치. 게스트비는 같은 통장으로.'
-                    : me.tickets_left > 0 ? `대기명단 등록. 운영진이 팀 배치. 티켓 ${me.tickets_left}장 보유.`
-                      : canPayByPoints ? `대기명단 등록. 배치 때 포인트 ${(data.ticket_price ?? 0).toLocaleString()}P 차감.`
+                  : me.kind === 'guest' ? '대기명단 등록.\n게스트비는 같은 통장으로.'
+                    : me.tickets_left > 0 ? `대기명단 등록.\n티켓 ${me.tickets_left}장 보유.`
+                      : canPayByPoints ? `대기명단 등록.\n배치 때 ${(data.ticket_price ?? 0).toLocaleString()}P 차감.`
                         : null)
                 : me.answer === 'no' ? '불참 완료. 신청 기간 안 변경 가능.'
                   : open ? (me.kind === 'regular' ? '정규 멤버는 참·불 필수.' : '비정규는 나올 때만 「참」.') : '이번 주 미응답.'}
@@ -208,7 +208,7 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
               <p className="text-sm font-bold mt-1 px-3 py-2 break-keep" style={{ background: 'var(--mm-yellow-soft)', border: '1px solid var(--mm-yellow-strong)', color: 'var(--mm-ink)' }}>
                 이번 달 {data.teams?.find(t => t.id === me.month_team_id)?.name ?? ''}팀 정규인데 정규권이 없어요.{' '}
                 {selling ? <>정규권 판매 중이에요(남은 자리 {ps!.capacity - ps!.sold}). <Link href={`${base}/wallet`} className="underline underline-offset-2">정규권 사기</Link></>
-                  : '정규권은 운영진이 판매를 열 때 살 수 있어요.'}
+                  : '정규권 판매 열리면 구매 가능.'}
               </p>
             )
           })()}

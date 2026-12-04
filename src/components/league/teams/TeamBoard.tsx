@@ -298,7 +298,7 @@ function WinTrend({ teams, games }: { teams: BoardTeam[]; games: BoardGame[] }) 
   if (data.length < 2) return null
   return (
     <div className="p-3" style={card}>
-      <p className="text-sm font-black mb-2 break-keep" style={{ color: 'var(--mm-ink)' }}>승리 흐름 <span className="text-xs font-semibold" style={{ color: 'var(--mm-muted)' }}>· 경기일마다 그날 이긴 경기 수 · ★ 전승한 날</span></p>
+      <p className="text-sm font-black mb-2 break-keep" style={{ color: 'var(--mm-ink)' }}>승리 흐름 <span className="text-xs font-semibold" style={{ color: 'var(--mm-muted)' }}>· 그날 승수 · ★ 전승</span></p>
       <div className="h-56">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 6, right: 8, bottom: 0, left: -18 }}>

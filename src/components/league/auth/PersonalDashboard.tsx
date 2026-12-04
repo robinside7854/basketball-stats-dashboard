@@ -524,7 +524,7 @@ function BestShotsCard({ clips, playerName, allHref, weekly, recentHref }: {
             framed
             icon={Pin}
             title="아직 고른 베스트샷이 없어요"
-            description="내 하이라이트에서 마음에 드는 슛을 핀으로 고정하면 여기 모여요"
+            description="내 하이라이트에서 핀한 슛이 모이는 곳"
           />
         ) : (
           <ul className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">

@@ -290,7 +290,7 @@ export default function DraftLotteryShow({
           )}
           {phase === 'wait' && (
             <div className="absolute inset-x-0 bottom-0 z-40 flex flex-col items-center gap-3 px-4 pb-6 pt-10 bg-[#000000cc]">
-              <p className="text-base sm:text-lg text-[#f3f4f6] font-bold text-center break-keep">총무가 시작을 누르면 추첨이 열려요</p>
+              <p className="text-base sm:text-lg text-[#f3f4f6] font-bold text-center break-keep">총무가 시작하면 추첨 시작</p>
               {canStart ? (
                 <button type="button" onClick={handleStart} disabled={starting}
                   className="h-14 min-w-[180px] px-8 rounded-2xl bg-[var(--mm-yellow)] text-[var(--mm-black)] text-lg font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60">

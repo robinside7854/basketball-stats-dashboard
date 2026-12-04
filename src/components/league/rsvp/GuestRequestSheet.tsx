@@ -93,7 +93,7 @@ export default function GuestRequestSheet({ leagueId, open, onClose, onDone, poo
             <div className="mt-3 text-sm font-bold" style={{ color: 'var(--mm-ink)' }}>새 게스트</div>
           </div>
         )}
-        <p className="text-sm" style={{ color: 'var(--mm-ink-soft)' }}>게스트 정보 입력. 대기명단 등록 후 운영진이 팀 배치.{pay === 'bank' ? ' 게스트비는 같은 통장으로 보내 주세요.' : ''}</p>
+        <div className="text-sm break-keep" style={{ color: 'var(--mm-ink-soft)' }}><p>게스트 정보 입력.</p><p>대기명단 등록 후 운영진이 팀 배치.</p>{pay === 'bank' && <p>게스트비는 같은 통장으로.</p>}</div>
         <label className="block text-sm font-bold" style={{ color: 'var(--mm-ink)' }}>이름
           <input value={name} onChange={e => setName(e.target.value)} maxLength={30} className={INPUT} placeholder="예: 홍길동" />
         </label>

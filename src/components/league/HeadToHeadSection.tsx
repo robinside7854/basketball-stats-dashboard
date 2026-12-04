@@ -69,7 +69,7 @@ export default function HeadToHeadSection({ leagueId, quarterId, myTeamKey = nul
     <SectionCard variant="standalone" pad="none" ariaLabel="누적 맞대결">
       <SectionHeader
         title={focusKey ? '상대별 맞대결' : '누적 맞대결'}
-        description={focusKey ? '이 팀이 다른 팀과 맞붙은 경기만 모은 합계 · 친선전 제외' : '두 팀이 실제로 맞붙은 경기만 모은 합계 · 친선전 제외'}
+        description={focusKey ? '이 팀 맞대결 합계 · 친선전 제외' : '실제 맞대결 합계 · 친선전 제외'}
       />
       <div className="px-4 py-4 lg:px-6 lg:py-5 space-y-4">
         {pairs === null ? (

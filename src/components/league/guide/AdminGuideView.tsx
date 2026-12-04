@@ -196,7 +196,7 @@ export default function AdminGuideView() {
     <div className="mx-auto w-full max-w-[1080px] space-y-4 lg:space-y-5 break-keep">
       <div>
         <h2 className="mm-page-title">어드민 가이드</h2>
-        <p className="mt-2 text-sm lg:text-base" style={{ color: 'var(--mm-muted)' }}>노란 칸만 어드민이 해요. 초록 칸은 저절로 돼요.</p>
+        <p className="mt-2 text-sm lg:text-base" style={{ color: 'var(--mm-muted)' }}>노란 칸 = 어드민이 할 일.<br />초록 칸 = 자동.</p>
       </div>
 
       {/* 범례 + 목차 */}

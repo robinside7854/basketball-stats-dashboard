@@ -1071,7 +1071,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
         <EmptyState
           icon={Trophy}
           title="아직 끝난 경기가 없어요"
-          description={selectedQuarterId !== 'all' ? '이 분기에는 아직 기록이 없어요. 전체 기간 기록은 볼 수 있어요.' : '첫 경기가 끝나면 여기에 기록이 쌓여요'}
+          description={selectedQuarterId !== 'all' ? '이 분기 기록 없음 · 전체 기간은 볼 수 있어요' : '첫 경기가 끝나면 여기에 기록이 쌓여요'}
           action={selectedQuarterId !== 'all' ? (
             <button
               type="button"

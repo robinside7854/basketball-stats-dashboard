@@ -145,7 +145,7 @@ export default function MilestoneFeed({ leagueId, initialData }: Props) {
             variant="compact"
             icon={Trophy}
             title="최근 달성한 마일스톤이 없어요"
-            description="최근 30일 안에 통산 득점 눈금(100·250·500…)을 넘은 선수가 생기면 여기 떠요"
+            description="최근 30일 통산 득점 눈금(100·250·500) 달성자 표시"
           />
         ) : (
         <div className="p-4 sm:p-5 lg:p-6">

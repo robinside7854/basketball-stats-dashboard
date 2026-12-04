@@ -63,7 +63,7 @@ export default function HexRadar({
       </p>
       {allEmpty && (
         <p className="mt-1 text-xs text-center" style={{ color: 'var(--mm-muted)' }}>
-          {anyUnqualified ? '출전일이 순위 기준(열린 날의 30%)에 못 미쳐 백분위를 비워 둡니다.' : '비교할 선수가 아직 적어 백분위를 매기지 않습니다.'}
+          {anyUnqualified ? '출전일 부족(열린 날의 30% 미만) · 백분위 없음' : '비교할 선수 부족 · 백분위 없음'}
         </p>
       )}
 
