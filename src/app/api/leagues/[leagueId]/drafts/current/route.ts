@@ -99,7 +99,7 @@ export async function GET(
       .eq('quarter_id', quarterId),
     supabase
       .from('league_players')
-      .select('id, name, number, position, plus_one, photo_url')
+      .select('id, name, number, position, plus_one, photo_url, uniform_photos')
       .eq('team_id', teamId)
       .order('name'),
     supabase
@@ -127,6 +127,10 @@ export async function GET(
     return { ...t, name: ov?.name ?? t.name, color: ov?.color ?? t.color }
   })
 
+  // 드래프트 사진은 모두 노란 유니폼(2026-12-04 운영진 — 분기마다 색이 달라 섞여 보였다). 없으면 지금 사진.
+  for (const p of (players ?? []) as { photo_url: string | null; uniform_photos?: { yellow?: string | null } | null }[]) {
+    if (p.uniform_photos?.yellow) p.photo_url = p.uniform_photos.yellow
+  }
   const playerMapFull = Object.fromEntries((players ?? []).map(p => [p.id, p]))
   // 팀장 응답에 이름/번호 enrichment — 최종 결과 화면에서 별도 조회 없이 표시 가능.
   const leaderList = ((leaders ?? []) as { team_id: string; leader_player_id: string | null }[]).map(l => ({

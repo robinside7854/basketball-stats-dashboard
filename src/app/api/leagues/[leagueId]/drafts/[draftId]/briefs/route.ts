@@ -149,7 +149,7 @@ export async function GET(
   const teamId = await resolveTeamId(leagueId)
   const [{ data: poolRaw }, { data: playersRaw }, season, { data: quartersRaw }] = await Promise.all([
     supabase.from('league_draft_pool').select('league_player_id').eq('draft_id', draftId),
-    supabase.from('league_players').select('id, name, position, photo_url, nickname').eq('team_id', teamId),
+    supabase.from('league_players').select('id, name, position, photo_url, nickname, uniform_photos').eq('team_id', teamId),
     // quarterId 를 주지 않으면 = 리그 전체 시즌(모든 분기). 친선전 제외·is_started 필터는 함수 안에 있다.
     computeLeagueStats(supabase, leagueId, {}),
     supabase.from('league_quarters').select('year').eq('league_id', leagueId),
@@ -234,7 +234,7 @@ export async function GET(
   const briefs: Record<string, DraftPlayerBrief> = {}
   for (const p of players) {
     briefs[p.id] = toBrief(
-      { name: p.name, position: p.position, photo_url: p.photo_url },
+      { name: p.name, position: p.position, photo_url: (p as { uniform_photos?: { yellow?: string | null } | null }).uniform_photos?.yellow ?? p.photo_url },
       prevTeamOf[p.id] ?? null,
       statByPlayer[p.id],
       rankOf(p.id),
