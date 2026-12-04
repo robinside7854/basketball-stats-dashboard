@@ -31,6 +31,8 @@ import { requireCeoSession } from '@/lib/auth/ceo'
 import { isDraftManager, isDraftSessionController } from '@/lib/draftManagerAuth'
 import { logAudit } from '@/lib/audit'
 import { featureOnForLeague } from '@/lib/club/settings'
+import { scopeProblem } from '@/lib/league/scopeCheck'
+import { draftQuarterStarted, STARTED_QUARTER_MSG } from '@/lib/draft/quarterGuard'
 
 export async function POST(
   req: Request,
@@ -60,6 +62,18 @@ export async function POST(
   const isTest = body.is_test === true
 
   const supabase = createClient()
+
+  // 이 리그의 분기·팀·선수인지(2026-12-04 점검 — 남의 동호회 id 로 팀장·소속을 쓸 수 있었다)
+  const scopeErr = await scopeProblem(supabase, leagueId, {
+    quarterId: body.quarter_id,
+    teamIds: Object.keys(leaders),
+    playerIds: [...Object.values(leaders), ...poolIds],
+  })
+  if (scopeErr) return NextResponse.json({ error: scopeErr }, { status: 400 })
+  // 이미 시작한 분기의 실전 세션은 만들지 않는다 — 만드는 순간 지금 팀장·소속을 덮는다
+  if (!isTest && await draftQuarterStarted(supabase, body.quarter_id)) {
+    return NextResponse.json({ error: STARTED_QUARTER_MSG }, { status: 409 })
+  }
 
   // 기존 세션 검사
   const { data: existing } = await supabase

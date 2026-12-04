@@ -18,6 +18,8 @@ import { createClient } from '@/lib/supabase/admin'
 import { isDraftManager, isDraftSessionControllerByDraftId } from '@/lib/draftManagerAuth'
 import { logAudit } from '@/lib/audit'
 import { cleanOdds } from '@/lib/draft/odds'
+import { scopeProblem } from '@/lib/league/scopeCheck'
+import { draftQuarterStarted, STARTED_QUARTER_MSG } from '@/lib/draft/quarterGuard'
 
 export async function PATCH(
   req: Request,
@@ -63,6 +65,15 @@ export async function PATCH(
 
   const leaders = body.leaders ?? {}
   const leaderPlayerIds = new Set(Object.values(leaders).filter((v): v is string => typeof v === 'string' && v.length > 0))
+  // 이 리그의 팀·선수인지 · 시작한 분기의 실전 세션은 팀장을 못 바꾼다(2026-12-04 점검)
+  const scopeErr = await scopeProblem(supabase, leagueId, {
+    teamIds: Object.keys(leaders),
+    playerIds: [...Object.values(leaders), ...(Array.isArray(body.pool_player_ids) ? body.pool_player_ids : [])],
+  })
+  if (scopeErr) return NextResponse.json({ error: scopeErr }, { status: 400 })
+  if (!d.is_test && Object.keys(leaders).length && await draftQuarterStarted(supabase, d.quarter_id)) {
+    return NextResponse.json({ error: STARTED_QUARTER_MSG }, { status: 409 })
+  }
 
   // 팀장 기록 + 본인 팀 정규 멤버십
   // 테스트 세션은 리그 표 대신 세션 행(test_leaders)에 팀장을 저장한다.
@@ -125,11 +136,11 @@ export async function DELETE(
   const supabase = createClient()
   const { data: draft } = await supabase
     .from('league_drafts')
-    .select('id, quarter_id, is_test')
+    .select('id, quarter_id, is_test, applied_at')
     .eq('id', draftId)
     .eq('league_id', leagueId)
     .maybeSingle()
-  const d = draft as { id: string; quarter_id: string; is_test: boolean } | null
+  const d = draft as { id: string; quarter_id: string; is_test: boolean; applied_at: string | null } | null
 
   // 실전 세션은 종전대로 어드민/PIN 만 삭제할 수 있다. 테스트 세션은 감독관 코드도 허용 —
   // 리허설 뒷정리까지 감독관이 방 안에서 끝낼 수 있어야 하기 때문.
@@ -139,6 +150,11 @@ export async function DELETE(
     if (!testDeletable) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
   if (!d) return NextResponse.json({ error: '세션을 찾을 수 없습니다' }, { status: 404 })
+  // 반영했거나 이미 시작한 분기의 실전 세션은 지우지 않는다(2026-12-04 점검 — 「삭제 → 다시 생성」으로
+  //   다시 하기 막음을 피해 갔고, 다시 만드는 순간 지금 팀장·소속이 덮였다)
+  if (!d.is_test && (d.applied_at || await draftQuarterStarted(supabase, d.quarter_id))) {
+    return NextResponse.json({ error: '이미 시작했거나 리그에 반영한 분기의 실전 드래프트는 지울 수 없어요' }, { status: 409 })
+  }
 
   // 세션을 지워도 분기 소속은 건드리지 않는다(2026-11-10) — 반영 전이면 쓴 적이 없고, 반영 뒤면 이미 리그 데이터다.
   const { data: picks } = await supabase
@@ -159,7 +175,7 @@ export async function DELETE(
   await logAudit({
     req, action: 'draft.delete', targetTable: 'league_drafts', targetId: draftId,
     leagueId, quarterId: d.quarter_id,
-    detail: { revertedMemberships: d.is_test ? 0 : (picks ?? []).length, isTest: d.is_test, picks: (picks ?? []).length },
+    detail: { revertedMemberships: 0, isTest: d.is_test, picks: (picks ?? []).length },
   })
   return NextResponse.json({ ok: true })
 }

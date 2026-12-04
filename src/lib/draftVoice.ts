@@ -8,6 +8,7 @@
 // 파일이 없으면(새 선수 등) 그 조각만 건너뛴다.
 
 import { duckBgm } from './draftSound'
+import { isMuted } from './draftSounds'
 const KEY = 'draft_voice_on'
 let on: boolean | null = null
 const queue: string[] = []
@@ -101,7 +102,8 @@ function prefetch(ids: (string | null | undefined)[]) {
 export function prefetchVoice(ids: string[]) { if (isVoiceOn()) prefetch(ids) }
 
 export function say(...ids: (string | null | undefined)[]) {
-  if (!isVoiceOn()) return
+  // 화면 위 소리 끄기를 누른 기기는 목소리도 끈다(2026-12-04 점검 — 끄기를 눌러도 사회자가 말했다)
+  if (!isVoiceOn() || isMuted()) return
   prefetch(ids)
   for (const id of ids) if (id) queue.push(id)
   while (queue.length > 5) queue.shift()
@@ -110,7 +112,7 @@ export function say(...ids: (string | null | undefined)[]) {
 
 /** 몇 초 뒤에 말하기 — 1라운드 공개 연출은 이름을 늦게 보여 준다(이름을 먼저 말하면 김이 샌다) */
 export function sayLater(ms: number, ...ids: (string | null | undefined)[]) {
-  if (!isVoiceOn()) return
+  if (!isVoiceOn() || isMuted()) return
   prefetch(ids)
   window.setTimeout(() => say(...ids), ms)
 }

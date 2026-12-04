@@ -309,6 +309,7 @@ export default function DraftPortalClient({
     setMuted(next)
     setBgmMuted(next)
     setSoundMuted(next)
+    if (next) stopVoice()
     // 첫 상호작용에서 오디오 컨텍스트를 깨운다 — 자동재생 정책 때문에 제스처 없이는 소리가 안 난다
     if (!next) { try { primeAudio() } catch { /* ignore */ } }
   }
@@ -491,7 +492,7 @@ export default function DraftPortalClient({
     // 가로채기 판정 — 내가 찍어둔 선수를 다른 팀이 가져갔다. 고른 선수는 이미 사라졌으니
     // 선택도 함께 비운다(빈 선택 상태로 두면 픽 버튼이 없는 선수를 확정하려 든다).
     if (
-      auth?.role === 'manager'
+      !!auth?.teamId
       && selectedPlayerIdRef.current
       && selectedPlayerIdRef.current === latest.player_id
       && latest.team_id !== auth.teamId
@@ -666,7 +667,7 @@ export default function DraftPortalClient({
     const graceEndMs = deadlineMs + AUTOPICK_GRACE_SECONDS * 1000
     if (now < graceEndMs) return
     // 트리거 우선순위: 현재 팀 단장(즉시) → 그 외 단장(+1.5s) → 감독관(+2s)
-    const isCurrentManager = auth.role === 'manager' && state?.current_team_id && auth.teamId === state.current_team_id
+    const isCurrentManager = !!auth.teamId && !!state?.current_team_id && auth.teamId === state.current_team_id
     const isOtherManager = auth.role === 'manager' && !isCurrentManager
     const isSupervisor = auth.role === 'supervisor'
     const delayMs = isCurrentManager ? 0 : isOtherManager ? 1500 : isSupervisor ? 2000 : -1
@@ -809,8 +810,10 @@ export default function DraftPortalClient({
         headers: { 'Content-Type': 'application/json', 'X-Draft-Code': auth.plain },
         body: JSON.stringify({ stage: 'draw' }),
       })
-      const data = await r.json()
-      if (!r.ok) toast.error(data.error ?? '시작 실패')
+      const data = await r.json().catch(() => ({}))
+      if (!r.ok) toast.error((data as { error?: string }).error ?? '시작 실패')
+    } catch {
+      toast.error('연결이 끊겼어요. 다시 눌러 주세요')
     } finally {
       fetchState()
     }
@@ -824,8 +827,10 @@ export default function DraftPortalClient({
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Draft-Code': auth.plain },
       })
-      const data = await r.json()
-      if (!r.ok) { toast.error(data.error ?? '출발 실패'); return }
+      const data = await r.json().catch(() => ({}))
+      if (!r.ok) { toast.error((data as { error?: string }).error ?? '출발 실패'); return }
+    } catch {
+      toast.error('연결이 끊겼어요. 다시 눌러 주세요')
     } finally {
       fetchState()
     }
@@ -861,13 +866,19 @@ export default function DraftPortalClient({
       const body = auth.role === 'supervisor'
         ? { ready: !currentlyReady }
         : { team_id: auth.teamId, ready: !currentlyReady }
-      const r = await fetch(`/api/leagues/${leagueId}/drafts/${draftId}/ready`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Draft-Code': auth.plain },
-        body: JSON.stringify(body),
-      })
-      const data = await r.json()
-      if (!r.ok) { toast.error(data.error ?? 'READY 변경 실패'); return }
+      // 운영진 겸 팀장 — 총무 준비와 자기 팀 준비를 한 번에(2026-12-04 점검)
+      const bodies = auth.role === 'supervisor' && auth.teamId && !state.draft.is_test
+        ? [body, { team_id: auth.teamId, ready: !currentlyReady }]
+        : [body]
+      for (const b of bodies) {
+        const r = await fetch(`/api/leagues/${leagueId}/drafts/${draftId}/ready`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Draft-Code': auth.plain },
+          body: JSON.stringify(b),
+        })
+        const data = await r.json().catch(() => ({}))
+        if (!r.ok) { toast.error((data as { error?: string }).error ?? 'READY 변경 실패'); return }
+      }
       fetchState()
     } finally {
       setTogglingReady(false)
@@ -880,6 +891,8 @@ export default function DraftPortalClient({
     if (!auth) return null
     if (auth.role === 'manager') return auth.teamId
     if (auth.role === 'supervisor' && state?.draft?.is_test) return state?.current_team_id ?? null
+    // 운영진 겸 팀장(실전) — 자기 팀 차례에만
+    if (auth.role === 'supervisor' && auth.teamId && state?.current_team_id === auth.teamId) return auth.teamId
     return null
   }
 
@@ -998,7 +1011,7 @@ export default function DraftPortalClient({
     && `${year}-${String((quarter - 1) * 3 + 1).padStart(2, '0')}-01` <= new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
   const canRedo = auth?.role === 'supervisor' && (!!draft?.is_test || !quarterStarted)
   const isMyTurn = !!(state?.current_team_id && draft?.status === 'in_progress'
-    && ((auth?.role === 'manager' && state.current_team_id === auth.teamId) || soloTest))
+    && ((!!auth?.teamId && state.current_team_id === auth.teamId) || soloTest))
 
   // ────────────────── 내 차례 알림 (오디오 + 타이틀 깜빡임) ──────────────────
   // 백그라운드 탭에 있는 단장도 자기 차례 진입을 알아챌 수 있도록.
@@ -1066,7 +1079,7 @@ export default function DraftPortalClient({
   const onlyAvailablePlayerId = state?.available_players?.length === 1 ? state.available_players[0].id : null
   useEffect(() => {
     // 조건을 벗어나면(픽이 들어와 후보가 바뀌었거나 내 차례가 끝났거나) 예약을 거둔다.
-    const eligible = !!auth && auth.role === 'manager' && !!auth.teamId
+    const eligible = !!auth && !!auth.teamId
       && isMyTurn && draft?.status === 'in_progress' && !picking
       && !!onlyAvailablePlayerId
     if (!eligible) { cancelLastPickTimer(); return }

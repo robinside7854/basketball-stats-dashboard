@@ -29,6 +29,8 @@ export interface DraftCodeVerifyResult {
   teamId?: string
   label?: string
   role?: 'manager' | 'supervisor'
+  /** 총무 코드의 주인(선수 id) — 운영진 겸 팀장 판정용 */
+  playerId?: string | null
 }
 
 /**
@@ -61,12 +63,21 @@ export async function verifyDraftCode(
   const row = (rows ?? [])[0] as { id: string; code_hash: string; plain_code?: string | null; label: string; team_id: string; role: 'manager' | 'supervisor' } | undefined
   const ok = row ? await codeMatches(plain, row) : false
   if (!row || !ok) {
-    // 혼자 테스트(2026-12-03 운영진): 그 분기 세션이 **테스트 세션**이면 총무 코드로도 모든 팀의 픽·연장·준비를 받는다.
-    // 실전 세션에서는 절대 통과하지 않는다 — 팀 대신 지명은 리허설 전용.
-    const { data: dr } = await supabase.from('league_drafts').select('is_test').eq('quarter_id', quarterId).maybeSingle()
-    if (!(dr as { is_test?: boolean } | null)?.is_test) return { valid: false }
+    // 총무 코드로 팀 몫을 하는 두 경우:
+    //  ① 혼자 테스트(2026-12-03 운영진) — 그 분기 세션이 **모두 테스트 세션**이면 모든 팀의 픽·연장·준비를 받는다.
+    //  ② 운영진 겸 팀장(2026-12-04 점검) — 운영진은 /me 에서 총무 코드만 받으므로, 실전에서 자기 팀(그 분기 팀장)의
+    //     준비·지명을 못 했다. 총무 코드 주인이 이 팀의 그 분기 팀장이면 그 팀 몫으로 받는다. 다른 팀은 여전히 막힌다.
     const sup = await verifySupervisorCode(req, leagueId, quarterId)
     if (!sup.valid) return { valid: false }
+    const { data: drs } = await supabase.from('league_drafts').select('is_test').eq('league_id', leagueId).eq('quarter_id', quarterId)
+    const list = (drs ?? []) as { is_test?: boolean | null }[]
+    const allTest = list.length > 0 && list.every(r => !!r.is_test)
+    if (!allTest) {
+      if (!sup.playerId) return { valid: false }
+      const { data: ld } = await supabase.from('league_team_quarter_leaders')
+        .select('team_id').eq('quarter_id', quarterId).eq('team_id', teamId).eq('leader_player_id', sup.playerId).limit(1)
+      if (!(ld ?? []).length) return { valid: false }
+    }
     return { valid: true, codeId: sup.codeId, teamId, label: sup.label, role: 'manager' }
   }
 
@@ -95,19 +106,19 @@ export async function verifySupervisorCode(
   const supabase = createClient()
   const { data: rows } = await supabase
     .from('league_draft_codes')
-    .select('id, code_hash, plain_code, label')
+    .select('id, code_hash, plain_code, label, league_player_id')
     .eq('league_id', leagueId)
     .eq('quarter_id', quarterId)
     .eq('role', 'supervisor')
     .eq('is_active', true)
 
-  for (const row of (rows ?? []) as { id: string; code_hash: string; plain_code?: string | null; label: string }[]) {
+  for (const row of (rows ?? []) as { id: string; code_hash: string; plain_code?: string | null; label: string; league_player_id?: string | null }[]) {
     if (await codeMatches(plain, row)) {
       await supabase
         .from('league_draft_codes')
         .update({ last_used_at: new Date().toISOString() })
         .eq('id', row.id)
-      return { valid: true, codeId: row.id, label: row.label, role: 'supervisor' }
+      return { valid: true, codeId: row.id, label: row.label, role: 'supervisor', playerId: row.league_player_id ?? null }
     }
   }
   return { valid: false }

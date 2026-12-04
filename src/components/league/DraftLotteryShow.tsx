@@ -24,7 +24,7 @@ interface Props {
   onResult?: () => void
   raceStartedAt: string | null
   canStart?: boolean
-  onStart?: () => void
+  onStart?: () => void | Promise<void>
   /** 단상에 서는 총무 */
   host?: ShowPerson | null
   /** 팀 id → 팀장 */
@@ -64,7 +64,7 @@ type Phase = 'wait' | 'show' | 'list'
 
 export default function DraftLotteryShow({
   order, odds, teams, onClose, onResult, raceStartedAt, canStart = false, onStart, leaders = {}, onRedo, title, chatSide = false, drawStartedAt = null, onDraw, onExit, quarterLabel = '', clockOffsetMs = 0,
-}: Props & { clockOffsetMs?: number; quarterLabel?: string; onRedo?: () => void; title?: string; chatSide?: boolean; drawStartedAt?: string | null; onDraw?: () => void; onExit?: () => void }) {
+}: Props & { clockOffsetMs?: number; quarterLabel?: string; onRedo?: () => void; title?: string; chatSide?: boolean; drawStartedAt?: string | null; onDraw?: () => void | Promise<void>; onExit?: () => void }) {
   const teamMap = useMemo(() => Object.fromEntries(teams.map(t => [t.id, t])), [teams])
   // 자리 순서 = 팀 목록 순서(추첨 순서로 앉히면 결과가 미리 보인다)
   // 처음 자리 = 무대 현수막 순서(그림 public/draft-show/studio.png 왼쪽부터, 2026-12-04 운영진) — 팀장이 자기 현수막 아래 앉는다.
@@ -169,7 +169,8 @@ export default function DraftLotteryShow({
     if (!onStart || starting) return
     setStarting(true)
     try { primeAudio() } catch { /* ignore */ }
-    onStart()
+    // 서버가 거절하거나 연결이 끊기면 단추를 다시 살린다(2026-12-04 점검 — 도는 표시만 남아 새로고침해야 했다)
+    void Promise.resolve(onStart()).finally(() => setStarting(false))
   }
 
   // 커튼 — 천천히 출발해 가속했다 천천히 멈춘다(2026-12-04 운영진 「더 부드럽게」, 1.5초 직선 → 2.6초 easeInOut)
@@ -441,7 +442,7 @@ export default function DraftLotteryShow({
             <div className="relative z-50 mt-1 flex justify-center px-4 pointer-events-none">
               {canStart && onDraw ? (
                 <button type="button" disabled={drawing}
-                  onClick={e => { e.stopPropagation(); if (drawing) return; setDrawing(true); try { primeAudio() } catch { /* ignore */ } onDraw() }}
+                  onClick={e => { e.stopPropagation(); if (drawing) return; setDrawing(true); try { primeAudio() } catch { /* ignore */ } void Promise.resolve(onDraw()).finally(() => setDrawing(false)) }}
                   className="dls-pop pointer-events-auto h-14 min-w-[200px] px-8 rounded-full bg-[#fbbf24] text-[#111827] text-lg font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 whitespace-nowrap"
                   style={{ boxShadow: '0 4px 0 #92400e, 0 0 24px #fbbf2499' }}>
                   {drawing ? <Loader2 size={20} className="animate-spin" aria-hidden /> : <Play size={20} aria-hidden />}
