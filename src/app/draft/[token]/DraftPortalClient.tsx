@@ -316,6 +316,11 @@ export default function DraftPortalClient({
   // 드래프트가 시작되면 풀 전체의 요약을 한 번만 받아 둔다. 1픽이 들어온 뒤에 받으면
   // 연출이 이미 시작된 뒤라 "기록 없음"으로 보인다. 실패해도 UI 를 막지 않는다(1회 재시도).
   const briefsRef = useRef<string | null>(null)
+  // 드래프트 참가 인원 = 지명 대상 + 팀장(2026-12-04 운영진 — 드래프트 화면의 순위는 이 안에서만)
+  const participantIds = useMemo(() => [
+    ...(state?.pool_player_ids ?? []),
+    ...(state?.leaders ?? []).map(l => l.leader_player_id).filter((x): x is string => !!x),
+  ], [state?.pool_player_ids, state?.leaders])
   const [briefsData, setBriefsData] = useState<{ prevQuarterLabel: string | null; seasonLabel: string | null; map: Record<string, DraftPlayerBrief> } | null>(null)
   useEffect(() => {
     if (!draftId) return
@@ -1802,6 +1807,7 @@ export default function DraftPortalClient({
         <BodyPortal><DraftPickModal
           leagueId={leagueId}
           briefs={briefsData?.map ?? null}
+          participantIds={participantIds}
           // 픽마다 remount — 이전 픽의 검색어가 남아 "선수가 없다"로 보이는 것을 막는다.
           // 마감이 아니라 픽 번호로 키를 잡는다: 시계 시작·연장으로 마감이 바뀔 때마다
           // remount 되면 입력 중이던 검색어가 지워진다.
@@ -1835,6 +1841,7 @@ export default function DraftPortalClient({
         <BodyPortal><DraftPickModal
           leagueId={leagueId}
           briefs={briefsData?.map ?? null}
+          participantIds={participantIds}
           open
           viewOnly
           onClose={() => setPoolViewOpen(false)}

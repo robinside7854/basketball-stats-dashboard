@@ -333,7 +333,7 @@ function StandardPickReveal({
 
   // brief 가 없으면 빈 배열 → 요약 카드를 통째로 렌더하지 않는다(기존 화면 그대로).
   const strengthLine = useMemo(() => strengthOf(brief), [brief])
-  // 큰 숫자 셋 = 리그 순위가 가장 높은 셋(스틸·블록형 선수도 강점이 보이게, 2026-12-03 운영진)
+  // 큰 숫자 셋 = 참가 인원 중 순위가 가장 높은 셋(스틸·블록형 선수도 강점이 보이게, 2026-12-03 운영진)
   const topBoxes = useMemo(() => buildStatBoxes(brief).filter(b => b.key !== 'prev'), [brief])
 
   if (!data) return null
@@ -509,7 +509,7 @@ function StandardPickReveal({
           <div className="pr-stats mt-4 sm:mt-5 rounded-2xl border px-3 py-3"
             style={{ background: '#111114', borderColor: `${data.teamColor}55` }}>
             <p className="text-xs sm:text-sm font-bold text-[#e4e4e7] break-keep">
-              {seasonLabel ?? '시즌'} 기록
+              {seasonLabel ?? '시즌'} 기록{brief.rank_total ? <span className="whitespace-nowrap"> · 순위는 참가 {brief.rank_total}명 중</span> : null}
             </p>
             {brief.gp ? (
               <>
@@ -521,7 +521,7 @@ function StandardPickReveal({
                     <div key={b.key} className="flex flex-col items-center">
                       <span className="text-3xl sm:text-5xl font-black tabular-nums text-[#ffffff] leading-none whitespace-nowrap" style={{ fontFamily: 'var(--font-bebas, sans-serif)' }}>{b.value}</span>
                       <span className="mt-1 text-xs sm:text-sm font-bold text-[#d4d4d8] whitespace-nowrap">{b.label}</span>
-                      {b.rank != null && <span className="text-[12px] font-bold text-[#a1a1aa] whitespace-nowrap">리그 {b.rank}위</span>}
+                      {b.rank != null && <span className="text-[12px] font-bold text-[#a1a1aa] whitespace-nowrap">{b.rank}위</span>}
                     </div>
                   ))}
                 </div>
@@ -682,7 +682,7 @@ interface StatBox {
  * 고정이라 한 칸만 빠져도 격자가 어긋나고, 단계 연출의 칸 수가 선수마다 달라진다.
  * 기록이 아예 없으면 빈 배열(호출부가 "시즌 기록 없음" 한 칸을 그린다).
  */
-/** 강점 한 줄 — 리그 순위가 가장 높은 부문 하나 */
+/** 강점 한 줄 — 참가 인원 중 순위가 가장 높은 부문 하나 */
 function strengthOf(brief: DraftPlayerBrief | null | undefined): string | null {
   if (!brief?.gp || !brief.rank) return brief?.nickname?.trim() || null
   const names: [keyof NonNullable<DraftPlayerBrief['rank']>, string][] = [
@@ -699,7 +699,7 @@ function strengthOf(brief: DraftPlayerBrief | null | undefined): string | null {
   }
   const own = brief.nickname?.trim()
   if (!best) return own || null
-  return `${best[0]} 리그 ${best[1]}위 · ${own || nick[best[0]]}`
+  return `${best[0]} ${best[1]}위 · ${own || nick[best[0]]}`
 }
 
 function buildStatBoxes(brief: DraftPlayerBrief | null | undefined): StatBox[] {
@@ -725,7 +725,7 @@ function buildStatBoxes(brief: DraftPlayerBrief | null | undefined): StatBox[] {
     { key: 'fg', label: '야투율', value: `${(brief.fg_pct ?? 0).toFixed(1)}%`, rank: rank.fg_pct },
     { key: 'fg3', label: '3점율', value: `${(brief.fg3_pct ?? 0).toFixed(1)}%`, rank: rank.fg3_pct },
   ]
-  // 강점 = 리그 순위가 가장 높은 셋(순위가 없으면 득점·리바·어시)
+  // 강점 = 참가 인원 중 순위가 가장 높은 셋(순위가 없으면 득점·리바·어시)
   const ranked = all.filter(b => b.rank != null).sort((a, b) => (a.rank as number) - (b.rank as number))
   const top = (ranked.length >= 3 ? ranked : [...ranked, ...all.filter(b => b.rank == null)]).slice(0, 3)
   return [...top, prev]
@@ -744,7 +744,7 @@ function RankMeter({ rank, total, teamColor }: { rank: number; total: number; te
     <span className="w-full flex flex-col items-center gap-1 mt-0.5">
       <span className="inline-flex items-center gap-1 whitespace-nowrap">
         {medal && <span className="w-3 h-3 rounded-full shrink-0" style={{ background: medal }} aria-hidden />}
-        <span className="text-xs sm:text-sm font-black tabular-nums" style={{ color: medal ?? '#d4d4d8' }}>리그 {rank}위</span>
+        <span className="text-xs sm:text-sm font-black tabular-nums" style={{ color: medal ?? '#d4d4d8' }}>{rank}위</span>
       </span>
     </span>
   )
@@ -994,7 +994,7 @@ function DramaticPickReveal({
         <div className="dramatic-stats mt-2 sm:mt-3">
           {step >= 2 && (
             <p className="text-xs sm:text-sm font-bold text-[#e4e4e7] mb-1.5 sm:mb-2">
-              {seasonLabel ?? '시즌'} 기록
+              {seasonLabel ?? '시즌'} 기록{brief?.rank_total ? <span className="whitespace-nowrap"> · 순위는 참가 {brief.rank_total}명 중</span> : null}
             </p>
           )}
           {boxes.length === 0 ? (
