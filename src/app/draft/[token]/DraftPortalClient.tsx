@@ -1651,7 +1651,7 @@ export default function DraftPortalClient({
               진행 중에 풀·리셋·삭제 버튼이 펼쳐져 있으면 스코어보드를 밀어낼 뿐 아니라
               빔 화면에 파괴적인 버튼이 그대로 노출된다. */}
           {/* 리그 드래프트 탭(embedded)은 설정 칸이 위에 따로 있다 — 진행 화면에는 운영 패널을 두지 않는다 */}
-          {auth?.role === 'supervisor' && draft.status !== 'completed' && (
+          {auth?.role === 'supervisor' && !embedded && (
             <details
               open={opsOpen ?? draft.status !== 'in_progress'}
               onToggle={e => setOpsOpen(e.currentTarget.open)}
@@ -2219,7 +2219,7 @@ function TeamPickRoster({ teams, picks, draftOrder, poolSize, pickDurations }: {
   )
 }
 
-function PickSecondsCard({ currentSeconds, onChange }: { currentSeconds: number; onChange: (n: number, applyNow: boolean) => Promise<void> }) {
+export function PickSecondsCard({ currentSeconds, onChange }: { currentSeconds: number; onChange: (n: number, applyNow: boolean) => Promise<void> }) {
   const [val, setVal] = useState(String(currentSeconds))
   const [applyNow, setApplyNow] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -2271,7 +2271,7 @@ function PickSecondsCard({ currentSeconds, onChange }: { currentSeconds: number;
 
 
 /** 운영 패널 — 사회자 목소리 · 추첨 확률(2026-12-04 운영진: 세션을 만든 뒤에도 여기서 바꾼다) */
-function SessionSettingsCard({ voiceOn, odds, teams, oddsLocked, onSave }: {
+export function SessionSettingsCard({ voiceOn, odds, teams, oddsLocked, onSave }: {
   voiceOn: boolean
   odds: Record<string, number> | null
   teams: { id: string; name: string }[]
