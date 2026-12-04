@@ -39,10 +39,10 @@ const END_MS = 3500            // 마지막 팀장 좌절
 const PAUSE_AT = 6200
 // 총무 자리 — 무대(studio-core) 바닥 위, 단상 오른쪽(2026-12-04 운영진 「공중에 떠 있다」 → 원근에 맞춰 작게)
 //   발 = 그림 y≈395/576 → 아래에서 30% · 키 = 단상(약 16%)의 2배쯤 → 칸 높이 33%
-const HOST_BOTTOM = 34.5          // 발 = 단상 받침 높이(그림이 칸 아래로 약 10% 삐져나온다)
-const HOST_H = 13                // 키 ≈ 단상 위 트로피 높이(운영진)
-const HOST_FROM = 86            // 무대 오른쪽 끝에서 걸어 들어와
-const HOST_TO = 56              // 단상 오른쪽에 선다
+const HOST_H = 20                // 키(칸 높이) — 13 은 난쟁이 같았다(운영진)
+const HOST_BOTTOM = 35            // 발 = 단상 받침 높이(그림이 칸 아래로 약 10% 삐져나온다)
+const HOST_FROM = 8             // 무대 왼쪽에서 걸어 들어와(운영진)
+const HOST_TO = 40              // 단상 왼쪽에 서서 오른쪽을 본다
 const PRESS_SHOW_MS = 1200     // 두 번째 시작 뒤 총무가 버튼을 누르는 동작
 const AUTO_CLOSE_MS = 10_000
 /** 무대 그림 현수막 순서(왼쪽부터) — 그림을 바꾸면 같이 고친다 */
@@ -243,26 +243,26 @@ export default function DraftLotteryShow({
           {/* ── 한 장면 — 드래프트 스튜디오 배경 위에 총무 · 팀장 · 관중 ──
               배경 384×288(4:3) 기준 좌표: 무대 바닥 y≈0.66 · 단상 x≈0.50 · 앞쪽 빈 바닥 y≈0.95 */}
           <div className="relative w-full aspect-[4/3] mx-auto overflow-hidden rounded-2xl"
-            style={{ maxWidth: `calc((100dvh - ${phase === 'list' ? 330 : 190}px) * 4 / 3)` }}>
+            style={{ maxWidth: `calc((100dvh - ${phase === 'list' ? 330 : paused ? 260 : 190}px) * 4 / 3)` }}>
             {/* 배경 — 살짝 흐리고 어둡게(인물 4명이 앞으로 나오게) */}
             {/* 그림 양옆의 흐린 띠는 잘라 냈다(studio-core = 가운데 4:3, 2026-12-04 운영진 「경계선이 불편」) · 가장자리는 검정으로 부드럽게 */}
             <div aria-hidden className="absolute inset-0"
               style={{ backgroundImage: `url(${ART}/studio-core.png)`, backgroundSize: '100% 100%' }} />
             <div aria-hidden className="absolute inset-0 pointer-events-none" style={{ boxShadow: 'inset 0 0 40px 18px #05060a' }} />
-            {/* 총무 — 무대 오른쪽에서 걸어 들어와(제자리 걷기 + 이동) 단상 옆에 선다 · 끝나면 결과 발표 */}
+            {/* 총무 — 무대 왼쪽에서 걸어 들어와(제자리 걷기 + 이동) 단상 옆에 선다 · 끝나면 결과 발표 */}
             <div className="absolute aspect-square"
-              style={{ height: `${HOST_H}%`, bottom: `${HOST_BOTTOM}%`, left: `${HOST_FROM - hostIn * (HOST_FROM - HOST_TO)}%`, transform: `translateX(-50%) translateY(${walking ? -Math.abs(Math.sin(t / 140)) * 3 : 0}%)`, opacity: hostIn > 0 ? 1 : 0, transition: 'opacity .3s' }}>
-              <Sprite src={hostSrc} pick={hostPick} />
-              <HostTag />
+              style={{ height: `${HOST_H}%`, bottom: `${HOST_BOTTOM}%`, left: `${HOST_FROM + hostIn * (HOST_TO - HOST_FROM)}%`, transform: `translateX(-50%) translateY(${walking ? -Math.abs(Math.sin(t / 140)) * 3 : 0}%)`, opacity: hostIn > 0 ? 1 : 0, transition: 'opacity .3s' }}>
+              <div className="w-full h-full" style={{ transform: 'scaleX(-1)' }}><Sprite src={hostSrc} pick={hostPick} /></div>
+              <HostTag side />
             </div>
             {/* 말풍선은 총무 그림 위치에서 계산한다(2026-12-04) — 총무 칸(아래 24% · 높이 45%)의 머리 위. 따로 % 를 정하면 머리를 덮었다 */}
             {hostLines && hostIn >= 1 && phase !== 'list' && (
               <div key={hostLines.join('|')} className="dls-pop absolute z-30 rounded-xl bg-[#ffffff] text-[#111827] px-3 py-1.5 shadow"
-                style={{ bottom: `${HOST_BOTTOM + HOST_H * 0.97}%`, right: `${100 - (HOST_FROM - hostIn * (HOST_FROM - HOST_TO)) - 6}%`, width: 'max-content', maxWidth: '64%' }}>
+                style={{ bottom: `${HOST_BOTTOM + HOST_H * 0.97}%`, left: `${HOST_FROM + hostIn * (HOST_TO - HOST_FROM) - 6}%`, width: 'max-content', maxWidth: '64%' }}>
                 {hostLines.map((l, i) => (
                   <p key={i} className={`break-keep text-center ${i === 0 ? 'text-sm sm:text-base font-black' : 'text-xs sm:text-sm font-bold'}`}>{l}</p>
                 ))}
-                <span aria-hidden className="absolute right-[12%] -bottom-1.5 w-3 h-3 rotate-45 bg-[#ffffff]" />
+                <span aria-hidden className="absolute left-[12%] -bottom-1.5 w-3 h-3 rotate-45 bg-[#ffffff]" />
               </div>
             )}
             {/* 가운데 맞춤은 바깥 칸(flex)이 한다 — 말풍선의 튀어나오기 애니메이션(dlsPop)이 transform 을 덮어써
@@ -325,9 +325,22 @@ export default function DraftLotteryShow({
               )
             })}
           </div>
+          {/* 이름표 — 의자와 같은 가로 위치 */}
+          <div className="relative w-full h-14 mx-auto" style={{ maxWidth: `calc((100dvh - ${phase === 'list' ? 330 : paused ? 260 : 190}px) * 4 / 3)` }}>
+            {seats.map((s, seatIdx) => {
+              const slot = phase === 'list' ? Math.max(0, order.indexOf(s.id)) : seatIdx
+              const x = seats.length === 1 ? 50 : 20 + (60 / (seats.length - 1)) * slot
+              return (
+                <div key={s.id} className="absolute top-1 -translate-x-1/2 text-center" style={{ left: `${x}%`, transition: 'left 1.2s ease-in-out' }}>
+                  <p className="text-sm sm:text-base font-black whitespace-nowrap" style={{ color: teamAccentOnDark(s.color) }}>{s.name}</p>
+                  <p className="text-xs sm:text-sm text-[#d1d5db] whitespace-nowrap">{leaders[s.id]?.name ?? '팀장'}</p>
+                </div>
+              )
+            })}
+          </div>
           {/* 두 번째 「추첨 시작」 — 총무만 누른다 · 다른 사람은 기다림 안내 */}
           {paused && (
-            <div className="absolute inset-x-0 bottom-16 z-50 flex justify-center px-4 pointer-events-none">
+            <div className="relative z-50 mt-1 flex justify-center px-4 pointer-events-none">
               {canStart && onDraw ? (
                 <button type="button" disabled={drawing}
                   onClick={e => { e.stopPropagation(); if (drawing) return; setDrawing(true); try { primeAudio() } catch { /* ignore */ } onDraw() }}
@@ -341,19 +354,6 @@ export default function DraftLotteryShow({
               )}
             </div>
           )}
-          {/* 이름표 — 의자와 같은 가로 위치 */}
-          <div className="relative w-full h-14 mx-auto" style={{ maxWidth: `calc((100dvh - ${phase === 'list' ? 330 : 190}px) * 4 / 3)` }}>
-            {seats.map((s, seatIdx) => {
-              const slot = phase === 'list' ? Math.max(0, order.indexOf(s.id)) : seatIdx
-              const x = seats.length === 1 ? 50 : 20 + (60 / (seats.length - 1)) * slot
-              return (
-                <div key={s.id} className="absolute top-1 -translate-x-1/2 text-center" style={{ left: `${x}%`, transition: 'left 1.2s ease-in-out' }}>
-                  <p className="text-sm sm:text-base font-black whitespace-nowrap" style={{ color: teamAccentOnDark(s.color) }}>{s.name}</p>
-                  <p className="text-xs sm:text-sm text-[#d1d5db] whitespace-nowrap">{leaders[s.id]?.name ?? '팀장'}</p>
-                </div>
-              )
-            })}
-          </div>
           </div>
 
           {phase === 'list' && (

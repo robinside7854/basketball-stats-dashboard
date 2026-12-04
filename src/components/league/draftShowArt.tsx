@@ -71,9 +71,10 @@ export function usePreload(srcs: string[]) {
 }
 
 /** 총무 이름표(2026-12-04 운영진) — 두 발 가운데 바로 아래. 그림 칸(128px)에서 발 = 가로 52~87px · 아래 끝 123px(실측) */
-export function HostTag() {
+export function HostTag({ side = false }: { side?: boolean } = {}) {
+  // side = 캐릭터 왼쪽 옆(추첨 무대 — 발밑에 두면 앞줄 팀장 머리에 가렸다, 2026-12-04)
   return (
-    <span style={{ left: '54%', top: '97%' }} className="absolute -translate-x-1/2 px-2 py-0.5 rounded-md bg-[var(--mm-yellow)] text-[var(--mm-black)] text-xs font-black whitespace-nowrap shadow">
+    <span style={side ? { right: '78%', top: '70%' } : { left: '54%', top: '97%' }} className={`absolute ${side ? '' : '-translate-x-1/2'} z-[35] px-2 py-0.5 rounded-md bg-[var(--mm-yellow)] text-[var(--mm-black)] text-xs font-black whitespace-nowrap shadow`}>
       총무 김민수
     </span>
   )
