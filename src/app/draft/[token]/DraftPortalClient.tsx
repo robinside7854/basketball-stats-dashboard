@@ -13,13 +13,14 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { KeyRound, Trophy, Crown, ShieldCheck, CheckCircle2, Circle, LogOut, Timer, Users, Dice5, Hand, Video, Volume2, VolumeX, FlaskConical } from 'lucide-react'
+import { KeyRound, Trophy, Crown, ShieldCheck, CheckCircle2, Circle, LogOut, Timer, Users, Dice5, Hand, Video, Volume2, VolumeX, FlaskConical, RotateCcw } from 'lucide-react'
 import BodyPortal from '@/components/ui/BodyPortal'
 import DraftSessionControl from '@/components/league/DraftSessionControl'
 import DraftLotteryShow from '@/components/league/DraftLotteryShow'
 import DraftCharacterBench from '@/components/league/DraftCharacterBench'
 import DraftPickReveal, { type PickRevealData, type DraftPlayerBrief } from '@/components/league/DraftPickReveal'
 import DraftPickModal from '@/components/league/DraftPickModal'
+import ConfirmModal from '@/components/league/ConfirmModal'
 import DraftScoreboard from '@/components/league/DraftScoreboard'
 import DraftFinalResult from '@/components/league/DraftFinalResult'
 import DraftNextUpChips from '@/components/league/DraftNextUpChips'
@@ -746,6 +747,21 @@ export default function DraftPortalClient({
   // ────────────────── lottery 흐름 (감독관 전용) ──────────────────
   const [actingLottery, setActingLottery] = useState(false)
 
+  // 지명부터 다시(2026-12-04 운영진) — 추첨 순서는 그대로, 픽만 지우고 1라운드 1픽으로
+  const [confirmRepick, setConfirmRepick] = useState(false)
+  async function restartPicks() {
+    setConfirmRepick(false)
+    if (!auth || auth.role !== 'supervisor') return
+    const r = await fetch(`/api/admin/leagues/${leagueId}/drafts/${draftId}/reset`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Draft-Code': auth.plain },
+      body: JSON.stringify({ mode: 'picks' }),
+    }).catch(() => null)
+    const d = await r?.json().catch(() => ({}))
+    if (!r?.ok) { toast.error((d as { error?: string })?.error ?? '다시 시작 실패'); return }
+    toast.success('지명을 처음부터 다시 시작해요')
+  }
+
   async function openLotteryScreen() {
     if (!auth || auth.role !== 'supervisor') return
     try { primeAudio() } catch { /* ignore */ }
@@ -1404,6 +1420,15 @@ export default function DraftPortalClient({
                 <span className="truncate min-w-0">{auth.label}</span>
                 {myTeam && <span className="opacity-70 truncate hidden sm:inline">· {myTeam.name}</span>}
               </div>
+              {auth.role === 'supervisor' && (draft?.status === 'in_progress' || draft?.status === 'completed') && !(draft as { applied_at?: string | null } | null)?.applied_at && (
+                <button type="button" onClick={() => setConfirmRepick(true)}
+                  className="mm-press shrink-0 min-h-11 px-3 inline-flex items-center gap-1.5 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] text-sm font-bold text-[var(--mm-ink)] whitespace-nowrap cursor-pointer">
+                  <RotateCcw size={14} aria-hidden /><span className="hidden sm:inline">지명 다시</span>
+                </button>
+              )}
+              <ConfirmModal open={confirmRepick} title="지명을 처음부터 다시 할까요?" danger confirmLabel="지명 다시 시작" cancelLabel="취소"
+                lines={['지금까지 지명한 선수가 모두 지워져요.', '추첨 순서는 그대로 두고 1라운드 1픽부터 다시 해요.']}
+                onConfirm={() => void restartPicks()} onCancel={() => setConfirmRepick(false)} />
               {!embedded && <button onClick={logout} className="p-2 min-w-11 min-h-11 flex items-center justify-center rounded-md text-[var(--mm-muted)] hover:text-[var(--mm-ink)] hover:bg-[var(--mm-panel-alt)] cursor-pointer transition-colors duration-200 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]" title="인증 해제" aria-label="인증 해제">
                 <LogOut size={16} />
               </button>}
