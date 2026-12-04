@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Sprite, pingpong } from './draftShowArt'
 import { X, Clock, AlertTriangle, Crown } from 'lucide-react'
 import ConfirmModal from '@/components/league/ConfirmModal'
 import { teamInk, swatchEdge } from '@/lib/util/contrastColor'
@@ -44,6 +45,8 @@ export default function DraftPickModal({
   myPicks,
   totalRounds,
   viewOnly = false,
+  roundNumber,
+  pickInRound,
 }: {
   open: boolean
   onClose: () => void
@@ -68,6 +71,9 @@ export default function DraftPickModal({
   totalRounds: number
   /** 남은 선수 보기 전용(내 차례가 아닌 팀장) — 고르기·시계·연장 없음 */
   viewOnly?: boolean
+  /** 총무 말풍선 안내용 — 지금 몇 라운드 몇 번째 픽 */
+  roundNumber?: number
+  pickInRound?: number
 }) {
   const query = ''  // 검색창은 뺐다(2026-12-03 운영진)
   // 지명 확인 대화상자 대상. 행 안의 「픽 확정」은 이 창을 열 뿐이고,
@@ -218,7 +224,7 @@ export default function DraftPickModal({
           모바일은 **세로 스택**이다: 390px 을 3열로 쪼개면 한 칸이 약 120px 이라
           「홍길동 픽 확정」 인라인 버튼이 두 줄로 접히고 이름도 잘린다(실측). 그룹이 3개뿐이라
           스택해도 스크롤이 길지 않다. sm 이상부터 그룹 수만큼 열을 세운다. */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-1 pb-2">
+      <div className="flex-1 min-h-0 overflow-y-auto px-1 pb-32">
         {groups.length === 0 ? (
           <p className="text-center text-base text-[var(--mm-muted)] py-10">해당하는 선수가 없습니다</p>
         ) : (
@@ -325,6 +331,17 @@ export default function DraftPickModal({
         )}
       </div>
 
+      {/* 총무 안내 — 오른쪽 아래 빈 자리에 김민수 총무 + 말풍선(2026-12-04 운영진). 누름은 통과 */}
+      {roundNumber != null && pickInRound != null && (
+        <div aria-live="polite" className="pointer-events-none absolute right-2 bottom-2 flex items-end gap-1" style={{ marginBottom: 'env(safe-area-inset-bottom)' }}>
+          <div className="relative mb-12 rounded-xl bg-[var(--mm-black)] text-[#ffffff] px-3 py-1.5 text-sm font-black whitespace-nowrap">
+            {roundNumber}라운드 {pickInRound}번째 픽{viewOnly ? '' : '!'}
+            <span aria-hidden className="absolute -right-1.5 bottom-2 w-3 h-3 rotate-45 bg-[var(--mm-black)]" />
+          </div>
+          <div className="w-20 h-20 sm:w-24 sm:h-24 shrink-0"><HostTalk /></div>
+        </div>
+      )}
+
       {/* 지명 확인 — 되돌릴 수 없는 액션이므로 팀·포지션을 다시 읽히고 한 번 더 받는다.
           Esc·배경 탭은 취소(ConfirmModal 이 이미 둘 다 처리한다). */}
       <ConfirmModal
@@ -343,4 +360,11 @@ export default function DraftPickModal({
       />
     </div>
   )
+}
+
+/** 말하는 총무(그림 띠 왕복) */
+function HostTalk() {
+  const [t, setT] = useState(0)
+  useEffect(() => { const id = window.setInterval(() => setT(x => x + 1), 110); return () => window.clearInterval(id) }, [])
+  return <Sprite src="host-talk" pick={n => pingpong(t, 0, n - 1)} />
 }

@@ -32,12 +32,12 @@ export async function POST(
 
   const { data: draft } = await supabase
     .from('league_drafts')
-    .select('id, quarter_id, status, method, ready_state')
+    .select('id, quarter_id, status, method, ready_state, lottery_odds')
     .eq('id', draftId)
     .eq('league_id', leagueId)
     .maybeSingle()
   if (!draft) return NextResponse.json({ error: '세션을 찾을 수 없습니다' }, { status: 404 })
-  const d = draft as { id: string; quarter_id: string; status: string; method: 'snake' | 'linear'; ready_state: Record<string, boolean> }
+  const d = draft as { id: string; quarter_id: string; status: string; method: 'snake' | 'linear'; ready_state: Record<string, boolean>; lottery_odds: Record<string, number> | null }
 
   // 권한: 어드민 세션 OR 감독관 코드 OR 리그 편집 PIN
   const session = await requireCeoSession()
@@ -79,9 +79,28 @@ export async function POST(
   // ── 완전 무작위 추첨 (Fisher-Yates) ──
   // 분기마다 팀이 새로 구성되어 지난 분기 성적 가중치가 의미 없음.
   // 모든 팀 동등 확률 (1/N).
-  const order = shuffleInPlace([...teamIds])
-  const equalOdd = teamIds.length > 0 ? 1 / teamIds.length : 0
-  const odds: Record<string, number> = Object.fromEntries(teamIds.map(tid => [tid, equalOdd]))
+  // 세션 생성 때 가중 확률을 정했으면(모든 팀에 양수) 그 확률로 1픽부터 하나씩 뽑는다 · 아니면 균등(1/N)
+  const preset = d.lottery_odds
+  const weighted = !!preset && teamIds.every(t => (preset[t] ?? 0) > 0)
+  let order: string[]
+  let odds: Record<string, number>
+  if (weighted) {
+    const sum = teamIds.reduce((a, t) => a + preset![t], 0)
+    odds = Object.fromEntries(teamIds.map(t => [t, preset![t] / sum]))
+    const left = [...teamIds]
+    order = []
+    while (left.length) {
+      const tot = left.reduce((a, t) => a + odds[t], 0)
+      let r = Math.random() * tot
+      let k = left.length - 1
+      for (let i = 0; i < left.length; i++) { r -= odds[left[i]]; if (r <= 0) { k = i; break } }
+      order.push(left.splice(k, 1)[0])
+    }
+  } else {
+    order = shuffleInPlace([...teamIds])
+    const equalOdd = teamIds.length > 0 ? 1 / teamIds.length : 0
+    odds = Object.fromEntries(teamIds.map(tid => [tid, equalOdd]))
+  }
   const prevQuarter: { year: number; quarter: number } | null = null
 
   // 추첨 결과 저장 — status='lottery_done' 으로. in_progress 진입은 /start-draft 에서 별도.

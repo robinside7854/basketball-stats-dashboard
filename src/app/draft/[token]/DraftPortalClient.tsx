@@ -1183,7 +1183,7 @@ export default function DraftPortalClient({
         window.setTimeout(() => { if (voicePrevRef.current?.id === id) say('draft_end') }, 4000)
       }
     }
-    if (!prev.race && cur.race && cur.status === 'lottery_waiting') say('lottery_go')
+    if (!prev.race && cur.race && (cur.status === 'lottery_waiting' || cur.status === 'lottery_done')) say('lottery_go')
     // 추첨 완료 안내는 결과 목록이 화면에 뜬 순간에 한다(DraftLotteryReveal onResult, 2026-12-03 운영진)
     if (cur.picks > prev.picks) {
       const latest = [...(state?.picks ?? [])].sort((a, b) => b.pick_number - a.pick_number)[0]
@@ -1660,6 +1660,8 @@ export default function DraftPortalClient({
           onConfirm={() => { if (selectedPlayerId) makePick(selectedPlayerId) }}
           confirming={picking}
           pickNumber={draft.total_picks + 1}
+          roundNumber={draft.current_round}
+          pickInRound={(draft.total_picks % Math.max(1, state?.teams?.length ?? 1)) + 1}
           remainingSeconds={remainingSeconds}
           inGrace={graceInfo.inGrace}
           graceSeconds={graceInfo.remaining}
@@ -1686,6 +1688,8 @@ export default function DraftPortalClient({
           onConfirm={() => {}}
           confirming={false}
           pickNumber={draft.total_picks + 1}
+          roundNumber={draft.current_round}
+          pickInRound={(draft.total_picks % Math.max(1, state?.teams?.length ?? 1)) + 1}
           remainingSeconds={null}
           inGrace={false}
           graceSeconds={0}
@@ -1996,7 +2000,7 @@ function LotteryWaitScreen({ teams, draftOrder, isSupervisor, onStartLottery, ac
   )
 }
 
-function LotteryDoneScreen({ teams, draftOrder, isSupervisor, onStartDraft, acting }: {
+function LotteryDoneScreen({ teams, draftOrder, odds, isSupervisor, onStartDraft, acting }: {
   teams: Team[]
   draftOrder: string[]
   /** 서버가 주지만 화면엔 안 쓴다 — 균등 추첨이라 팀별 %는 정보가 없다 */
@@ -2038,7 +2042,10 @@ function LotteryDoneScreen({ teams, draftOrder, isSupervisor, onStartDraft, acti
           })}
         </div>
 
-        <p className="text-center text-sm text-[var(--mm-muted)] mb-4">가중치 없음 · 균등 확률</p>
+        <p className="text-center text-sm text-[var(--mm-muted)] mb-4">{(() => {
+          const v = draftOrder.map(t => odds?.[t] ?? 0)
+          return v.length && v.every(x => Math.abs(x - v[0]) < 0.001) ? '균등 확률' : <>가중 확률<br /><span className="text-xs whitespace-nowrap">{draftOrder.map(t => `${teamMap[t]?.name ?? ''} ${Math.round((odds?.[t] ?? 0) * 1000) / 10}%`).join(' · ')}</span></>
+        })()}</p>
 
         <div className="text-center">
           {isSupervisor ? (

@@ -107,6 +107,9 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
   // (진행 중에 껐다 켜면 "어디까지가 진짜인지" 를 아무도 답할 수 없게 된다)
   const [isTestNew, setIsTestNew] = useState(false)
   const [voiceNew, setVoiceNew] = useState(true)
+  // 추첨 확률 — 균등 / 가중(팀별 %, 합 100) · 생성 때 정한다(2026-12-04 운영진)
+  const [oddsMode, setOddsMode] = useState<'equal' | 'weighted'>('equal')
+  const [weights, setWeights] = useState<Record<string, string>>({})
   // 단장 코드에서 팀장을 자동으로 채웠는지 — 안내 한 줄을 띄울지 판단한다
   const [leaderPrefilled, setLeaderPrefilled] = useState(false)
   // 분기마다 팀 이름이 바뀐다 — 이 분기 이름만 고친다(지난 분기 기록은 그 분기 이름 그대로)
@@ -213,9 +216,13 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
   async function createSession() {
     if (poolSel.size === 0) { toast.error('드래프트 대상 선수를 1명 이상 선택하세요'); return }
     setActing(true)
+    if (oddsMode === 'weighted') {
+      const sum = teams.reduce((a, t) => a + (Number(weights[t.id]) || 0), 0)
+      if (Math.abs(sum - 100) > 0.01 || teams.some(t => !(Number(weights[t.id]) > 0))) { toast.error(`추첨 확률 합이 100% 여야 해요 (지금 ${sum}%)`); return }
+    }
     const res = await fetch(`/api/admin/leagues/${leagueId}/drafts`, {
       method: 'POST', headers: jsonHeaders,
-      body: JSON.stringify({ quarter_id: quarterId, method: 'snake', leaders: leaderDraft, pool_player_ids: Array.from(poolSel), is_test: isTestNew, voice_on: voiceNew }),
+      body: JSON.stringify({ quarter_id: quarterId, method: 'snake', leaders: leaderDraft, pool_player_ids: Array.from(poolSel), is_test: isTestNew, voice_on: voiceNew, lottery_odds: oddsMode === 'weighted' ? Object.fromEntries(teams.map(t => [t.id, (Number(weights[t.id]) || 0) / 100])) : null }),
     })
     setActing(false)
     const data = await res.json()
@@ -665,9 +672,36 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
       <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-4 sm:p-5 space-y-5">
         <div>
           <h3 className="font-black text-[var(--mm-ink)] text-lg sm:text-xl mb-1.5">드래프트 세션 생성</h3>
-          <p className="text-sm text-[var(--mm-ink-soft)] leading-relaxed">팀장(단장)을 지정하고 드래프트 참여 선수를 선별하세요. 픽 순서는 추첨으로 정합니다 (모든 팀 같은 확률, 스네이크 방식).</p>
+          <p className="text-sm text-[var(--mm-ink-soft)] leading-relaxed">팀장(단장)을 지정하고 드래프트 참여 선수를 선별하세요. 픽 순서는 추첨 · 스네이크 방식.</p>
         </div>
         {editorBlock}
+
+        {/* 추첨 확률 — 균등 / 가중 */}
+        <div className="rounded-lg border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] p-3 space-y-2">
+          <p className="text-base font-bold text-[var(--mm-ink)]">추첨 확률</p>
+          <div className="mm-seg gap-2">
+            {(['equal', 'weighted'] as const).map(m => (
+              <button key={m} type="button" onClick={() => setOddsMode(m)} aria-pressed={oddsMode === m}
+                className={`min-h-11 px-3 rounded-[var(--mm-radius-ctl)] border text-sm font-bold cursor-pointer ${oddsMode === m ? 'bg-[var(--mm-yellow)] text-[var(--mm-black)] border-[var(--mm-yellow-strong)]' : 'bg-[var(--mm-panel)] text-[var(--mm-ink)] border-[var(--mm-rule)]'}`}>
+                {m === 'equal' ? '균등' : '가중치'}
+              </button>
+            ))}
+          </div>
+          {oddsMode === 'weighted' && (
+            <div className="space-y-1.5">
+              {teams.map(t => (
+                <label key={t.id} className="flex items-center gap-2">
+                  <span className="flex-1 min-w-0 text-sm font-bold text-[var(--mm-ink)] whitespace-nowrap">{t.name}</span>
+                  <input type="number" inputMode="decimal" min={0} max={100} value={weights[t.id] ?? ''}
+                    onChange={e => setWeights(w => ({ ...w, [t.id]: e.target.value }))}
+                    className="w-20 min-h-11 px-2 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel)] text-right text-base" />
+                  <span className="text-sm text-[var(--mm-ink-soft)]">%</span>
+                </label>
+              ))}
+              <p className="text-xs text-[var(--mm-ink-soft)]">합 {teams.reduce((a, t) => a + (Number(weights[t.id]) || 0), 0)}% · 100% 로 맞추기</p>
+            </div>
+          )}
+        </div>
 
         {/* 사회자 목소리 — 생성 때만 정한다(진행 중엔 못 끈다, 2026-12-03 운영진) */}
         <div className="rounded-lg border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] p-3">

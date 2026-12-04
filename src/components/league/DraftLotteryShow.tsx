@@ -48,7 +48,7 @@ const SWITCHES: number[] = (() => {
 type Phase = 'wait' | 'show' | 'list'
 
 export default function DraftLotteryShow({
-  order, teams, onClose, onResult, raceStartedAt, canStart = false, onStart, host, leaders = {},
+  order, odds, teams, onClose, onResult, raceStartedAt, canStart = false, onStart, host, leaders = {},
 }: Props) {
   const teamMap = useMemo(() => Object.fromEntries(teams.map(t => [t.id, t])), [teams])
   // 자리 순서 = 팀 목록 순서(추첨 순서로 앉히면 결과가 미리 보인다)
@@ -160,6 +160,19 @@ export default function DraftLotteryShow({
   const endAt = INTRO_MS + rounds * ROUND_MS
   const cheerAt = (rank: number) => INTRO_MS + (rank - 1) * ROUND_MS + PRESS_MS + DRUM_MS
 
+  // 총무 말풍선 — 추첨 확률은 세션에 정한 값 그대로(균등이면 한 줄)
+  const pct = (v: number) => `${Math.round(v * 1000) / 10}%`
+  const oddsVals = seats.map(s => odds?.[s.id] ?? (seats.length ? 1 / seats.length : 0))
+  const equalOdds = oddsVals.every(v => Math.abs(v - oddsVals[0]) < 0.001)
+  const oddsLines: string[] = equalOdds
+    ? ['추첨 확률은 모든 팀 같아요', `팀마다 ${pct(oddsVals[0] ?? 0)}`]
+    : ['추첨 확률 안내', ...seats.map((s, i) => `${s.name} ${pct(oddsVals[i])}`)]
+  const hostLine: string | null = phase !== 'show' ? null
+    : intro ? (t < 1600 ? null : '드래프트 순서 추첨, 시작합니다!')
+    : inRound && !landed ? `${k + 1}픽 주인공은?`
+    : landed ? `${k + 1}픽 · ${teamMap[order[k]]?.name ?? ''}!`
+    : '추첨 끝! 순서 확정'
+
   let headline = '추첨 대기'
   if (phase === 'show') {
     if (intro) headline = '총무 입장'
@@ -206,16 +219,23 @@ export default function DraftLotteryShow({
             <div aria-hidden className="absolute -inset-2"
               style={{ backgroundImage: `url(${ART}/studio.png)`, backgroundSize: '100% 100%', filter: 'blur(2.5px) brightness(.78) saturate(.9)' }} />
             {/* 총무 — 무대 오른쪽에서 걸어 들어와(제자리 걷기 + 이동) 단상 옆에 선다 · 끝나면 결과 발표 */}
-            <div className="absolute h-[38%] aspect-square"
+            <div className="absolute h-[45%] aspect-square"
               style={{ bottom: '24%', left: `${86 - hostIn * 24}%`, transform: `translateX(-50%) translateY(${walking ? -Math.abs(Math.sin(t / 140)) * 3 : 0}%)`, opacity: hostIn > 0 ? 1 : 0, transition: 'opacity .3s' }}>
               <Sprite src={hostSrc} pick={hostPick} />
             </div>
+            {hostLine && hostIn >= 1 && (
+              <div key={hostLine} className="dls-pop absolute z-30 -translate-x-1/2 rounded-xl bg-[#ffffff] text-[#111827] px-3 py-1.5 text-sm sm:text-base font-black whitespace-nowrap shadow"
+                style={{ bottom: '70%', left: `${86 - hostIn * 24}%` }}>
+                {hostLine}
+                <span aria-hidden className="absolute left-1/2 -bottom-1.5 -translate-x-1/2 w-3 h-3 rotate-45 bg-[#ffffff]" />
+              </div>
+            )}
             {/* 불 꺼짐 */}
             <div aria-hidden className="pointer-events-none absolute inset-0 z-20 transition-opacity duration-500"
               style={{ background: '#000', opacity: dark ? 0.72 : 0 }} />
             {/* 팀장 — 앞줄 의자 */}
             {seats.map((s, seatIdx) => {
-              const x = seats.length === 1 ? 50 : 27 + (46 / (seats.length - 1)) * seatIdx
+              const x = seats.length === 1 ? 50 : 22 + (56 / (seats.length - 1)) * seatIdx
               const lit = litId === s.id
               const rank = rankOf(s.id)
               const winner = rank != null && !(rank === order.length && order.length > 1)
@@ -239,7 +259,7 @@ export default function DraftLotteryShow({
               }
               const art = leaderArt(leaders[s.id]?.id, seatIdx, mood)
               return (
-                <div key={s.id} className="absolute bottom-[2%] h-[29%] aspect-square" style={{ left: `${x}%`, transform: 'translateX(-50%)', zIndex: lit ? 30 : 10 }}>
+                <div key={s.id} className="absolute bottom-[2%] h-[35%] aspect-square" style={{ left: `${x}%`, transform: 'translateX(-50%)', zIndex: lit ? 30 : 10 }}>
                   {lit && (
                     <div aria-hidden className="pointer-events-none absolute bottom-0 left-[-25%] w-[150%] h-[290%]"
                       style={{ clipPath: 'polygon(44% 0,56% 0,100% 100%,0 100%)', background: 'rgba(255,236,170,0.30)' }} />
@@ -261,7 +281,7 @@ export default function DraftLotteryShow({
           {/* 이름표 — 의자와 같은 가로 위치 */}
           <div className="relative w-full h-14 mx-auto" style={{ maxWidth: `calc((100dvh - ${phase === 'list' ? 330 : 190}px) * 4 / 3)` }}>
             {seats.map((s, seatIdx) => {
-              const x = seats.length === 1 ? 50 : 27 + (46 / (seats.length - 1)) * seatIdx
+              const x = seats.length === 1 ? 50 : 22 + (56 / (seats.length - 1)) * seatIdx
               return (
                 <div key={s.id} className="absolute top-1 -translate-x-1/2 text-center" style={{ left: `${x}%` }}>
                   <p className="text-sm sm:text-base font-black whitespace-nowrap" style={{ color: teamAccentOnDark(s.color) }}>{s.name}</p>
@@ -278,10 +298,10 @@ export default function DraftLotteryShow({
                 const tm = teamMap[tid]
                 const ink = teamInk(tm?.color)
                 return (
-                  <div key={tid} className="rounded-xl border bg-[#111827e6] px-1.5 py-1.5 flex items-baseline justify-center gap-1 whitespace-nowrap"
-                    style={{ borderColor: idx === 0 ? ink.bg : '#374151', animationDelay: `${idx * 120}ms` }}>
-                    <p className={`text-base sm:text-2xl font-black leading-none ${idx === 0 ? 'text-amber-300' : 'text-[#e5e7eb]'}`}>{idx + 1}<span className="text-sm">픽</span></p>
-                    <p className="text-[13px] sm:text-base font-black whitespace-nowrap" style={{ color: teamAccentOnDark(tm?.color ?? '#fff') }}>{tm?.name}</p>
+                  <div key={tid} className="rounded-xl px-1.5 py-1.5 flex items-baseline justify-center gap-1 whitespace-nowrap"
+                    style={{ background: ink.bg, color: textOnBg(ink.bg), boxShadow: `inset 0 0 0 2px ${idx === 0 ? '#fbbf24' : 'rgba(255,255,255,0.45)'}`, animationDelay: `${idx * 120}ms` }}>
+                    <p className="text-base sm:text-2xl font-black leading-none">{idx + 1}<span className="text-sm">픽</span></p>
+                    <p className="text-[13px] sm:text-base font-black whitespace-nowrap">{tm?.name}</p>
                   </div>
                 )
               })}
@@ -290,6 +310,13 @@ export default function DraftLotteryShow({
           )}
           {phase === 'wait' && (
             <div className="absolute inset-x-0 bottom-0 z-40 flex flex-col items-center gap-3 px-4 pb-6 pt-10 bg-[#000000cc]">
+              <div className="flex items-end gap-2">
+                <div className="w-20 h-20 sm:w-24 sm:h-24 shrink-0"><Sprite src="host-talk" pick={n => pingpong(Math.floor(now / 110), 0, n - 1)} /></div>
+                <div className="relative mb-6 rounded-xl bg-[#ffffff] text-[#111827] px-3 py-2 text-left">
+                  {oddsLines.map((l, i) => <p key={i} className={`whitespace-nowrap ${i === 0 ? 'text-sm font-black' : 'text-sm font-bold'}`}>{l}</p>)}
+                  <span aria-hidden className="absolute -left-1.5 bottom-3 w-3 h-3 rotate-45 bg-[#ffffff]" />
+                </div>
+              </div>
               <p className="text-base sm:text-lg text-[#f3f4f6] font-bold text-center break-keep">총무가 시작하면 추첨 시작</p>
               {canStart ? (
                 <button type="button" onClick={handleStart} disabled={starting}

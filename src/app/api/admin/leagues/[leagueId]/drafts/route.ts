@@ -38,7 +38,7 @@ export async function POST(
   const { leagueId } = await params
   const session = await requireCeoSession()
   const body = await req.json().catch(() => null) as
-    | { quarter_id?: string; method?: 'snake'|'linear'; leaders?: Record<string, string | null>; pool_player_ids?: string[]; is_test?: boolean; voice_on?: boolean }
+    | { quarter_id?: string; method?: 'snake'|'linear'; leaders?: Record<string, string | null>; pool_player_ids?: string[]; is_test?: boolean; voice_on?: boolean; lottery_odds?: Record<string, number> | null }
     | null
 
   if (!body?.quarter_id) {
@@ -105,6 +105,8 @@ export async function POST(
       method,
       is_test: isTest,
       voice_on: body.voice_on === true,
+      // 가중 추첨 확률(팀 id → 0~1, 합 1) · 없으면 균등. 추첨 라우트가 읽는다
+      lottery_odds: cleanOdds(body.lottery_odds),
       // 실전 세션은 항상 NULL — 팀장은 league_team_quarter_leaders 가 정본이다
       test_leaders: isTest ? testLeaders : null,
       created_by: session?.user?.email ?? null,
@@ -213,4 +215,13 @@ export async function GET(
     pool: (pool ?? []).map(p => p.league_player_id),
     leaders: d.is_test === true ? testLeaderList : (leaders ?? []),
   })
+}
+
+/** 가중 추첨 확률 정리 — 양수만, 합으로 나눠 1 로 맞춘다. 쓸 게 없으면 null(균등) */
+function cleanOdds(o: unknown): Record<string, number> | null {
+  if (!o || typeof o !== 'object') return null
+  const e = Object.entries(o as Record<string, unknown>).filter(([k, v]) => typeof k === 'string' && typeof v === 'number' && Number.isFinite(v) && v > 0) as [string, number][]
+  const sum = e.reduce((a, [, v]) => a + v, 0)
+  if (e.length < 2 || sum <= 0) return null
+  return Object.fromEntries(e.map(([k, v]) => [k, v / sum]))
 }

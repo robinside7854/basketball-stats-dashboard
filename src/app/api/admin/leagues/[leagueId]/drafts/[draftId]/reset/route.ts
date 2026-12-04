@@ -91,7 +91,7 @@ export async function POST(
     started_at: null,
     completed_at: null,
     draft_order: [],
-    lottery_odds: null,
+    // lottery_odds 는 세션 설정(가중 확률)이라 남긴다
     lottery_done: false,
     // 레이스 출발 시각도 비운다 — 안 비우면 다시 추첨했을 때 팁오프 대기 없이 곧바로 달린다
     race_started_at: null,

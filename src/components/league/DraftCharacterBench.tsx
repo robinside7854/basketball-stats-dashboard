@@ -57,7 +57,7 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
       <div aria-hidden className="absolute -inset-2"
         style={{ backgroundImage: `url(${ART}/studio.png)`, backgroundSize: 'cover', backgroundPosition: 'center 70%', filter: 'blur(2.5px) brightness(.6) saturate(.9)' }} />
       {teams.map((tm, i) => {
-        const x = teams.length === 1 ? 40 : 12 + (58 / (teams.length - 1)) * i
+        const x = teams.length === 1 ? 35 : 11 + (46 / (teams.length - 1)) * i
         const onClock = !completed && tm.id === currentTeamId && !celebrating
         const mine = celebrating && celebrate?.teamId === tm.id
         const pace = [1, 1.18, 0.86][i % 3]
@@ -85,7 +85,7 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
           </div>
         )
       })}
-      <div className="absolute bottom-6 top-0 right-[1%] aspect-square">
+      <div className="absolute bottom-6 right-[1%] aspect-square" style={{ height: 'calc((100% - 1.5rem) * 0.88)' }}>
         <Sprite src={hostSrc} pick={hostPick} />
       </div>
     </div>
