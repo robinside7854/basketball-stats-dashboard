@@ -43,6 +43,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ leagueI
   // ① 어드민 → 총무
   const admin = await getLeagueAdminSession(leagueId)
   if (admin) {
+    // 어드민이 여럿이라 이름 앞에 「총무」를 붙인다(2026-12-04 운영진 — 예: 총무 김로빈 · 총무 김민수)
+    const supLabel = `총무 ${name}`
     const { data: rows } = await sb
       .from('league_draft_codes')
       .select('id, plain_code')
@@ -55,17 +57,18 @@ export async function GET(_req: Request, { params }: { params: Promise<{ leagueI
       plain = newPlain()
       await sb.from('league_draft_codes').update({ plain_code: plain, code_hash: await hashDraftCode(plain) }).eq('id', row.id)
     }
+    if (row) await sb.from('league_draft_codes').update({ label: supLabel }).eq('id', row.id)
     if (!row) {
       plain = newPlain()
       const { data: ins, error } = await sb.from('league_draft_codes').insert({
         league_id: leagueId, quarter_id: d.quarter_id, team_id: null, role: 'supervisor',
-        code_hash: await hashDraftCode(plain), plain_code: plain, label: name,
+        code_hash: await hashDraftCode(plain), plain_code: plain, label: supLabel,
         league_player_id: session.pid, is_active: true,
       }).select('id').single()
       if (error || !ins) return NextResponse.json({ error: error?.message ?? '총무 입장 실패' }, { status: 500 })
       row = { id: (ins as { id: string }).id, plain_code: plain }
     }
-    return NextResponse.json({ matched: { code_id: row.id, role: 'supervisor', team_id: null, label: name, plain } })
+    return NextResponse.json({ matched: { code_id: row.id, role: 'supervisor', team_id: null, label: supLabel, plain } })
   }
 
   // ② 팀장 → 단장

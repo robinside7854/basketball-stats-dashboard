@@ -27,9 +27,13 @@ interface Props {
   onTeamsChanged?: () => void
   /** 세션이 바뀌었을 때(생성·삭제·저장) 부모 갱신 */
   onSessionChanged?: () => void
+  /** ③ 운영 칸 내용(세션이 있을 때만 · 2026-12-04 운영진) */
+  ops?: ReactNode
+  /** 진행 중 — 분기·세션 편집을 잠근다 */
+  editLocked?: boolean
 }
 
-type StepId = 1 | 2
+type StepId = 1 | 2 | 3
 
 export default function DraftSetupStepper({
   leagueId,
@@ -39,6 +43,8 @@ export default function DraftSetupStepper({
   authHeaders = {},
   onQuarterCreated,
   onSessionChanged,
+  ops,
+  editLocked = false,
 }: Props) {
   const [openStep, setOpenStep] = useState<StepId | 0 | null>(null)  // 0 = 모두 접음
   const [hasSession, setHasSession] = useState<boolean | null>(null)
@@ -62,20 +68,22 @@ export default function DraftSetupStepper({
   const quarter = quarters.find(q => q.id === selectedQid)
   const quarterLabel = quarter ? `${String(quarter.year).slice(2)}.${quarter.quarter}Q` : null
 
-  const done: Record<StepId, boolean> = { 1: !!selectedQid, 2: hasSession === true }
-  const firstOpen: StepId = ([1, 2] as StepId[]).find(n => !done[n]) ?? 2
+  const done: Record<StepId, boolean> = { 1: !!selectedQid, 2: hasSession === true, 3: false }
+  const firstOpen: StepId = editLocked && ops ? 3 : ([1, 2] as StepId[]).find(n => !done[n]) ?? 2
   const current: StepId | 0 = openStep ?? firstOpen
 
   const summary: Record<StepId, string> = {
     1: quarterLabel ? `${quarterLabel} 선택됨` : '분기를 고르세요',
     2: hasSession === null ? '확인 중' : hasSession ? '세션 준비됨' : '세션 없음',
+    3: '사회자 목소리 · 추첨 확률 · 픽 시간',
   }
+  const lockedNote = <p className="text-sm text-[var(--mm-ink-soft)] break-keep">진행 중에는 바꿀 수 없어요.</p>
 
   const steps: { id: StepId; title: string; body: ReactNode }[] = [
     {
       id: 1,
       title: '분기',
-      body: (
+      body: editLocked ? lockedNote : (
         <div className="space-y-3">
           <p className="text-base text-[var(--mm-ink-soft)] leading-relaxed break-keep">
             드래프트할 분기를 위에서 고르세요.
@@ -88,7 +96,7 @@ export default function DraftSetupStepper({
     {
       id: 2,
       title: '세션',
-      body: selectedQid ? (
+      body: editLocked ? lockedNote : selectedQid ? (
         <div className="space-y-3">
           <p className="text-base text-[var(--mm-ink-soft)] leading-relaxed break-keep">
             팀장과 참여 선수를 정해요.
@@ -106,6 +114,7 @@ export default function DraftSetupStepper({
         </div>
       ) : null,
     },
+    ...(ops ? [{ id: 3 as StepId, title: '운영', body: ops }] : []),
   ]
 
   return (
