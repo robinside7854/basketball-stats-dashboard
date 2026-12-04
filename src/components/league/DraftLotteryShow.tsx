@@ -10,7 +10,7 @@ import { Loader2, Play } from 'lucide-react'
 import { playDrumroll, playLotteryHorn, playBeep, primeAudio } from '@/lib/draftSounds'
 import { teamInk, teamAccentOnDark, textOnBg } from '@/lib/util/contrastColor'
 import BgmVolumeControl from './BgmVolumeControl'
-import { HostTag, Sprite, usePreload, pingpong, leaderArt, ART } from './draftShowArt'
+import { HostTag, Sprite, usePreload, pingpong, leaderArt, ART, PLAYER_ART } from './draftShowArt'
 
 interface Team { id: string; name: string; color: string }
 export interface ShowPerson { id?: string | null; name: string | null; photo_url: string | null }
@@ -193,7 +193,7 @@ export default function DraftLotteryShow({
     return pingpong(Math.floor(hostT / 70), 0, n - 1)
   }
   const rankOf = (id: string) => { const i = order.indexOf(id); return i >= 0 && i < decided ? i + 1 : null }
-  usePreload(['studio-core', 'spotlight', 'host-idle', 'host-talk', 'host-press', 'host-announce', 'host-clap', 'host-present',
+  usePreload(['studio-core', 'spotlight', 'chair', ...seats.flatMap(s => { const id = leaders[s.id]?.id; return id && PLAYER_ART.has(id) ? [`p-${id}-arrive`] : [] }), 'host-idle', 'host-talk', 'host-press', 'host-announce', 'host-clap', 'host-present',
     ...seats.flatMap((s, i) => ['nervous', 'think', 'fold', 'cheer', 'clap', 'slump', 'clutch'].map(m => leaderArt(leaders[s.id]?.id, i, m)))])
   const lastId = order[order.length - 1]
   const endAt = INTRO_MS + rounds * ROUND_MS
@@ -339,7 +339,18 @@ export default function DraftLotteryShow({
                 // 반복 동작 — 끊김 없이 앞뒤로 오간다
                 return pingpong(Math.floor((Math.max(0, t) + seatIdx * 900) / (step * (mood === 'nervous' ? 1.6 : 1.3))), 0, n - 1)
               }
-              const art = leaderArt(leaders[s.id]?.id, seatIdx, mood)
+              // 입장(2026-12-04 운영진) — 빈 의자 → 걸어 들어와 앉기. 본인 그림이 없는 팀장은 앉은 채로 나타난다.
+              const aStart = ARRIVE_AT + seatIdx * ARRIVE_STAGGER
+              const arriving = phase === 'show' && !reduced && t < aStart + ARRIVE_MS
+              const pid = leaders[s.id]?.id
+              const hasArrive = !!pid && PLAYER_ART.has(pid)
+              const baseArt = leaderArt(pid, seatIdx, mood)
+              const art = !arriving ? baseArt
+                : hasArrive ? `p-${pid}-arrive`
+                : t < aStart + ARRIVE_MS / 2 ? 'chair' : baseArt
+              const drawPick = arriving && hasArrive
+                ? (n: number) => Math.max(0, Math.min(n - 1, ((t - aStart) / ARRIVE_MS) * n))
+                : pick
               return (
                 <div key={s.id} className="absolute bottom-[2%] h-[35%] aspect-square" style={{ left: `${x}%`, transform: 'translateX(-50%)', zIndex: lit ? 30 : 10, transition: 'left 1.2s ease-in-out' }}>
                   {lit && (
@@ -355,7 +366,7 @@ export default function DraftLotteryShow({
                       {rank}픽
                     </span>
                   )}
-                  <div className="relative w-full h-full"><Sprite pick={pick} src={art} /></div>
+                  <div className="relative w-full h-full"><Sprite pick={drawPick} src={art} /></div>
                 </div>
               )
             })}
