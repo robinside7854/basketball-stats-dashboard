@@ -1,25 +1,8 @@
-import fs from 'node:fs'
-import path from 'node:path'
-import { isLeaguePrivateGated } from '@/lib/auth/guard'
-import GuideContent from '@/components/league/guide/GuideContent'
-import { getClubName } from '@/lib/league/clubName'
+import { redirect } from 'next/navigation'
 
-// 회원용 이용 가이드 (2026-11-10 운영진) — 본문 정본은 lib/guide/memberGuide.ts, 그리기는 GuideContent.
-//   그림은 public/guide/*.png 가 있을 때만 그린다(아직 안 찍은 장은 글만).
-export async function generateMetadata({ params }: { params: Promise<{ leagueId: string }> }) {
-  const { leagueId } = await params
-  const club = await getClubName(leagueId)
-  return { title: club ? `${club} — 이용 가이드` : '온볼 — 이용 가이드' }
-}
-
-function guideImages(): string[] {
-  try {
-    return fs.readdirSync(path.join(process.cwd(), 'public', 'guide')).filter(f => f.endsWith('.png')).map(f => f.slice(0, -4))
-  } catch { return [] }
-}
-
+// 회원 이용 가이드는 2026-12-04 운영진 결정으로 지웠다(「아무도 안 본다」).
+//   단톡방에 돌던 옛 주소(…/guide)로 오면 리그 홈으로 보낸다. 어드민 가이드(/guide/admin)는 그대로 있다.
 export default async function GuidePage({ params }: { params: Promise<{ orgSlug: string; leagueId: string }> }) {
-  const { leagueId } = await params
-  if (await isLeaguePrivateGated(leagueId)) return null
-  return <GuideContent images={guideImages()} />
+  const { orgSlug, leagueId } = await params
+  redirect(`/league/${orgSlug}/${leagueId}`)
 }

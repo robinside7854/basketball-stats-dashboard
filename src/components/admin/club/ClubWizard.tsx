@@ -56,7 +56,7 @@ export default function ClubWizard() {
   if (done) {
     const url = typeof window !== 'undefined' ? `${window.location.origin}${done.path}` : done.path
     const copy = (t: string) => navigator.clipboard.writeText(t).then(() => toast.success('복사했어요'), () => toast.error('복사하지 못했어요'))
-    const msg = `${name} 기록 앱이 열렸어요.\n아래 주소에서 가입해 주세요.\n${url}\n이용 방법은 ${url}/guide 에 있어요.`
+    const msg = `${name} 기록 앱이 열렸어요.\n아래 주소에서 가입해 주세요.\n${url}`
     return (
       <section className="max-w-xl space-y-4">
         <div className={box}>

@@ -1,7 +1,7 @@
 'use client'
 // 자주 묻는 질문 — 카테고리 칩을 눌러 그 묶음만 보인다(세로로 길어지지 않게, 2026-11-10 운영진).
 import { useState } from 'react'
-import { FAQ_CATEGORIES, type GuideFaq } from '@/lib/guide/memberGuide'
+import { FAQ_CATEGORIES, type GuideFaq } from '@/lib/guide/guideTypes'
 
 const lineCls = 'text-[15px] lg:text-[18px] leading-[1.6]'
 

@@ -12,9 +12,7 @@
 import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import { Lock, LogIn, ChevronRight, UserPlus, Mail, BookOpen } from 'lucide-react'
-import GuideContent from '@/components/league/guide/GuideContent'
+import { Lock, LogIn, ChevronRight, UserPlus, Mail } from 'lucide-react'
 import { Basketball } from '@/components/league/BasketballIcons'
 
 const LoginModal = dynamic(() => import('./LoginModal'), { ssr: false })
@@ -62,41 +60,8 @@ export default function PrivateLeagueGate({ leagueId, leagueName, logo }: Props)
     if (m === 'new') return
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 브라우저 저장값은 그린 뒤에만 읽을 수 있다
     setMode(m)
-    if (m === 'returning' && !/\/guide\/?$/.test(window.location.pathname)) { setStartStep('login'); setLoginOpen(true) }
+    if (m === 'returning') { setStartStep('login'); setLoginOpen(true) }
   }, [leagueId])
-
-  // 이용 가이드는 가입 전에도 본다(2026-11-10 운영진) — `/guide` 주소면 잠금 대신 가이드를 그린다.
-  //   가이드 글·그림에는 동호회 이름이 없다(memberGuide.ts 규칙) — 위 「이름 비노출」 원칙은 그대로다.
-  const pathname = usePathname() ?? ''
-  const base = pathname.split('/').slice(0, 4).join('/')   // /league/<org>/<league>
-  const isGuide = /\/guide\/?$/.test(pathname)
-
-  if (isGuide) {
-    return (
-      <main className="min-h-screen px-4 py-6 md:px-6 lg:py-10" style={{ background: 'var(--mm-ground)' }}>
-        <div className="mx-auto w-full max-w-[1080px] mb-4 flex">
-          <Brand leagueName={leagueName} logo={logo} size={20} />
-        </div>
-        <GuideContent top={
-          <div className="mm-seg gap-2">
-            <button type="button" onClick={() => { setStartStep('signup'); setLoginOpen(true) }}
-              className="mm-press inline-flex items-center gap-1.5 px-4 min-h-11 rounded-[var(--mm-radius-ctl)] font-bold text-sm lg:text-base cursor-pointer"
-              style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)' }}>
-              <UserPlus size={16} aria-hidden />가입 요청하기
-            </button>
-            <button type="button" onClick={() => { setStartStep('login'); setLoginOpen(true) }}
-              className="mm-press inline-flex items-center gap-1.5 px-4 min-h-11 rounded-[var(--mm-radius-ctl)] font-bold text-sm lg:text-base cursor-pointer"
-              style={{ background: 'var(--mm-panel)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)' }}>
-              <LogIn size={16} aria-hidden />로그인
-            </button>
-          </div>
-        } />
-        {loginOpen && (
-          <LoginModal leagueId={leagueId} initialStep={startStep} onClose={() => setLoginOpen(false)} />
-        )}
-      </main>
-    )
-  }
 
   return (
     <main
@@ -178,11 +143,6 @@ export default function PrivateLeagueGate({ leagueId, leagueName, logo }: Props)
           <p className="text-xs mt-4 break-keep" style={{ color: 'var(--mm-muted)' }}>
             명단에 있는 회원은 가입 요청하면 바로 열려요.
           </p>
-          <Link href={`${base}/guide`}
-            className="mt-3 inline-flex items-center gap-1.5 min-h-11 font-bold text-sm underline underline-offset-4"
-            style={{ color: 'var(--mm-ink)' }}>
-            <BookOpen size={16} aria-hidden />이용 가이드 먼저 보기
-          </Link>
         </div>
 
         {/* 온볼 도입 문의(2026-11-04 CEO 요청) — 잠금 화면을 본 다른 동호회 사람이 연락할 곳 */}

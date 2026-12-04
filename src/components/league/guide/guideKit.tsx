@@ -1,4 +1,4 @@
-// 가이드 화면 공용 조각 — 회원 가이드(GuideContent) · 어드민 가이드(AdminGuideView)가 같은 아이콘·색·표시를 쓴다.
+// 가이드 화면 공용 조각 — 어드민 가이드(AdminGuideView)가 쓴다(회원 가이드는 2026-12-04 삭제).
 //   ⚠ 내용 아이콘 = 각진 네모 + 테두리(채우지 않음), 「자동·어드민·회원」 = 색 채운 동그란 알약 — 둘이 겹쳐 보이지 않게(2026-11-10 운영진).
 import {
   Calendar, Check, X, Users, UserPlus, Lock, PenLine, Video, Ticket, Wallet, Landmark, Smartphone, Bell, GripVertical,
@@ -7,7 +7,7 @@ import {
   Maximize2, Clock, Gift, Lightbulb, User, Trophy, Hand,
   type LucideIcon,
 } from 'lucide-react'
-import type { IconKey, Who } from '@/lib/guide/memberGuide'
+import type { IconKey, Who } from '@/lib/guide/guideTypes'
 
 export const ICONS: Record<IconKey, LucideIcon> = {
   calendar: Calendar, check: Check, x: X, users: Users, userPlus: UserPlus, lock: Lock, pen: PenLine, video: Video,

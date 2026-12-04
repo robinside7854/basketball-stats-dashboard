@@ -65,7 +65,6 @@ export default function MePageClient({ orgSlug, leagueId }: Props) {
     ...(user && wallet ? [{ href: `${base}/wallet`, Icon: Wallet, label: wallet.name, right: wallet.balance != null ? `${wallet.balance.toLocaleString()}P` : undefined }] : []),
     ...(showDraft && clubFeatures.draft ? [{ href: `${base}/draft`, Icon: ClipboardList, label: '드래프트', short: '드래프트' }] : []),
     ...(instagram ? [{ href: instagram, Icon: InstaLucide, label: '인스타그램', short: '인스타', external: true }] : []),
-    { href: `${base}/guide`, Icon: BookOpen, label: '이용 가이드', short: '가이드' },
     ...(isEditMode ? [{ href: `${base}/guide/admin`, Icon: BookOpen, label: '어드민 가이드', short: '어드민' }] : []),
   ]
   const shortcuts = <ShortcutMenu items={items} />

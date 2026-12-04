@@ -3,8 +3,8 @@
 //   흐름도(flow) · 갈래 흐름(lanes) · 카드(cards) · 상태표(status) 블록으로 쓴다. 캡처 그림은 쓰지 않는다.
 //   그리기는 components/league/guide/AdminGuideView.tsx. 문구는 짧게(카드 제목 ≤ 12자, 설명 ≤ 2줄).
 //   ⚠ 동호회 이름·실명·계좌번호를 넣지 않는다. 기능이 바뀌면 회원 가이드(memberGuide.ts)와 같이 고친다.
-import type { GuideFaq, IconKey, Who } from './memberGuide'
-export type { IconKey, Who } from './memberGuide'
+import type { GuideFaq, IconKey, Who } from './guideTypes'
+export type { IconKey, Who } from './guideTypes'
 
 export interface FlowStep { icon: IconKey; who: Who; title: string; desc?: string; when?: string }
 export interface GuideCard { icon: IconKey; title: string; desc: string; who?: Who; path?: string[] }

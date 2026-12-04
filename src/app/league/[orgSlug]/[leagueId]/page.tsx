@@ -22,7 +22,6 @@ import { HomeMeProvider } from '@/components/league/home/HomeMeContext'
 import { getCachedDailyBoxscore, homeDaySlim } from '@/lib/stats/dailyBoxscore'
 import { LastRoundTimeline } from '@/components/league/home/LastRound'
 import Link from 'next/link'
-import { BookOpen } from 'lucide-react'
 import DraftInProgressBanner from '@/components/league/home/DraftInProgressBanner'
 import { getApprovedSession, isLeaguePrivateGated } from '@/lib/auth/guard'
 import { fetchLeagueMode } from '@/lib/league/competitions'
@@ -454,16 +453,8 @@ export default async function LeagueDetailPage({
             <InstagramIcon className="w-5 h-5" />
           </a>
         )}
-        <Link href={`/league/${orgSlug}/${leagueId}/guide`}
-          aria-label="이용 가이드" title="이용 가이드"
-          // 폰(sm 아래)은 책 아이콘만 — 로고·이름·인스타·「이용 가이드」 글자가 한 줄에 다 안 들어가
-          //   화면이 옆으로 밀려 잘려 보였다(2026-11-22 운영진, 설치 앱 화면).
-          className={`mm-press ${instagram ? '' : 'ml-auto'} shrink-0 inline-flex items-center justify-center gap-1.5 min-h-11 min-w-9 sm:min-h-10 sm:min-w-10 px-2 sm:px-3 text-sm font-bold whitespace-nowrap`}
-          style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', color: 'var(--mm-ink)' }}>
-          <BookOpen className="w-4 h-4" aria-hidden /><span className="hidden sm:inline">이용 가이드</span>
-        </Link>
-        {/* 링크 공유 — 맨 아래에 있던 것을 가이드 오른쪽으로(2026-12-01 운영진) */}
-        <ShareLeagueButton leagueName={l.name} compact />
+        {/* 링크 공유 — 머리 줄 오른쪽 끝(2026-12-01 운영진 · 옆 「이용 가이드」는 2026-12-04 삭제) */}
+        <span className={`${instagram ? '' : 'ml-auto'} shrink-0 inline-flex`}><ShareLeagueButton leagueName={l.name} compact /></span>
       </div>
 
       {/* 가입 신청 대기 알림 — 어드민에게만, 대기 건이 있을 때만 보인다.
