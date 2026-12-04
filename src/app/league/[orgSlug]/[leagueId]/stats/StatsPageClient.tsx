@@ -769,22 +769,67 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     </div>
   )
   const pickSort = (k: string) => { setSortKey(k as SortKey); scrollToList() }
-  const segBtn = (on: boolean): React.CSSProperties => on
-    ? { background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)' }
-    : { background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)' }
+  // 종목 = 칸이 맞붙은 남색 판(2026-12-04 운영진 3차 — 기간·팀 필터의 노란 알약과 모양이 같아 반복돼 보였다).
+  //   고른 칸 = 남색 바탕 · 칸 사이 가는 선 · 바깥 모서리 한 번. 평균/누적·순위 범위 스위치도 같은 판 모양.
+  const panelBtn = (on: boolean): React.CSSProperties => on
+    ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)' }
+    : { background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)' }
+  const panelWrap: React.CSSProperties = { background: 'var(--mm-rule)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }
   const catBtn = (c: BasicCol) => (
     <button key={c.key} type="button" aria-pressed={sortKey === c.key} onClick={() => pickSort(c.key)}
-      className="mm-press min-h-11 px-1 text-sm font-bold whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
-      style={{ ...segBtn(sortKey === c.key), borderRadius: 'var(--mm-radius-chip)' }}>
+      className="mm-press min-h-11 px-1 text-sm font-bold whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--mm-yellow-strong)]"
+      style={panelBtn(sortKey === c.key)}>
       {c.label}
     </button>
   )
   const scopeOpts: { v: string; label: string }[] = [{ v: 'all', label: '전체' }, ...POSITION_GROUPS.map(g => ({ v: g.code as string, label: g.label }))]
   const scopeValue = rankScope === 'pos' ? posGroup : 'all'
+  const switchBtnCls = 'min-h-11 px-1 text-sm font-bold whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--mm-yellow-strong)]'
+  // 하루 평균 / 누적 — TOP 3 아래 표 머리에 있어 바꾸려면 다시 올라와야 했다(2026-12-04 운영진) → 종목과 같은 상자로
+  const viewToggle = (
+    <div role="group" aria-label="하루 평균 또는 누적" className="mm-seg-full gap-px overflow-hidden" style={panelWrap}>
+      {(['avg', 'total'] as ViewMode[]).map(m => (
+        <button key={m} type="button" aria-pressed={viewMode === m}
+          onClick={() => {
+            if (m !== viewMode) {
+              const mapped = (m === 'total' ? AVG_TO_TOTAL : TOTAL_TO_AVG)[sortKey]
+              if (mapped) setSortKey(mapped)
+            }
+            setViewMode(m)
+          }}
+          className={switchBtnCls} style={panelBtn(viewMode === m)}>
+          {m === 'avg' ? '하루 평균' : '누적'}
+        </button>
+      ))}
+    </div>
+  )
+  const scopeSwitch = (
+    <div role="group" aria-label="순위 범위" className="mm-seg-full gap-px overflow-hidden" style={panelWrap}>
+      {scopeOpts.map(o => {
+        const on = scopeValue === o.v
+        return (
+          <button key={o.v} type="button" aria-pressed={on}
+            onClick={() => {
+              if (o.v === 'all') setRankScope('all')
+              else { setRankScope('pos'); setPosGroup(o.v as PositionGroupCode) }
+              scrollToList()
+            }}
+            className={switchBtnCls} style={panelBtn(on)}>
+            {o.label}
+          </button>
+        )
+      })}
+    </div>
+  )
   const sortBar = (
     <SectionCard variant="standalone">
       <div ref={sortBarRef} style={{ scrollMarginTop: navH + 8 }} className="space-y-2">
-        <div role="group" aria-label="종목 (TOP 3 함께 바뀜)" className="grid grid-cols-4 gap-1.5 lg:grid-cols-6 xl:grid-cols-12">
+        {/* 폰 = 두 줄(「프론트코트」가 한 줄에 같이 들면 좁다) · 태블릿↑ = 한 줄 */}
+        <div className="grid gap-2 sm:grid-cols-[2fr_3fr] lg:max-w-2xl">
+          {viewToggle}
+          {scopeSwitch}
+        </div>
+        <div role="group" aria-label="종목 (TOP 3 함께 바뀜)" className="grid grid-cols-4 gap-px overflow-hidden lg:grid-cols-6 xl:grid-cols-12" style={panelWrap}>
           {mainCols.map(catBtn)}
           {/* PC 는 넉넉해 「더 보기」 없이 다 보인다 */}
           {extraCols.map(c => <span key={c.key} className="hidden lg:contents">{catBtn(c)}</span>)}
@@ -792,7 +837,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
         {extraCols.length > 0 && (
           <div className="lg:hidden">
             {extraShown ? (
-              <div role="group" aria-label="그 밖의 종목" className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">{extraCols.map(catBtn)}</div>
+              <div role="group" aria-label="그 밖의 종목" className="grid grid-cols-2 gap-px overflow-hidden sm:grid-cols-4" style={panelWrap}>{extraCols.map(catBtn)}</div>
             ) : (
               <button type="button" onClick={() => setExtraOpen(true)} aria-expanded={false}
                 className="w-full min-h-11 text-xs font-bold cursor-pointer break-keep underline underline-offset-4"
@@ -802,24 +847,6 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
             )}
           </div>
         )}
-        <div role="group" aria-label="순위 범위" className="mm-seg-full gap-0 overflow-hidden lg:max-w-md"
-          style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
-          {scopeOpts.map((o, i) => {
-            const on = scopeValue === o.v
-            return (
-              <button key={o.v} type="button" aria-pressed={on}
-                onClick={() => {
-                  if (o.v === 'all') setRankScope('all')
-                  else { setRankScope('pos'); setPosGroup(o.v as PositionGroupCode) }
-                  scrollToList()
-                }}
-                className="min-h-11 px-1 text-sm font-bold whitespace-nowrap cursor-pointer"
-                style={{ ...(on ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)' } : { background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)' }), ...(i > 0 ? { borderLeft: '1px solid var(--mm-rule)' } : {}) }}>
-                {o.label}
-              </button>
-            )
-          })}
-        </div>
       </div>
     </SectionCard>
   )
@@ -956,25 +983,6 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
               icon={<TrendingUp size={18} />}
               className="[&>div:last-child]:w-full sm:[&>div:last-child]:w-auto"
               actions={<>
-                {/* 누적/평균 토글 (Basic 모드에서만 의미 있음) */}
-                <div className="flex overflow-hidden shrink-0" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
-                  {(['avg','total'] as ViewMode[]).map(m => (
-                    <button key={m} type="button" onClick={() => {
-                      if (m !== viewMode) {
-                        const mapped = (m === 'total' ? AVG_TO_TOTAL : TOTAL_TO_AVG)[sortKey]
-                        if (mapped) setSortKey(mapped)
-                      }
-                      setViewMode(m)
-                    }} aria-pressed={viewMode === m}
-                      className="px-3 py-2 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors mm-press min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--mm-yellow-strong)]"
-                      style={viewMode === m
-                        ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)' }
-                        : { background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)' }
-                      }>
-                      {m === 'avg' ? '하루 평균' : '누적'}
-                    </button>
-                  ))}
-                </div>
                 {/* 자동 임계값 뱃지 · 정규 참여자 필터 (수동 컨트롤 제거) */}
                 {/* 폰: 기준 문구는 한 줄을 통째로 쓰고(맨 위), 버튼은 남는 폭을 나눠 채운다 —
                     종전엔 토글·문구·버튼이 제각각 줄바꿈돼 줄마다 오른쪽이 들쭉날쭉 비었다 */}
