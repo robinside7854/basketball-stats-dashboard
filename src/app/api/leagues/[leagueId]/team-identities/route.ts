@@ -33,6 +33,7 @@
 //   - unassigned_players : unassignedQuarterId 기간 /stats 행 중 어느 정체성에도 없는 선수(「비정규 선수」 칸)
 //   - games : 위 승패를 센 경기 집합(마감 정규전) — 승패 흐름 · 팀 평균의 분모
 
+import { loadTeamColors } from '@/lib/league/teamColor'
 import { makeIdentityResolver } from '@/lib/stats/teamIdentity'
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/admin'
@@ -103,6 +104,7 @@ export async function GET(
     { data: teamsRaw },
     { data: overridesRaw },
     { data: quartersRaw },
+    teamColors,
   ] = await Promise.all([
     supabase.from('league_games')
       .select('id, date, slot_num, quarter_id, home_team_id, away_team_id, home_score, away_score, is_exhibition, is_started, is_complete')
@@ -115,6 +117,7 @@ export async function GET(
     supabase.from('league_teams').select('id, name, color').eq('league_id', leagueId).is('exhibition_date', null),
     supabase.from('league_team_quarter_overrides').select('quarter_id, team_id, name, color').eq('league_id', leagueId),
     supabase.from('league_quarters').select('id, year, quarter, start_date, end_date').eq('league_id', leagueId).order('year').order('quarter'),
+    loadTeamColors(supabase, leagueId),
   ])
 
   type Game = { id: string; date: string; slot_num: number | null; quarter_id: string | null; home_team_id: string | null; away_team_id: string | null; home_score: number; away_score: number; is_exhibition: boolean | null; is_complete: boolean | null }
@@ -128,7 +131,7 @@ export async function GET(
   const quarters = (quartersRaw ?? []) as QuarterRow[]
 
   // 팀 이름·색 판정은 정본 makeIdentityResolver(lib/stats/teamIdentity.ts) 한 벌 — 여기서 다시 만들지 않는다(2026-11-10 리뷰)
-  const resolveRaw = makeIdentityResolver(teams, overrides)
+  const resolveRaw = makeIdentityResolver(teams, overrides, (tid, qid) => teamColors.forQuarter(tid, qid))
   const resolveIdentity = (team_id: string, quarterIdArg: string | null | undefined) => resolveRaw(team_id, quarterIdArg ?? null)
   const quarterMap = new Map(quarters.map(q => [q.id, q]))
 

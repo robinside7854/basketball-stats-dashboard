@@ -1,6 +1,7 @@
 // 하이라이트 데이터 로더 — API route 와 Server Component 양쪽에서 재사용
 // unstable_cache 는 상위 페이지에서 씌운다 (여기서는 순수 함수만 노출)
 
+import { UNIFORM_HEX } from '@/lib/league/teamColor'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { extractYouTubeId } from '@/lib/youtube/utils'
 import { fetchQuarterVideos, resolveGameVideo } from '@/lib/youtube/gameVideo'
@@ -58,7 +59,6 @@ function classifyClutchKind(
 
 // 게임별 "마지막 이벤트" timestamp — 이벤트 종류 무관 (득점/리바/파울/서브 등)
 //   클러치 시간 창의 기준점 · 득점 공백 구간을 정확히 커버하기 위해 별도 조회
-const UNIFORM_HEX: Record<string, string> = { yellow: '#f5c400', white: '#ffffff', black: '#151515' }
 /** (팀, 경기 날짜) → 그 달 유니폼 색. 표가 없거나 지정 안 한 달은 null(팀 색으로 폴백) */
 async function loadUniformColors(supabase: SupabaseClient, leagueId: string): Promise<(teamId: string | null, date: string | null) => string | null> {
   const { data } = await supabase.from('league_team_month_uniforms').select('team_id, month, uniform').eq('league_id', leagueId)

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { loadTeamColors } from '@/lib/league/teamColor'
 import { timingSafeEqual } from 'node:crypto'
 import { getCachedLeagueStatsMany } from '@/lib/stats/cachedLeagueStats'
 import { getGameExtras } from '@/lib/game/extras'
@@ -80,6 +81,7 @@ async function currentQuarterTeams(leagueId: string): Promise<Record<string, { i
   const ids = [...new Set((rows ?? []).map(r => r.team_id).filter(Boolean))] as string[]
   const { data: ts } = ids.length ? await sb.from('league_teams').select('id, name, color').in('id', ids) : { data: [] }
   const ov = Object.fromEntries((ovs ?? []).map(o => [o.team_id, o]))
-  const team = Object.fromEntries((ts ?? []).map(t => [t.id, { id: t.id as string, name: (ov[t.id]?.name ?? t.name) as string, color: (ov[t.id]?.color ?? t.color ?? '#888888') as string }]))
+  const teamColors = await loadTeamColors(sb, leagueId)   // 팀 색 = 그 분기 유니폼 색(2026-12-04)
+  const team = Object.fromEntries((ts ?? []).map(t => [t.id, { id: t.id as string, name: (ov[t.id]?.name ?? t.name) as string, color: teamColors.forQuarter(t.id, q.id) }]))
   return Object.fromEntries((rows ?? []).filter(r => r.team_id && team[r.team_id]).map(r => [r.league_player_id, team[r.team_id]]))
 }

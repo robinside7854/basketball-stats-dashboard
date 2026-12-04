@@ -11,6 +11,7 @@
 //   → 락다운 승수와 굿모닝 승수 완전 분리
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { loadTeamColors } from '@/lib/league/teamColor'
 
 export interface TeamBase {
   id: string
@@ -46,6 +47,8 @@ export interface ResolvedIdentity {
 export function makeIdentityResolver(
   teams: TeamBase[],
   overrides: QuarterOverride[],
+  /** 팀 색 = 그 분기 유니폼 색(2026-12-04 운영진). 없으면 옛 팀 색(시험용) */
+  colorOf?: (team_id: string, quarter_id: string | null | undefined) => string,
 ): (team_id: string | null | undefined, quarter_id: string | null | undefined) => ResolvedIdentity | null {
   const baseMap = new Map(teams.map(t => [t.id, t]))
   // quarter_id → team_id → override
@@ -64,7 +67,7 @@ export function makeIdentityResolver(
     if (!base) return null
     const ov = quarter_id ? overrideMap.get(quarter_id)?.get(team_id) : undefined
     const display_name = ov?.name ?? base.name
-    const color = ov?.color ?? base.color ?? '#9ca3af'
+    const color = colorOf ? colorOf(team_id, quarter_id) : (ov?.color ?? base.color ?? '#9ca3af')
     return {
       key: `${team_id}::${display_name}`,
       team_id,
@@ -81,12 +84,14 @@ export async function loadIdentityResolver(
   supabase: SupabaseClient,
   leagueId: string,
 ): Promise<ReturnType<typeof makeIdentityResolver>> {
-  const [{ data: teamsRaw }, { data: overridesRaw }] = await Promise.all([
+  const [{ data: teamsRaw }, { data: overridesRaw }, colors] = await Promise.all([
     supabase.from('league_teams').select('id, name, color').eq('league_id', leagueId),
     supabase.from('league_team_quarter_overrides').select('quarter_id, team_id, name, color').eq('league_id', leagueId),
+    loadTeamColors(supabase, leagueId),
   ])
   return makeIdentityResolver(
     (teamsRaw ?? []) as TeamBase[],
     (overridesRaw ?? []) as QuarterOverride[],
+    (tid, qid) => colors.forQuarter(tid, qid),
   )
 }

@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/admin'
+import { loadTeamColors } from '@/lib/league/teamColor'
 import { NextResponse } from 'next/server'
 import { revalidateTag } from 'next/cache'
 import { canEditLeague } from '@/lib/auth/leagueAdmin'
@@ -21,13 +22,18 @@ import { ROUND_LABELS, isRoundLabel } from '@/lib/tournament/rounds'
 async function applyQuarterTeamNames(
   supabase: ReturnType<typeof createClient>,
   games: unknown[],
+  leagueId: string,
 ): Promise<void> {
   type TeamLite = { id: string; name: string | null; color: string | null } | null
-  type GameRow = { quarter_id: string | null; home_team: TeamLite; away_team: TeamLite }
+  type GameRow = { date: string | null; quarter_id: string | null; home_team: TeamLite; away_team: TeamLite }
   const rows = games as unknown as GameRow[]
   const qids = Array.from(new Set(rows.map(g => g.quarter_id).filter(Boolean) as string[]))
   const tids = Array.from(new Set(rows.flatMap(g => [g.home_team?.id, g.away_team?.id]).filter(Boolean) as string[]))
-  if (qids.length === 0 || tids.length === 0) return
+  if (tids.length === 0) return
+  // 팀 색 = 그 경기 달의 유니폼 색(2026-12-04 운영진) — 옛 팀 상징색은 내보내지 않는다
+  const teamColors = await loadTeamColors(supabase, leagueId)
+  for (const g of rows) for (const side of [g.home_team, g.away_team]) if (side) side.color = teamColors.forDate(side.id, g.date)
+  if (qids.length === 0) return
 
   const { data: overrides } = await supabase
     .from('league_team_quarter_overrides')
@@ -44,7 +50,6 @@ async function applyQuarterTeamNames(
     for (const side of [g.home_team, g.away_team]) {
       if (!side || !ov?.[side.id]) continue
       if (ov[side.id].name) side.name = ov[side.id].name
-      if (ov[side.id].color) side.color = ov[side.id].color
     }
   }
 }
@@ -83,7 +88,7 @@ export async function GET(
   const games = data ?? []
 
   // 분기별 팀명/색상 override 자동 적용
-  await applyQuarterTeamNames(supabase, games)
+  await applyQuarterTeamNames(supabase, games, leagueId)
 
   // `?withVideos=1` — 각 경기에 붙은 **쿼터 영상 번호**를 함께 준다.
   //   대회 관리 화면이 경기마다 "영상 3/4" 를 보여줘야 하는데, 경기 수만큼 조회를 돌리면
@@ -231,7 +236,7 @@ export async function POST(
       .eq('date', date)
       .order('slot_num', { ascending: true })
     if (afterErr) return NextResponse.json({ error: afterErr.message }, { status: 500 })
-    await applyQuarterTeamNames(supabase, after ?? [])
+    await applyQuarterTeamNames(supabase, after ?? [], leagueId)
 
     revalidateTag(`league-${leagueId}`, 'max')
     revalidateTag(`league-${leagueId}-games`, 'max')
@@ -298,7 +303,7 @@ export async function POST(
     .order('slot_num', { ascending: true })
 
   if (fetchErr) return NextResponse.json({ error: fetchErr.message }, { status: 500 })
-  await applyQuarterTeamNames(supabase, slots ?? [])
+  await applyQuarterTeamNames(supabase, slots ?? [], leagueId)
 
   // F6: 홈 페이지 unstable_cache 무효화 (Sprint 2 B2 태그)
   revalidateTag(`league-${leagueId}`, 'max')

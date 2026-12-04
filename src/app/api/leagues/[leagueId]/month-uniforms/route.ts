@@ -42,9 +42,8 @@ export async function PUT(req: Request, { params }: Ctx) {
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   }
   let applied = null
-  if (month === monthOf(todayKst())) {
-    applied = await applyMonthlyPhotos(sb, leagueId)
-    revalidateTag(`league-${leagueId}`, 'max')
-  }
+  if (month === monthOf(todayKst())) applied = await applyMonthlyPhotos(sb, leagueId)
+  // 팀 색 = 유니폼 색(2026-12-04) — 지난 달을 고쳐도 그 달 박스스코어·팀 탭 색이 바뀌어야 한다
+  revalidateTag(`league-${leagueId}`, 'max')
   return NextResponse.json({ ok: true, applied })
 }

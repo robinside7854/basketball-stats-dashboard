@@ -1,6 +1,7 @@
 // 일별 박스스코어 계산 — daily-boxscore 라우트와 홈 묶음(getCachedHome · 「지난 토요일 나」)이 같이 쓴다.
 //   (2026-11-30 성능 점검) 라우트 파일 안에 있던 것을 옮겼다 — 라우트 파일은 다른 곳에서 함수를 가져다 쓸 수 없다.
 //   캐시 키·콜백이 이 한 곳이라 박스스코어 화면과 홈이 같은 항목을 쓴다. 규칙 설명은 각 블록 주석 그대로.
+import { loadTeamColors } from '@/lib/league/teamColor'
 import { createClient } from '@/lib/supabase/admin'
 import { fetchAllPaged } from '@/lib/supabase/paged'
 import { unstable_cache } from 'next/cache'
@@ -55,6 +56,7 @@ async function computeDailyBoxscore(leagueId: string, date: string) {
     { data: teams },
     { data: memberships },
     { data: overrides },
+    teamColors,
   ] = await Promise.all([
     fetchScoringRules(supabase, leagueId),
     supabase
@@ -70,12 +72,15 @@ async function computeDailyBoxscore(leagueId: string, date: string) {
     supabase.from('league_teams').select('id, name, color').eq('league_id', leagueId),
     supabase.from('league_player_quarters').select('league_player_id, quarter_id, team_id').eq('league_id', leagueId),
     supabase.from('league_team_quarter_overrides').select('quarter_id, team_id, name, color').eq('league_id', leagueId),
+    loadTeamColors(supabase, leagueId),
   ])
 
   // 프랜차이즈 정체성 resolver — game 의 quarter_id 기준으로 팀명/색상 override 적용
   const identityResolver = makeIdentityResolver(
     (teams ?? []) as TeamBase[],
     (overrides ?? []) as QuarterOverride[],
+    // 팀 색 = 이 날짜 달의 유니폼 색(2026-12-04 운영진)
+    tid => teamColors.forDate(tid, date),
   )
 
   if (!games || games.length === 0) return { games: [], daily_stats: [], rolled_up: false, assist_links: [] }

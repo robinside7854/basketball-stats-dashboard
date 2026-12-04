@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { revalidateTag } from 'next/cache'
 import { canEditLeague } from '@/lib/auth/leagueAdmin'
 import { canViewLeague } from '@/lib/auth/guard'
+import { loadTeamColors } from '@/lib/league/teamColor'
 
 export async function GET(
   req: Request,
@@ -50,6 +51,11 @@ export async function GET(
     overrideMap = Object.fromEntries((overrides ?? []).map(o => [o.team_id, { name: o.name, color: o.color }]))
   }
 
+  // 팀 색 = 유니폼 색(2026-12-04 운영진) — 날짜면 그 달, 분기면 그 분기 마지막 지정 달, 아니면 오늘까지 마지막 지정 달
+  const teamColors = await loadTeamColors(supabase, leagueId)
+  const colorOf = (id: string) => exhibitionDate ? teamColors.forDate(id, exhibitionDate)
+    : quarterId ? teamColors.forQuarter(id, quarterId) : teamColors.forRange(id)
+
   const { data: assignments } = await supabase
     .from('league_team_players')
     .select('league_team_id, league_player_id, league_players(id, name, number, position)')
@@ -60,7 +66,7 @@ export async function GET(
     return {
       ...team,
       name: ov?.name ?? team.name,
-      color: ov?.color ?? team.color,
+      color: colorOf(team.id),
       players: (assignments ?? [])
         .filter(a => a.league_team_id === team.id)
         .map(a => {

@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/admin'
+import { loadTeamColors } from '@/lib/league/teamColor'
 import { computeZoneBaseline } from '@/lib/stats/zoneBaseline'
 import { NextResponse } from 'next/server'
 import { canViewStats } from '@/lib/auth/guard'
@@ -233,9 +234,11 @@ export async function GET(
   const games = (allGames ?? []).filter(g => gameInPeriod(g, period))
 
   // 팀 이름·색 — (team_id, quarter_id) 정체성 정본(teamIdentity.ts)으로 푼다. league_teams 이름을 직접 읽지 않는다.
+  const teamColors = await loadTeamColors(supabase, leagueId)
   const resolveIdentity = makeIdentityResolver(
     (teams ?? []) as TeamBase[],
     (allOverridesData ?? []) as QuarterOverride[],
+    (tid, qid) => teamColors.forQuarter(tid, qid),   // 팀 색 = 그 분기 유니폼 색(2026-12-04)
   )
 
   // ── 현 소속팀 + 분기별 소속 (2026-10-16) ── 카드 머리에 가장 먼저 보인다.

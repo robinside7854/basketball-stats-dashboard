@@ -12,6 +12,7 @@
 //
 // 클라이언트가 폴링하거나 Realtime 구독 (Phase 3 옵션) 으로 갱신.
 
+import { loadTeamColors } from '@/lib/league/teamColor'
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/admin'
 import { canViewLeague } from '@/lib/auth/guard'
@@ -175,9 +176,10 @@ export async function GET(
     ((overrides ?? []) as { team_id: string; name: string | null; color: string | null }[])
       .map(o => [o.team_id, { name: o.name, color: o.color }]),
   ) as Record<string, { name: string | null; color: string | null }>
+  const teamColors = await loadTeamColors(supabase, leagueId)   // 팀 색 = 그 분기 유니폼 색(2026-12-04)
   const teams = ((teamsRaw ?? []) as { id: string; name: string; color: string | null }[]).map(t => {
     const ov = overrideMap[t.id]
-    return { ...t, name: ov?.name ?? t.name, color: ov?.color ?? t.color }
+    return { ...t, name: ov?.name ?? t.name, color: teamColors.forQuarter(t.id, quarterId) }
   })
 
   // 드래프트 사진은 모두 노란 유니폼(2026-12-04 운영진 — 분기마다 색이 달라 섞여 보였다). 없으면 지금 사진.
