@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Sprite, pingpong } from './draftShowArt'
 import type { DraftPlayerBrief } from './DraftPickReveal'
@@ -10,6 +10,7 @@ import ConfirmModal from '@/components/league/ConfirmModal'
 import { MAX_EXTENSIONS, EXTENSION_SECONDS } from '@/lib/draftTimer'
 import { POSITION_GROUP_ORDER, POSITION_META, primaryPosition, type PositionGroup } from '@/lib/draft/positions'
 import { positionShortOf, positionLabelOf } from '@/lib/league/positionGroup'
+import { meetsAttemptMin } from '@/lib/stats/eligibility'
 
 export interface PickModalPlayer {
   id: string
@@ -52,7 +53,10 @@ export default function DraftPickModal({
   pickInRound,
   leagueId,
   briefs,
+  participantIds,
 }: {
+  /** 드래프트 참가 인원(지명 대상 + 팀장) — 팝업 순위의 모집단(2026-12-04 운영진) */
+  participantIds?: string[]
   /** 지명 확인 창의 강점·별명(2026-12-04 운영진) — drafts/[id]/briefs */
   briefs?: Record<string, DraftPlayerBrief> | null
   /** PC 시즌 기록 표시용(2026-12-04 운영진) */
@@ -105,6 +109,25 @@ export default function DraftPickModal({
   const [confirmId, setConfirmId] = useState<string | null>(null)
   // 폰·태블릿 — 선수를 누르면 그 아래 시즌 기록 카드(PC 는 줄에 8칸이 이미 보인다, 2026-12-04 운영진)
   const [peekId, setPeekId] = useState<string | null>(null)
+  // 길게 누르기(2026-12-04 운영진 — 누를 때마다 팝업이 떠 고르기가 불편했다). 짧게 = 고르기 · 길게 = 시즌 기록
+  const press = useRef<{ timer: number | null; x: number; y: number; fired: boolean }>({ timer: null, x: 0, y: 0, fired: false })
+  const cancelPress = () => { if (press.current.timer != null) window.clearTimeout(press.current.timer); press.current.timer = null }
+  const startPress = (id: string, e: React.PointerEvent) => {
+    if (e.pointerType === 'mouse') return
+    cancelPress()
+    press.current = { timer: null, x: e.clientX, y: e.clientY, fired: false }
+    press.current.timer = window.setTimeout(() => {
+      press.current.timer = null
+      press.current.fired = true
+      try { navigator.vibrate?.(15) } catch {}
+      setPeekId(id)
+    }, 450)
+  }
+  const movePress = (e: React.PointerEvent) => {
+    if (press.current.timer == null) return
+    if (Math.abs(e.clientX - press.current.x) > 10 || Math.abs(e.clientY - press.current.y) > 10) cancelPress()
+  }
+  const ranks = useMemo(() => participantRanks(seasonStats, participantIds ?? []), [seasonStats, participantIds])
 
   // Escape 로 닫기 — 확정 전송 중에는 무시(중복 제출/혼란 방지).
   // 확인 창이 떠 있으면 Esc 는 그 창만 닫아야 한다 → 여기서는 건너뛴다.
@@ -251,6 +274,7 @@ export default function DraftPickModal({
           「홍길동 픽 확정」 인라인 버튼이 두 줄로 접히고 이름도 잘린다(실측). 그룹이 3개뿐이라
           스택해도 스크롤이 길지 않다. sm 이상부터 그룹 수만큼 열을 세운다. */}
       <div className="flex-1 min-h-0 overflow-y-auto px-1 pb-80">
+        <p className="lg:hidden pt-2 pb-1 text-sm font-bold text-[var(--mm-muted)] break-keep">선수를 길게 누르면 시즌 기록·순위.</p>
         {groups.length === 0 ? (
           <p className="text-center text-base text-[var(--mm-muted)] py-10">해당하는 선수가 없습니다</p>
         ) : (
@@ -299,9 +323,19 @@ export default function DraftPickModal({
                       <div key={p.id}>
                         <button
                           type="button"
-                          onClick={() => { setPeekId(id => (id === p.id ? null : p.id)); if (!viewOnly) onSelect(isSel ? null : p.id) }}
+                          onClick={() => {
+                            // 길게 눌러 기록을 연 손은 고르기로 치지 않는다
+                            if (press.current.fired) { press.current.fired = false; return }
+                            if (!viewOnly) onSelect(isSel ? null : p.id)
+                          }}
+                          onPointerDown={e => startPress(p.id, e)}
+                          onPointerMove={movePress}
+                          onPointerUp={cancelPress}
+                          onPointerCancel={cancelPress}
+                          onPointerLeave={cancelPress}
+                          onContextMenu={e => e.preventDefault()}
                           aria-pressed={isSel}
-                          className={`w-full min-h-11 lg:min-h-14 px-1.5 sm:px-2 rounded-[var(--mm-radius-ctl)] border flex items-center gap-1.5 lg:grid lg:[grid-template-columns:var(--dpm-row)] lg:gap-x-0.5 text-sm font-bold text-left cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)] ${
+                          className={`w-full min-h-11 lg:min-h-14 px-1.5 sm:px-2 rounded-[var(--mm-radius-ctl)] border flex items-center gap-1.5 lg:grid lg:[grid-template-columns:var(--dpm-row)] lg:gap-x-0.5 text-sm font-bold text-left cursor-pointer select-none [-webkit-touch-callout:none] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)] ${
                             isSel ? 'border-transparent' : 'bg-[var(--mm-panel)] border-[var(--mm-rule)] text-[var(--mm-ink)] hover:border-[var(--mm-yellow)]'
                           }`}
                           // 좌측 4px 은 포지션 색 — 행 하나만 봐도 어느 열의 선수인지 알 수 있다.
@@ -317,7 +351,7 @@ export default function DraftPickModal({
                           </span>
                           <StatCells s={seasonStats?.get(p.id) ?? null} />
                         </button>
-                        {peekId === p.id && <StatCard name={p.name} s={seasonStats?.get(p.id) ?? null} loading={!seasonStats} onClose={() => setPeekId(null)} />}
+                        {peekId === p.id && <StatCard name={p.name} s={seasonStats?.get(p.id) ?? null} loading={!seasonStats} rank={ranks?.byId.get(p.id) ?? null} total={ranks?.total ?? 0} onClose={() => setPeekId(null)} />}
 
                         {/* 인라인 확정 — 고른 그 자리에서 끝낸다. 하단 고정 확정 바는 없앴다
                             (같은 일을 하는 버튼이 둘이라 어느 쪽이 "진짜"인지 매번 물었다).
@@ -501,7 +535,7 @@ function StatCells({ s }: { s: SeasonLine | null }) {
 }
 
 /** 폰·태블릿 시즌 기록 — 가운데 팝업 창(칸 안에 펼치면 좁아 숫자가 겹쳤다, 2026-12-04 운영진) · 4칸 × 2줄 · 하루 평균 */
-function StatCard({ name, s, loading, onClose }: { name: string; s: SeasonLine | null; loading: boolean; onClose: () => void }) {
+function StatCard({ name, s, loading, rank, total, onClose }: { name: string; s: SeasonLine | null; loading: boolean; rank: Partial<Record<StatKey, number>> | null; total: number; onClose: () => void }) {
   if (typeof document === 'undefined') return null
   return createPortal(
     <div className="lg:hidden fixed inset-0 z-[200] flex items-center justify-center bg-[#000000a0] p-4" onClick={onClose} role="dialog" aria-label={`${name} 시즌 기록`}>
@@ -513,6 +547,7 @@ function StatCard({ name, s, loading, onClose }: { name: string; s: SeasonLine |
       <p className="text-sm font-bold text-[var(--mm-muted)] mb-2 whitespace-nowrap">
         {loading ? '시즌 기록 불러오는 중' : s?.gp ? `올해 시즌 · ${s.gp}일 출전 · 하루 평균` : '올해 출전 기록 없음'}
       </p>
+      {!!s?.gp && total > 0 && <p className="text-xs font-bold text-[var(--mm-muted)] mb-2 whitespace-nowrap">순위 = 드래프트 참가 {total}명 중</p>}
       {!!s?.gp && (
         <div className="grid grid-cols-4 gap-1.5">
           {STAT_COLS.map(c => {
@@ -522,6 +557,11 @@ function StatCard({ name, s, loading, onClose }: { name: string; s: SeasonLine |
               <div key={c.key} className="rounded-[var(--mm-radius-ctl)] bg-[var(--mm-panel-alt)] py-2 text-center">
                 <p className="text-xs font-bold text-[var(--mm-muted)] whitespace-nowrap">{c.label}</p>
                 <p className="text-lg font-black tabular-nums text-[var(--mm-ink)] whitespace-nowrap">{t}</p>
+                {(() => {
+                  const r = rank?.[c.key]
+                  if (r == null) return <p className="text-xs font-bold text-[var(--mm-muted)]">—</p>
+                  return <p className={`text-xs font-black tabular-nums whitespace-nowrap ${r <= 3 ? 'text-[var(--mm-yellow-strong)]' : 'text-[var(--mm-muted)]'}`}>{r}위</p>
+                })()}
               </div>
             )
           })}
@@ -545,4 +585,34 @@ function strengthTags(b: DraftPlayerBrief | null | undefined): string[] {
     .sort((a, b2) => a[1] - b2[1])
     .slice(0, 3)
     .map(([n, r]) => `${n} ${r}위`)
+}
+
+/**
+ * 드래프트 참가 인원(지명 대상 + 팀장) 중 순위 — 하루 평균 · 동점 1·2·2·4 · 턴오버는 적을수록 1위.
+ * 야투율·3점은 시도 기준을 채운 사람만(리더보드와 같은 규칙). 올해 출전이 없으면 순위 없음.
+ */
+function participantRanks(stats: Map<string, SeasonLine> | null, ids: string[]) {
+  if (!stats || !ids.length) return null
+  const uniq = [...new Set(ids)]
+  const byId = new Map<string, Partial<Record<StatKey, number>>>()
+  for (const c of STAT_COLS) {
+    const rows: { id: string; v: number }[] = []
+    for (const id of uniq) {
+      const s = stats.get(id)
+      if (!s?.gp) continue
+      if (c.key === 'fg' && !meetsAttemptMin({ ...s, fta: 0 }, 'fg_pct')) continue
+      if (c.key === 'fg3' && !meetsAttemptMin({ ...s, fta: 0 }, 'fg3_pct')) continue
+      const v = statValue(s, c.key)
+      if (v != null) rows.push({ id, v })
+    }
+    const asc = c.key === 'tov'
+    rows.sort((a, b) => (asc ? a.v - b.v : b.v - a.v))
+    rows.forEach((r, i) => {
+      const rk = i > 0 && r.v === rows[i - 1].v ? (byId.get(rows[i - 1].id)?.[c.key] ?? i + 1) : i + 1
+      const cur = byId.get(r.id) ?? {}
+      cur[c.key] = rk
+      byId.set(r.id, cur)
+    })
+  }
+  return { byId, total: uniq.length }
 }

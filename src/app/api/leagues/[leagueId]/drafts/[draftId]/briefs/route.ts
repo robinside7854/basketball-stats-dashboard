@@ -48,9 +48,9 @@ export interface DraftPlayerBrief {
   /** 야투 성공률(%) · 3점 성공률(%) — computeLeagueStats 가 이미 소수 1자리로 낸다 */
   fg_pct: number
   fg3_pct: number
-  /** 리그 전체 순위(1-based, 동점은 경쟁 순위 1·1·3). 자격 미달(gp < rank_min_gp)이면 각 값 null */
+  /** 드래프트 참가 인원 중 순위(1-based, 동점 1·1·3). 올해 출전 없음·성공률 시도 기준 미달이면 null */
   rank: Record<BriefRankKey, number | null>
-  /** 순위 모집단 크기(자격을 채운 선수 수) */
+  /** 순위 모집단 = 드래프트 참가 인원 수(지명 대상 + 팀장) */
   rank_total: number
   /** 직전 분기 드래프트에서 몇 번째로 뽑혔나(2026-12-03 운영진). 없으면 null = 「NEW」 */
   prev_pick?: { round: number; pick: number } | null
@@ -58,13 +58,6 @@ export interface DraftPlayerBrief {
   nickname?: string | null
 }
 
-/**
- * 순위 산정 최소 출전 경기 수.
- * 왜 3인가: 미라클은 한 분기에 8~12라운드를 치르고 1~2경기만 나온 선수가 늘 몇 명 있다.
- * 1경기 20점이 시즌 1위로 뜨면 연출의 "전체 n위"가 농담이 된다. 3경기면 그 잡음이 빠지면서
- * 정규 출전자는 거의 전원 남는다(2026 시즌 실측: 47명 중 자격자 다수).
- */
-const RANK_MIN_GP = 3
 
 const r1 = (n: number) => Math.round(n * 10) / 10
 
@@ -139,22 +132,29 @@ export async function GET(
   const supabase = createClient()
   const { data: draft } = await supabase
     .from('league_drafts')
-    .select('id, quarter_id')
+    .select('id, quarter_id, is_test, test_leaders')
     .eq('id', draftId)
     .eq('league_id', leagueId)
     .maybeSingle()
   if (!draft) return NextResponse.json({ error: '세션을 찾을 수 없습니다' }, { status: 404 })
   const quarterId = (draft as { quarter_id: string }).quarter_id
+  const dRow = draft as { is_test: boolean | null; test_leaders: Record<string, string> | null }
 
   const teamId = await resolveTeamId(leagueId)
-  const [{ data: poolRaw }, { data: playersRaw }, season, { data: quartersRaw }] = await Promise.all([
+  const [{ data: poolRaw }, { data: playersRaw }, season, { data: quartersRaw }, { data: leadersRaw }] = await Promise.all([
     supabase.from('league_draft_pool').select('league_player_id').eq('draft_id', draftId),
     supabase.from('league_players').select('id, name, position, photo_url, nickname, uniform_photos').eq('team_id', teamId),
     // quarterId 를 주지 않으면 = 리그 전체 시즌(모든 분기). 친선전 제외·is_started 필터는 함수 안에 있다.
     computeLeagueStats(supabase, leagueId, {}),
     supabase.from('league_quarters').select('year').eq('league_id', leagueId),
+    supabase.from('league_team_quarter_leaders').select('leader_player_id').eq('quarter_id', quarterId),
   ])
   const poolIds = new Set((poolRaw ?? []).map(p => p.league_player_id as string))
+  // 드래프트 참가 인원 = 지명 대상 + 팀장(리허설은 세션의 test_leaders) — 순위는 이 안에서만(2026-12-04 운영진)
+  const leaderIds = dRow.is_test
+    ? Object.values(dRow.test_leaders ?? {})
+    : ((leadersRaw ?? []) as { leader_player_id: string | null }[]).map(l => l.leader_player_id).filter((x): x is string => !!x)
+  const participantIds = new Set([...poolIds, ...leaderIds])
   const players = ((playersRaw ?? []) as { id: string; name: string; position: string | null; photo_url: string | null; nickname: string | null }[])
     .filter(p => poolIds.has(p.id))
 
@@ -171,12 +171,11 @@ export async function GET(
   const seasonLabel = draftYear == null ? '시즌' : `${draftYear} 시즌`
 
   // ── 순위 ──────────────────────────────────────────────────────────────────
-  // 모집단: 리그 전체 선수 중 gp ≥ RANK_MIN_GP. 드래프트 풀 안에서만 매기면
-  //   "전체 n위"라는 문구와 실제 모집단이 어긋난다(팀장·이미 배정된 선수가 빠져 있다).
-  // 2026-12-04 운영진: 순위 표본 = 시즌 경기일의 50% 이상 뛴 선수(최소 RANK_MIN_GP일)
-  const rankMinGp = Math.max(RANK_MIN_GP, Math.ceil((season.total_rounds ?? 0) * 0.5))
-  const qualified = season.players.filter(p => p.gp >= rankMinGp)
-  const rankTotal = qualified.length
+  // 모집단 = 드래프트 참가 인원(지명 대상 + 팀장) 중 올해 뛴 선수(2026-12-04 운영진 「드래프트에 보이는 순위는 참가 인원 중 순위로 통일」).
+  //   종전엔 리그 전체 + 출전 50% 기준이라 「리그 n위」였다. 성공률은 시도 기준을 채운 사람만(리더보드와 같은 규칙).
+  const rankMinGp = 1
+  const qualified = season.players.filter(p => participantIds.has(p.player_id) && p.gp >= rankMinGp)
+  const rankTotal = participantIds.size
   const rankByKey = Object.fromEntries(
     // 성공률은 시도 기준을 채운 선수만(리더보드와 같은 규칙) — 3점 몇 개 던진 센터가 「3점 강점」으로 뜨던 것(2026-12-03 운영진)
     RANK_KEYS.map(k => [k, competitionRank(qualified
