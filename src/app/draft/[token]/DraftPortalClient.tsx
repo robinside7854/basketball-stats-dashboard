@@ -1207,7 +1207,7 @@ export default function DraftPortalClient({
     // 첫 픽 시계가 도는 순간 「시작하세요」(2026-12-04 운영진 — 공개 연출 대기 중에 먼저 나왔다)
     if (cur.status === 'in_progress' && cur.picks === 0 && cur.deadline && !prev.deadline) say('draft_start', 'round_1')
     // 커튼이 걷히고 총무가 들어선 뒤 첫 멘트(2026-12-04 운영진)
-    if (!prev.race && cur.race && (cur.status === 'lottery_waiting' || cur.status === 'lottery_done')) { playSfx('curtain'); window.setTimeout(() => playSfx('drumroll', 0.5), 2500) }
+    if (!prev.race && cur.race && (cur.status === 'lottery_waiting' || cur.status === 'lottery_done')) playSfx('curtain')
     if (!prev.race && cur.race && (cur.status === 'lottery_waiting' || cur.status === 'lottery_done')) sayLater(6200, 'lottery_go')  // 총무 말풍선 「추첨 시작합니다!」와 같은 때
     // 추첨 완료 안내는 결과 목록이 화면에 뜬 순간에 한다(DraftLotteryReveal onResult, 2026-12-03 운영진)
     if (cur.picks > prev.picks) {
@@ -1242,15 +1242,6 @@ export default function DraftPortalClient({
     : (draftRow?.status === 'lottery_waiting' || draftRow?.status === 'lottery_done') ? 'bgm_lottery'
     : null
   useEffect(() => { playBgm(bgmScene) }, [bgmScene])
-  // 남은 시간 10초 째깍 · 0초 버저(마감마다 한 번)
-  const sfxClockRef = useRef<{ tick: string | null; buzz: string | null }>({ tick: null, buzz: null })
-  useEffect(() => {
-    const dl = draftRow?.pick_deadline
-    if (!voiceOn || draftRow?.status !== 'in_progress' || !dl || remainingSeconds == null) return
-    const r = sfxClockRef.current
-    if (remainingSeconds === 3 && r.tick !== dl) { r.tick = dl; playSfx('tick', 0.5) }
-    if (remainingSeconds === 0 && r.buzz !== dl) { r.buzz = dl; playSfx('buzzer', 0.7) }
-  }, [voiceOn, remainingSeconds, draftRow?.status, draftRow?.pick_deadline])
   // 10초 남음 — 마감마다 한 번
   useEffect(() => {
     if (!voiceOn || draftRow?.status !== 'in_progress' || !draftRow.pick_deadline) return
