@@ -991,6 +991,10 @@ export default function DraftPortalClient({
   const myTeam = myTeamId ? teamsById[myTeamId] : null
   const currentTeam = state?.current_team_id ? teamsById[state.current_team_id] : null
   const soloTest = auth?.role === 'supervisor' && !!draft?.is_test
+  // 다시 하기·나가기 = 시험 세션, 또는 아직 시작 안 한 분기의 실전 세션만(2026-12-04 운영진 — 서버도 막는다)
+  const quarterStarted = year != null && quarter != null
+    && `${year}-${String((quarter - 1) * 3 + 1).padStart(2, '0')}-01` <= new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
+  const canRedo = auth?.role === 'supervisor' && (!!draft?.is_test || !quarterStarted)
   const isMyTurn = !!(state?.current_team_id && draft?.status === 'in_progress'
     && ((auth?.role === 'manager' && state.current_team_id === auth.teamId) || soloTest))
 
@@ -1435,7 +1439,7 @@ export default function DraftPortalClient({
                 <span className="truncate min-w-0">{auth.label}</span>
                 {myTeam && <span className="opacity-70 truncate hidden sm:inline">· {myTeam.name}</span>}
               </div>
-              {auth.role === 'supervisor' && ['lottery_waiting', 'lottery_done', 'in_progress', 'completed'].includes(draft?.status ?? '') && !(draft as { applied_at?: string | null } | null)?.applied_at && (
+              {canRedo && ['lottery_waiting', 'lottery_done', 'in_progress', 'completed'].includes(draft?.status ?? '') && !(draft as { applied_at?: string | null } | null)?.applied_at && (
                 <button type="button" onClick={() => setConfirmRepick(true)}
                   className="mm-press shrink-0 min-h-11 px-3 inline-flex items-center gap-1.5 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] text-sm font-bold text-[var(--mm-ink)] whitespace-nowrap cursor-pointer">
                   <RotateCcw size={14} aria-hidden /><span className="hidden sm:inline">다시 하기</span>
@@ -1897,10 +1901,10 @@ export default function DraftPortalClient({
           onStart={startRace}
           drawStartedAt={state.draft.draw_started_at ?? null}
           onDraw={startDraw}
-          onExit={auth?.role === 'supervisor' ? () => { setShowLottery(false); void restartPicks('full') } : undefined}
+          onExit={canRedo ? () => { setShowLottery(false); void restartPicks('full') } : undefined}
           chatSide={!!auth}
           title={`${year ?? new Date().getFullYear()}${quarter ? ` Q${quarter}` : ''} DRAFT`}
-          onRedo={auth?.role === 'supervisor' ? () => { setShowLottery(false); setConfirmRepick(true) } : undefined}
+          onRedo={canRedo ? () => { setShowLottery(false); setConfirmRepick(true) } : undefined}
           onResult={() => { if (state.draft?.status === 'lottery_done') { if (voiceOn) playSfx('cheer', 0.6); say('lottery_done') } }}
           onClose={() => {
             setShowLottery(false)
