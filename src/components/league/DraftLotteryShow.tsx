@@ -36,6 +36,8 @@ const PRESS_MS = 500           // 버튼 누르는 동안
 const DRUM_MS = 4000           // 조명이 도는 시간
 const END_MS = 3500            // 마지막 팀장 좌절
 const AUTO_CLOSE_MS = 10_000
+/** 무대 그림 현수막 순서(왼쪽부터) — 그림을 바꾸면 같이 고친다 */
+const BANNER_ORDER = ['락다운', '챗지피지기', '빅현욱']
 
 /** 조명이 바뀌는 시각들 — 처음엔 빠르고 점점 느려진다(두구두구…뚝) */
 const SWITCHES: number[] = (() => {
@@ -52,7 +54,12 @@ export default function DraftLotteryShow({
 }: Props & { onRedo?: () => void }) {
   const teamMap = useMemo(() => Object.fromEntries(teams.map(t => [t.id, t])), [teams])
   // 자리 순서 = 팀 목록 순서(추첨 순서로 앉히면 결과가 미리 보인다)
-  const seats = useMemo(() => teams.filter(t => order.includes(t.id)), [teams, order])
+  // 처음 자리 = 무대 현수막 순서(그림 public/draft-show/studio.png 왼쪽부터, 2026-12-04 운영진) — 팀장이 자기 현수막 아래 앉는다.
+  //   현수막에 없는 팀은 뒤로. 순서가 정해지면 팀장만 자리를 옮긴다(현수막은 배경이라 그대로).
+  const seats = useMemo(() => {
+    const at = (name: string) => { const i = BANNER_ORDER.findIndex(b => name.replace(/\s/g, '').includes(b)); return i < 0 ? 99 : i }
+    return teams.filter(t => order.includes(t.id)).sort((a, b) => at(a.name) - at(b.name))
+  }, [teams, order])
   const rounds = Math.max(0, order.length - 1)
   const total = INTRO_MS + rounds * ROUND_MS + END_MS
   const [reduced] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
