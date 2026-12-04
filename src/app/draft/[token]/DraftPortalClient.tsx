@@ -32,7 +32,7 @@ import { edgeOnLight, teamInk, teamAccentOnDark, maxTintAlphaForLightText, swatc
 import { createClient } from '@/lib/supabase/client'
 import { useVisiblePolling } from '@/lib/hooks/useVisiblePolling'
 import { positionShortOf } from '@/lib/league/positionGroup'
-import { prefetchVoice, say, setVoiceOn, stopVoice, teamClip, onVoiceFail, primeVoice } from '@/lib/draftVoice'
+import { prefetchVoice, say, sayLater, setVoiceOn, stopVoice, teamClip, onVoiceFail, primeVoice } from '@/lib/draftVoice'
 
 interface Team { id: string; name: string; color: string }
 interface Player { id: string; name: string; number: number | null; position: string | null; plus_one: boolean }
@@ -352,6 +352,7 @@ export default function DraftPortalClient({
   // sessionStorage 가드로 새로고침/재방문 시 중복 노출 차단.
   // 상태 가드: setup/ready_check/lottery_waiting 단계에서는 절대 발화 금지.
   const [showLottery, setShowLottery] = useState(false)
+  const [boardTab, setBoardTab] = useState<'live' | 'team'>('live')
   const lotteryShownRef = useRef<boolean>(false)
   const lastLotteryDoneRef = useRef<boolean | null>(null)
   useEffect(() => {
@@ -1165,25 +1166,28 @@ export default function DraftPortalClient({
     prefetchVoice([...(state?.teams ?? []).map(t => `team_${t.id}`), ...poolKey.split(',').filter(Boolean).map(id => `player_${id}`), 'auto_pick', 'pick_made'])
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [voiceOn, liveStatus, poolKey])
-  const voicePrevRef = useRef<{ id: string; status: string; race: string | null; picks: number; round: number; clockKey: string | null } | null>(null)
+  const voicePrevRef = useRef<{ id: string; status: string; race: string | null; deadline: string | null; picks: number; round: number; clockKey: string | null } | null>(null)
   useEffect(() => {
     const d = state?.draft
     if (!d) return
-    const cur = { id: d.id, status: d.status, race: d.race_started_at ?? null, picks: d.total_picks, round: d.current_round, clockKey: voicePrevRef.current?.clockKey ?? null }
+    const cur = { id: d.id, status: d.status, race: d.race_started_at ?? null, deadline: d.pick_deadline ?? null, picks: d.total_picks, round: d.current_round, clockKey: voicePrevRef.current?.clockKey ?? null }
     const prev = voicePrevRef.current
     voicePrevRef.current = cur
     // 다른 세션(분기)으로 바뀐 첫 순간은 「바뀜」이 아니다 — 지난 분기를 열 때 완료 안내가 울렸다(2026-12-03)
     if (!prev || prev.id !== cur.id || !voiceOn) return
     if (prev.status !== cur.status) {
       if (cur.status === 'lottery_waiting') window.setTimeout(() => { if (voicePrevRef.current?.status === 'lottery_waiting' && !voicePrevRef.current.race) say('lottery_open') }, 300)
-      else if (cur.status === 'in_progress' && prev.status !== 'in_progress') { stopVoice(); say('draft_start', 'round_1') }  // 남은 추첨 안내는 버린다
+      else if (cur.status === 'in_progress' && prev.status !== 'in_progress') stopVoice()  // 남은 추첨 안내는 버린다 · 「시작하세요」는 시계가 도는 순간(아래)
       // 방금(2분 안) 끝난 경우만 — 이미 끝난 분기(4Q 탭 등)를 열 때 상태가 늦게 채워지며 울렸다(2026-12-03)
       else if (cur.status === 'completed' && d.completed_at && Date.now() - new Date(d.completed_at).getTime() < 120_000) {
         const id = cur.id
         window.setTimeout(() => { if (voicePrevRef.current?.id === id) say('draft_end') }, 4000)
       }
     }
-    if (!prev.race && cur.race && (cur.status === 'lottery_waiting' || cur.status === 'lottery_done')) say('lottery_go')
+    // 첫 픽 시계가 도는 순간 「시작하세요」(2026-12-04 운영진 — 공개 연출 대기 중에 먼저 나왔다)
+    if (cur.status === 'in_progress' && cur.picks === 0 && cur.deadline && !prev.deadline) say('draft_start', 'round_1')
+    // 커튼이 걷히고 총무가 들어선 뒤 첫 멘트(2026-12-04 운영진)
+    if (!prev.race && cur.race && (cur.status === 'lottery_waiting' || cur.status === 'lottery_done')) sayLater(2600, 'lottery_go')
     // 추첨 완료 안내는 결과 목록이 화면에 뜬 순간에 한다(DraftLotteryReveal onResult, 2026-12-03 운영진)
     if (cur.picks > prev.picks) {
       const latest = [...(state?.picks ?? [])].sort((a, b) => b.pick_number - a.pick_number)[0]
@@ -1379,7 +1383,24 @@ export default function DraftPortalClient({
       ) : (
         <>
           {/* NBA 스타일 메인 스코어보드 — 픽이 시작되면 상단에 큰 LED 보드로 표시 */}
-          {(draft.status === 'in_progress' || draft.status === 'completed') && draft.draft_order.length > 0 && (
+          {/* 라운드 보드 ↔ 팀별 누적 픽 — 한 자리에서 탭으로(2026-12-04 운영진 · 세로로 길어지지 않게).
+              팀별 픽은 완료 후 무인증 열람자에게 빼야 한다 — #번호·소요 초가 픽 순서를 드러낸다(2026-09-17). */}
+          {(draft.status === 'in_progress' || draft.status === 'completed') && draft.draft_order.length > 0 && (() => {
+            const rosterOk = draft.status === 'in_progress' || !!auth
+            const tab = rosterOk ? boardTab : 'live'
+            return (
+              <div className="mb-3 sm:mb-4">
+                {rosterOk && (
+                  <div className="mm-seg gap-2 mb-2" role="tablist">
+                    {([['live', '라운드 보드'], ['team', '팀별 픽']] as const).map(([k, label]) => (
+                      <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setBoardTab(k)}
+                        className={`min-h-11 px-4 rounded-[var(--mm-radius-chip)] border text-sm font-bold cursor-pointer whitespace-nowrap ${tab === k ? 'bg-[var(--mm-ink)] text-[var(--mm-panel)] border-[var(--mm-ink)]' : 'bg-[var(--mm-panel)] text-[var(--mm-ink)] border-[var(--mm-rule)]'}`}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {tab === 'live' ? (
             <DraftScoreboard
               title={`${leagueName.toUpperCase()} DRAFT ${year ?? new Date().getFullYear()}.${quarter ?? Math.floor(new Date().getMonth() / 3) + 1}Q`}
               teams={state?.teams ?? []}
@@ -1394,7 +1415,18 @@ export default function DraftPortalClient({
               // 완료된 드래프트를 코드 없이 보는 사람(대외 열람)에게는 픽 순서를 감춘다.
               hideOrder={draft.status === 'completed' && !auth}
             />
-          )}
+                ) : (
+              <TeamPickRoster
+              teams={state?.teams ?? []}
+              picks={state?.picks ?? []}
+              draftOrder={draft.draft_order}
+              poolSize={state?.pool_size ?? null}
+              pickDurations={pickDurations}
+            />
+                )}
+              </div>
+            )
+          })()}
 
           {/* ── Phase Hero — 모든 사용자에게 현재 단계와 다음 행동을 1줄로 명시 ── */}
           {(() => {
@@ -1595,19 +1627,6 @@ export default function DraftPortalClient({
 
           {/* 액션은 전부 위 페이즈 카드 하나로 모았다 — 예전의 픽 액션/차례 아님/완료/안내 카드
               4종은 같은 정보를 네 번 반복하며 스코어보드를 화면 밖으로 밀어내고 있었다. */}
-
-          {/* 팀별 누적 픽 — 포지션 밸런스 확인용 (in_progress / completed).
-              완료 후 무인증 열람자에게는 빼야 한다 — 이 카드의 #번호·소요 초가 픽 순서를 그대로 드러내
-              위 스코어보드의 발표 모드(순서 숨김)를 무효로 만든다(2026-09-17 운영 실측). */}
-          {(draft.status === 'in_progress' || (draft.status === 'completed' && !!auth)) && (
-            <TeamPickRoster
-              teams={state?.teams ?? []}
-              picks={state?.picks ?? []}
-              draftOrder={draft.draft_order}
-              poolSize={state?.pool_size ?? null}
-              pickDurations={pickDurations}
-            />
-          )}
 
           {/* 감독관 전용 — 운영 패널. 기본은 접혀 있다.
               진행 중에 풀·리셋·삭제 버튼이 펼쳐져 있으면 스코어보드를 밀어낼 뿐 아니라

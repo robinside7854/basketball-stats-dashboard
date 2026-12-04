@@ -30,7 +30,7 @@ interface Props {
 }
 
 // ── 시간표(ms, 출발 시각 기준) ─────────────────────────────
-const INTRO_MS = 3500          // 커튼 열림 + 총무 입장 + 단상으로
+const INTRO_MS = 5000          // 커튼 열림 + 총무 입장 + 단상으로
 const ROUND_MS = 7500          // 버튼 → 어둠 → 조명 돌기 → 멈춤 → 환호
 const PRESS_MS = 500           // 버튼 누르는 동안
 const DRUM_MS = 4000           // 조명이 도는 시간
@@ -168,7 +168,7 @@ export default function DraftLotteryShow({
     ? ['추첨 확률은 모든 팀 같아요', `팀마다 ${pct(oddsVals[0] ?? 0)}`]
     : ['추첨 확률 안내', ...seats.map((s, i) => `${s.name} ${pct(oddsVals[i])}`)]
   const hostLine: string | null = phase !== 'show' ? null
-    : intro ? (t < 1600 ? null : '드래프트 순서 추첨, 시작합니다!')
+    : intro ? (t < 2600 ? null : '드래프트 순서 추첨, 시작합니다!')
     : inRound && !landed ? `${k + 1}픽 주인공은?`
     : landed ? `${k + 1}픽 · ${teamMap[order[k]]?.name ?? ''}!`
     : '추첨 끝! 순서 확정'
@@ -217,7 +217,7 @@ export default function DraftLotteryShow({
             style={{ maxWidth: `calc((100dvh - ${phase === 'list' ? 330 : 190}px) * 4 / 3)` }}>
             {/* 배경 — 살짝 흐리고 어둡게(인물 4명이 앞으로 나오게) */}
             <div aria-hidden className="absolute -inset-2"
-              style={{ backgroundImage: `url(${ART}/studio.png)`, backgroundSize: '100% 100%', filter: 'blur(2.5px) brightness(.78) saturate(.9)' }} />
+              style={{ backgroundImage: `url(${ART}/studio.png)`, backgroundSize: '100% 100%', filter: 'blur(1.2px) brightness(.82) saturate(.95)' }} />
             {/* 총무 — 무대 오른쪽에서 걸어 들어와(제자리 걷기 + 이동) 단상 옆에 선다 · 끝나면 결과 발표 */}
             <div className="absolute h-[45%] aspect-square"
               style={{ bottom: '24%', left: `${86 - hostIn * 24}%`, transform: `translateX(-50%) translateY(${walking ? -Math.abs(Math.sin(t / 140)) * 3 : 0}%)`, opacity: hostIn > 0 ? 1 : 0, transition: 'opacity .3s' }}>
@@ -235,7 +235,8 @@ export default function DraftLotteryShow({
               style={{ background: '#000', opacity: dark ? 0.72 : 0 }} />
             {/* 팀장 — 앞줄 의자 */}
             {seats.map((s, seatIdx) => {
-              const x = seats.length === 1 ? 50 : 22 + (56 / (seats.length - 1)) * seatIdx
+              const slot = phase === 'list' ? Math.max(0, order.indexOf(s.id)) : seatIdx
+              const x = seats.length === 1 ? 50 : 22 + (56 / (seats.length - 1)) * slot
               const lit = litId === s.id
               const rank = rankOf(s.id)
               const winner = rank != null && !(rank === order.length && order.length > 1)
@@ -259,7 +260,7 @@ export default function DraftLotteryShow({
               }
               const art = leaderArt(leaders[s.id]?.id, seatIdx, mood)
               return (
-                <div key={s.id} className="absolute bottom-[2%] h-[35%] aspect-square" style={{ left: `${x}%`, transform: 'translateX(-50%)', zIndex: lit ? 30 : 10 }}>
+                <div key={s.id} className="absolute bottom-[2%] h-[35%] aspect-square" style={{ left: `${x}%`, transform: 'translateX(-50%)', zIndex: lit ? 30 : 10, transition: 'left 1.2s ease-in-out' }}>
                   {lit && (
                     <div aria-hidden className="pointer-events-none absolute bottom-0 left-[-25%] w-[150%] h-[290%]"
                       style={{ clipPath: 'polygon(44% 0,56% 0,100% 100%,0 100%)', background: 'rgba(255,236,170,0.30)' }} />
@@ -281,9 +282,10 @@ export default function DraftLotteryShow({
           {/* 이름표 — 의자와 같은 가로 위치 */}
           <div className="relative w-full h-14 mx-auto" style={{ maxWidth: `calc((100dvh - ${phase === 'list' ? 330 : 190}px) * 4 / 3)` }}>
             {seats.map((s, seatIdx) => {
-              const x = seats.length === 1 ? 50 : 22 + (56 / (seats.length - 1)) * seatIdx
+              const slot = phase === 'list' ? Math.max(0, order.indexOf(s.id)) : seatIdx
+              const x = seats.length === 1 ? 50 : 22 + (56 / (seats.length - 1)) * slot
               return (
-                <div key={s.id} className="absolute top-1 -translate-x-1/2 text-center" style={{ left: `${x}%` }}>
+                <div key={s.id} className="absolute top-1 -translate-x-1/2 text-center" style={{ left: `${x}%`, transition: 'left 1.2s ease-in-out' }}>
                   <p className="text-sm sm:text-base font-black whitespace-nowrap" style={{ color: teamAccentOnDark(s.color) }}>{s.name}</p>
                   <p className="text-xs sm:text-sm text-[#d1d5db] whitespace-nowrap">{leaders[s.id]?.name ?? '팀장'}</p>
                 </div>
