@@ -85,7 +85,7 @@ export default function DraftScoreboard({ title, teams, picks, draftOrder, metho
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <span className="text-sm sm:text-base font-black text-amber-100 bg-[#000000]/50 px-3 py-1.5 rounded">LIVE</span>
-          <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse shrink-0" />
+          <span className="w-2.5 h-2.5 rounded-full bg-red-500 motion-safe:animate-pulse shrink-0" />
         </div>
       </div>
 
@@ -179,7 +179,7 @@ export default function DraftScoreboard({ title, teams, picks, draftOrder, metho
                     <div
                       key={pickNumber}
                       className={`relative rounded-lg border-2 p-2 sm:p-5 lg:p-6 min-h-[80px] sm:min-h-[100px] lg:min-h-[120px] flex flex-col gap-1.5 sm:gap-2 min-w-0 transition-all duration-200 ${
-                        isCurrent ? 'draft-current-cell animate-pulse' : ''
+                        isCurrent ? 'draft-current-cell motion-safe:animate-pulse' : ''
                       } ${isCompleted ? '' : 'opacity-80'}`}
                       style={cellStyle}
                     >
@@ -280,7 +280,7 @@ export default function DraftScoreboard({ title, teams, picks, draftOrder, metho
         @media (prefers-reduced-motion: reduce) {
           /* 움직이는 조각을 아예 빼고, 이미 깔린 팀 컬러 2px 정적 테두리만 남긴다. */
           .draft-run-border { display: none; }
-          /* Tailwind animate-pulse(투명도 펄스) 끄기 */
+          /* Tailwind motion-safe:animate-pulse(투명도 펄스) 끄기 */
           .draft-current-cell { animation: none !important; }
         }
       `}</style>

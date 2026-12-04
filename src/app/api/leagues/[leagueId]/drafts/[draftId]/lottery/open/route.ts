@@ -1,5 +1,5 @@
 // 추첨 대기 화면 열기 — 감독관(또는 어드민/PIN)만 가능.
-// 모든 참가자가 READY 상태이어야 진행 (force 옵션 있음).
+// 모든 팀장이 READY 상태이어야 진행 (force 옵션 있음). 총무 준비는 받지 않는다(2026-12-04).
 // status: 'ready_check' → 'lottery_waiting'.
 // 이 단계에서는 아직 추첨이 실행되지 않음 — 모두 대기 화면을 시청한 뒤
 // 감독관이 다시 '추첨 시작' (/lottery) 을 눌러야 실제 추첨 진행.
@@ -46,20 +46,12 @@ export async function POST(
     // 드래프트 참가 단장 = 상시팀뿐. 임시팀이 섞이면 영원히 '모두 준비' 가 안 된다
     const { data: teams } = await supabase.from('league_teams').select('id').eq('league_id', leagueId).is('exhibition_date', null)
     const teamIds = (teams ?? []).map(t => t.id)
-    const { data: supCode } = await supabase
-      .from('league_draft_codes')
-      .select('id')
-      .eq('league_id', leagueId)
-      .eq('quarter_id', d.quarter_id)
-      .eq('role', 'supervisor')
-      .eq('is_active', true)
-      .limit(1)
     const ready = d.ready_state ?? {}
     const notReady = teamIds.filter(tid => !ready[tid])
-    const supMissing = !!(supCode && supCode.length > 0) && !ready['supervisor']
-    if (notReady.length > 0 || supMissing) {
+    // 총무 준비는 따로 받지 않는다 — 이 단추를 누르는 것이 곧 총무 준비다(2026-12-04 점검 4단계)
+    if (notReady.length > 0) {
       return NextResponse.json(
-        { error: '아직 모든 참가자가 준비되지 않았습니다', not_ready_teams: notReady, supervisor_missing: !!supMissing },
+        { error: '아직 모든 팀장이 준비되지 않았습니다', not_ready_teams: notReady },
         { status: 409 },
       )
     }

@@ -488,7 +488,11 @@ function PlayerPhoto({ url, name, className = '' }: { url?: string | null; name:
 /** 말하는 총무(그림 띠 왕복) */
 function HostTalk() {
   const [t, setT] = useState(0)
-  useEffect(() => { const id = window.setInterval(() => setT(x => x + 1), 110); return () => window.clearInterval(id) }, [])
+  useEffect(() => {
+    // 동작 줄이기 기기는 그림을 멈춘다(2026-12-04 5단계)
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const id = window.setInterval(() => setT(x => x + 1), 110); return () => window.clearInterval(id)
+  }, [])
   return <Sprite src="host-talk" pick={n => pingpong(t, 0, n - 1)} />
 }
 

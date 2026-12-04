@@ -1,8 +1,8 @@
 'use client'
-import { useState, useEffect, useCallback, type ReactNode } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Play, Square, RotateCcw, CheckCircle2, Circle, Crown, Users, RefreshCw, Trash2, Save, Link2, Copy, Check, X, Trophy, Video, Pencil, Dice5, Hand, Zap, AlertTriangle, FlaskConical } from 'lucide-react'
+import { Play, Square, RotateCcw, CheckCircle2, Circle, Crown, Users, RefreshCw, Trash2, Save, Link2, Copy, Check, X, Pencil, AlertTriangle, FlaskConical } from 'lucide-react'
 import ConfirmModal from './ConfirmModal'
 import { isGuestPlayer } from '@/lib/draft/guests'
 import { swatchEdge } from '@/lib/util/contrastColor'
@@ -274,55 +274,6 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
   }
 
   // ① 추첨 대기 화면 열기 — ready_check → lottery_waiting
-  function requestOpenLotteryWait(force: boolean) {
-    if (!draft) return
-    if (!force) { openLotteryWait(false); return }
-    setPendingConfirm({
-      title: '준비를 무시하고 추첨 대기 화면을 열까요?',
-      lines: ['아직 준비(READY)를 누르지 않은 참가자가 있습니다.', '강제로 열면 모든 화면이 추첨 대기 모드로 바뀝니다.'],
-      confirmLabel: '강제로 열기',
-      run: () => openLotteryWait(true),
-    })
-  }
-
-  async function openLotteryWait(force: boolean) {
-    if (!draft) return
-    setActing(true)
-    const res = await fetch(`/api/leagues/${leagueId}/drafts/${draft.id}/lottery/open`, {
-      method: 'POST', headers: jsonHeaders, body: JSON.stringify({ force }),
-    })
-    setActing(false)
-    const d = await res.json()
-    if (res.ok) { toast.success('추첨 대기 화면이 열렸습니다 — 모두 시청 후 추첨 시작'); fetchData(true); onChanged?.() }
-    else { toast.error(d.error ?? '실패') }
-  }
-
-  // ② 추첨 실행 — lottery_waiting → lottery_done
-  async function runLottery() {
-    if (!draft) return
-    setActing(true)
-    const res = await fetch(`/api/leagues/${leagueId}/drafts/${draft.id}/lottery`, {
-      method: 'POST', headers: jsonHeaders,
-    })
-    setActing(false)
-    const d = await res.json()
-    if (res.ok) { toast.success('🎲 추첨 완료 — 결과를 시청 후 드래프트 시작'); fetchData(true); onChanged?.() }
-    else { toast.error(d.error ?? '추첨 실패') }
-  }
-
-  // ③ 드래프트 시작 — lottery_done → in_progress
-  async function startDraft() {
-    if (!draft) return
-    setActing(true)
-    const res = await fetch(`/api/leagues/${leagueId}/drafts/${draft.id}/start-draft`, {
-      method: 'POST', headers: jsonHeaders,
-    })
-    setActing(false)
-    const d = await res.json()
-    if (res.ok) { toast.success('드래프트를 시작했어요', { icon: <Trophy size={16} /> }); fetchData(true); onChanged?.() }
-    else { toast.error(d.error ?? '시작 실패') }
-  }
-
   function requestCompleteSession() {
     if (!draft) return
     // 몇 픽까지 진행됐는지, 남은 픽이 몇인지 보여준다 — "강제 종료" 넉 자로는 무엇이 잘리는지 모른다.
@@ -373,64 +324,6 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
     const res = await fetch(`/api/admin/leagues/${leagueId}/drafts/${draft.id}/complete`, { method: 'POST', headers: authHeaders })
     setActing(false)
     if (res.ok) { toast.success('종료'); fetchData(true); onChanged?.() }
-    else { const d = await res.json(); toast.error(d.error ?? '실패') }
-  }
-
-  function requestResetSession() {
-    if (!draft) return
-    setPendingConfirm({
-      title: '드래프트를 리셋할까요?',
-      lines: [
-        draft.is_test
-          ? `확정된 픽 ${picks.length}건이 삭제됩니다 (테스트 세션이라 분기 소속에는 처음부터 반영되지 않았습니다).`
-          : `확정된 픽 ${picks.length}건이 삭제됩니다 (선수 ${picks.length}명의 소속이 사라집니다).`,
-        `추첨 결과와 팀 ${teams.length}개의 준비 상태가 초기화됩니다 (풀 ${pool.length}명·팀장은 유지).`,
-        '세션이 준비(setup) 단계로 되돌아갑니다.',
-        '',
-        '이 작업은 되돌릴 수 없습니다.',
-      ],
-      confirmLabel: '리셋',
-      run: resetSession,
-    })
-  }
-
-  async function resetSession() {
-    if (!draft) return
-    setActing(true)
-    const res = await fetch(`/api/admin/leagues/${leagueId}/drafts/${draft.id}/reset`, {
-      method: 'POST', headers: jsonHeaders, body: JSON.stringify({ delete_picks: true }),
-    })
-    setActing(false)
-    if (res.ok) { toast.success('리셋 완료 — 참여 설정부터 다시 진행하세요'); fetchData(true); onChanged?.() }
-    else { const d = await res.json(); toast.error(d.error ?? '실패') }
-  }
-
-  // 「추첨부터 다시」 — 리허설 전용. 세팅(풀·팀장·코드·share_token)과 준비 상태를 그대로 두고
-  // 추첨 대기 화면으로만 되돌린다.
-  // ⚠ 실전에서 픽을 지우는 건 전체 리셋으로만 — 실전 픽은 분기 소속을 만들고 되돌리기가 무겁다.
-  //   한 번 누르면 끝나는 버튼을 Primary 영역에 두면 라이브 진행 중 오클릭이 그대로 사고가 된다.
-  function requestRestartLottery() {
-    if (!draft) return
-    setPendingConfirm({
-      title: '추첨부터 다시 시작',
-      lines: [
-        `확정된 픽 ${picks.length}건과 추첨 결과가 지워집니다.`,
-        '풀·팀장·코드·준비 상태는 그대로 두고 추첨 대기 화면으로 돌아갑니다.',
-        '테스트 세션이라 리그 데이터는 영향 없습니다.',
-      ],
-      confirmLabel: '추첨부터 다시',
-      run: restartLottery,
-    })
-  }
-
-  async function restartLottery() {
-    if (!draft) return
-    setActing(true)
-    const res = await fetch(`/api/admin/leagues/${leagueId}/drafts/${draft.id}/reset`, {
-      method: 'POST', headers: jsonHeaders, body: JSON.stringify({ mode: 'lottery' }),
-    })
-    setActing(false)
-    if (res.ok) { toast.success('추첨 대기 화면으로 되돌렸습니다 — 추첨 시작을 누르세요'); fetchData(true); onChanged?.() }
     else { const d = await res.json(); toast.error(d.error ?? '실패') }
   }
 
@@ -726,7 +619,6 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
   }
 
   const ready = draft.ready_state ?? {}
-  const allTeamsReady = teams.every(t => ready[t.id])
 
   // ── setup — 풀/팀장 수정 + 준비 시작 ──
   if (draft.status === 'setup') {
@@ -773,41 +665,6 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
   //  - 위험 액션은 <details> 안에 격리 (리셋 / 삭제 / 강제 종료)
   //  → 모바일 라이브 진행 중 오클릭 위험 차단.
   //
-  // NOTE: phase 헤드라인/단계 stepper 는 DraftPortalClient 상단 hero 가 이미 표시한다.
-  // 감독관 패널에서 중복 노출하지 않고, Primary CTA 자체가 phase 를 함축하도록 한다.
-  // 「추첨부터 다시」 노출 조건 — 추첨 이후 단계의 테스트 세션에만.
-  // 실전 세션에는 일부러 안 낸다(실전에서 픽을 지우는 건 전체 리셋으로만).
-  const showRestartLottery = isTest
-    && (['lottery_waiting', 'lottery_done', 'in_progress', 'completed'] as const).some(s => s === draft.status)
-
-  let primary: { label: ReactNode; onClick: () => void | Promise<void>; disabled?: boolean; helper?: string } | null = null
-  if (draft.status === 'ready_check') {
-    primary = {
-      label: allTeamsReady
-        ? (<span className="inline-flex items-center gap-2"><Video size={20} aria-hidden /> 추첨 대기 화면 열기</span>)
-        : (<span className="inline-flex items-center gap-2"><Hand size={20} aria-hidden /> 전원 준비 대기 중</span>),
-      onClick: () => requestOpenLotteryWait(false),
-      disabled: acting || !allTeamsReady,
-      helper: allTeamsReady
-        ? '버튼을 누르면 모든 화면이 추첨 대기 모드로 전환됩니다.'
-        : '모든 팀이 READY가 되면 버튼이 활성화됩니다.',
-    }
-  } else if (draft.status === 'lottery_waiting') {
-    primary = {
-      label: (<span className="inline-flex items-center gap-2"><Dice5 size={20} aria-hidden /> 추첨 시작</span>),
-      onClick: runLottery,
-      disabled: acting,
-      helper: '준비가 끝났다면 즉시 NBA 스타일 추첨 연출이 모두에게 재생됩니다.',
-    }
-  } else if (draft.status === 'lottery_done') {
-    primary = {
-      label: (<span className="inline-flex items-center gap-2"><Trophy size={20} aria-hidden /> 드래프트 시작</span>),
-      onClick: startDraft,
-      disabled: acting,
-      helper: '버튼을 누르면 픽 타이머가 시작되고 1번 팀부터 픽이 진행됩니다.',
-    }
-  }
-
   return (
     <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-4 sm:p-5 space-y-5">
       {/* ── 명령 센터 헤드 ── 메타 정보 + Primary CTA + 도움 문구 (phase 헤드라인은 상단 hero 가 담당) */}
@@ -849,40 +706,6 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
           )
         )}
 
-        {/* Primary CTA — phase 에서 가장 자연스러운 다음 단계, full-width 모바일 친화.
-            포털은 페이즈 카드가 같은 버튼을 이미 크게 내므로 showPrimary=false 로 끈다. */}
-        {primary && showPrimary && (
-          <div className="space-y-2">
-            <Button
-              onClick={primary.onClick}
-              disabled={primary.disabled}
-              className="w-full bg-[var(--mm-yellow)] text-[var(--mm-black)] hover:opacity-90 font-black text-lg sm:text-xl py-3 min-h-[56px] sm:min-h-[64px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow-strong)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              {primary.label}
-            </Button>
-            {primary.helper && (
-              <p className="text-base text-[var(--mm-ink-soft)] leading-relaxed text-center break-keep">{primary.helper}</p>
-            )}
-          </div>
-        )}
-
-        {/* 보조 액션 — 강제 옵션 / 리허설 재시작 */}
-        {(draft.status === 'ready_check' || showRestartLottery) && (
-          <div className="mm-seg gap-1.5 mx-auto">
-            {draft.status === 'ready_check' && (
-              <Button onClick={() => requestOpenLotteryWait(true)} disabled={acting} variant="outline" className="text-sm min-h-11 border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow-strong)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]">
-                <Zap size={16} className="mr-1" aria-hidden /> 준비 안 된 사람 빼고 열기
-              </Button>
-            )}
-            {/* 위험 액션 details 안이 아니라 여기 둔다 — 리허설에서는 "한 번 더 돌리기"가
-                예외가 아니라 기본 동작이라, 매번 접힌 서랍을 열게 할 이유가 없다. */}
-            {showRestartLottery && (
-              <Button onClick={requestRestartLottery} disabled={acting} variant="outline" className="text-sm min-h-11 border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow-strong)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]">
-                <RotateCcw size={16} className="mr-1" aria-hidden /> 추첨부터 다시
-              </Button>
-            )}
-          </div>
-        )}
       </div>
 
       {/* 위험 액션 격리 — details 로 접어둠 */}
@@ -899,9 +722,6 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
               <Square size={14} className="mr-1" /> 강제 종료
             </Button>
           )}
-          <Button onClick={requestResetSession} disabled={acting} variant="outline" className="text-sm min-h-11 border-[var(--mm-negative)]/40 text-[var(--mm-negative)] bg-[var(--mm-panel)] hover:text-[var(--mm-negative)] hover:border-[var(--mm-negative)]/70 cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--mm-negative)]">
-            <RotateCcw size={14} className="mr-1" /> 리셋
-          </Button>
           {showDelete && (
             <Button onClick={requestDeleteSession} disabled={acting} variant="outline" className="text-sm min-h-11 border-[var(--mm-negative)]/40 text-[var(--mm-negative)] bg-[var(--mm-panel)] hover:text-[var(--mm-negative)] hover:border-[var(--mm-negative)]/70 cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--mm-negative)]">
               <Trash2 size={14} className="mr-1" /> 세션 삭제
@@ -946,9 +766,6 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
                   {ready[t.id] ? <CheckCircle2 size={16} /> : <Circle size={16} />}{t.name} 단장
                 </span>
               ))}
-              <span className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-sm ${ready['supervisor'] ? 'bg-[var(--mm-positive-bg)] border-[var(--mm-positive)]/40 text-[var(--mm-positive-fg)]' : 'bg-[var(--mm-panel)] border-[var(--mm-rule)] text-[var(--mm-ink-soft)]'}`}>
-                {ready['supervisor'] ? <CheckCircle2 size={16} /> : <Circle size={16} />}총무
-              </span>
             </div>
           </div>
         )}
