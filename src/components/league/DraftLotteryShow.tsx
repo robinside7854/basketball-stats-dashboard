@@ -30,7 +30,7 @@ interface Props {
 }
 
 // ── 시간표(ms, 출발 시각 기준) ─────────────────────────────
-const INTRO_MS = 5000          // 커튼 열림 + 총무 입장 + 단상으로
+const INTRO_MS = 9000          // 커튼 열림 + 총무 입장 + 단상으로
 const ROUND_MS = 7500          // 버튼 → 어둠 → 조명 돌기 → 멈춤 → 환호
 const PRESS_MS = 500           // 버튼 누르는 동안
 const DRUM_MS = 4000           // 조명이 도는 시간
@@ -136,7 +136,7 @@ export default function DraftLotteryShow({
   }
 
   const curtainOpen = phase === 'wait' ? 0 : Math.min(1, Math.max(0, t / 1500))
-  const hostIn = phase === 'list' ? 1 : phase === 'show' ? Math.min(1, Math.max(0, (t - 700) / 1800)) : 0
+  const hostIn = phase === 'list' ? 1 : phase === 'show' ? Math.min(1, Math.max(0, (t - 1500) / 1800)) : 0
   // 총무 동작(17칸) — 걷기: 0~3칸은 돌아서기, 4~16칸 반복 · 버튼: 라운드 첫 1.2초 · 끝: 발표(박수)
   const walking = phase === 'show' && hostIn > 0 && hostIn < 1
   const endT = t - (INTRO_MS + rounds * ROUND_MS)
@@ -167,11 +167,15 @@ export default function DraftLotteryShow({
   const oddsLines: string[] = equalOdds
     ? ['추첨 확률은 모든 팀 같아요', `팀마다 ${pct(oddsVals[0] ?? 0)}`]
     : ['추첨 확률 안내', ...seats.map((s, i) => `${s.name} ${pct(oddsVals[i])}`)]
-  const hostLine: string | null = phase !== 'show' ? null
-    : intro ? (t < 2600 ? null : '드래프트 순서 추첨, 시작합니다!')
-    : inRound && !landed ? `${k + 1}픽 주인공은?`
-    : landed ? `${k + 1}픽 · ${teamMap[order[k]]?.name ?? ''}!`
-    : '추첨 끝! 순서 확정'
+  // 총무 말풍선 순서(2026-12-04 운영진): 커튼 → 입장 → 확률 안내 → 시작 → 라운드마다 → 결과 → 스네이크 설명
+  const snake = order.map(id => teamMap[id]?.name ?? '')
+  const hostLines: string[] | null = phase === 'list'
+    ? ['픽 순서는 스네이크 방식', `1라운드 ${snake.join(' → ')}`, `2라운드 ${[...snake].reverse().join(' → ')}`]
+    : phase !== 'show' ? null
+    : intro ? (t < 3400 ? null : t < 6200 ? oddsLines : ['드래프트 순서 추첨, 시작합니다!'])
+    : inRound && !landed ? [`${k + 1}픽 주인공은?`]
+    : landed ? [`${k + 1}픽 · ${teamMap[order[k]]?.name ?? ''}!`]
+    : ['추첨 끝! 순서 확정']
 
   let headline = '추첨 대기'
   if (phase === 'show') {
@@ -223,11 +227,13 @@ export default function DraftLotteryShow({
               style={{ bottom: '24%', left: `${86 - hostIn * 24}%`, transform: `translateX(-50%) translateY(${walking ? -Math.abs(Math.sin(t / 140)) * 3 : 0}%)`, opacity: hostIn > 0 ? 1 : 0, transition: 'opacity .3s' }}>
               <Sprite src={hostSrc} pick={hostPick} />
             </div>
-            {hostLine && hostIn >= 1 && (
-              <div key={hostLine} className="dls-pop absolute z-30 -translate-x-1/2 rounded-xl bg-[#ffffff] text-[#111827] px-3 py-1.5 text-sm sm:text-base font-black whitespace-nowrap shadow"
-                style={{ bottom: '70%', left: `${86 - hostIn * 24}%` }}>
-                {hostLine}
-                <span aria-hidden className="absolute left-1/2 -bottom-1.5 -translate-x-1/2 w-3 h-3 rotate-45 bg-[#ffffff]" />
+            {hostLines && hostIn >= 1 && (
+              <div key={hostLines.join('|')} className="dls-pop absolute z-30 rounded-xl bg-[#ffffff] text-[#111827] px-3 py-1.5 shadow"
+                style={{ bottom: '70%', left: `${86 - hostIn * 24}%`, transform: 'translateX(-62%)' }}>
+                {hostLines.map((l, i) => (
+                  <p key={i} className={`whitespace-nowrap ${i === 0 ? 'text-sm sm:text-base font-black' : 'text-xs sm:text-sm font-bold'}`}>{l}</p>
+                ))}
+                <span aria-hidden className="absolute left-[62%] -bottom-1.5 -translate-x-1/2 w-3 h-3 rotate-45 bg-[#ffffff]" />
               </div>
             )}
             {/* 불 꺼짐 */}
@@ -312,13 +318,6 @@ export default function DraftLotteryShow({
           )}
           {phase === 'wait' && (
             <div className="absolute inset-x-0 bottom-0 z-40 flex flex-col items-center gap-3 px-4 pb-6 pt-10 bg-[#000000cc]">
-              <div className="flex items-end gap-2">
-                <div className="w-20 h-20 sm:w-24 sm:h-24 shrink-0"><Sprite src="host-talk" pick={n => pingpong(Math.floor(now / 110), 0, n - 1)} /></div>
-                <div className="relative mb-6 rounded-xl bg-[#ffffff] text-[#111827] px-3 py-2 text-left">
-                  {oddsLines.map((l, i) => <p key={i} className={`whitespace-nowrap ${i === 0 ? 'text-sm font-black' : 'text-sm font-bold'}`}>{l}</p>)}
-                  <span aria-hidden className="absolute -left-1.5 bottom-3 w-3 h-3 rotate-45 bg-[#ffffff]" />
-                </div>
-              </div>
               <p className="text-base sm:text-lg text-[#f3f4f6] font-bold text-center break-keep">총무가 시작하면 추첨 시작</p>
               {canStart ? (
                 <button type="button" onClick={handleStart} disabled={starting}

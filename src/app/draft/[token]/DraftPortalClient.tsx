@@ -28,7 +28,7 @@ import DraftStealBanner, { type StealBannerData } from '@/components/league/Draf
 import DraftChat from '@/components/league/DraftChat'
 import { EXTENSION_SECONDS, AUTOPICK_GRACE_SECONDS } from '@/lib/draftTimer'
 import { primeAudio, playMyTurnBeep, playBeep, setMuted, isMuted } from '@/lib/draftSounds'
-import { edgeOnLight, teamInk, teamAccentOnDark, maxTintAlphaForLightText, swatchEdge } from '@/lib/util/contrastColor'
+import { edgeOnLight, textOnBg, teamInk, teamAccentOnDark, maxTintAlphaForLightText, swatchEdge } from '@/lib/util/contrastColor'
 import { createClient } from '@/lib/supabase/client'
 import { useVisiblePolling } from '@/lib/hooks/useVisiblePolling'
 import { positionShortOf } from '@/lib/league/positionGroup'
@@ -365,7 +365,10 @@ export default function DraftPortalClient({
     }
     lastLotteryDoneRef.current = lottery_done
     // 발화 자격: lottery_done=true 이고 status 가 lottery_done 이거나 in_progress 이며 draft_order 가 비어있지 않음
-    if (!lottery_done) return
+    if (!lottery_done) {
+      if (status === 'lottery_waiting' || status === 'setup' || status === 'ready_check') { try { sessionStorage.removeItem(`draft_lottery_seen_${draftId}`) } catch { /* ignore */ } }
+      return
+    }
     if (status !== 'lottery_done' && status !== 'in_progress') return
     if (!draft_order || draft_order.length === 0) return
     if (lotteryShownRef.current) return
@@ -412,6 +415,9 @@ export default function DraftPortalClient({
         lastPickNumberRef.current = 0
         lotteryShownRef.current = false
         lastLotteryDoneRef.current = null
+        // 「봤다」 기록도 지운다 — 다시 뽑은 순서가 지난번과 같으면(3팀이면 1/6) 추첨 연출 없이
+        // 곧장 「추첨 완료」 화면이 떴다(2026-12-04 운영진 신고)
+        try { sessionStorage.removeItem(`draft_lottery_seen_${draftId}`) } catch { /* ignore */ }
         // 이전 사이클의 연출 잔상도 거둔다
         setStealBanner(null)
         setSlateRound(null)
@@ -1187,7 +1193,7 @@ export default function DraftPortalClient({
     // 첫 픽 시계가 도는 순간 「시작하세요」(2026-12-04 운영진 — 공개 연출 대기 중에 먼저 나왔다)
     if (cur.status === 'in_progress' && cur.picks === 0 && cur.deadline && !prev.deadline) say('draft_start', 'round_1')
     // 커튼이 걷히고 총무가 들어선 뒤 첫 멘트(2026-12-04 운영진)
-    if (!prev.race && cur.race && (cur.status === 'lottery_waiting' || cur.status === 'lottery_done')) sayLater(2600, 'lottery_go')
+    if (!prev.race && cur.race && (cur.status === 'lottery_waiting' || cur.status === 'lottery_done')) sayLater(6200, 'lottery_go')  // 총무 말풍선 「추첨 시작합니다!」와 같은 때
     // 추첨 완료 안내는 결과 목록이 화면에 뜬 순간에 한다(DraftLotteryReveal onResult, 2026-12-03 운영진)
     if (cur.picks > prev.picks) {
       const latest = [...(state?.picks ?? [])].sort((a, b) => b.pick_number - a.pick_number)[0]
@@ -1580,7 +1586,7 @@ export default function DraftPortalClient({
           {/* 캐릭터 벤치 — 추첨 쇼의 팀장·총무가 드래프트 내내 앉아 있다(2026-12-03 운영진) */}
           {(draft?.status === 'in_progress' || draft?.status === 'completed') && (state?.teams?.length ?? 0) > 0 && (
             <DraftCharacterBench
-              teams={state?.teams ?? []}
+              teams={[...(state?.teams ?? [])].sort((a, b) => { const o = draft.draft_order; const ia = o.indexOf(a.id), ib = o.indexOf(b.id); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) })}
               leaderIds={Object.fromEntries((state?.leaders ?? []).map(l => [l.team_id, l.leader_player_id]))}
               currentTeamId={draft.status === 'in_progress' ? (state?.current_team_id ?? null) : null}
               lastPick={state?.picks?.length ? state.picks.reduce((a: Pick, b: Pick) => (b.pick_number > a.pick_number ? b : a)) : null}
@@ -2047,14 +2053,14 @@ function LotteryDoneScreen({ teams, draftOrder, odds, isSupervisor, onStartDraft
             return (
               <div
                 key={`${tid}-${idx}`}
-                className="flex items-center justify-center gap-1 sm:gap-2 px-1 sm:px-3 py-2 sm:py-2.5 rounded-xl border-2 bg-[var(--mm-panel)] min-w-0 whitespace-nowrap"
-                style={{ borderColor: edgeOnLight(t?.color) }}
+                className="flex items-center justify-center gap-1 sm:gap-2 px-1 sm:px-3 py-2 sm:py-2.5 rounded-xl min-w-0 whitespace-nowrap"
+                style={{ background: teamInk(t?.color).bg, color: textOnBg(teamInk(t?.color).bg), boxShadow: swatchEdge(t?.color) }}
               >
-                <span className="text-xl sm:text-3xl font-black tabular-nums shrink-0" style={{ color: edgeOnLight(t?.color), fontFamily: 'var(--font-bebas, sans-serif)' }}>
+                <span className="text-xl sm:text-3xl font-black tabular-nums shrink-0" style={{ fontFamily: 'var(--font-bebas, sans-serif)' }}>
                   {idx + 1}
                 </span>
                 <div className="text-left min-w-0">
-                  <p className="text-[13px] sm:text-base lg:text-lg font-bold text-[var(--mm-ink)] leading-tight whitespace-nowrap">{t?.name ?? '?'}</p>
+                  <p className="text-[13px] sm:text-base lg:text-lg font-bold leading-tight whitespace-nowrap">{t?.name ?? '?'}</p>
                 </div>
               </div>
             )
