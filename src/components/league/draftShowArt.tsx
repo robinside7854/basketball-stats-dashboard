@@ -9,6 +9,9 @@ export const PLAYER_ART = new Set([
   'de588497-78ed-472c-b3b0-f2b43c63e506',
   'c20c022d-4e05-455b-a6ab-5e8e643ad5a0',
   '3679abf1-4fcb-4213-ae91-11d18ba21643',
+  // 리허설 팀장(2026-12-04 운영진) — 몸·동작은 김로빈·박현욱 그림 그대로, 얼굴 색만 바꿈
+  '7c229a37-5098-4c14-bc27-87d868a8bb4b',   // 김용운(김로빈 몸 + 밝은 피부)
+  'a4fac217-ef5a-4fec-b7e0-ea1382642238',   // 홍상진(박현욱 몸 + 희끗한 머리)
 ])
 /** 본인 캐릭터에만 있는 동작 — 기본 캐릭터는 가까운 동작으로 바꿔 그린다 */
 const GENERIC_FALLBACK: Record<string, string> = { think: 'nervous', fold: 'nervous', point: 'cheer', clap: 'cheer', clutch: 'slump' }
