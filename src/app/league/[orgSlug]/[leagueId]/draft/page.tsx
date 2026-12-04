@@ -29,19 +29,6 @@ export default function LeagueDraftPage() {
   const [teams, setTeams] = useState<Team[]>([])
   const [loaded, setLoaded] = useState(false)
   const [draftStatus, setDraftStatus] = useState<string | null>(null)
-  const [confirmReset, setConfirmReset] = useState(false)
-  async function resetDraft() {
-    if (!draftId) return
-    const r = await fetch(`/api/admin/leagues/${leagueId}/drafts/${draftId}/reset`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'full' }),
-    })
-    setConfirmReset(false)
-    if (!r.ok) { const d = await r.json().catch(() => ({})); toast.error((d as { error?: string }).error ?? '초기화 실패'); return }
-    toast.success('처음 단계로 되돌림')
-    setDraftStatus('setup')
-    setShowSetup(true)
-    void loadDraft()
-  }
   const [showSetupRaw, setShowSetup] = useState<boolean | null>(null)
 
   const loadQuarters = useCallback(async (select?: string) => {
@@ -157,19 +144,6 @@ export default function LeagueDraftPage() {
                       }} className="w-full min-h-11 px-3 rounded-[var(--mm-radius-ctl)] text-sm font-bold bg-[color:var(--mm-yellow)] text-[color:var(--mm-black)] cursor-pointer whitespace-nowrap">참가 링크 복사</button>
                     </div>
                     <DraftOpsPanel key={`${qid}:${draftId}:${draftStatus}`} leagueId={leagueId} quarterId={qid} teams={teams} authHeaders={leagueHeaders} />
-                    {draftStatus && draftStatus !== 'setup' && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel-alt)] px-4 py-2">
-                        <span className="text-sm text-[color:var(--mm-muted)] break-keep">처음부터 다시 하기</span>
-                        {confirmReset ? (
-                          <span className="inline-flex gap-2">
-                            <button onClick={() => void resetDraft()} className="min-h-11 px-3 text-sm font-bold border border-[color:var(--mm-negative)] text-[color:var(--mm-negative)] cursor-pointer whitespace-nowrap">지명 모두 지우고 초기화</button>
-                            <button onClick={() => setConfirmReset(false)} className="min-h-11 px-3 text-sm border border-[color:var(--mm-rule)] cursor-pointer whitespace-nowrap">취소</button>
-                          </span>
-                        ) : (
-                          <button onClick={() => setConfirmReset(true)} className="min-h-11 px-3 text-sm font-bold border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] cursor-pointer whitespace-nowrap">처음부터 다시</button>
-                        )}
-                      </div>
-                    )}
                   </div>
                 ) : undefined}
               />

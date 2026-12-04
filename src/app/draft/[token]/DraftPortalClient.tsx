@@ -13,9 +13,8 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { KeyRound, Trophy, Crown, ShieldCheck, CheckCircle2, Circle, LogOut, Timer, Users, Dice5, Hand, Video, FlaskConical, RotateCcw } from 'lucide-react'
+import { KeyRound, Trophy, Crown, ShieldCheck, CheckCircle2, Circle, Timer, Users, Dice5, Video, FlaskConical, RotateCcw } from 'lucide-react'
 import BodyPortal from '@/components/ui/BodyPortal'
-import DraftSessionControl from '@/components/league/DraftSessionControl'
 import DraftLotteryShow from '@/components/league/DraftLotteryShow'
 import DraftCharacterBench from '@/components/league/DraftCharacterBench'
 import DraftPickReveal, { type PickRevealData, type DraftPlayerBrief } from '@/components/league/DraftPickReveal'
@@ -29,7 +28,7 @@ import DraftChat from '@/components/league/DraftChat'
 import BgmVolumeControl from '@/components/league/BgmVolumeControl'
 import { EXTENSION_SECONDS, AUTOPICK_GRACE_SECONDS } from '@/lib/draftTimer'
 import { primeAudio, playMyTurnBeep, playBeep } from '@/lib/draftSounds'
-import { edgeOnLight, textOnBg, teamInk, teamAccentOnDark, maxTintAlphaForLightText, swatchEdge } from '@/lib/util/contrastColor'
+import { edgeOnLight, textOnBg, teamInk, maxTintAlphaForLightText, swatchEdge } from '@/lib/util/contrastColor'
 import { useVisiblePolling } from '@/lib/hooks/useVisiblePolling'
 import { positionShortOf } from '@/lib/league/positionGroup'
 import { prefetchVoice, say, setVoiceOn, stopVoice, teamClip, onVoiceFail, primeVoice } from '@/lib/draftVoice'
@@ -131,9 +130,6 @@ export default function DraftPortalClient({
 }) {
   const [state, setState] = useState<DraftState | null>(null)
   const [auth, setAuth] = useState<SessionAuth | null>(null)
-  const [showCodeModal, setShowCodeModal] = useState(false)
-  const [codeInput, setCodeInput] = useState('')
-  const [authing, setAuthing] = useState(false)
   // 채팅 패널 열림 — 부모가 들고 있어야 본문 컨테이너의 우측 여백(lg:pr-[360px])을 같이 움직인다.
   const [chatOpen, setChatOpen] = useState(false)
   const [poolViewOpen, setPoolViewOpen] = useState(false)
@@ -154,7 +150,6 @@ export default function DraftPortalClient({
   // setup/준비 단계에서는 이 패널이 화면의 유일한 할 일이라 닫아 두면 1280 에서 빈 캔버스만 남는다.
   // 픽이 시작되면(진행/완료) 파괴적인 버튼이 빔에 노출되지 않도록 다시 접는다.
   // 1.5초 폴링 재렌더가 사용자의 열기를 되돌리지 않도록 상태로 제어한다.
-  const [opsOpen, setOpsOpen] = useState<boolean | null>(null)
 
   // ────────────────── 서버 시간 캘리브레이션 ──────────────────
   // 사용자 기기 시계가 어긋난 경우(±수십초) 타이머가 빗나가 잘못된 타이밍에 auto-pick 이
@@ -252,65 +247,6 @@ export default function DraftPortalClient({
   // ※ 예전 Supabase 실시간 구독은 지웠다(2026-12-04) — 드래프트 표가 실시간 배포 목록에 없고 읽기 정책도 없어
   //   한 번도 알림이 오지 않았다. 연결만 30개씩 열고 있었다.
   useVisiblePolling(pollState, state?.draft?.status === 'completed' ? 60_000 : auth ? POLL_INTERVAL_MS : 2_500)
-
-  // 코드 입력 → lookup-code 로 본인 식별
-  async function submitCode() {
-    if (!codeInput.trim()) { toast.error('코드를 입력하세요'); return }
-    setAuthing(true)
-    try {
-      const r = await fetch(`/api/leagues/${leagueId}/drafts/lookup-code`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ quarter_id: quarterId, plain_code: codeInput.trim() }),
-      })
-      const data = await r.json()
-      if (!r.ok || !data.matched) {
-        toast.error('일치하는 코드가 없습니다 — 대소문자 / 공백 / 분기를 확인하세요', { duration: 5000 })
-        setAuthing(false)
-        return
-      }
-      const m = data.matched as { code_id: string; role: 'manager' | 'supervisor'; team_id: string | null; label: string }
-      const sa: SessionAuth = {
-        codeId: m.code_id,
-        role: m.role,
-        teamId: m.team_id,
-        label: m.label,
-        plain: codeInput.trim(),
-      }
-      setAuth(sa)
-      try { localStorage.setItem(authKey, JSON.stringify(sa)) } catch { /* ignore */ }
-      // 사용자 제스처(코드 제출 클릭) 직후 오디오 컨텍스트 활성화 —
-      // 추후 추첨 드럼롤·픽 부저·내차례 알림 모두 정상 재생되도록
-      try { primeAudio() } catch { /* ignore */ }
-      setShowCodeModal(false)
-      setCodeInput('')
-      selectPlayer(null)
-    } catch {
-      toast.error('인증 실패')
-    } finally {
-      setAuthing(false)
-    }
-  }
-
-  function logout() {
-    try { localStorage.removeItem(authKey) } catch { /* ignore */ }
-    try { sessionStorage.removeItem(authKey) } catch { /* ignore */ }
-    setAuth(null)
-    setCodeInput('')
-    selectPlayer(null)
-    setShowCodeModal(false)
-    toast('인증 해제 — 다른 코드로 입장하세요')
-  }
-
-  function openCodeModal() {
-    setCodeInput('')
-    setShowCodeModal(true)
-  }
-
-  function closeCodeModal() {
-    setCodeInput('')
-    setShowCodeModal(false)
-  }
 
   // ────────────────── 지난 분기 선수 요약(1라운드 드라마틱 공개용) ──────────────────
   // 드래프트가 시작되면 풀 전체의 요약을 한 번만 받아 둔다. 1픽이 들어온 뒤에 받으면
@@ -788,6 +724,13 @@ export default function DraftPortalClient({
       })
       const data = await r.json()
       if (!r.ok) { toast.error(data.error ?? '실패'); return }
+      // 대기 화면을 따로 두지 않고 바로 순서를 뽑아 둔다 — 커튼(START)이 대기 화면을 대신한다(2026-12-04 점검 4단계).
+      //   순서는 서버에만 있고 공개는 무대 위 「추첨 시작」 뒤다.
+      const r2 = await fetch(`/api/leagues/${leagueId}/drafts/${draftId}/lottery`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Draft-Code': auth.plain },
+      })
+      if (!r2.ok) { const d2 = await r2.json().catch(() => ({})); toast.error((d2 as { error?: string }).error ?? '추첨 실패 · 「추첨 시작」 다시 누르기') }
       fetchState()
     } finally {
       setActingLottery(false)
@@ -867,20 +810,13 @@ export default function DraftPortalClient({
   const [togglingReady, setTogglingReady] = useState(false)
   async function toggleReady() {
     if (!auth || !state?.draft) return
-    if (auth.role === 'manager' && !auth.teamId) return
+    // 준비는 팀장(단장)만 — 총무 준비는 없앴다(2026-12-04 점검 4단계 · 총무는 「추첨 화면 열기」가 곧 준비)
+    if (!auth.teamId) return
     setTogglingReady(true)
     try {
       const ready_state = state.draft.ready_state ?? {}
-      const myKey = auth.role === 'supervisor' ? 'supervisor' : auth.teamId!
-      const currentlyReady = !!ready_state[myKey]
-      const body = auth.role === 'supervisor'
-        ? { ready: !currentlyReady }
-        : { team_id: auth.teamId, ready: !currentlyReady }
-      // 운영진 겸 팀장 — 총무 준비와 자기 팀 준비를 한 번에(2026-12-04 점검)
-      const bodies = auth.role === 'supervisor' && auth.teamId && !state.draft.is_test
-        ? [body, { team_id: auth.teamId, ready: !currentlyReady }]
-        : [body]
-      for (const b of bodies) {
+      const currentlyReady = !!ready_state[auth.teamId]
+      for (const b of [{ team_id: auth.teamId, ready: !currentlyReady }]) {
         const r = await fetch(`/api/leagues/${leagueId}/drafts/${draftId}/ready`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-Draft-Code': auth.plain },
@@ -924,41 +860,6 @@ export default function DraftPortalClient({
       fetchState()
     } finally {
       setExtending(false)
-    }
-  }
-
-  // 픽 시간 변경 (감독관 권한)
-  // applyNow=true 면 현재 픽에도 즉시 적용 (서버가 pick_deadline 재계산)
-  async function saveSessionSettings(patch: { voice_on?: boolean; lottery_odds?: Record<string, number> | null }) {
-    if (!auth || auth.role !== 'supervisor') return
-    const r = await fetch(`/api/admin/leagues/${leagueId}/drafts/${draftId}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'X-Draft-Code': auth.plain },
-      body: JSON.stringify({ settings_only: true, ...patch }),
-    })
-    const data = await r.json().catch(() => ({}))
-    if (!r.ok) { toast.error((data as { error?: string }).error ?? '저장 실패'); return }
-    toast.success('저장했어요')
-    void fetchState()
-  }
-
-  async function changePickSeconds(newSeconds: number, applyNow: boolean) {
-    if (!auth || auth.role !== 'supervisor' || !state?.draft) return
-    const r = await fetch(`/api/admin/leagues/${leagueId}/drafts/${draftId}/pick-seconds`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'X-Draft-Code': auth.plain },
-      body: JSON.stringify({ pick_seconds: newSeconds, apply_now: applyNow }),
-    })
-    const data = await r.json()
-    if (!r.ok) {
-      toast.error(data.error ?? '픽 시간 변경 실패')
-    } else {
-      toast.success(
-        applyNow && data?.applied_now
-          ? `픽 시간 ${newSeconds}초 적용 — 현재 픽에도 반영됨`
-          : `픽 시간이 ${newSeconds}초로 변경 (다음 픽부터)`,
-      )
-      fetchState()
     }
   }
 
@@ -1259,7 +1160,9 @@ export default function DraftPortalClient({
     // 다른 세션(분기)으로 바뀐 첫 순간은 「바뀜」이 아니다 — 지난 분기를 열 때 완료 안내가 울렸다(2026-12-03)
     if (!prev || prev.id !== cur.id || !voiceOn) return
     if (prev.status !== cur.status) {
-      if (cur.status === 'lottery_waiting') window.setTimeout(() => { if (voicePrevRef.current?.status === 'lottery_waiting' && !voicePrevRef.current.race) say('lottery_open') }, 300)
+      // 추첨 화면이 열리는 순간(대기 단계는 1초 안에 지나간다 — 2026-12-04 점검 4단계에서 「추첨 화면 열기」 한 번으로 합침)
+      const lotteryPhase = (x: string) => x === 'lottery_waiting' || x === 'lottery_done'
+      if (lotteryPhase(cur.status) && !lotteryPhase(prev.status) && !cur.race) window.setTimeout(() => { const v = voicePrevRef.current; if (v && lotteryPhase(v.status) && !v.race) say('lottery_open') }, 300)
       // 남은 추첨 안내는 버리고 1라운드 안내(「1픽, 누가 지명될까요?」)를 먼저 — 「시작하세요」는 픽 시계가 도는 순간(아래, 2026-12-04 운영진)
       else if (cur.status === 'in_progress' && prev.status !== 'in_progress') { stopVoice(); say('round_1') }
       // 방금(2분 안) 끝난 경우만 — 이미 끝난 분기(4Q 탭 등)를 열 때 상태가 늦게 채워지며 울렸다(2026-12-03)
@@ -1292,7 +1195,7 @@ export default function DraftPortalClient({
     say(`round_${slateShown}`)
   }, [slateShown, voiceOn])
   // 커튼 대기 화면 멘트(2026-12-04 운영진) — 추첨 전까지 10초 뒤 한 번, 그 뒤 45초마다 번갈아
-  const waitingCurtain = draftRow?.status === 'lottery_waiting' && !draftRow?.race_started_at
+  const waitingCurtain = (draftRow?.status === 'lottery_waiting' || draftRow?.status === 'lottery_done') && !draftRow?.race_started_at
   useEffect(() => {
     if (!voiceOn || !waitingCurtain) return
     let n = 0
@@ -1344,7 +1247,7 @@ export default function DraftPortalClient({
 
   return (
     <div
-      className={`${embedded ? '' : 'min-h-screen'} max-w-screen-2xl mx-auto transition-[padding] duration-200 ${safeAreaPadding} ${myTurnColor ? 'is-my-turn' : ''}`}
+      className={`max-w-screen-2xl mx-auto transition-[padding] duration-200 ${safeAreaPadding} ${myTurnColor ? 'is-my-turn' : ''}`}
       style={outerStyle}
     >
       {/* 상단 고정 1줄 상태 바 — 스크롤해도 "지금 누구 차례, 몇 초 남았나"가 사라지지 않게 */}
@@ -1418,17 +1321,14 @@ export default function DraftPortalClient({
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 mb-3 sm:mb-5">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 basis-auto">
           <div className="min-w-[7rem] flex-1">
-            {draft && (draft.status === 'in_progress' || draft.status === 'completed') ? null : embedded ? (
+            {draft && (draft.status === 'in_progress' || draft.status === 'completed') ? null : (
               <p className="text-lg font-black whitespace-nowrap" style={{ whiteSpace: 'nowrap', wordBreak: 'keep-all', overflowWrap: 'normal' }}>{year ? `${String(year).slice(2)}.${quarter}Q 드래프트` : '드래프트'}</p>
-            ) : (<>
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight leading-tight truncate">{leagueName} 드래프트</h1>
-            <p className="text-sm text-[var(--mm-muted)] truncate">{year ? `${year}.${quarter}Q` : ''} {orgSlug && <span className="ml-1">· {orgSlug}</span>}</p>
-            </>)}
+            )}
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <BgmVolumeControl />
-          {!auth && embedded ? (
+          {!auth ? (
             loginState === 'login' && onLogin ? (
               <Button onClick={onLogin} className="bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] text-base font-bold min-h-[44px] px-4 cursor-pointer">
                 <KeyRound size={16} className="mr-1.5" /> 로그인
@@ -1436,21 +1336,6 @@ export default function DraftPortalClient({
             ) : loginState === 'viewer' ? (
               <span className="px-3 py-2 rounded-lg text-sm font-bold border border-[var(--mm-rule)] text-[var(--mm-muted)] whitespace-nowrap">관전 중</span>
             ) : null
-          ) : !auth ? (
-            <>
-              {/* 폰(390px)에서 텍스트 버튼이 화면을 15px 넘쳤다 → sm 미만은 아이콘 전용 */}
-              <button
-                type="button"
-                onClick={openCodeModal}
-                aria-label="단장/총무 입장"
-                className="sm:hidden min-w-11 min-h-11 inline-flex items-center justify-center rounded-md bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
-              >
-                <KeyRound size={20} />
-              </button>
-              <Button onClick={openCodeModal} className="hidden sm:inline-flex bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] text-base font-bold min-h-[44px] px-5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)] transition-colors">
-                <KeyRound size={16} className="mr-1.5" /> 단장/총무 입장
-              </Button>
-            </>
           ) : (
             <div className="flex items-center gap-2">
               <div className={`px-2.5 sm:px-3 py-2 rounded-lg text-sm font-bold flex items-center gap-1.5 border min-w-0 max-w-[40vw] sm:max-w-[40vw] lg:max-w-none ${auth.role === 'supervisor' ? 'bg-[var(--mm-yellow-soft)] border-[var(--mm-yellow)] text-[var(--mm-yellow-strong)]' : 'bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)]'}`}>
@@ -1497,9 +1382,6 @@ export default function DraftPortalClient({
                   </div>
                 </BodyPortal>
               )}
-              {!embedded && <button onClick={logout} className="p-2 min-w-11 min-h-11 flex items-center justify-center rounded-md text-[var(--mm-muted)] hover:text-[var(--mm-ink)] hover:bg-[var(--mm-panel-alt)] cursor-pointer transition-colors duration-200 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]" title="인증 해제" aria-label="인증 해제">
-                <LogOut size={16} />
-              </button>}
             </div>
           )}
         </div>
@@ -1533,7 +1415,7 @@ export default function DraftPortalClient({
                 )}
                 {tab === 'live' ? (
             <DraftScoreboard
-              title={`${leagueName.toUpperCase()} DRAFT ${year ?? new Date().getFullYear()}.${quarter ?? Math.floor(new Date().getMonth() / 3) + 1}Q`}
+              title={`${leagueName ? leagueName.toUpperCase() + ' ' : ''}DRAFT ${year ?? new Date().getFullYear()}.${quarter ?? Math.floor(new Date().getMonth() / 3) + 1}Q`}
               teams={state?.teams ?? []}
               picks={state?.picks ?? []}
               draftOrder={draft.draft_order}
@@ -1568,12 +1450,9 @@ export default function DraftPortalClient({
             const isManager = auth?.role === 'manager' && !!auth.teamId
             const isSupervisor = auth?.role === 'supervisor'
             const readyState = draft.ready_state ?? {}
-            const readyTotal = (state?.teams?.length ?? 0) + (state?.supervisor_exists ? 1 : 0)
+            const readyTotal = state?.teams?.length ?? 0
             const readyDone = (state?.teams ?? []).filter(t => readyState[t.id]).length
-              + (state?.supervisor_exists && readyState['supervisor'] ? 1 : 0)
-            const iAmReady = auth
-              ? !!readyState[isSupervisor ? 'supervisor' : (auth.teamId ?? '')]
-              : false
+            const iAmReady = auth?.teamId ? !!readyState[auth.teamId] : false
             const notYet = Math.max(0, (state?.teams?.length ?? 0) - (state?.teams ?? []).filter(t => readyState[t.id]).length)
             const myOrder = auth?.teamId ? draft.draft_order.indexOf(auth.teamId) + 1 : 0
 
@@ -1599,7 +1478,9 @@ export default function DraftPortalClient({
                 action = 'ready'
               } else if (isSupervisor) {
                 title = `준비 확인 중 — ${readyDone}/${readyTotal}명`
-                helper = notYet > 0 ? `아직 안 누른 단장 ${notYet}명` : '전원 준비 완료 · 아래에서 추첨 열기'
+                helper = notYet > 0 ? `아직 안 누른 단장 ${notYet}명` : '전원 준비 완료 · 아래에서 추첨 화면 열기'
+                // 운영진 겸 팀장 — 자기 팀 준비는 직접 누른다
+                if (auth?.teamId) action = 'ready'
               } else {
                 title = '준비 체크 진행 중'
                 helper = `단장 ${readyDone}/${readyTotal}명 준비 완료`
@@ -1723,10 +1604,6 @@ export default function DraftPortalClient({
             <ReadyPanel
               teams={state?.teams ?? []}
               readyState={draft.ready_state ?? {}}
-              supervisorExists={state?.supervisor_exists ?? false}
-              auth={auth}
-              onToggle={toggleReady}
-              toggling={togglingReady}
               onOpenLottery={auth?.role === 'supervisor' ? openLotteryScreen : undefined}
               opening={actingLottery}
             />
@@ -1759,45 +1636,6 @@ export default function DraftPortalClient({
           {/* 액션은 전부 위 페이즈 카드 하나로 모았다 — 예전의 픽 액션/차례 아님/완료/안내 카드
               4종은 같은 정보를 네 번 반복하며 스코어보드를 화면 밖으로 밀어내고 있었다. */}
 
-          {/* 감독관 전용 — 운영 패널. 기본은 접혀 있다.
-              진행 중에 풀·리셋·삭제 버튼이 펼쳐져 있으면 스코어보드를 밀어낼 뿐 아니라
-              빔 화면에 파괴적인 버튼이 그대로 노출된다. */}
-          {/* 리그 드래프트 탭(embedded)은 설정 칸이 위에 따로 있다 — 진행 화면에는 운영 패널을 두지 않는다 */}
-          {auth?.role === 'supervisor' && !embedded && (
-            <details
-              open={opsOpen ?? draft.status !== 'in_progress'}
-              onToggle={e => setOpsOpen(e.currentTarget.open)}
-              className="mt-4 sm:mt-6 rounded-2xl border border-[var(--mm-rule)] bg-[var(--mm-panel)]"
-            >
-              <summary className="min-h-11 flex items-center gap-2 px-4 py-3 cursor-pointer text-base font-bold text-[var(--mm-ink)] select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)] rounded-2xl">
-                <ShieldCheck size={16} className="text-[var(--mm-yellow-strong)] shrink-0" aria-hidden /> 운영 패널
-              </summary>
-              <div className="px-4 pb-4 space-y-3">
-                <SessionSettingsCard
-                  voiceOn={(draft as { voice_on?: boolean }).voice_on === true}
-                  odds={draft.lottery_odds}
-                  teams={state?.teams ?? []}
-                  oddsLocked={!['setup', 'ready_check', 'lottery_waiting'].includes(draft.status)}
-                  onSave={saveSessionSettings}
-                />
-                {(
-                  <PickSecondsCard currentSeconds={draft.pick_seconds ?? 80} onChange={changePickSeconds} />
-                )}
-                {!embedded && <DraftSessionControl
-                  leagueId={leagueId}
-                  quarterId={quarterId}
-                  teams={state?.teams ?? []}
-                  authHeaders={{ 'X-Draft-Code': auth.plain }}
-                  onChanged={fetchState}
-                  // 감독관 코드로는 DELETE 라우트가 401 — 눌러도 실패하는 버튼은 아예 감춘다.
-                  // 단 테스트 세션은 서버가 감독관 코드 삭제를 허용한다(리허설 뒷정리).
-                  canDelete={embedded || !!state?.draft?.is_test}
-                  // 포털에는 페이즈 카드가 이미 단계별 주요 액션을 들고 있다 — 컨트롤의 자체 주요 버튼은 감춘다
-                  showPrimary={false}
-                />}
-              </div>
-            </details>
-          )}
         </>
       )}
 
@@ -1901,7 +1739,6 @@ export default function DraftPortalClient({
         data={pickReveal}
         onClose={closePickReveal}
         isMyTurn={isMyTurn}
-        dramatic={false}  // 2026-12-03 운영진: 1라운드 특별 연출 폐지 — 모든 픽이 바로 카드
         brief={pickReveal?.playerId ? (briefsData?.map[pickReveal.playerId] ?? null) : null}
         prevQuarterLabel={briefsData?.prevQuarterLabel ?? null}
         seasonLabel={briefsData?.seasonLabel ?? null}
@@ -1930,11 +1767,11 @@ export default function DraftPortalClient({
           drawStartedAt={state.draft.draw_started_at ?? null}
           clockOffsetMs={serverOffsetMsRef.current}
           onDraw={startDraw}
-          onExit={canRedo ? () => { setShowLottery(false); void restartPicks('full') } : undefined}
           chatSide={!!auth}
           title={`${year ?? new Date().getFullYear()}${quarter ? ` Q${quarter}` : ''} DRAFT`}
           quarterLabel={year && quarter ? `${year}년 ${quarter}분기` : ''}
-          onRedo={canRedo ? () => { setShowLottery(false); setConfirmRepick(true) } : undefined}
+          // 같은 「다시 하기」 메뉴(z-200)를 무대 위에 띄운다 — 취소하면 무대가 그대로 남는다
+          onRedo={canRedo ? () => setConfirmRepick(true) : undefined}
           onResult={() => { if (state.draft?.status === 'lottery_done') { if (voiceOn) playSfx('cheer', 0.6); say('lottery_done') } }}
           onClose={() => {
             setShowLottery(false)
@@ -1965,7 +1802,7 @@ export default function DraftPortalClient({
               // 아래 '결과 다시 보기' 플로팅 버튼으로 언제든 재오픈 가능.
               setFinalDismissedThisSession(true)
             }}
-            title={`${leagueName.toUpperCase()} DRAFT ${year ?? new Date().getFullYear()}.${quarter ?? Math.floor(new Date().getMonth() / 3) + 1}Q 완료!`}
+            title={`${leagueName ? leagueName.toUpperCase() + ' ' : ''}DRAFT ${year ?? new Date().getFullYear()}.${quarter ?? Math.floor(new Date().getMonth() / 3) + 1}Q 완료!`}
             teams={state.teams ?? []}
             picks={state.picks ?? []}
             draftOrder={state.draft.draft_order ?? []}
@@ -1994,37 +1831,6 @@ export default function DraftPortalClient({
           <Trophy size={16} /> 결과 다시 보기
         </button>
       )}
-
-      {/* 코드 입력 모달 */}
-      {showCodeModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
-          style={{
-            paddingTop: 'max(1rem, env(safe-area-inset-top))',
-            paddingBottom: 'max(1rem, env(safe-area-inset-bottom))',
-          }}
-          onClick={closeCodeModal}
-        >
-          <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-2xl p-6 max-w-sm w-full" onClick={e => e.stopPropagation()}>
-            <h3 className="font-black text-xl sm:text-2xl mb-1.5">단장/총무 입장</h3>
-            <p className="text-sm text-[var(--mm-ink-soft)] mb-4 leading-relaxed">총무에게 받은 코드를 입력하세요. (대소문자 구분)</p>
-            <Input
-              value={codeInput}
-              onChange={e => setCodeInput(e.target.value)}
-              placeholder="코드"
-              className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)] text-lg font-mono tracking-wider h-12"
-              onKeyDown={e => e.key === 'Enter' && submitCode()}
-              autoFocus
-            />
-            <div className="flex gap-2 mt-4">
-              <Button onClick={closeCodeModal} variant="outline" className="flex-1 bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)] hover:brightness-95 min-h-[48px] text-base font-bold">취소</Button>
-              <Button onClick={submitCode} disabled={authing} className="flex-1 bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] min-h-[48px] text-base font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]">
-                {authing ? '확인 중...' : '입장'}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }
@@ -2034,26 +1840,17 @@ export default function DraftPortalClient({
 function ReadyPanel({
   teams,
   readyState,
-  supervisorExists,
-  auth,
-  onToggle,
-  toggling,
   onOpenLottery,
   opening,
 }: {
   teams: Team[]
   readyState: Record<string, boolean>
-  supervisorExists: boolean
-  auth: { role: 'manager' | 'supervisor'; teamId: string | null; label: string } | null
-  onToggle: () => Promise<void>
-  toggling: boolean
   onOpenLottery?: () => Promise<void>
   opening?: boolean
 }) {
-  const myKey = auth ? (auth.role === 'supervisor' ? 'supervisor' : auth.teamId) : null
-  const iAmReady = myKey ? !!readyState[myKey] : false
-  const total = teams.length + (supervisorExists ? 1 : 0)
-  const readyCount = teams.filter(t => readyState[t.id]).length + (supervisorExists && readyState['supervisor'] ? 1 : 0)
+  // 준비 = 팀장(단장)만 센다 — 총무 준비는 없앴다(2026-12-04 점검 4단계)
+  const total = teams.length
+  const readyCount = teams.filter(t => readyState[t.id]).length
   const allReady = total > 0 && readyCount === total
   return (
     <div className={`mb-4 rounded-2xl border p-4 transition-colors ${
@@ -2067,19 +1864,6 @@ function ReadyPanel({
           </h3>
           <span className="text-sm text-[var(--mm-ink-soft)] font-mono tabular-nums">{readyCount}/{total}</span>
         </div>
-        {/* 단장의 준비 버튼은 위 페이즈 카드가 이미 들고 있다 — 같은 버튼이 두 개면
-            어느 쪽을 눌렀는지 모른 채 토글이 뒤집힌다. 여기는 총무 것만 남긴다. */}
-        {auth?.role === 'supervisor' && myKey && (
-          <Button
-            onClick={onToggle}
-            disabled={toggling}
-            className={`text-base sm:text-lg min-h-[52px] sm:min-h-[56px] px-6 font-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)] ${
-              iAmReady ? 'bg-[var(--mm-panel-alt)] hover:brightness-95 text-[var(--mm-ink)] border border-[var(--mm-rule)]' : 'bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)]'
-            }`}
-          >
-            {iAmReady ? '준비 해제' : <span className="inline-flex items-center gap-2"><Hand size={20} aria-hidden /> 준비 완료</span>}
-          </Button>
-        )}
       </div>
       <div className="flex flex-wrap gap-1.5">
         {teams.map(t => {
@@ -2094,29 +1878,20 @@ function ReadyPanel({
             </span>
           )
         })}
-        {supervisorExists && (
-          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-sm ${
-            readyState['supervisor'] ? 'bg-[var(--mm-positive-bg)] border-[var(--mm-positive)] text-[var(--mm-positive-fg)]' : 'bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink-soft)]'
-          }`}>
-            {readyState['supervisor'] ? <CheckCircle2 size={14} /> : <Circle size={14} />}
-            <ShieldCheck size={14} className="text-[var(--mm-yellow-strong)]" />
-            총무
-          </span>
-        )}
       </div>
       {/* 전원 준비 시 감독관에게 노출 */}
       {allReady && onOpenLottery && (
         <div className="mt-4 pt-4 border-t border-[var(--mm-rule)] flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm sm:text-base text-[var(--mm-ink-soft)] flex items-center gap-2 leading-relaxed">
+          <p className="text-sm sm:text-base text-[var(--mm-ink-soft)] flex items-center gap-2 leading-relaxed break-keep">
             <ShieldCheck size={16} className="text-[var(--mm-yellow-strong)] shrink-0" />
-            모두 추첨 대기 화면으로 이동합니다
+            모두의 화면에 추첨 무대가 열려요
           </p>
           <Button
             onClick={onOpenLottery}
             disabled={opening}
             className="bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] font-black text-base sm:text-lg h-12 sm:h-14 px-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
           >
-            <span className="inline-flex items-center gap-2"><Video size={20} aria-hidden /> 추첨 대기 화면 열기</span>
+            <span className="inline-flex items-center gap-2"><Video size={20} aria-hidden /> 추첨 화면 열기</span>
           </Button>
         </div>
       )}
@@ -2136,7 +1911,7 @@ function LotteryWaitScreen({ teams, draftOrder, isSupervisor, onStartLottery, ac
 
       <div className="relative">
         <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--mm-panel-alt)] border border-[var(--mm-rule)] text-[var(--mm-ink)] text-sm font-bold tracking-wide mb-4">
-          <span className="w-2 h-2 rounded-full bg-[var(--mm-yellow)] animate-pulse" /> 추첨 대기 중
+          <span className="w-2 h-2 rounded-full bg-[var(--mm-yellow)] motion-safe:animate-pulse" /> 추첨 대기 중
         </div>
         <h2 className="text-4xl sm:text-6xl font-black text-[var(--mm-ink)] mb-3 tracking-tight" style={{ fontFamily: 'var(--font-bebas, sans-serif)' }}>
           추첨 임박
@@ -2148,7 +1923,7 @@ function LotteryWaitScreen({ teams, draftOrder, isSupervisor, onStartLottery, ac
         {/* 참가 팀들 표시 */}
         <div className="grid gap-1.5 sm:gap-2 mb-6 mx-auto max-w-xl" style={{ gridTemplateColumns: `repeat(${teams.length}, minmax(0, 1fr))` }}>
           {teams.map(t => (
-            <div key={t.id} className="px-1 sm:px-3 py-2 rounded-lg bg-[var(--mm-panel)] border-2 text-[13px] sm:text-base font-bold animate-pulse whitespace-nowrap text-center" style={{ borderColor: edgeOnLight(t.color) }}>
+            <div key={t.id} className="px-1 sm:px-3 py-2 rounded-lg bg-[var(--mm-panel)] border-2 text-[13px] sm:text-base font-bold motion-safe:animate-pulse whitespace-nowrap text-center" style={{ borderColor: edgeOnLight(t.color) }}>
               <div className="w-2 h-2 inline-block rounded-full mr-2" style={{ background: t.color, boxShadow: swatchEdge(t.color) }} />
               {t.name}
             </div>

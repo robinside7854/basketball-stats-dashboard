@@ -58,13 +58,22 @@ const AUTO_CLOSE_MS = 10_000
 /** 무대 그림 현수막 순서(왼쪽부터) — 그림을 바꾸면 같이 고친다 */
 const BANNER_ORDER = ['락다운', '챗지피지기', '빅현욱']
 
-const BALL_SHOW_MS = 2400      // 뽑힌 공을 화면 가운데 크게 보이는 시간
+const BALL_SHOW_MS = 2900      // 뽑힌 공 — 관을 굴러 나와(ROLL_MS) 가운데 크게 보이는 시간(라운드 남은 3초 안)
+const ROLL_MS = 700            // 공이 추첨기 관을 타고 굴러 나오는 시간(2026-12-04 5단계)
+// 1픽만 더 오래 섞는다(2026-12-04 5단계 「긴장감」) — 모든 기기가 같은 시각표를 쓰도록 상수로 둔다
+const FIRST_EXTRA_MS = 2500
+// 추첨기 관 — 장면(4:3) 좌표 %: 추첨기 목(70.5,53) → 굽이(65,55) → 끝(60,64), 무대 바닥 앞
+const CHUTE = [[70.5, 53], [65, 55], [60, 64]] as const
+const chuteAt = (s: number) => {
+  const [a, b, c] = CHUTE, u = 1 - s
+  return [u * u * a[0] + 2 * u * s * b[0] + s * s * c[0], u * u * a[1] + 2 * u * s * b[1] + s * s * c[1]] as const
+}
 
 type Phase = 'wait' | 'show' | 'list'
 
 export default function DraftLotteryShow({
-  order, odds, teams, onClose, onResult, raceStartedAt, canStart = false, onStart, leaders = {}, onRedo, title, chatSide = false, drawStartedAt = null, onDraw, onExit, quarterLabel = '', clockOffsetMs = 0,
-}: Props & { clockOffsetMs?: number; quarterLabel?: string; onRedo?: () => void; title?: string; chatSide?: boolean; drawStartedAt?: string | null; onDraw?: () => void | Promise<void>; onExit?: () => void }) {
+  order, odds, teams, onClose, onResult, raceStartedAt, canStart = false, onStart, leaders = {}, onRedo, title, chatSide = false, drawStartedAt = null, onDraw, quarterLabel = '', clockOffsetMs = 0,
+}: Props & { clockOffsetMs?: number; quarterLabel?: string; onRedo?: () => void; title?: string; chatSide?: boolean; drawStartedAt?: string | null;  onDraw?: () => void | Promise<void> }) {
   const teamMap = useMemo(() => Object.fromEntries(teams.map(t => [t.id, t])), [teams])
   // 자리 순서 = 팀 목록 순서(추첨 순서로 앉히면 결과가 미리 보인다)
   // 처음 자리 = 무대 현수막 순서(그림 public/draft-show/studio.png 왼쪽부터, 2026-12-04 운영진) — 팀장이 자기 현수막 아래 앉는다.
@@ -74,7 +83,11 @@ export default function DraftLotteryShow({
     return teams.filter(t => order.includes(t.id)).sort((a, b) => at(a.name) - at(b.name))
   }, [teams, order])
   const rounds = Math.max(0, order.length - 1)
-  const total = INTRO_MS + rounds * ROUND_MS + END_MS
+  // 라운드 시각표 — 1픽(라운드 0)만 FIRST_EXTRA_MS 길다
+  const extra = rounds > 0 ? FIRST_EXTRA_MS : 0
+  const roundStart = (i: number) => INTRO_MS + i * ROUND_MS + (i > 0 ? extra : 0)
+  const drumOf = (i: number) => DRUM_MS + (i === 0 ? extra : 0)
+  const total = roundStart(rounds) + END_MS
   const [reduced] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
   const [now, setNow] = useState(() => Date.now())
   const [phase, setPhase] = useState<Phase>('wait')
@@ -89,7 +102,6 @@ export default function DraftLotteryShow({
   const t = startMs == null ? -1 : drawMs == null ? Math.min(rawT, PAUSE_AT) : PAUSE_AT + Math.max(0, sNow - drawMs)
   const paused = startMs != null && drawMs == null && rawT >= PAUSE_AT
   const [drawing, setDrawing] = useState(false)
-  const [exitAsk, setExitAsk] = useState(false)
 
   // 최신 함수를 부른다(처음 그린 때의 함수에 굳지 않게)
   const onResultRef = useRef(onResult)
@@ -133,24 +145,29 @@ export default function DraftLotteryShow({
 
   // ── 지금 장면 계산 ──
   const intro = t < INTRO_MS
-  const k = intro ? -1 : Math.min(rounds, Math.floor((t - INTRO_MS) / ROUND_MS))   // 지금 라운드(rounds = 끝 장면)
+  // 지금 라운드(rounds = 끝 장면)
+  const k = intro ? -1 : rounds === 0 || t < roundStart(1) ? 0 : Math.min(rounds, 1 + Math.floor((t - roundStart(1)) / ROUND_MS))
   const inRound = k >= 0 && k < rounds
-  const rt = inRound ? t - INTRO_MS - k * ROUND_MS : 0
-  const decided = k < 0 ? 0 : inRound ? k + (rt >= PRESS_MS + DRUM_MS ? 1 : 0) : order.length
-  const dark = inRound && rt >= PRESS_MS && rt < PRESS_MS + DRUM_MS
-  const landed = inRound && rt >= PRESS_MS + DRUM_MS
+  const rt = inRound ? t - roundStart(k) : 0
+  const drum = inRound ? drumOf(k) : DRUM_MS
+  const decided = k < 0 ? 0 : inRound ? k + (rt >= PRESS_MS + drum ? 1 : 0) : order.length
+  const dark = inRound && rt >= PRESS_MS && rt < PRESS_MS + drum
+  const landed = inRound && rt >= PRESS_MS + drum
+  // 1픽 마지막 2초 — 화면이 살짝 흔들린다(동작 줄이기 기기는 안 흔든다)
+  const shakeAmt = !reduced && k === 0 && dark ? Math.max(0, Math.min(1, (rt - PRESS_MS - drum + 2000) / 2000)) : 0
 
   // 조명이 비추는 팀장 — 아직 안 뽑힌 팀장 사이를 돈다. 마지막 칸이 이번 당첨자에 떨어지게 맞춘다.
   // 추첨기(2026-12-04 운영진 「NBA 처럼 추첨볼」) — 두구두구 동안 공이 섞이고, 공이 나오면 크게 보인 뒤 그 팀장에게 조명
   const litId: string | null = landed ? order[k] : null
   const machineOn = phase === 'show' && drawMs != null && (inRound || intro)
-  const ballT = landed ? rt - PRESS_MS - DRUM_MS : -1
+  const ballT = landed ? rt - PRESS_MS - drum : -1
   const ballTeam = landed ? teamMap[order[k]] : null
 
   // 소리 — 장면마다 한 번
   useEffect(() => {
     if (phase !== 'show') return
-    const key = dark ? `drum${k}` : landed ? `land${k}` : !inRound && k === rounds ? 'end' : ''
+    // 1픽은 두구두구가 길다 — 끝나기 4초 전에 한 번 더 울려 착지와 맞춘다
+    const key = dark ? (k === 0 && extra > 0 && rt >= PRESS_MS + extra ? 'drum0b' : `drum${k}`) : landed ? `land${k}` : !inRound && k === rounds ? 'end' : ''
     if (!key || soundRef.current === key) return
     soundRef.current = key
     try {
@@ -158,7 +175,7 @@ export default function DraftLotteryShow({
       else if (key.startsWith('land')) playLotteryHorn()
       else playBeep()
     } catch { /* ignore */ }
-  }, [phase, dark, landed, inRound, k, rounds])
+  }, [phase, dark, landed, inRound, k, rounds, rt, extra])
 
   useEffect(() => {
     if (phase !== 'list') return
@@ -182,7 +199,7 @@ export default function DraftLotteryShow({
   const hostIn = phase === 'list' ? 1 : phase === 'show' ? Math.min(1, Math.max(0, (t - HOST_IN_AT) / 1800)) : 0
   // 총무 동작(17칸) — 걷기: 0~3칸은 돌아서기, 4~16칸 반복 · 버튼: 라운드 첫 1.2초 · 끝: 발표(박수)
   const walking = phase === 'show' && hostIn > 0 && hostIn < 1
-  const endT = t - (INTRO_MS + rounds * ROUND_MS)
+  const endT = t - roundStart(rounds)
   // 총무 동작 — 입장(가만히) → 인사(말하기) → 라운드마다 버튼 → 두구두구 동안 말하기 → 당첨 발표 → 끝: 박수 → 결과 소개
   const hostT = Math.max(0, t)
   const pressT = drawMs == null ? -1 : t - PAUSE_AT
@@ -197,7 +214,7 @@ export default function DraftLotteryShow({
     if (walking || phase === 'wait') return 0
     if (pressing) return pressT / PRESS_SHOW_MS * n
     if (inRound && rt < 1200) return rt / 1200 * n
-    if (inRound && landed) { const i = Math.floor((rt - PRESS_MS - DRUM_MS) / 60); return i < n ? i : pingpong(i - n, Math.floor(n * 0.6), n - 1) }
+    if (inRound && landed) { const i = Math.floor((rt - PRESS_MS - drum) / 60); return i < n ? i : pingpong(i - n, Math.floor(n * 0.6), n - 1) }
     if (!intro && !inRound && endT >= 2400) { const i = Math.floor((endT - 2400) / 60); return i < n ? i : pingpong(i - n, Math.floor(n / 2), n - 1) }
     return pingpong(Math.floor(hostT / 70), 0, n - 1)
   }
@@ -213,8 +230,8 @@ export default function DraftLotteryShow({
   usePreload(['studio-core', 'spotlight', 'chair', ...seats.flatMap(s => { const id = leaders[s.id]?.id; return id && PLAYER_ART.has(id) ? [`p-${id}-arrive`, `p-${id}-walk`] : [] }), 'host-idle', 'host-talk', 'host-press', 'host-announce', 'host-clap', 'host-present', 'lottery-machine',
     ...seats.flatMap((s, i) => ['nervous', 'think', 'fold', 'cheer', 'clap', 'slump', 'clutch'].map(m => leaderArt(leaders[s.id]?.id, i, m)))])
   const lastId = order[order.length - 1]
-  const endAt = INTRO_MS + rounds * ROUND_MS
-  const cheerAt = (rank: number) => INTRO_MS + (rank - 1) * ROUND_MS + PRESS_MS + DRUM_MS
+  const endAt = roundStart(rounds)
+  const cheerAt = (rank: number) => roundStart(rank - 1) + PRESS_MS + drumOf(rank - 1)
 
   // 총무 말풍선 — 추첨 확률은 세션에 정한 값 그대로(균등이면 한 줄)
   const pct = (v: number) => `${Math.round(v * 1000) / 10}%`
@@ -264,24 +281,13 @@ export default function DraftLotteryShow({
         @media (prefers-reduced-motion: reduce){.dls-nervous,.dls-cheer,.dls-pop{animation:none!important}}
       `}</style>
 
-      {/* 나가기 — 총무만 · 추첨 전(세션 설정)으로 되돌린다(2026-12-04 운영진) · 두 번 눌러 확인 */}
-      {onExit && phase !== 'list' && (
-        <div className="absolute top-2 left-2 z-[55] flex flex-col sm:flex-row items-start gap-1.5" style={{ marginTop: 'env(safe-area-inset-top)' }}>
-          <button type="button" onClick={e => { e.stopPropagation(); if (exitAsk) onExit(); else setExitAsk(true) }}
-            className={`min-h-11 min-w-11 px-3 rounded-[var(--mm-radius-ctl)] text-sm font-bold whitespace-nowrap cursor-pointer border ${exitAsk ? 'bg-[#dc2626] border-[#dc2626] text-[#fff]' : 'bg-[#000000b3] border-[#ffffff55] text-[#fff]'}`}>
-            {exitAsk ? '정말 나가기' : <>✕<span className="hidden sm:inline"> 나가기</span></>}
+      {/* 다시 하기 — 총무만 · 진행 화면 머리의 「다시 하기」와 같은 메뉴를 연다(2026-12-04 점검 4단계 — 다시 하기를 한 곳으로) */}
+      {onRedo && phase !== 'list' && (
+        <div className="absolute top-2 left-2 z-[55]" style={{ marginTop: 'env(safe-area-inset-top)' }}>
+          <button type="button" onClick={e => { e.stopPropagation(); onRedo() }}
+            className="min-h-11 min-w-11 px-3 rounded-[var(--mm-radius-ctl)] text-sm font-bold whitespace-nowrap cursor-pointer border bg-[#000000b3] border-[#ffffff55] text-[#fff]">
+            ↺<span className="hidden sm:inline"> 다시 하기</span>
           </button>
-          {exitAsk && (
-            <p role="alert" className="rounded-[var(--mm-radius-ctl)] bg-[#7f1d1d] border border-[#fca5a5] px-3 py-2 text-xs sm:text-sm font-bold text-[#fff] break-keep">
-              <span className="block whitespace-nowrap">지금 나가면 추첨 결과가 지워져요.</span><span className="block whitespace-nowrap">추첨을 처음부터 다시 해야 해요.</span>
-            </p>
-          )}
-          {exitAsk && (
-            <button type="button" onClick={e => { e.stopPropagation(); setExitAsk(false) }}
-              className="min-h-11 px-3 rounded-[var(--mm-radius-ctl)] text-sm font-bold whitespace-nowrap cursor-pointer bg-[#000000b3] border border-[#ffffff55] text-[#fff]">
-              취소
-            </button>
-          )}
         </div>
       )}
       {/* 배경음악 크기 — 사람마다(2026-12-04 운영진) */}
@@ -300,7 +306,7 @@ export default function DraftLotteryShow({
           {/* ── 한 장면 — 드래프트 스튜디오 배경 위에 총무 · 팀장 · 관중 ──
               배경 384×288(4:3) 기준 좌표: 무대 바닥 y≈0.66 · 단상 x≈0.50 · 앞쪽 빈 바닥 y≈0.95 */}
           <div className="relative w-full aspect-[4/3] mx-auto overflow-hidden rounded-2xl"
-            style={{ maxWidth: `calc((100dvh - ${phase === 'list' ? 330 : paused ? 260 : 190}px) * 4 / 3)` }}>
+            style={{ transform: shakeAmt > 0 ? `translate(${(Math.sin(t / 27) * 0.5 * shakeAmt).toFixed(3)}%, ${(Math.cos(t / 21) * 0.4 * shakeAmt).toFixed(3)}%)` : undefined, maxWidth: `calc((100dvh - ${phase === 'list' ? 330 : paused ? 260 : 190}px) * 4 / 3)` }}>
             {/* 배경 — 살짝 흐리고 어둡게(인물 4명이 앞으로 나오게) */}
             {/* 그림 양옆의 흐린 띠는 잘라 냈다(studio-core = 가운데 4:3, 2026-12-04 운영진 「경계선이 불편」) · 가장자리는 검정으로 부드럽게 */}
             <div aria-hidden className="absolute inset-0"
@@ -339,18 +345,42 @@ export default function DraftLotteryShow({
             {/* 추첨기 — 팀장들 위 · 어둠 위에 보이게 */}
             {machineOn && (
               <div className="absolute z-[25] aspect-square pointer-events-none" style={{ height: '34%', left: '72%', bottom: '36%', transform: 'translateX(-50%)' }}>
-                <Sprite src="lottery-machine" pick={n => dark ? Math.floor((rt - PRESS_MS) / 70) % n : 0} />
+                <Sprite src="lottery-machine" pick={n => dark ? Math.floor((rt - PRESS_MS) / (shakeAmt > 0 ? 45 : 70)) % n : 0} />
               </div>
             )}
-            {/* 뽑힌 공 — 추첨기 아래에서 튀어나와 가운데 크게 */}
+            {/* 추첨기 관 — 목에서 앞쪽으로 내려오는 투명 관(NBA 추첨기처럼 공이 굴러 나온다) */}
+            {machineOn && (
+              <svg aria-hidden className="absolute inset-0 w-full h-full z-[24] pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none">
+                <path d={`M${CHUTE[0][0]} ${CHUTE[0][1]} Q${CHUTE[1][0]} ${CHUTE[1][1]} ${CHUTE[2][0]} ${CHUTE[2][1]}`}
+                  fill="none" stroke="#1f2937" strokeWidth="4.2" strokeLinecap="round" />
+                <path d={`M${CHUTE[0][0]} ${CHUTE[0][1]} Q${CHUTE[1][0]} ${CHUTE[1][1]} ${CHUTE[2][0]} ${CHUTE[2][1]}`}
+                  fill="none" stroke="#cbd5e1" strokeOpacity="0.55" strokeWidth="3" strokeLinecap="round" />
+                <path d={`M${CHUTE[0][0]} ${CHUTE[0][1] - 0.8} Q${CHUTE[1][0]} ${CHUTE[1][1] - 0.8} ${CHUTE[2][0]} ${CHUTE[2][1] - 0.8}`}
+                  fill="none" stroke="#ffffff" strokeOpacity="0.7" strokeWidth="0.5" strokeLinecap="round" />
+                <ellipse cx={CHUTE[2][0]} cy={CHUTE[2][1]} rx="1.3" ry="2" fill="#0b1220" stroke="#e5e7eb" strokeWidth="0.5" />
+              </svg>
+            )}
+            {/* 뽑힌 공 — 추첨기 관을 굴러 나와 가운데 크게 */}
             {ballTeam && ballT >= 0 && ballT < BALL_SHOW_MS && (() => {
-              const g = Math.min(1, ballT / 600)
+              const ink = teamInk(ballTeam.color)
+              // ① 관을 타고 굴러 내려온다(점점 빨라짐) — 작은 공, 글자 없음
+              if (ballT < ROLL_MS) {
+                const s = (ballT / ROLL_MS) ** 1.7
+                const [x, y] = chuteAt(s)
+                return (
+                  <div aria-hidden className="absolute z-[42] pointer-events-none rounded-full aspect-square"
+                    style={{ left: `${x}%`, top: `${y}%`, height: '4.5%', transform: `translate(-50%,-50%) rotate(${-ballT * 0.9}deg)`,
+                      background: `radial-gradient(circle at 35% 30%, #ffffffcc 0 14%, ${ink.bg} 45%)`, border: `2px solid ${ink.border}`, boxShadow: '0 0 12px 3px #fde68a88' }} />
+                )
+              }
+              // ② 관 끝에서 떠올라 가운데 크게
+              const g = Math.min(1, (ballT - ROLL_MS) / 600)
               const e = 1 - (1 - g) ** 3
               const fade = ballT > BALL_SHOW_MS - 400 ? (BALL_SHOW_MS - ballT) / 400 : 1
-              const ink = teamInk(ballTeam.color)
+              const [sx, sy] = CHUTE[2]
               return (
                 <div aria-live="polite" className="absolute z-[42] pointer-events-none flex items-center justify-center rounded-full aspect-square"
-                  style={{ left: `${72 - 22 * e}%`, top: `${58 - 18 * e}%`, height: `${8 + 44 * e}%`, transform: 'translate(-50%,-50%)', opacity: fade,
+                  style={{ left: `${sx + (50 - sx) * e}%`, top: `${sy + (40 - sy) * e}%`, height: `${4.5 + 47.5 * e}%`, transform: 'translate(-50%,-50%)', opacity: fade,
                     background: `radial-gradient(circle at 35% 30%, #ffffffcc 0 12%, ${ink.bg} 40%)`, border: `3px solid ${ink.border}`, boxShadow: '0 0 40px 8px #fde68a88' }}>
                   <span className="font-black text-center leading-tight whitespace-nowrap px-2" style={{ color: textOnBg(ink.bg), fontSize: `${0.6 + 1.6 * e}rem` }}>
                     <span className="block" style={{ fontSize: '0.6em' }}>{k + 1}픽</span>{ballTeam.name}
