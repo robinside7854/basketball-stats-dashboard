@@ -1760,6 +1760,7 @@ export default function DraftPortalClient({
       {isMyTurn && draft && (
         <BodyPortal><DraftPickModal
           leagueId={leagueId}
+          briefs={briefsData?.map ?? null}
           // 픽마다 remount — 이전 픽의 검색어가 남아 "선수가 없다"로 보이는 것을 막는다.
           // 마감이 아니라 픽 번호로 키를 잡는다: 시계 시작·연장으로 마감이 바뀔 때마다
           // remount 되면 입력 중이던 검색어가 지워진다.
@@ -1792,6 +1793,7 @@ export default function DraftPortalClient({
       {draft && poolViewOpen && (
         <BodyPortal><DraftPickModal
           leagueId={leagueId}
+          briefs={briefsData?.map ?? null}
           open
           viewOnly
           onClose={() => setPoolViewOpen(false)}

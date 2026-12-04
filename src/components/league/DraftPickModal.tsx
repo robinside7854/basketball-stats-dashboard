@@ -1,11 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { HostTag, Sprite, pingpong } from './draftShowArt'
+import { Sprite, pingpong } from './draftShowArt'
+import type { DraftPlayerBrief } from './DraftPickReveal'
 
 import { X, Clock, AlertTriangle, Crown } from 'lucide-react'
 import ConfirmModal from '@/components/league/ConfirmModal'
-import { teamInk, swatchEdge } from '@/lib/util/contrastColor'
 import { MAX_EXTENSIONS, EXTENSION_SECONDS } from '@/lib/draftTimer'
 import { POSITION_GROUP_ORDER, POSITION_META, primaryPosition, type PositionGroup } from '@/lib/draft/positions'
 import { positionShortOf, positionLabelOf } from '@/lib/league/positionGroup'
@@ -50,7 +50,10 @@ export default function DraftPickModal({
   roundNumber,
   pickInRound,
   leagueId,
+  briefs,
 }: {
+  /** 지명 확인 창의 강점·별명(2026-12-04 운영진) — drafts/[id]/briefs */
+  briefs?: Record<string, DraftPlayerBrief> | null
   /** PC 시즌 기록 표시용(2026-12-04 운영진) */
   leagueId?: string
   open: boolean
@@ -142,9 +145,10 @@ export default function DraftPickModal({
 
   // 팀 컬러 위 잉크는 휘도 임계값이 아니라 실측 대비비로 고른다 —
   // 챗지피지기(#ff0000)는 임계값 방식이 흰 글자(4.00:1, AA 미달)를 골랐다.
-  const ink = teamInk(team?.color ?? '#f59e0b')
-  const color = ink.bg
-  const onColor = ink.fg
+  // 팀 색은 쓰지 않는다(2026-12-04 운영진 — 팀·포지션 색이 섞여 너무 알록달록). 고른 줄만 노랑으로 또렷하게
+  const ink = { border: 'var(--mm-yellow-strong)' }
+  const color = 'var(--mm-yellow)'
+  const onColor = 'var(--mm-black)'
   const extLeft = Math.max(0, MAX_EXTENSIONS - extensionsUsed)
 
   return (
@@ -214,7 +218,6 @@ export default function DraftPickModal({
 
       {/* (b) 내 팀 지금까지 — 같은 포지션을 또 뽑는 사고를 막는 유일한 근거라 항상 고정 노출 */}
       <div className="shrink-0 flex items-center gap-2 flex-wrap px-1 py-2 border-b border-[var(--mm-rule)]">
-        <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: color, boxShadow: swatchEdge(color) }} aria-hidden />
         {captainName && (
           <span className="inline-flex items-center gap-1 text-xs sm:text-sm text-[var(--mm-yellow-strong)] font-bold shrink-0">
             <Crown size={14} aria-hidden />{captainName}
@@ -298,7 +301,7 @@ export default function DraftPickModal({
                           // 좌측 4px 은 포지션 색 — 행 하나만 봐도 어느 열의 선수인지 알 수 있다.
                           style={{
                             borderLeft: `4px solid ${meta.color}`,
-                            ...(isSel ? { backgroundColor: color, color: onColor, boxShadow: `inset 0 0 0 1px ${ink.border}` } : null),
+                            ...(isSel ? { backgroundColor: color, color: onColor, boxShadow: `inset 0 0 0 2px ${ink.border}`, borderLeftColor: ink.border } : null),
                           }}
                         >
                           {/* 사진·이름 한 칸 + PC(lg↑)는 시즌 기록 8칸(머리글은 포지션 표 위 한 줄, 2026-12-04 운영진) */}
@@ -373,7 +376,7 @@ export default function DraftPickModal({
               </> : <p>{roundNumber}라운드 {pickInRound}번째 픽{viewOnly ? '' : '!'}</p>}
               <span aria-hidden className={`absolute right-6 -bottom-1.5 w-3 h-3 rotate-45 ${hint ? 'bg-[var(--mm-yellow)]' : 'bg-[var(--mm-black)]'}`} />
             </div>
-            <div className="relative w-60 h-60 sm:w-72 sm:h-72 -mt-4"><HostTalk /><HostTag /></div>
+            <div className="w-60 h-60 sm:w-72 sm:h-72 -mt-4"><HostTalk /></div>
           </div>
         )
       })()}
@@ -399,12 +402,30 @@ export default function DraftPickModal({
                   <p className="text-xl font-black text-[var(--mm-ink)] whitespace-nowrap">{confirmPlayer.name}</p>
                   <div className="flex flex-wrap gap-1.5">
                     <span className="px-2.5 min-h-8 inline-flex items-center rounded-[var(--mm-radius-chip)] text-sm font-black whitespace-nowrap"
-                      style={{ backgroundColor: color, color: onColor, boxShadow: swatchEdge(color) }}>{team?.name ?? '내 팀'}</span>
+                      style={{ backgroundColor: 'var(--mm-panel-alt)', color: 'var(--mm-ink)', boxShadow: 'inset 0 0 0 1px var(--mm-rule)' }}>{team?.name ?? '내 팀'}</span>
                     <span className="px-2.5 min-h-8 inline-flex items-center rounded-[var(--mm-radius-chip)] text-sm font-black whitespace-nowrap"
-                      style={{ backgroundColor: pm.color, color: pm.ink }}>{positionLabelOf(confirmPlayer.position) || '포지션 미등록'}</span>
+                      style={{ backgroundColor: 'var(--mm-panel-alt)', color: 'var(--mm-ink)', boxShadow: 'inset 0 0 0 1px var(--mm-rule)' }}>{positionLabelOf(confirmPlayer.position) || '포지션 미등록'}</span>
                   </div>
                 </div>
               </div>
+              {(() => {
+                const b = briefs?.[confirmPlayer.id]
+                const tags = strengthTags(b)
+                const nick = b?.nickname?.trim()
+                if (!tags.length && !nick) return null
+                return (
+                  <div className="space-y-1.5">
+                    {nick && <p className="text-sm font-black text-[var(--mm-ink)] break-keep">「{nick}」</p>}
+                    {tags.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {tags.map(t => (
+                          <span key={t} className="px-2 min-h-7 inline-flex items-center rounded-[var(--mm-radius-chip)] bg-[var(--mm-yellow-soft)] text-[var(--mm-ink)] text-xs font-black whitespace-nowrap">{t}</span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )
+              })()}
               <p className="flex items-center gap-2 rounded-[var(--mm-radius-ctl)] bg-[var(--mm-negative-bg)] px-3 py-2 text-sm font-bold text-[var(--mm-negative)] break-keep">
                 <AlertTriangle size={16} className="shrink-0" aria-hidden /> 확정 후 되돌릴 수 없어요
               </p>
@@ -470,4 +491,18 @@ function StatCells({ s }: { s: SeasonLine | null }) {
       return <span key={c.key} className="hidden lg:block text-center text-sm font-black tabular-nums whitespace-nowrap">{t}</span>
     })}
   </>
+}
+
+/** 강점 = 리그 순위가 높은 부문 셋(「득점 3위」) — 공개 화면(DraftPickReveal)과 같은 재료 */
+function strengthTags(b: DraftPlayerBrief | null | undefined): string[] {
+  if (!b?.gp || !b.rank) return []
+  const names: [keyof NonNullable<DraftPlayerBrief['rank']>, string][] = [
+    ['ppg', '득점'], ['rpg', '리바운드'], ['apg', '어시스트'], ['spg', '스틸'], ['bpg', '블록'], ['fg_pct', '야투율'], ['fg3_pct', '3점슛'],
+  ]
+  return names
+    .map(([k, n]) => [n, b.rank![k]] as const)
+    .filter((x): x is readonly [string, number] => x[1] != null)
+    .sort((a, b2) => a[1] - b2[1])
+    .slice(0, 3)
+    .map(([n, r]) => `${n} ${r}위`)
 }

@@ -70,10 +70,10 @@ export function usePreload(srcs: string[]) {
   }, [srcs.join(',')])
 }
 
-/** 총무 이름표(2026-12-04 운영진) — 그림 발치 */
+/** 총무 이름표(2026-12-04 운영진) — 두 발 가운데 바로 아래. 그림 칸(128px)에서 발 = 가로 52~87px · 아래 끝 123px(실측) */
 export function HostTag() {
   return (
-    <span className="absolute left-1/2 -translate-x-1/2 bottom-0 translate-y-1/2 px-2 py-0.5 rounded-md bg-[var(--mm-yellow)] text-[var(--mm-black)] text-xs font-black whitespace-nowrap shadow">
+    <span style={{ left: '54%', top: '97%' }} className="absolute -translate-x-1/2 px-2 py-0.5 rounded-md bg-[var(--mm-yellow)] text-[var(--mm-black)] text-xs font-black whitespace-nowrap shadow">
       총무 김민수
     </span>
   )
