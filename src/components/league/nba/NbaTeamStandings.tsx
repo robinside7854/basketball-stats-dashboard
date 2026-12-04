@@ -7,7 +7,6 @@ import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
 import { RecordBar, MarginFigure } from '@/components/league/ui/viz'
 import SectionCard from '@/components/league/ui/SectionCard'
-import { accentOrInk } from '@/lib/util/contrastColor'
 import type { TeamForm } from '@/lib/stats/standings'
 import TeamFormLine from './TeamFormLine'
 
@@ -89,7 +88,7 @@ export default function NbaTeamStandings({ standings, quarterLabel, gamesCount, 
           const nameStyle = {
             fontSize: isTop ? 'clamp(18px, 4.6vw, 22px)' : 'clamp(16px, 3.8vw, 18px)',
             letterSpacing: '-0.005em',
-            color: accentOrInk(t.color),
+            color: 'var(--mm-ink)',
             lineHeight: 1.15,
           }
           const rateColor = t.winRate >= 60 ? 'var(--mm-positive)' : t.winRate >= 40 ? 'var(--mm-ink-soft)' : 'var(--mm-negative)'
@@ -120,11 +119,6 @@ export default function NbaTeamStandings({ standings, quarterLabel, gamesCount, 
                   >
                     {idx + 1}
                   </span>
-                  <span
-                    aria-hidden
-                    className="block h-6 w-1 sm:w-1.5 rounded-sm shrink-0"
-                    style={{ background: t.color, opacity: isTop ? 0.85 : 1, border: '1px solid var(--mm-rule)' }}
-                  />
                   {teamHref ? (
                     // 터치 영역 44px — 줄 높이는 그대로 두고 위아래 패딩을 음수 여백으로 상쇄한다
                     <Link

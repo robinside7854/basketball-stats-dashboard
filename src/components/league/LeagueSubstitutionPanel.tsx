@@ -5,7 +5,6 @@ import { toast } from 'sonner'
 import { useGameStore } from '@/store/gameStore'
 import { useLineupStore } from '@/store/lineupStore'
 import type { LeaguePlayer } from '@/types/league'
-import { textOnBg, accentOrInk, teamInk } from '@/lib/util/contrastColor'
 
 interface MinRow { id: string; league_player_id: string; league_game_id: string; out_time: number | null }
 type RosterPlayer = LeaguePlayer & { team_id?: string; is_regular?: boolean }
@@ -210,12 +209,10 @@ export default function LeagueSubstitutionPanel({
   }
 
   // ── 렌더링 헬퍼 ───────────────────────────────────────────────
-  function PlayerChip({ p, accent }: { p: LeaguePlayer; accent: 'home' | 'away' | 'ghost' }) {
+  // 팀 색 폐지(2026-12-04) — 선수 칩은 팀과 상관없이 중립 칩. 팀은 칸(카드 머리 이름)으로 구분한다.
+  function PlayerChip({ p }: { p: LeaguePlayer }) {
     const isDragging = draggingId === p.id
     const isDragOver = dragOverKey === `chip:${p.id}` && draggingId !== p.id
-    // 팀 색이 없을 때(미배정 ghost 포함) teamInk 가 중립 회색으로 정규화한다 —
-    // 여기 색은 ${color}33 / textOnBg 로 들어가므로 hex 여야 하고, CSS 변수는 쓸 수 없다.
-    const color = teamInk(accent === 'home' ? homeTeam?.color : accent === 'away' ? awayTeam?.color : null).bg
 
     return (
       <div
@@ -231,12 +228,9 @@ export default function LeagueSubstitutionPanel({
           ${isDragOver ? 'ring-2 ring-blue-300 z-10 relative' : ''}
         `}
         style={{
-          backgroundColor: `${color}33`,
-          borderColor: `${color}88`,
-          // 팀 컬러가 흰색에 가까우면(예: #ffffff) 배경도 그 색의 옅은 틴트라 결국 거의
-          // 흰색이 된다 — 하드코딩 'white' 텍스트였을 때 라이트 모드에서 이름이 통째로
-          // 사라지는 실사고 발생(2026-08-08). textOnBg 로 배경 밝기에 맞는 대비색을 계산.
-          color: textOnBg(color),
+          backgroundColor: 'var(--mm-panel)',
+          borderColor: 'var(--mm-rule)',
+          color: 'var(--mm-ink)',
           touchAction: 'none',
           WebkitUserSelect: 'none',
           userSelect: 'none',
@@ -248,12 +242,11 @@ export default function LeagueSubstitutionPanel({
     )
   }
 
-  function AreaDropZone({ teamId, goCourt, children, label, color, openSlots = 0, overCapacity = false }: {
+  function AreaDropZone({ teamId, goCourt, children, label, openSlots = 0, overCapacity = false }: {
     teamId: string
     goCourt: boolean
     children: React.ReactNode
     label: string
-    color: string
     openSlots?: number
     overCapacity?: boolean
   }) {
@@ -269,9 +262,7 @@ export default function LeagueSubstitutionPanel({
         }`}
       >
         <div className="flex items-center gap-2 mb-1">
-          {/* 팀 컬러가 흰색에 가까우면 accentOrInk 가 --mm-ink 로 대체 — 그대로 쓰면
-              라이트 모드 흰 패널 위에서 라벨이 사라진다(2026-08-08 핫픽스). */}
-          <span className="t-label" style={{ color: accentOrInk(color) }}>{label}</span>
+          <span className="t-label">{label}</span>
           {overCapacity && <span className="inline-flex items-center gap-1 text-xs font-bold text-red-400"><AlertTriangle size={14} aria-hidden /> 정원 초과</span>}
         </div>
         <div className="flex flex-wrap gap-1.5 min-h-11">
@@ -289,9 +280,8 @@ export default function LeagueSubstitutionPanel({
     )
   }
 
-  function TeamCard({ team, accent, onCourtPlayers, benchPlayers }: {
+  function TeamCard({ team, onCourtPlayers, benchPlayers }: {
     team?: TeamRef
-    accent: 'home' | 'away'
     onCourtPlayers: LeaguePlayer[]
     benchPlayers: LeaguePlayer[]
   }) {
@@ -300,16 +290,16 @@ export default function LeagueSubstitutionPanel({
     return (
       <div className="space-y-1.5">
         <div className="flex items-center justify-between px-1">
-          <span className="text-sm font-black" style={{ color: accentOrInk(team.color) }}>{team.name}</span>
+          <span className="text-sm font-black" style={{ color: 'var(--mm-ink)' }}>{team.name}</span>
           <span className={`text-xs font-bold tabular-nums ${overCap ? 'text-red-400' : 'text-[color:var(--mm-ink-soft)]'}`}>
             {onCourtPlayers.length}/{COURT_SIZE}
           </span>
         </div>
-        <AreaDropZone teamId={team.id} goCourt={true} label="코트" color={team.color} openSlots={Math.max(0, COURT_SIZE - onCourtPlayers.length)} overCapacity={overCap}>
-          {onCourtPlayers.map(p => <PlayerChip key={p.id} p={p} accent={accent} />)}
+        <AreaDropZone teamId={team.id} goCourt={true} label="코트" openSlots={Math.max(0, COURT_SIZE - onCourtPlayers.length)} overCapacity={overCap}>
+          {onCourtPlayers.map(p => <PlayerChip key={p.id} p={p} />)}
         </AreaDropZone>
-        <AreaDropZone teamId={team.id} goCourt={false} label={`벤치 (${benchPlayers.length})`} color={team.color}>
-          {benchPlayers.map(p => <PlayerChip key={p.id} p={p} accent={accent} />)}
+        <AreaDropZone teamId={team.id} goCourt={false} label={`벤치 (${benchPlayers.length})`}>
+          {benchPlayers.map(p => <PlayerChip key={p.id} p={p} />)}
           {benchPlayers.length === 0 && <p className="text-xs text-[color:var(--mm-ink-soft)] italic">선수를 드래그해 배정하세요</p>}
         </AreaDropZone>
       </div>
@@ -324,8 +314,8 @@ export default function LeagueSubstitutionPanel({
       </p>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <TeamCard team={homeTeam} accent="home" onCourtPlayers={homeOnCourt} benchPlayers={homeBench} />
-        <TeamCard team={awayTeam} accent="away" onCourtPlayers={awayOnCourt} benchPlayers={awayBench} />
+        <TeamCard team={homeTeam} onCourtPlayers={homeOnCourt} benchPlayers={homeBench} />
+        <TeamCard team={awayTeam} onCourtPlayers={awayOnCourt} benchPlayers={awayBench} />
       </div>
 
       {/* 미배정 코트 (유령 상태) */}
@@ -333,7 +323,7 @@ export default function LeagueSubstitutionPanel({
         <div className="rounded-lg px-2 py-1.5 bg-amber-900/15 border border-amber-700/40">
           <p className="inline-flex items-center gap-1 text-xs font-bold text-amber-400 mb-1"><AlertTriangle size={14} aria-hidden /> 팀이 정해지지 않은 코트 선수 ({unassignedOnCourt.length}) — 드래그로 팀에 배정하세요</p>
           <div className="flex flex-wrap gap-1.5">
-            {unassignedOnCourt.map(p => <PlayerChip key={p.id} p={p} accent="ghost" />)}
+            {unassignedOnCourt.map(p => <PlayerChip key={p.id} p={p} />)}
           </div>
         </div>
       )}
@@ -346,7 +336,7 @@ export default function LeagueSubstitutionPanel({
           </summary>
           <div className="px-2.5 pb-2 pt-1">
             <div className="flex flex-wrap gap-1.5">
-              {unassignedBench.map(p => <PlayerChip key={p.id} p={p} accent="ghost" />)}
+              {unassignedBench.map(p => <PlayerChip key={p.id} p={p} />)}
             </div>
           </div>
         </details>

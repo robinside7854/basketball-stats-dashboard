@@ -1,6 +1,5 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { accentOrInk } from '@/lib/util/contrastColor'
 import type { RosterPlayer } from '../_lib/types'
 
 // 입력 패드 아래 실시간 요약(2026-11-03, 운영진 「기록이 쌓이는 게 보이게」).
@@ -38,7 +37,7 @@ export default function LiveStatStrip({ leagueId, gameId, refreshKey, left, righ
     return (
       <div className="min-w-0">
         <div className="grid items-center text-[11px] leading-none mb-1 px-1" style={{ gridTemplateColumns: 'minmax(0,1.6fr) repeat(6, minmax(0,1fr))' }}>
-          <span className="font-bold truncate" style={{ color: accentOrInk(side.team?.color) }}>{side.team?.name ?? '팀'}</span>
+          <span className="font-bold truncate text-[color:var(--mm-ink)]">{side.team?.name ?? '팀'}</span>
           {COLS.map(c => <span key={c.key} className="text-center text-[color:var(--mm-muted)]">{c.label}</span>)}
         </div>
         <ul className="space-y-0.5">

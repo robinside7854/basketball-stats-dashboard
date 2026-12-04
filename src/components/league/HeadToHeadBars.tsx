@@ -2,7 +2,7 @@
 //   한쪽만 고치면 두 화면의 항목·색 규칙이 갈라지므로 여기 하나로 둔다 (2026-10-10 분리).
 'use client'
 import { useState } from 'react'
-import { accentOrInk, swatchEdge } from '@/lib/util/contrastColor'
+import { swatchEdge } from '@/lib/util/contrastColor'
 
 export interface H2HTotals {
   pts: number; reb: number; oreb: number; dreb: number; ast: number; stl: number; blk: number
@@ -12,7 +12,7 @@ export interface H2HTotals {
 }
 export interface H2HSide {
   name: string
-  /** hex — accentOrInk 가 hex 만 파싱한다 */
+  /** hex(유니폼 색) — swatchEdge 가 hex 만 파싱한다 */
   color: string
   /** 팀명 아래 작은 글씨 (3승 등). 빈 문자열이면 줄 자체를 그리지 않는다 */
   sub: string
@@ -56,7 +56,7 @@ export default function HeadToHeadBars({ a, b, centerSub, expanded = false }: { 
       style={{ borderBottom: '1px solid var(--mm-rule)' }}
     >
       <div className="text-right min-w-0">
-        <div className="text-base sm:text-lg font-bold truncate" title={a.name} style={{ color: accentOrInk(colorA), letterSpacing: '-0.005em' }}>{a.name}</div>
+        <div className="text-base sm:text-lg font-bold truncate" title={a.name} style={{ color: 'var(--mm-ink)', letterSpacing: '-0.005em' }}>{a.name}</div>
         {a.sub && <div className="text-xs font-semibold" style={{ color: 'var(--mm-muted)' }}>{a.sub}</div>}
       </div>
       <div className="flex flex-col items-center shrink-0">
@@ -64,7 +64,7 @@ export default function HeadToHeadBars({ a, b, centerSub, expanded = false }: { 
         <span className="text-xs mt-0.5 whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{centerSub}</span>
       </div>
       <div className="text-left min-w-0">
-        <div className="text-base sm:text-lg font-bold truncate" title={b.name} style={{ color: accentOrInk(colorB), letterSpacing: '-0.005em' }}>{b.name}</div>
+        <div className="text-base sm:text-lg font-bold truncate" title={b.name} style={{ color: 'var(--mm-ink)', letterSpacing: '-0.005em' }}>{b.name}</div>
         {b.sub && <div className="text-xs font-semibold" style={{ color: 'var(--mm-muted)' }}>{b.sub}</div>}
       </div>
     </div>
@@ -91,7 +91,7 @@ export default function HeadToHeadBars({ a, b, centerSub, expanded = false }: { 
             <div className="flex items-center justify-end gap-2 min-h-[28px]">
               <span
                 className="text-sm tabular-nums font-jersey font-black whitespace-nowrap"
-                style={aWin ? { color: accentOrInk(colorA) } : { color: 'var(--mm-muted)' }}
+                style={aWin ? { color: 'var(--mm-ink)' } : { color: 'var(--mm-muted)' }}
               >
                 {labelA}
               </span>
@@ -127,7 +127,7 @@ export default function HeadToHeadBars({ a, b, centerSub, expanded = false }: { 
               }} />
               <span
                 className="text-sm tabular-nums font-jersey font-black whitespace-nowrap"
-                style={bWin ? { color: accentOrInk(colorB) } : { color: 'var(--mm-muted)' }}
+                style={bWin ? { color: 'var(--mm-ink)' } : { color: 'var(--mm-muted)' }}
               >
                 {labelB}
               </span>

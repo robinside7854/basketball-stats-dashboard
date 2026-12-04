@@ -8,7 +8,6 @@ import { Crown, Shirt } from 'lucide-react'
 import Avatar from '@/components/league/ui/Avatar'
 import { useOptionalCurrentUser } from '@/contexts/LeagueAuthContext'
 import { useOpenPlayerCard } from '@/contexts/PlayerCardContext'
-import { swatchEdge, accentOrInk } from '@/lib/util/contrastColor'
 import { UNIFORM_LABEL } from '@/lib/league/uniformPhoto'
 import type { MonthTeamsResponse } from '@/app/api/leagues/[leagueId]/month-teams/route'
 
@@ -67,7 +66,6 @@ export default function HomeMonthTeams({ leagueId }: { leagueId: string }) {
                   boxShadow: 'var(--mm-shadow-sm)',
                 }}>
                 <header className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span aria-hidden className="w-3 h-3 rounded-full shrink-0" style={{ background: t.color, boxShadow: swatchEdge(t.color) }} />
                   <h3 className="font-black text-base break-keep" style={{ color: 'var(--mm-ink)' }}>{t.name}</h3>
                   {mine && <span className="text-xs font-black px-1.5 py-0.5" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 'var(--mm-radius-chip)' }}>내 팀</span>}
                   <span className="ml-auto inline-flex items-center gap-1 text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
@@ -83,7 +81,7 @@ export default function HomeMonthTeams({ leagueId }: { leagueId: string }) {
                     const face = (
                       <>
                         <span className="relative">
-                          <Avatar src={m.photo_url} name={m.name} size={56} ringColor={isMe ? 'var(--mm-yellow-strong)' : accentOrInk(t.color)} decorative />
+                          <Avatar src={m.photo_url} name={m.name} size={56} ringColor={isMe ? 'var(--mm-yellow-strong)' : undefined} decorative />
                           {m.leader && (
                             <span className="absolute -top-1 -right-1 inline-flex items-center justify-center w-5 h-5 rounded-full"
                               style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', boxShadow: 'var(--mm-shadow-sm)' }} title="팀장">

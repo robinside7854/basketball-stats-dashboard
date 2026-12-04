@@ -6,7 +6,7 @@ import type { Setter } from '../_lib/types'
 //   만든 팀은 이 날짜의 친선 슬롯에서만 보이고, 순위·명단·드래프트·일정에는 등장하지 않는다.
 //   (친선 경기일 때만 그린다 — 호출부가 selectedSlot.is_exhibition 으로 거른다)
 export default function AdhocTeamsPanel({
-  selectedDate, adhocTeams, newTeamName, setNewTeamName, newTeamColor, setNewTeamColor,
+  selectedDate, adhocTeams, newTeamName, setNewTeamName,
   creatingTeam, createAdhocTeam, deletingTeamId, deleteAdhocTeam,
 }: {
   selectedDate: string
@@ -39,11 +39,6 @@ export default function AdhocTeamsPanel({
               className="inline-flex items-center gap-1.5 pl-2.5 text-xs font-bold min-h-[44px]"
               style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink)', borderRadius: '4px' }}
             >
-              <span
-                aria-hidden
-                className="w-2.5 h-2.5 shrink-0"
-                style={{ background: t.color, borderRadius: '9999px' }}
-              />
               {t.name}
               <button
                 type="button"
@@ -78,16 +73,6 @@ export default function AdhocTeamsPanel({
           maxLength={20}
           className="px-2.5 py-1.5 text-xs min-h-[44px] w-[160px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
           style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink)', borderRadius: '4px' }}
-        />
-        <label htmlFor="adhoc-team-color" className="sr-only">임시팀 색상</label>
-        <input
-          id="adhoc-team-color"
-          type="color"
-          value={newTeamColor}
-          onChange={e => setNewTeamColor(e.target.value)}
-          title="임시팀 색상 — 박스스코어·기록 화면에서 두 팀을 가르는 색"
-          className="w-11 h-11 shrink-0 cursor-pointer p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
-          style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: '4px' }}
         />
         <button
           type="button"

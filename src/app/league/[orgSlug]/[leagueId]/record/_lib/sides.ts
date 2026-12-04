@@ -18,8 +18,6 @@ export function buildSideView(
     team,
     score,
     roster: side === 'home' ? homeRoster : awayRoster,
-    // 팀 색은 팀을 따라간다. 좌우가 바뀌어도 같은 팀은 같은 색이어야 한다.
-    color: team?.color ?? (side === 'home' ? '#3b82f6' : '#ef4444'),
     label: side === 'home' ? 'HOME' : 'AWAY',
   }
 }

@@ -1,7 +1,6 @@
 'use client'
 import { useState, createContext, useContext, Fragment } from 'react'
 import { ChevronDown, ChevronUp, Flame, Hand } from 'lucide-react'
-import { accentOrInk } from '@/lib/util/contrastColor'
 import { doubleDoubleKind } from '@/lib/stats/doubleDouble'
 import Avatar from '@/components/league/ui/Avatar'
 import SortSelect from '@/components/league/ui/SortSelect'
@@ -191,9 +190,6 @@ export function PlayerShareLink({ row }: { row: PlayerRow | DailyStat }) {
     </button>
   )
 }
-
-/** 얼굴 테두리 — 팀 색을 두 테마 대비에 맞춰(accentOrInk). 팀을 모르면 null → Avatar 의 1px rule */
-export const ringOf = (color: string | null | undefined) => color ? accentOrInk(color) : null
 
 export const ftPct = (r: { ftm: number; fta: number }) => r.fta > 0 ? Math.round(r.ftm / r.fta * 1000) / 10 : null
 
@@ -422,7 +418,7 @@ export function StatTable({ rows, showGP = false, ddKinds, onPlayerPick, total, 
                 <th scope="row" className="py-2 px-3 text-left font-normal">
                   <div className="flex items-center gap-2">
                     {/* 팀 색 점 대신 얼굴(팀 색 테두리) — 점(8px)보다 16px 넓을 뿐이라 이름 칸 min-w 안에 든다 */}
-                    <Avatar src={rr.photo_url} name={rr.name} size={24} ringColor={ringOf(rr.team_color)} decorative />
+                    <Avatar src={rr.photo_url} name={rr.name} size={24} decorative />
                     <div className="leading-tight min-w-0">
                       {/* 선수명은 본문체 600 — 유니폼체(좁음)와 900 굵기를 뺀 것이 이번 작업의 요지 */}
                       <span className="flex items-center gap-1.5 min-w-0">
@@ -595,7 +591,7 @@ export function MobileStatCards({ rows, showGP = false, ddKinds, onPlayerPick, h
             style={{ background: 'var(--mm-panel)', border: isMe ? MINE_OUTLINE : '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }}>
             <div className="flex items-center justify-between gap-2 mb-2">
               <div className="flex items-center gap-2 min-w-0 flex-1">
-                <Avatar src={rr.photo_url} name={rr.name} size={56} ringColor={ringOf(rr.team_color)} decorative />
+                <Avatar src={rr.photo_url} name={rr.name} size={56} decorative />
                 {/* 팀명·경기 수는 이름 아래 줄로 — 한 줄에 다 두면 360px 에서 이름이 「이…」로 잘렸다 */}
                 <span className="flex flex-col min-w-0">
                   <span className="flex items-center gap-1.5 min-w-0">

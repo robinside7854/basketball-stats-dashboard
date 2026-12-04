@@ -1,5 +1,4 @@
 import { CheckCircle2, ClipboardList, Loader2, RefreshCw } from 'lucide-react'
-import { accentOrInk } from '@/lib/util/contrastColor'
 import type { GameSlot, Setter } from '../_lib/types'
 
 // ── 마감된 경기 배너 ── (최종 스코어 · 「기록 내역」 · 「다시 기록하기」)
@@ -18,7 +17,7 @@ export default function CompletedBanner({
         {/* 최종 스코어 */}
         <div className="grid grid-cols-[1fr_auto_1fr]">
           <div className="py-5 px-4 text-center min-w-0">
-            <p className="text-xs font-bold mb-2 break-keep" style={{ color: accentOrInk(selectedSlot.home_team?.color ?? '#3b82f6'), lineHeight: 1.2, wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
+            <p className="text-xs font-bold mb-2 break-keep" style={{ color: 'var(--mm-ink)', lineHeight: 1.2, wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
               {selectedSlot.home_team?.name ?? '홈팀'}
             </p>
             <p className="text-5xl font-black text-[color:var(--mm-ink)] tabular-nums leading-none">{liveScore?.home ?? selectedSlot.home_score}</p>
@@ -27,7 +26,7 @@ export default function CompletedBanner({
             <span className="text-2xl text-[color:var(--mm-muted)] font-black leading-none">:</span>
           </div>
           <div className="py-5 px-4 text-center min-w-0">
-            <p className="text-xs font-bold mb-2 break-keep" style={{ color: accentOrInk(selectedSlot.away_team?.color ?? '#ef4444'), lineHeight: 1.2, wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
+            <p className="text-xs font-bold mb-2 break-keep" style={{ color: 'var(--mm-ink)', lineHeight: 1.2, wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
               {selectedSlot.away_team?.name ?? '어웨이팀'}
             </p>
             <p className="text-5xl font-black text-[color:var(--mm-ink)] tabular-nums leading-none">{liveScore?.away ?? selectedSlot.away_score}</p>

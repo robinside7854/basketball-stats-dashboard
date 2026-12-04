@@ -11,7 +11,6 @@ import { useMemo, useState, type CSSProperties } from 'react'
 import { Target } from 'lucide-react'
 import EmptyState from '@/components/league/ui/EmptyState'
 import PlayerName from '@/components/league/ui/PlayerName'
-import { swatchEdge } from '@/lib/util/contrastColor'
 
 export interface ShotTypeRow {
   game_id: string
@@ -78,7 +77,7 @@ function Legend() {
 }
 
 /** 팀(또는 하루 전체) 한 장 — 유형 4줄: 이름 · 시도 비중 막대 · 성공/시도 · 야투율 */
-function TeamCard({ title, color, counts }: { title: string; color: string | null; counts: Counts }) {
+function TeamCard({ title, counts }: { title: string; counts: Counts }) {
   const tot = totalOf(counts)
   return (
     <section
@@ -86,8 +85,7 @@ function TeamCard({ title, color, counts }: { title: string; color: string | nul
       className="p-3 sm:p-4"
       style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
     >
-      <div className="flex items-center gap-2 mb-2.5 pb-1.5 min-w-0" style={{ borderBottom: `3px solid ${color ?? 'var(--mm-rule)'}` }}>
-        {color && <span aria-hidden className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color, boxShadow: swatchEdge(color) }} />}
+      <div className="flex items-center gap-2 mb-2.5 pb-1.5 min-w-0" style={{ borderBottom: '2px solid var(--mm-rule)' }}>
         <span className="font-jersey font-bold text-base truncate min-w-0" style={{ color: 'var(--mm-ink)' }}>{title}</span>
         <span className="ml-auto t-num text-sm font-black shrink-0" style={{ color: 'var(--mm-ink-soft)' }}>
           야투 {tot.fgm}/{tot.fga} <span style={{ color: 'var(--mm-muted)' }}>({pctText(tot.fgm, tot.fga)})</span>
@@ -153,13 +151,13 @@ export default function ShotTypeBreakdown({ rows, games, teams, players, emptyTi
 
   // 팀별 합 — 팀 판정이 안 된 줄(옛 기록)은 「팀 미정」으로 모은다(버리면 하루 합과 어긋난다)
   const byTeam = useMemo(() => {
-    const m = new Map<string, { key: string; name: string; color: string | null; counts: Counts }>()
+    const m = new Map<string, { key: string; name: string; counts: Counts }>()
     for (const r of scoped) {
       const key = r.team_id ?? 'none'
       let t = m.get(key)
       if (!t) {
         const meta = r.team_id ? teamMeta.get(r.team_id) : undefined
-        t = { key, name: meta?.name ?? '팀 미정', color: meta?.color ?? null, counts: emptyCounts() }
+        t = { key, name: meta?.name ?? '팀 미정', counts: emptyCounts() }
         m.set(key, t)
       }
       const c = t.counts[r.type]
@@ -248,10 +246,10 @@ export default function ShotTypeBreakdown({ rows, games, teams, players, emptyTi
       ) : view === 'team' ? (
         <div className="space-y-3">
           {overallTitle !== null && (
-            <TeamCard title={overallTitle ?? (scope === 'all' ? '이날 전체' : '이 경기 전체')} color={null} counts={dayCounts} />
+            <TeamCard title={overallTitle ?? (scope === 'all' ? '이날 전체' : '이 경기 전체')} counts={dayCounts} />
           )}
           <div className={`grid gap-3 ${byTeam.length > 1 ? 'lg:grid-cols-2' : ''}`}>
-            {byTeam.map(t => <TeamCard key={t.key} title={t.name} color={t.color} counts={t.counts} />)}
+            {byTeam.map(t => <TeamCard key={t.key} title={t.name} counts={t.counts} />)}
           </div>
         </div>
       ) : (
@@ -265,10 +263,9 @@ export default function ShotTypeBreakdown({ rows, games, teams, players, emptyTi
                   type="button"
                   onClick={() => setTeamFilter(t.key)}
                   aria-pressed={activeTeamFilter === t.key}
-                  className={`${chipClass} inline-flex items-center gap-1.5`}
+                  className={chipClass}
                   style={chipStyle(activeTeamFilter === t.key)}
                 >
-                  {t.color && <span aria-hidden className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: t.color, boxShadow: swatchEdge(t.color) }} />}
                   {t.name}
                 </button>
               ))}
@@ -282,7 +279,6 @@ export default function ShotTypeBreakdown({ rows, games, teams, players, emptyTi
               return (
                 <li key={p.key} className="p-3" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
                   <div className="flex items-center gap-2 mb-2 min-w-0">
-                    <span aria-hidden className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: meta?.color ?? 'var(--mm-muted)', boxShadow: swatchEdge(meta?.color ?? 'var(--mm-muted)') }} />
                     <PlayerName id={p.player_id} name={name} hitArea={false} className="text-base font-semibold truncate min-w-0" style={{ color: 'var(--mm-ink)' }} />
                     {meta && <span className="text-xs shrink-0" style={{ color: 'var(--mm-muted)' }}>{meta.name}</span>}
                     <span className="ml-auto t-num text-sm font-black shrink-0" style={{ color: 'var(--mm-ink)' }}>

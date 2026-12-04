@@ -1,4 +1,3 @@
-import { textOnBg } from '@/lib/util/contrastColor'
 import type { GameSlot, IrregularPlayer, Setter } from '../_lib/types'
 
 // 비정규 선수 팀 선택 미니 모달 (호출부가 pendingIrregular 가 있을 때만 그린다)
@@ -22,15 +21,13 @@ export default function IrregularTeamModal({
         </h3>
         <div className="flex gap-2">
           {(() => {
-            const hBg = selectedSlot?.home_team?.color ?? '#3b82f6'
-            const aBg = selectedSlot?.away_team?.color ?? '#ef4444'
             return (
               <>
                 <button
                   onClick={() => addIrregularToTeam(pendingIrregular, 'home')}
                   disabled={addingIrregular}
                   className="flex-1 py-2 text-xs font-bold cursor-pointer disabled:opacity-50 transition-opacity min-h-[44px]"
-                  style={{ backgroundColor: hBg, color: textOnBg(hBg), borderRadius: '4px' }}
+                  style={{ backgroundColor: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink)', borderRadius: '4px' }}
                 >
                   {selectedSlot?.home_team?.name ?? '홈팀'}
                 </button>
@@ -38,7 +35,7 @@ export default function IrregularTeamModal({
                   onClick={() => addIrregularToTeam(pendingIrregular, 'away')}
                   disabled={addingIrregular}
                   className="flex-1 py-2 text-xs font-bold cursor-pointer disabled:opacity-50 transition-opacity min-h-[44px]"
-                  style={{ backgroundColor: aBg, color: textOnBg(aBg), borderRadius: '4px' }}
+                  style={{ backgroundColor: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink)', borderRadius: '4px' }}
                 >
                   {selectedSlot?.away_team?.name ?? '어웨이팀'}
                 </button>

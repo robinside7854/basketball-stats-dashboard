@@ -7,7 +7,6 @@ import dynamic from 'next/dynamic'
 
 const PlayerQuickViewModal = dynamic(() => import('@/components/league/PlayerQuickViewModal'), { ssr: false })
 import { useGameStore } from '@/store/gameStore'
-import { textOnBg } from '@/lib/util/contrastColor'
 
 type RosterPlayer = { id: string; name: string; number?: number | null; team_id?: string }
 
@@ -291,16 +290,13 @@ export default function GameLogModal({ videoForQuarter, gameId, leagueId, league
               {homeTeam && (
                 <button
                   onClick={() => setFilterTeam(filterTeam === homeTeam.id ? 'all' : homeTeam.id)}
-                  className={chipBase + (filterTeam === homeTeam.id ? '' : ' border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-[color:var(--mm-ink-soft)] hover:border-[color:var(--mm-muted)]')}
-                  // 팀 컬러가 흰색이면 하드코딩 text-white 가 사라진다 → textOnBg 로 대비색 결정 (2026-08-08 핫픽스)
-                  style={filterTeam === homeTeam.id ? { backgroundColor: homeTeam.color, borderColor: homeTeam.color, color: textOnBg(homeTeam.color) } : undefined}
+                  className={filterTeam === homeTeam.id ? chipActive : chipInactive}
                 >{homeTeam.name}</button>
               )}
               {awayTeam && (
                 <button
                   onClick={() => setFilterTeam(filterTeam === awayTeam.id ? 'all' : awayTeam.id)}
-                  className={chipBase + (filterTeam === awayTeam.id ? '' : ' border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-[color:var(--mm-ink-soft)] hover:border-[color:var(--mm-muted)]')}
-                  style={filterTeam === awayTeam.id ? { backgroundColor: awayTeam.color, borderColor: awayTeam.color, color: textOnBg(awayTeam.color) } : undefined}
+                  className={filterTeam === awayTeam.id ? chipActive : chipInactive}
                 >{awayTeam.name}</button>
               )}
             </div>

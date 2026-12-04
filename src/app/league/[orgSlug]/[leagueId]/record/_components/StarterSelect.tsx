@@ -1,7 +1,6 @@
 import type React from 'react'
 import { AlertTriangle, ArrowLeftRight, Loader2, Play, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { accentOrInk } from '@/lib/util/contrastColor'
 import type { SideView } from '../_lib/sides'
 import type { GameSlot, IrregularPlayer, RosterPlayer, Setter } from '../_lib/types'
 
@@ -51,16 +50,14 @@ export default function StarterSelect({
     const isDragging = draggingPlayerId === p.id
     const otherSide: 'home' | 'away' = side === 'home' ? 'away' : 'home'
     const otherTeamName = side === 'home' ? (selectedSlot?.away_team?.name ?? '어웨이') : (selectedSlot?.home_team?.name ?? '홈')
-    // 팀 시맨틱 색 유지 (홈=파랑 / 어웨이=빨강)
-    const checkedStyle: React.CSSProperties = side === 'home'
-      ? { background: 'rgba(59,130,246,0.15)', border: '1px solid #3b82f6', color: 'var(--mm-ink)' }
-      : { background: 'rgba(239,68,68,0.15)', border: '1px solid #ef4444', color: 'var(--mm-ink)' }
+    // 팀 색 폐지(2026-12-04) — 홈·어웨이 같은 선택 모양(칸 위치·팀 이름표로 구분)
+    const checkedStyle: React.CSSProperties = { background: 'var(--mm-yellow-soft)', border: '1px solid var(--mm-ink)', color: 'var(--mm-ink)' }
     const uncheckedStyle: React.CSSProperties = {
       background: 'var(--mm-panel-alt)',
       border: '1px solid var(--mm-rule)',
       color: 'var(--mm-ink-soft)',
     }
-    const accentClass = side === 'home' ? 'accent-blue-500' : 'accent-red-500'
+    const accentClass = 'accent-[var(--mm-ink)]'
     return (
       <div
         key={p.id}
@@ -243,11 +240,7 @@ export default function StarterSelect({
           <div className="flex items-center justify-between mb-2 px-1">
             <span
               className="text-xs font-bold px-2 py-0.5"
-              style={{
-                color: accentOrInk((ourSide === 'home' ? selectedSlot?.home_team?.color : selectedSlot?.away_team?.color) ?? '#3b82f6'),
-                backgroundColor: `${(ourSide === 'home' ? selectedSlot?.home_team?.color : selectedSlot?.away_team?.color) ?? '#3b82f6'}22`,
-                borderRadius: '4px',
-              }}
+style={{ color: 'var(--mm-ink)', backgroundColor: 'var(--mm-panel-alt)', borderRadius: '4px' }}
             >
               {(ourSide === 'home' ? selectedSlot?.home_team?.name : selectedSlot?.away_team?.name) ?? '우리 팀'}
             </span>
@@ -272,13 +265,12 @@ export default function StarterSelect({
           </div>
         </div>
       ) : (
-      /* 드롭 존 — 홈/어웨이 2컬럼 (홈=파랑 / 어웨이=빨강은 팀 시맨틱 유지) */
+      /* 드롭 존 — 홈/어웨이 2컬럼 (팀 색 없음 — 팀 이름표로 구분, 2026-12-04) */
       /* 두 칸의 **위치만** 이 쿼터의 코트 배치를 따른다. side 값(home/away)은
          그대로 넘어가므로 드롭·전체선택·카드 렌더는 언제나 올바른 팀에 붙는다. */
       <div className="grid grid-cols-2 gap-2 lg:gap-3">
         {[leftSide, rightSide].map(side => {
           const v = sideView(side)
-          const fallback = side === 'home' ? '#3b82f6' : '#ef4444'
           return (
             <div
               key={side}
@@ -287,16 +279,16 @@ export default function StarterSelect({
               onDrop={e => handleDrop(e, side)}
               className="min-h-[180px] p-1 lg:p-2 border lg:border-2 border-dashed transition-colors"
               style={dragOverSide === side
-                ? { borderColor: v.color, background: `${v.color}1A`, borderRadius: '4px' }
+                ? { borderColor: 'var(--mm-ink)', background: 'var(--mm-panel-alt)', borderRadius: '4px' }
                 : { borderColor: 'var(--mm-rule)', borderRadius: '4px' }
               }
             >
               <div className="flex items-center justify-between mb-2 px-1">
                 <span className="text-xs font-bold px-2 py-0.5"
-                  style={{ color: accentOrInk(v.color), backgroundColor: `${v.color}22`, borderRadius: '4px' }}>
+                  style={{ color: 'var(--mm-ink)', backgroundColor: 'var(--mm-panel-alt)', borderRadius: '4px' }}>
                   {v.team?.name ?? (side === 'home' ? '홈팀' : '어웨이팀')}
                 </span>
-                <button onClick={() => selectAllTeam(side)} className="text-xs font-bold cursor-pointer transition-colors duration-200" style={{ color: fallback }}>전체</button>
+                <button onClick={() => selectAllTeam(side)} className="text-xs font-bold cursor-pointer transition-colors duration-200" style={{ color: 'var(--mm-yellow-strong)' }}>전체</button>
               </div>
               <div className="space-y-1">
                 {v.roster.map(p => renderStarterCard(p, side))}

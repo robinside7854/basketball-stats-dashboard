@@ -2,7 +2,7 @@
 // 팀 탭(2026-11-12 운영진 3차) — 두 칸.
 //   ① 팀 성적: 순위 줄(승률 · 최다 연승/연패 한 줄 — 「순 레이팅」은 회원이 알기 어려워 뺐다, 2026-11-14) + 상대 우위(대진마다 한 줄 막대)
 //   ② 팀 지표 대시보드: 공격 · 슛 유형 · 수비 · 턴오버(볼 보호) — 지표마다 세 팀 막대 + 그 지표 순위
-// 순위 번호는 팀 색과 섞이지 않게 무채색(1위만 진한 칸). 팀 색은 막대·점에만.
+// 순위 번호는 팀 색과 섞이지 않게 무채색(1위만 진한 칸). 팀 색(= 유니폼 색, 2026-12-04)은 차트 막대·선·범례에만.
 // 숫자는 teams/_lib/teamBoard.ts 한 벌, 연승·연패는 lib/stats/teamStreaks.ts.
 import { useMemo, useState, type ReactNode } from 'react'
 import { swatchEdge } from '@/lib/util/contrastColor'
@@ -89,7 +89,6 @@ function Standings({ teams, metrics, games }: { teams: BoardTeam[]; metrics: Map
             {/* 좁으면(전체 시즌 5팀) 승·패·무가 다음 줄로 내려간다 — 이름 위에 숫자가 겹쳤다(2026-11-14) */}
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
               <span className="font-jersey font-black text-2xl w-6 tabular-nums" style={{ color: i === 0 ? 'var(--mm-ink)' : 'var(--mm-muted)' }}>{i + 1}</span>
-              <Dot color={t.color} />
               <span className="flex-1 shrink-0">
                 <span className="block font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{t.name}</span>
                 <span className="block text-xs font-bold tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>
@@ -238,7 +237,7 @@ function ShotGroup({ teams, shots }: { teams: BoardTeam[]; shots: ShotMix | null
                         </PieChart>
                     )}
                   </div>
-                  <p className="mt-1 inline-flex items-center gap-1 text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}><Dot color={team.color} size={8} />{team.name}</p>
+                  <p className="mt-1 text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>{team.name}</p>
                 </div>
               )
             })}
@@ -258,7 +257,7 @@ function ShotGroup({ teams, shots }: { teams: BoardTeam[]; shots: ShotMix | null
               return (
                 <li key={s.type} className="flex items-center gap-1.5 px-2 py-1.5 text-xs font-bold" style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}>
                   <span style={{ color: 'var(--mm-muted)' }}>{s.label}</span>
-                  {best ? <><Dot color={best.team.color} size={8} /><span style={{ color: 'var(--mm-ink)' }}>{best.team.name}</span><span className="ml-auto tabular-nums" style={{ color: 'var(--mm-ink)' }}>{best.pct!.toFixed(0)}%</span></> : <span className="ml-auto">—</span>}
+                  {best ? <><span style={{ color: 'var(--mm-ink)' }}>{best.team.name}</span><span className="ml-auto tabular-nums" style={{ color: 'var(--mm-ink)' }}>{best.pct!.toFixed(0)}%</span></> : <span className="ml-auto">—</span>}
                 </li>
               )
             })}

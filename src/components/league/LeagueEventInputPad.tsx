@@ -4,7 +4,7 @@ import { Handshake, CircleDashed, Crosshair, UserPlus, RotateCcw } from 'lucide-
 import { toast } from 'sonner'
 import { useGameStore } from '@/store/gameStore'
 import type { LeaguePlayer } from '@/types/league'
-import { textOnBg, accentOrInk, teamInk } from '@/lib/util/contrastColor'
+import { textOnBg } from '@/lib/util/contrastColor'
 
 type RosterPlayer = LeaguePlayer & { team_id?: string; is_regular?: boolean }
 
@@ -790,13 +790,12 @@ export default function LeagueEventInputPad({
   }
 
   // ── 선수 카드 렌더 ────────────────────────────────────────────
-  function renderPlayerBtn(p: RosterPlayer, teamColor: string, hotkey: string | null = null) {
+  function renderPlayerBtn(p: RosterPlayer, hotkey: string | null = null) {
     const isSelected = selectedPlayer === p.id
     const hasPossession = possessionPlayerId === p.id
-    // 선택 시 배경 = 팀 컬러(또는 소유 표시 초록). 흰/노랑 등 밝은 팀 컬러에서
-    // 텍스트가 안 보이는 것을 방지하기 위해 배경 휘도에 따라 텍스트 컬러 자동 결정.
-    const selectedBg = hasPossession ? '#16a34a' : teamColor
-    const selectedText = textOnBg(selectedBg)
+    // 선택 시 배경 = 진한 잉크(또는 소유 표시 초록). 팀 색 폐지(2026-12-04) — 팀과 상관없이 같은 선택 모양.
+    const selectedBg = hasPossession ? '#16a34a' : 'var(--mm-ink)'
+    const selectedText = hasPossession ? textOnBg('#16a34a') : 'var(--mm-panel)'
     return (
       <button
         key={p.id}
@@ -806,7 +805,7 @@ export default function LeagueEventInputPad({
             ? `shadow-lg ${hasPossession ? 'ring-2 ring-green-300 ring-offset-1 ring-offset-[color:var(--mm-panel)]' : ''}`
             : 'bg-[color:var(--mm-panel-alt)]/80 border-[color:var(--mm-rule)] text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-rule)] hover:border-[color:var(--mm-muted)]'
         } ${(activePlusOneIds !== undefined ? activePlusOneIds.includes(p.id) : p.plus_one) ? 'ring-1 ring-amber-400/60' : ''}`}
-        // 선택 표시는 팀 색 바탕 + 진한 안쪽 테 — 흰색 팀(빅현욱)은 바탕만으로는 고른 티가 안 났다(2026-11-22 운영진)
+        // 선택 표시 = 진한 바탕 + 진한 안쪽 테
         style={isSelected ? { backgroundColor: selectedBg, borderColor: 'var(--mm-ink)', color: selectedText, boxShadow: 'inset 0 0 0 2px var(--mm-ink)' } : {}}
       >
         {p.number != null && (
@@ -882,12 +881,9 @@ export default function LeagueEventInputPad({
       {/* ── 헤더: 선택된 선수 + 마지막 이벤트 + 취소 ── */}
       <div className="flex items-center gap-2 min-h-11 relative">
         {selectedObj ? (() => {
-          // 팀 컬러가 흰/노랑 등 밝은 색이면 흰 텍스트가 안 보이므로 자동 대비 처리
-          const bg = selectedTeam?.color ?? '#3b82f6'
-          const fg = textOnBg(bg)
           return (
             <span className="hidden lg:inline shrink-0 px-3 py-1 rounded-lg text-sm font-bold whitespace-nowrap"
-              style={{ backgroundColor: bg, color: fg, boxShadow: 'inset 0 0 0 1px var(--mm-rule)' }}>
+              style={{ backgroundColor: 'var(--mm-ink)', color: 'var(--mm-panel)' }}>
               {selectedObj.name}{selectedTeam ? ` · ${selectedTeam.name}` : ''}
             </span>
           )
@@ -954,23 +950,23 @@ export default function LeagueEventInputPad({
       <div className="grid grid-cols-2 gap-2">
         <div>
           <div className="flex items-center justify-between mb-1.5 px-2 py-1 rounded-lg"
-            style={{ backgroundColor: `${homeTeam?.color ?? '#3b82f6'}18` }}>
-            <span className="text-xs font-bold" style={{ color: accentOrInk(homeTeam?.color ?? '#3b82f6') }}>{homeTeam?.name ?? '홈팀'}</span>
-            <span className="text-xs font-bold" style={{ color: accentOrInk(homeTeam?.color ?? '#3b82f6') }}>코트 {homeDisplay.length}명</span>
+            style={{ backgroundColor: 'var(--mm-panel-alt)', color: 'var(--mm-ink)' }}>
+            <span className="text-xs font-bold">{homeTeam?.name ?? '홈팀'}</span>
+            <span className="text-xs font-bold">코트 {homeDisplay.length}명</span>
           </div>
           <div className="grid grid-cols-3 gap-1.5">
-            {homeDisplay.map((p, i) => renderPlayerBtn(p, homeTeam?.color ?? '#3b82f6', playerHotkey('home', i)))}
+            {homeDisplay.map((p, i) => renderPlayerBtn(p, playerHotkey('home', i)))}
           </div>
           {renderOpponentRegister('home')}
         </div>
         <div>
           <div className="flex items-center justify-between mb-1.5 px-2 py-1 rounded-lg"
-            style={{ backgroundColor: `${awayTeam?.color ?? '#ef4444'}18` }}>
-            <span className="text-xs font-bold" style={{ color: accentOrInk(awayTeam?.color ?? '#ef4444') }}>{awayTeam?.name ?? '어웨이팀'}</span>
-            <span className="text-xs font-bold" style={{ color: accentOrInk(awayTeam?.color ?? '#ef4444') }}>코트 {awayDisplay.length}명</span>
+            style={{ backgroundColor: 'var(--mm-panel-alt)', color: 'var(--mm-ink)' }}>
+            <span className="text-xs font-bold">{awayTeam?.name ?? '어웨이팀'}</span>
+            <span className="text-xs font-bold">코트 {awayDisplay.length}명</span>
           </div>
           <div className="grid grid-cols-3 gap-1.5">
-            {awayDisplay.map((p, i) => renderPlayerBtn(p, awayTeam?.color ?? '#ef4444', playerHotkey('away', i)))}
+            {awayDisplay.map((p, i) => renderPlayerBtn(p, playerHotkey('away', i)))}
           </div>
           {renderOpponentRegister('away')}
         </div>
@@ -1019,17 +1015,15 @@ export default function LeagueEventInputPad({
               const isShooterTeam = reboundShooterTeamId === team?.id
               return (
                 <div key={team?.id ?? side}>
-                  <p className="t-label mb-1 px-1" style={{ color: accentOrInk(team?.color) }}>
+                  <p className="t-label mb-1 px-1">
                     {team?.name ?? '팀'} · <span className={isShooterTeam ? '' : 'font-black'}>{isShooterTeam ? '공격 리바' : '수비 리바'}</span>
                   </p>
                   <div className="grid grid-cols-3 gap-1.5">
                     {tPlayers.map((p, i) => {
-                      const bg = teamInk(team?.color).bg
                       const hk = playerHotkey(side, i)
                       return (
                         <button key={p.id} onClick={() => doRebound(p.id)}
-                          className="relative py-1 px-1 min-h-11 lg:min-h-[52px] rounded-xl text-sm font-bold cursor-pointer active:scale-95 transition-all"
-                          style={{ backgroundColor: `${bg}cc`, color: textOnBg(bg) }}>
+                          className="relative py-1 px-1 min-h-11 lg:min-h-[52px] rounded-xl text-sm font-bold cursor-pointer active:scale-95 transition-all bg-[color:var(--mm-panel-alt)] border border-[color:var(--mm-rule)] text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-rule)]">
                           {p.name}
                           {hk && <Kbd k={hk} />}
                         </button>
@@ -1182,18 +1176,16 @@ export default function LeagueEventInputPad({
               const isShooterTeam = team?.id === selectedTeamId
               return (
                 <div key={team?.id ?? 'team'}>
-                  <p className="t-label mb-1.5 px-1" style={{ color: accentOrInk(team?.color) }}>
+                  <p className="t-label mb-1.5 px-1">
                     {team?.name ?? '팀'} {isShooterTeam ? '— 어시스트' : '— 다음 공격'}
                   </p>
                   <div className="grid grid-cols-3 gap-1.5">
                     {tPlayers.map((p, i) => {
                       const isShooter = p.id === selectedPlayer
-                      const base = teamInk(team?.color).bg
                       return (
                         <button key={p.id} onClick={() => resolveAssistWithPlayer(p.id)} disabled={isShooter}
-                          className={`relative py-2 min-h-11 rounded-xl text-sm font-bold cursor-pointer active:scale-95 transition-all truncate px-1 disabled:opacity-30 disabled:cursor-not-allowed ${
-                            isShooterTeam ? '' : 'opacity-70'}`}
-                          style={{ backgroundColor: `${base}cc`, color: textOnBg(base) }}>
+                          className={`relative py-2 min-h-11 rounded-xl text-sm font-bold cursor-pointer active:scale-95 transition-all truncate px-1 disabled:opacity-30 disabled:cursor-not-allowed bg-[color:var(--mm-panel-alt)] border border-[color:var(--mm-rule)] text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-rule)] ${
+                            isShooterTeam ? '' : 'opacity-70'}`}>
                           {p.name}
                           {(() => { const hk = playerHotkey(team?.id === homeTeam?.id ? 'home' : 'away', i); return hk ? <Kbd k={hk} /> : null })()}
                         </button>
@@ -1239,16 +1231,14 @@ export default function LeagueEventInputPad({
             const oppTeam = opposing[0]?.team_id === homeTeam?.id ? homeTeam : awayTeam
             return opposing.length > 0 ? (
               <div>
-                <p className="t-label mb-1.5 px-1" style={{ color: accentOrInk(oppTeam?.color) }}>
+                <p className="t-label mb-1.5 px-1">
                   {oppTeam?.name ?? '상대팀'}
                 </p>
                 <div className="grid grid-cols-3 gap-1.5">
                   {opposing.map(p => {
-                    const base = teamInk(oppTeam?.color).bg
                     return (
                     <button key={p.id} onClick={() => handleTovPair(p.id)}
-                      className="py-2 min-h-11 rounded-xl text-sm font-bold cursor-pointer active:scale-95 transition-all"
-                      style={{ backgroundColor: `${base}cc`, color: textOnBg(base) }}>
+                      className="py-2 min-h-11 rounded-xl text-sm font-bold cursor-pointer active:scale-95 transition-all bg-[color:var(--mm-panel-alt)] border border-[color:var(--mm-rule)] text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-rule)]">
                       {p.name}
                     </button>
                     )

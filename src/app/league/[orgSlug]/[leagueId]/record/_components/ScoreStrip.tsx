@@ -1,5 +1,4 @@
 import { ClipboardList, RefreshCw, Zap } from 'lucide-react'
-import { accentOrInk } from '@/lib/util/contrastColor'
 import type { SideView } from '../_lib/sides'
 import type { GameSlot, RosterPlayer, Setter } from '../_lib/types'
 
@@ -29,7 +28,7 @@ export default function ScoreStrip({
       <div className="flex items-stretch min-h-11">
         {/* 좌우는 이 쿼터의 코트 배치를 따른다(위 스코어보드와 같은 sideView) */}
         <div className="flex-1 min-w-0 py-1.5 px-2 lg:py-2 lg:px-3 flex items-center gap-1.5 lg:gap-2">
-          <span className="text-xs font-bold whitespace-nowrap" style={{ color: accentOrInk(sideView(leftSide).color) }}>
+          <span className="text-xs font-bold whitespace-nowrap text-[color:var(--mm-ink)]">
             {sideView(leftSide).team?.name ?? (leftSide === 'home' ? '홈팀' : '어웨이팀')}
           </span>
           <span className="text-2xl font-black text-[color:var(--mm-ink)] tabular-nums leading-none ml-auto">
@@ -44,7 +43,7 @@ export default function ScoreStrip({
           <span className="text-2xl font-black text-[color:var(--mm-ink)] tabular-nums leading-none mr-auto">
             {sideView(rightSide).score}
           </span>
-          <span className="text-xs font-bold whitespace-nowrap" style={{ color: accentOrInk(sideView(rightSide).color) }}>
+          <span className="text-xs font-bold whitespace-nowrap text-[color:var(--mm-ink)]">
             {sideView(rightSide).team?.name ?? (rightSide === 'home' ? '홈팀' : '어웨이팀')}
           </span>
         </div>

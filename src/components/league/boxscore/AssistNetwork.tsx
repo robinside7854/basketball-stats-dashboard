@@ -9,7 +9,6 @@
 // 그림이 못 읽히는 경우(스크린리더·작은 화면)를 위해 같은 내용을 글 목록으로도 둔다.
 import { useId, useMemo, useState, type CSSProperties } from 'react'
 import { Handshake } from 'lucide-react'
-import { accentOrInk, swatchEdge } from '@/lib/util/contrastColor'
 import EmptyState from '@/components/league/ui/EmptyState'
 import Avatar from '@/components/league/ui/Avatar'
 import PlayerName from '@/components/league/ui/PlayerName'
@@ -51,7 +50,7 @@ const chipStyle = (on: boolean): CSSProperties => on
   : { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }
 
 type Edge = { from: string; to: string; count: number }
-type TeamNet = { key: string; name: string; color: string | null; edges: Edge[]; total: number }
+type TeamNet = { key: string; name: string; edges: Edge[]; total: number }
 
 export default function AssistNetwork({ links, games, players, emptyTitle = '이날 어시스트 기록 없음.' }: {
   links: AssistLink[]
@@ -71,7 +70,7 @@ export default function AssistNetwork({ links, games, players, emptyTitle = '이
       const key = l.team_id ?? `none:${l.team_name ?? ''}`
       let t = byTeam.get(key)
       if (!t) {
-        t = { key, name: l.team_name ?? '팀 미정', color: l.team_color, edges: [], total: 0, edgeMap: new Map() }
+        t = { key, name: l.team_name ?? '팀 미정', edges: [], total: 0, edgeMap: new Map() }
         byTeam.set(key, t)
       }
       const ek = `${l.from}>${l.to}`
@@ -81,7 +80,7 @@ export default function AssistNetwork({ links, games, players, emptyTitle = '이
       t.total += l.count
     }
     return [...byTeam.values()]
-      .map(t => ({ key: t.key, name: t.name, color: t.color, total: t.total, edges: [...t.edgeMap.values()].sort((a, b) => b.count - a.count) }))
+      .map(t => ({ key: t.key, name: t.name, total: t.total, edges: [...t.edgeMap.values()].sort((a, b) => b.count - a.count) }))
       .sort((a, b) => b.total - a.total)
   }, [links, scope])
 
@@ -149,10 +148,10 @@ export default function AssistNetwork({ links, games, players, emptyTitle = '이
                   style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
                 >
                   <span className="t-num text-sm font-black w-5 shrink-0" style={{ color: 'var(--mm-muted)' }}>{i + 1}</span>
-                  {/* 두 얼굴이 겹쳐 「패스 → 득점」 한 쌍으로 읽힌다. 팀 색은 테두리로(점 대신). */}
+                  {/* 두 얼굴이 겹쳐 「패스 → 득점」 한 쌍으로 읽힌다. */}
                   <span aria-hidden className="flex shrink-0">
-                    <Avatar src={players.get(e.from)?.photo_url} name={nameOf(e.from)} size={32} ringColor={e.team.color ? accentOrInk(e.team.color) : null} decorative />
-                    <Avatar src={players.get(e.to)?.photo_url} name={nameOf(e.to)} size={32} ringColor={e.team.color ? accentOrInk(e.team.color) : null} decorative className="-ml-2" />
+                    <Avatar src={players.get(e.from)?.photo_url} name={nameOf(e.from)} size={32} decorative />
+                    <Avatar src={players.get(e.to)?.photo_url} name={nameOf(e.to)} size={32} decorative className="-ml-2" />
                   </span>
                   <span className="text-base font-semibold truncate min-w-0" title={`${nameOf(e.from)} → ${nameOf(e.to)}`} style={{ color: 'var(--mm-ink)' }}>
                     <PlayerName id={e.from} name={nameOf(e.from)} hitArea={false} /> <span aria-label="에서" style={{ color: 'var(--mm-muted)' }}>→</span> <PlayerName id={e.to} name={nameOf(e.to)} hitArea={false} />
@@ -178,7 +177,8 @@ export default function AssistNetwork({ links, games, players, emptyTitle = '이
 
 function TeamNetwork({ team, players }: { team: TeamNet; players: Map<string, AssistPlayer> }) {
   const uid = useId().replace(/:/g, '')
-  const stroke = accentOrInk(team.color)
+  // 한 칸 = 한 팀이라 팀 색이 구분할 것이 없다(팀 색 폐지 2026-12-04) — 중립 잉크
+  const stroke = 'var(--mm-ink-soft)'
   const nameOf = (id: string) => players.get(id)?.name ?? '?'
   const openPlayerCard = useOpenPlayerCard()
 
@@ -211,7 +211,6 @@ function TeamNetwork({ team, players }: { team: TeamNet; players: Map<string, As
       aria-label={`${team.name} 어시스트 네트워크`}
     >
       <div className="flex items-center gap-2 mb-1 min-w-0">
-        <span aria-hidden className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: team.color ?? 'var(--mm-muted)', boxShadow: swatchEdge(team.color ?? 'var(--mm-muted)') }} />
         <span className="font-jersey font-bold text-sm truncate min-w-0" title={team.name ?? undefined} style={{ color: 'var(--mm-ink)' }}>{team.name}</span>
         <span className="ml-1 text-xs font-bold tabular-nums shrink-0" style={{ color: 'var(--mm-muted)' }}>어시스트 {team.total}개</span>
       </div>

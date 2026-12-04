@@ -1,6 +1,5 @@
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { accentOrInk } from '@/lib/util/contrastColor'
 import type { GameSlot, Setter } from '../_lib/types'
 
 // 경기 종료(마감) 모달 (호출부가 showComplete 일 때만 그린다)
@@ -56,14 +55,14 @@ export default function CompleteModal({
           <div className="bg-[color:var(--mm-panel-alt)] rounded-xl p-4 text-center">
             <div className="flex items-center justify-center gap-4">
               <div>
-                <p className="text-xs text-[color:var(--mm-muted)] mb-1" style={{ color: accentOrInk(selectedSlot?.home_team?.color) }}>
+                <p className="text-xs text-[color:var(--mm-muted)] mb-1">
                   {selectedSlot?.home_team?.name ?? '홈'}
                 </p>
                 <p className="text-3xl font-black text-[color:var(--mm-ink)]">{liveScore.home}</p>
               </div>
               <span className="text-[color:var(--mm-muted)] font-bold text-lg">vs</span>
               <div>
-                <p className="text-xs text-[color:var(--mm-muted)] mb-1" style={{ color: accentOrInk(selectedSlot?.away_team?.color) }}>
+                <p className="text-xs text-[color:var(--mm-muted)] mb-1">
                   {selectedSlot?.away_team?.name ?? '어웨이'}
                 </p>
                 <p className="text-3xl font-black text-[color:var(--mm-ink)]">{liveScore.away}</p>

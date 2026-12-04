@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react'
 import { ChevronUp, ChevronDown } from 'lucide-react'
 import type { LeaguePlayer } from '@/types/league'
 import dynamic from 'next/dynamic'
-import { accentOrInk } from '@/lib/util/contrastColor'
 
 const PlayerQuickViewModal = dynamic(() => import('@/components/league/PlayerQuickViewModal'), { ssr: false })
 
@@ -54,14 +53,6 @@ function pct(made: number, att: number): string {
   return att > 0 ? `${Math.round(made / att * 100)}%` : '-'
 }
 
-// 팀 색이 없을 때의 폴백. 예전엔 회색 hex 리터럴을 accentOrInk 에 흘려보냈는데 그 값이
-// 라이트 모드에서 2.9:1 이라 토큰으로 바꿨다(accentOrInk 는 hex 만 계산할 수 있어 분기한다).
-function teamAccent(color?: string): string {
-  return color ? accentOrInk(color) : 'var(--mm-muted)'
-}
-function teamTint(color?: string): string {
-  return color ? `${color}22` : 'var(--mm-panel-alt)'
-}
 
 function pctVal(made: number, att: number): number {
   return att > 0 ? made / att : -1
@@ -193,13 +184,13 @@ export default function LeagueStatsPanel({
     )
   }
 
-  function renderSubtotal(label: string, color: string | undefined, t: Partial<PlayerStat>) {
+  function renderSubtotal(label: string, t: Partial<PlayerStat>) {
     const fgm = t.fgm ?? 0; const fga = t.fga ?? 0
     const fg3m = t.fg3m ?? 0; const fg3a = t.fg3a ?? 0
     const ftm = t.ftm ?? 0; const fta = t.fta ?? 0
     return (
       <tr className="bg-[color:var(--mm-panel-alt)] border-t border-[color:var(--mm-rule)] font-bold">
-        <td className="t-td text-left" style={{ color: teamAccent(color) }}>{label} 소계</td>
+        <td className="t-td text-left" style={{ color: 'var(--mm-ink)' }}>{label} 소계</td>
         <td className="t-td-key">{t.pts ?? 0}</td>
         <td className="t-td">{t.reb ?? 0}</td>
         <td className="t-td">{t.ast ?? 0}</td>
@@ -216,13 +207,13 @@ export default function LeagueStatsPanel({
     )
   }
 
-  function renderHeader(label: string, color: string | undefined) {
+  function renderHeader(label: string) {
     return (
       <tr>
         <td colSpan={COL_COUNT} className="pt-2 pb-1">
           <div
             className="inline-block px-2 py-0.5 rounded t-label font-bold"
-            style={{ color: teamAccent(color), backgroundColor: teamTint(color) }}
+            style={{ color: 'var(--mm-ink)', backgroundColor: 'var(--mm-panel-alt)' }}
           >
             {label}
           </div>
@@ -340,14 +331,14 @@ export default function LeagueStatsPanel({
       {homePlayers.length > 0 && (
         <>
           <div className="inline-block px-2 py-0.5 rounded t-label font-bold mb-1"
-            style={{ color: teamAccent(homeTeam?.color), backgroundColor: teamTint(homeTeam?.color) }}>
+            style={{ color: 'var(--mm-ink)', backgroundColor: 'var(--mm-panel-alt)' }}>
             {homeTeam?.name ?? '홈팀'}
           </div>
           <div className="space-y-1.5">
             {homeStats.map(s => <MobileCard key={s.player_id} s={s} p={homePlayerMap[s.player_id]} />)}
           </div>
           <div className="bg-[color:var(--mm-panel-alt)] rounded-lg px-2.5 py-1.5 text-base flex items-center justify-between gap-2 flex-wrap">
-            <span style={{ color: teamAccent(homeTeam?.color) }} className="font-bold">{homeTeam?.name ?? '홈팀'} 합계</span>
+            <span style={{ color: 'var(--mm-ink)' }} className="font-bold">{homeTeam?.name ?? '홈팀'} 합계</span>
             <span className="t-num text-[color:var(--mm-ink-soft)]">PTS <b className="text-[color:var(--mm-ink)]">{homeTotals.pts ?? 0}</b> · REB {homeTotals.reb ?? 0} · AST {homeTotals.ast ?? 0}</span>
           </div>
         </>
@@ -355,14 +346,14 @@ export default function LeagueStatsPanel({
       {awayPlayers.length > 0 && (
         <>
           <div className="inline-block px-2 py-0.5 rounded t-label font-bold mt-3 mb-1"
-            style={{ color: teamAccent(awayTeam?.color), backgroundColor: teamTint(awayTeam?.color) }}>
+            style={{ color: 'var(--mm-ink)', backgroundColor: 'var(--mm-panel-alt)' }}>
             {awayTeam?.name ?? '어웨이팀'}
           </div>
           <div className="space-y-1.5">
             {awayStats.map(s => <MobileCard key={s.player_id} s={s} p={awayPlayerMap[s.player_id]} />)}
           </div>
           <div className="bg-[color:var(--mm-panel-alt)] rounded-lg px-2.5 py-1.5 text-base flex items-center justify-between gap-2 flex-wrap">
-            <span style={{ color: teamAccent(awayTeam?.color) }} className="font-bold">{awayTeam?.name ?? '어웨이팀'} 합계</span>
+            <span style={{ color: 'var(--mm-ink)' }} className="font-bold">{awayTeam?.name ?? '어웨이팀'} 합계</span>
             <span className="t-num text-[color:var(--mm-ink-soft)]">PTS <b className="text-[color:var(--mm-ink)]">{awayTotals.pts ?? 0}</b> · REB {awayTotals.reb ?? 0} · AST {awayTotals.ast ?? 0}</span>
           </div>
         </>
@@ -373,13 +364,13 @@ export default function LeagueStatsPanel({
       <table className="mm-fit">
         <thead>{renderThead()}</thead>
         <tbody className="divide-y divide-[color:var(--mm-rule)]">
-          {homePlayers.length > 0 && renderHeader(homeTeam?.name ?? '홈팀', homeTeam?.color)}
+          {homePlayers.length > 0 && renderHeader(homeTeam?.name ?? '홈팀')}
           {homeStats.map(s => renderRow(s, homePlayerMap[s.player_id]))}
-          {homePlayers.length > 0 && renderSubtotal(homeTeam?.name ?? '홈팀', homeTeam?.color, homeTotals)}
+          {homePlayers.length > 0 && renderSubtotal(homeTeam?.name ?? '홈팀', homeTotals)}
 
-          {awayPlayers.length > 0 && renderHeader(awayTeam?.name ?? '어웨이팀', awayTeam?.color)}
+          {awayPlayers.length > 0 && renderHeader(awayTeam?.name ?? '어웨이팀')}
           {awayStats.map(s => renderRow(s, awayPlayerMap[s.player_id]))}
-          {awayPlayers.length > 0 && renderSubtotal(awayTeam?.name ?? '어웨이팀', awayTeam?.color, awayTotals)}
+          {awayPlayers.length > 0 && renderSubtotal(awayTeam?.name ?? '어웨이팀', awayTotals)}
         </tbody>
         <tfoot>
           <tr className="text-[color:var(--mm-ink-soft)] border-t-2 border-[color:var(--mm-rule)]">

@@ -7,7 +7,7 @@
 //   · 크기는 5단(24/32/40/56/80) 중에서 고른다 — 중간값을 만들면 다시 갈라진다.
 //   · 사진은 next/image(fill) — next.config 의 Supabase 호스트만 옵티마이저를 탄다.
 //     ⚠ 허용되지 않은 호스트를 next/image 에 넘기면 렌더 자체가 터지므로, 그 경우엔 <img> 로 내린다.
-//   · 팀 색 테두리(ringColor)는 호출부가 accentOrInk 등으로 대비를 맞춰 넘긴다.
+//   · 강조 테두리(ringColor)는 「나」 표시 같은 강조에만 쓴다 — 팀 색 테두리는 2026-12-04 폐지(팀 색 = 유니폼 색, 차트에만).
 
 import Image from 'next/image'
 
@@ -20,7 +20,7 @@ interface Props {
   /** 대체 글자(첫 글자)와 alt 의 출처 */
   name: string
   size?: AvatarSize
-  /** 팀 색 테두리 — 없으면 1px rule */
+  /** 강조 테두리(예: 나 = 노랑) — 없으면 1px rule. 팀 색 테두리로 쓰지 않는다 */
   ringColor?: string | null
   /** 이름이 바로 옆에 적혀 있으면 true — 스크린리더가 같은 이름을 두 번 읽지 않게 한다 */
   decorative?: boolean

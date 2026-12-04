@@ -196,7 +196,7 @@ export default function VideoColumn({
           {gameStarted && (
             // 폰·태블릿은 숨긴다(2026-11-07 운영진) — 영상을 가리고, 같은 점수가 영상 아래 점수줄에 이미 있다
             <div className="hidden lg:block absolute top-2 left-2 z-10 pointer-events-none">
-              {/* 좌우는 이 쿼터의 코트 배치를 따른다(sidesFlipped). 팀명·색·점수를
+              {/* 좌우는 이 쿼터의 코트 배치를 따른다(sidesFlipped). 팀명·점수를
                   한 묶음(sideView)으로 꺼내 쓰므로 셋이 따로 놀 수 없다. */}
               <div className="flex items-stretch gap-px rounded-xl overflow-hidden shadow-2xl bg-black/80 backdrop-blur-sm border border-white/10 text-[#fff]">
                 {(() => {
@@ -204,7 +204,7 @@ export default function VideoColumn({
                   const R = sideView(rightSide)
                   const cell = (v: ReturnType<typeof sideView>) => (
                     <div className="flex flex-col items-center px-3 py-1.5 min-w-[64px] max-w-[140px]">
-                      <span className="text-xs font-bold truncate w-full text-center" style={{ color: v.color }}>
+                      <span className="text-xs font-bold truncate w-full text-center">
                         {v.team?.name ?? v.label}
                       </span>
                       <span className="text-2xl lg:text-3xl font-black tabular-nums leading-none mt-0.5">

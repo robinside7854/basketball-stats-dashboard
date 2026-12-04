@@ -4,7 +4,7 @@
 // mm-* 팔레트 · font-jersey · rounded 최소 · 그라디언트 제거
 import { useEffect, useState } from 'react'
 import { Trophy, ShieldCheck, Flame, HandCoins, Target, Activity, Zap, TrendingUp } from 'lucide-react'
-import { accentOrInk, swatchEdge } from '@/lib/util/contrastColor'
+import { swatchEdge } from '@/lib/util/contrastColor'
 import { ShimmerRows } from '@/components/league/teams/TeamsSkeleton'
 
 /** 하루치 최다 기록 카드는 경기일이 이만큼 쌓여야 뜻이 있다 — 분기 초엔 「최다」가 전부 같은 하루라 7장이 비슷하다 */
@@ -202,7 +202,7 @@ export default function TeamInsights({ leagueId, teamId, quarterId, teamColor }:
                   <div className="flex items-center justify-end gap-2 min-h-[28px]">
                     <span
                       className="t-num text-sm font-bold"
-                      style={{ color: teamWins ? accentOrInk(teamColor) : 'var(--mm-muted)' }}
+                      style={{ color: teamWins ? 'var(--mm-ink)' : 'var(--mm-muted)' }}
                     >
                       {row.team}{row.suffix}
                     </span>

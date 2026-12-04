@@ -11,7 +11,6 @@ import { useOpenPlayerCard } from '@/contexts/PlayerCardContext'
 import { useState, useEffect, useCallback, useRef, Fragment } from 'react'
 import { useOptionalCurrentUser } from '@/contexts/LeagueAuthContext'
 import { ChevronDown, ChevronUp, Youtube, Trophy, Flame, FastForward, Hand, Handshake, Shield, Zap, Target, Sparkles, ExternalLink, CalendarX, AlertTriangle, CloudOff, UserX, Swords } from 'lucide-react'
-import { textOnBg, swatchEdge } from '@/lib/util/contrastColor'
 import Avatar from '@/components/league/ui/Avatar'
 import EmptyState from '@/components/league/ui/EmptyState'
 import SegmentedTabs from '@/components/league/ui/SegmentedTabs'
@@ -25,7 +24,7 @@ import { PenLine } from 'lucide-react'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { tallyDayRecord, identityKeyOf } from '@/lib/stats/dayRecord'
 
-import { type DdMap, ddMapOf, type PlayerPick, type PlayerRow, type GameData, type DailyStat, type TeamAgg, MyIdCtx, MINE_OUTLINE, MeTag, PlayerName, ringOf, sumLine, type TotalOpts, type QuarterStandings, withRanks, RankBadge, StatTable, MobileStatCards } from '@/components/league/boxscore/statTable'
+import { type DdMap, ddMapOf, type PlayerPick, type PlayerRow, type GameData, type DailyStat, type TeamAgg, MyIdCtx, MINE_OUTLINE, MeTag, PlayerName, sumLine, type TotalOpts, type QuarterStandings, withRanks, RankBadge, StatTable, MobileStatCards } from '@/components/league/boxscore/statTable'
 type BoxTab = 'result' | 'players'
 const BOX_TABS: readonly BoxTab[] = ['result', 'players']
 // 마지막으로 본 탭 — 같은 탭 세션 안에서 다른 날짜 박스스코어로 넘어가도 이어진다(2026-10-15)
@@ -126,7 +125,7 @@ function DailyLeaders({ stats, onPlayerPick }: { stats: DailyStat[]; onPlayerPic
             </div>
             {/* 얼굴(40) 옆에 이름·기록 두 줄 — 이름 칸이 카드 폭을 다 쓴다 */}
             <div className="flex items-center gap-2 min-w-0 mt-0.5">
-              {p && <Avatar src={p.photo_url} name={p.name} size={40} ringColor={ringOf(p.team_color)} decorative />}
+              {p && <Avatar src={p.photo_url} name={p.name} size={40} decorative />}
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1 min-w-0">
                   {p
@@ -158,10 +157,10 @@ function gameNumLabel(g: GameData): string {
 //   이 경기에선 DD 가 아닌 선수에게 칩이 붙는다.
 function GameBoxscore({ game, onPlayerPick }: { game: GameData; onPlayerPick?: PlayerPick }) {
   const dd = ddMapOf(game.players)
-  const sides: { key: string; name: string; color: string | null; rows: PlayerRow[] }[] = []
+  const sides: { key: string; name: string; rows: PlayerRow[] }[] = []
   for (const t of [game.home_team, game.away_team]) {
     if (!t) continue
-    sides.push({ key: t.id, name: t.name, color: t.color, rows: game.players.filter(p => p.team_id === t.id) })
+    sides.push({ key: t.id, name: t.name, rows: game.players.filter(p => p.team_id === t.id) })
   }
   // 이 경기의 두 팀 어디에도 안 붙은 줄(옛 기록) — 버리지 않고 소속 팀 이름으로 따로 모은다
   const known = new Set(sides.map(x => x.key))
@@ -169,7 +168,7 @@ function GameBoxscore({ game, onPlayerPick }: { game: GameData; onPlayerPick?: P
     if (p.team_id && known.has(p.team_id)) continue
     const key = p.team_id ?? 'none'
     let side = sides.find(x => x.key === key)
-    if (!side) { side = { key, name: p.team_name ?? '팀 미정', color: p.team_color, rows: [] }; sides.push(side) }
+    if (!side) { side = { key, name: p.team_name ?? '팀 미정', rows: [] }; sides.push(side) }
     side.rows.push(p)
   }
   const visible = sides.filter(x => x.rows.length > 0)
@@ -182,9 +181,8 @@ function GameBoxscore({ game, onPlayerPick }: { game: GameData; onPlayerPick?: P
           <section key={side.key} aria-label={`${side.name} 선수 기록`}>
             <div
               className="flex items-center gap-2 mb-2 pb-1.5 min-w-0"
-              style={{ borderBottom: `3px solid ${side.color ?? 'var(--mm-rule)'}` }}
+              style={{ borderBottom: '2px solid var(--mm-rule)' }}
             >
-              <span aria-hidden className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: side.color ?? 'var(--mm-muted)', boxShadow: swatchEdge(side.color ?? 'var(--mm-muted)') }} />
               <span className="font-jersey font-bold text-base truncate min-w-0" title={side.name ?? undefined} style={{ color: 'var(--mm-ink)' }}>{side.name}</span>
               <span className="ml-1 text-sm font-black tabular-nums shrink-0" style={{ color: 'var(--mm-ink-soft)' }}>{total.pts}점</span>
             </div>
@@ -428,7 +426,6 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                         >
                           <div className="flex items-center gap-2 mb-2 min-w-0">
                             <RankBadge rank={rank} />
-                            <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: r.color ?? 'var(--mm-muted)', boxShadow: swatchEdge(r.color ?? 'var(--mm-muted)') }} />
                             <span
                               className="font-jersey font-bold text-sm truncate min-w-0"
                               title={r.name ?? undefined}
@@ -478,7 +475,6 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                         <li key={t.key} className="flex items-center gap-2.5 px-3 py-2.5 min-w-0"
                           style={{ background: 'var(--mm-panel)', borderTop: i === 0 ? undefined : '1px solid var(--mm-rule)' }}>
                           <RankBadge rank={rank} />
-                          <span aria-hidden className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: t.color ?? 'var(--mm-muted)', boxShadow: swatchEdge(t.color ?? 'var(--mm-muted)') }} />
                           <span className="font-bold text-sm min-w-0 flex-1 leading-snug" style={{ color: 'var(--mm-ink)', wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>{t.name}</span>
                           {/* 폰에서 이름이 잘려 보였다(2026-11-04) — 전적·승률을 오른쪽 두 줄로 쌓아 이름 자리를 넓혔다 */}
                           <span className="flex flex-col items-end shrink-0 leading-tight">
@@ -535,7 +531,6 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                     const live = !g.is_complete && g.is_started
                     const row = (team: GameData['home_team'], score: number, win: boolean) => (
                       <span className="flex items-center gap-1 min-w-0">
-                        <span aria-hidden className="w-2 h-2 rounded-full shrink-0" style={{ background: team?.color ?? 'var(--mm-rule)', boxShadow: swatchEdge(team?.color ?? 'var(--mm-rule)') }} />
                         <span className={`min-w-0 flex-1 truncate text-[12px] sm:text-xs ${win ? 'font-black' : 'font-semibold'}`}
                           style={{ color: win ? 'var(--mm-ink)' : 'var(--mm-muted)', wordBreak: 'keep-all' }} title={team?.name ?? '미정'}>{team?.name ?? '미정'}</span>
                         <span className="font-jersey font-black tabular-nums leading-none text-lg sm:text-xl shrink-0"
@@ -646,7 +641,6 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                                 letterSpacing: '-0.005em',
                               }}
                             >{g.home_team?.name ?? '미정'}</span>
-                            {g.home_team && <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: g.home_team.color, boxShadow: swatchEdge(g.home_team.color) }} />}
                             <span
                               className="text-xl sm:text-2xl font-jersey font-black tabular-nums shrink-0"
                               style={{ color: homeWin ? 'var(--mm-ink)' : g.is_complete ? (draw ? 'var(--mm-ink-soft)' : 'var(--mm-muted)') : 'var(--mm-ink-soft)' }}
@@ -661,7 +655,6 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                               className="text-xl sm:text-2xl font-jersey font-black tabular-nums shrink-0"
                               style={{ color: awayWin ? 'var(--mm-ink)' : g.is_complete ? (draw ? 'var(--mm-ink-soft)' : 'var(--mm-muted)') : 'var(--mm-ink-soft)' }}
                             >{g.away_score}</span>
-                            {g.away_team && <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: g.away_team.color, boxShadow: swatchEdge(g.away_team.color) }} />}
                             <span
                               className="font-jersey font-bold text-sm truncate min-w-0"
                               title={g.away_team?.name ?? '미정'}
@@ -704,7 +697,6 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                                       390px 에서 「챗지피지기」 행이 표를 7px 넘겼다. */}
                                   <th scope="row" className="text-left py-1.5 pr-2 text-sm" style={{ color: 'var(--mm-ink-soft)' }}>
                                     <span className="inline-flex items-center gap-1.5 min-w-0 max-w-[6rem]">
-                                      {row.team && <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: row.team.color, boxShadow: swatchEdge(row.team.color) }} />}
                                       <span className="truncate" title={row.team?.name ?? '미정'}>{row.team?.name ?? '미정'}</span>
                                     </span>
                                   </th>
@@ -862,10 +854,8 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                       type="button"
                       className="mm-press px-2 py-1.5 text-xs font-bold whitespace-nowrap transition-colors duration-200 cursor-pointer min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
                       style={teamFilter === t.id
-                        // 팀 컬러가 흰색 등 밝은 색이면 하드코딩 '#fff' 텍스트가 사라진다 →
-                        // 배경 밝기에 맞춰 textOnBg 로 대비색 자동 결정 (2026-08-08 핫픽스).
-                        // t.color 가 없어 mm-yellow 폴백일 땐 기존처럼 mm-black 유지.
-                        ? { backgroundColor: t.color ?? 'var(--mm-yellow)', borderColor: t.color ?? 'var(--mm-yellow)', border: '1px solid', color: t.color ? textOnBg(t.color) : 'var(--mm-black)', borderRadius: 'var(--mm-radius-chip)' }
+                        // 팀 색 폐지(2026-12-04) — 고른 칩은 「전체」와 같은 모양
+                        ? { background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)', borderRadius: 'var(--mm-radius-chip)' }
                         : { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}
                     >{t.name}</button>
                   ))}
@@ -878,8 +868,8 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                 <div className="flex items-center gap-1.5" role="group" aria-label="상대 팀 필터">
                   <span className="text-xs font-bold whitespace-nowrap shrink-0" style={{ color: 'var(--mm-muted)' }}>상대</span>
                   <div className="mm-seg mm-seg-full gap-1.5 flex-1 min-w-0">
-                  {[{ id: 'all', name: '전체', color: null as string | null, rec: '' }, ...opponents.map(o => ({
-                    id: o.id, name: o.name, color: o.color,
+                  {[{ id: 'all', name: '전체', rec: '' }, ...opponents.map(o => ({
+                    id: o.id, name: o.name,
                     rec: o.w + o.l + o.d > 0 ? `${o.w}승 ${o.l}패${o.d ? ` ${o.d}무` : ''}` : '',
                   }))].map(o => {
                     const on = oppFilter === o.id
@@ -895,7 +885,6 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                           : { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}
                       >
                         <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                          {o.color && <span aria-hidden className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: o.color, boxShadow: swatchEdge(o.color) }} />}
                           {o.name}
                         </span>
                         {o.rec && <span className="font-semibold tabular-nums whitespace-nowrap" style={{ opacity: 0.75 }}>{o.rec}</span>}
@@ -1131,8 +1120,6 @@ function TeamComparePanel({ games }: { games: GameData[] }) {
             const active = p.key === activePairKey
             const nameA = teamMeta.get(p.a)?.name ?? '?'
             const nameB = teamMeta.get(p.b)?.name ?? '?'
-            const colA = teamMeta.get(p.a)?.color ?? 'var(--mm-muted)'
-            const colB = teamMeta.get(p.b)?.color ?? 'var(--mm-muted)'
             return (
               <button
                 key={p.key}
@@ -1144,11 +1131,9 @@ function TeamComparePanel({ games }: { games: GameData[] }) {
                   ? { background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }
                   : { background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink-soft)', borderRadius: 'var(--mm-radius-ctl)' }}
               >
-                <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: colA, boxShadow: swatchEdge(colA) }} />
                 <span className="truncate min-w-0" title={nameA}>{nameA}</span>
                 <span className="opacity-70 shrink-0">vs</span>
                 <span className="truncate min-w-0" title={nameB}>{nameB}</span>
-                <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: colB, boxShadow: swatchEdge(colB) }} />
               </button>
             )
           })}

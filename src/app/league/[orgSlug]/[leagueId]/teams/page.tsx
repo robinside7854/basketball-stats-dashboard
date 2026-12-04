@@ -26,7 +26,7 @@ import { type GridGame } from '@/components/league/TeamDailyRecordGrid'
 import TeamBoard from '@/components/league/teams/TeamBoard'
 import QuarterTrophies from '@/components/league/teams/QuarterTrophies'
 import { VersusBar } from '@/components/league/ui/viz'
-import { textOnBg, accentOrInk, swatchEdge } from '@/lib/util/contrastColor'
+import { swatchEdge } from '@/lib/util/contrastColor'
 import { tovPct, teamRatingsFromLines } from '@/lib/stats/advanced'
 import type { TeamForm } from '@/lib/stats/standings'
 
@@ -37,14 +37,14 @@ function OnPanel({ children }: { children: ReactNode }) {
   return <div style={{ background: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-chip)' }}>{children}</div>
 }
 
-// 팀 내 1위 칩의 작은 얼굴 — 사진이 없으면 팀색 바탕 + 이름(성 뺀) 글자
-function LeaderAvatar({ name, photoUrl, color }: { name: string; photoUrl?: string | null; color: string }) {
+// 팀 내 1위 칩의 작은 얼굴 — 사진이 없으면 중립 바탕 + 이름(성 뺀) 글자
+function LeaderAvatar({ name, photoUrl }: { name: string; photoUrl?: string | null }) {
   return (
-    <div className="relative w-10 h-10 rounded-full overflow-hidden shrink-0" style={{ border: '1px solid var(--mm-rule)', background: photoUrl ? 'var(--mm-panel)' : color }}>
+    <div className="relative w-10 h-10 rounded-full overflow-hidden shrink-0" style={{ border: '1px solid var(--mm-rule)', background: photoUrl ? 'var(--mm-panel)' : 'var(--mm-panel-alt)' }}>
       {photoUrl ? (
         <Image src={photoUrl} alt="" fill sizes="40px" className="object-cover object-top" />
       ) : (
-        <span className="absolute inset-0 flex items-center justify-center text-xs font-black" style={{ color: textOnBg(color) }} aria-hidden>
+        <span className="absolute inset-0 flex items-center justify-center text-xs font-black" style={{ color: 'var(--mm-ink)' }} aria-hidden>
           {name.length > 1 ? name.slice(1, 3) : name}
         </span>
       )}
@@ -188,11 +188,10 @@ function SortIcon({ active, dir }: { active: boolean; dir: 'asc'|'desc' }) {
 }
 
 function StatsTable({
-  players, leaderId, color, viewMode, statMode,
+  players, leaderId, viewMode, statMode,
 }: {
   players: PlayerStat[]
   leaderId?: string | null
-  color?: string
   viewMode: 'avg'|'total'
   statMode: StatMode
 }) {
@@ -270,7 +269,7 @@ function StatsTable({
                   style={rank != null && rank <= 3
                     ? { background: `var(--rank-${rank}-bg)`, color: `var(--rank-${rank}-fg)`, borderRadius: 'var(--mm-radius-chip)' }
                     : { background: 'var(--mm-panel-alt)', color: 'var(--mm-muted)', borderRadius: 'var(--mm-radius-chip)' }}>{rank ?? '—'}</span>
-                <Avatar src={p.photo_url} name={p.name} size={40} ringColor={color ? accentOrInk(color) : undefined} decorative />
+                <Avatar src={p.photo_url} name={p.name} size={40} decorative />
                 {isLeader && <Crown size={14} role="img" aria-label="리더" className="shrink-0" style={{ color: 'var(--mm-ink-soft)' }}><title>리더</title></Crown>}
                 <div className="flex-1 min-w-0">
                   <div className="font-bold text-base break-keep" style={{ color: 'var(--mm-ink)', wordBreak: 'break-word', overflowWrap: 'anywhere', lineHeight: 1.2 }}>
@@ -279,7 +278,7 @@ function StatsTable({
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="font-jersey font-black tabular-nums leading-none" style={{ color: ok ? accentOrInk(color) : 'var(--mm-muted)', fontSize: '26px' }}>{fmt(sortKey, v)}</div>
+                  <div className="font-jersey font-black tabular-nums leading-none" style={{ color: ok ? 'var(--mm-ink)' : 'var(--mm-muted)', fontSize: '26px' }}>{fmt(sortKey, v)}</div>
                   <Sub text={ok ? subText(p, sortKey) : `시도 부족 · ${subText(p, sortKey) ?? ''}`} />
                   <div className="t-label mt-0.5 flex items-center justify-end" style={{ color: 'var(--mm-muted)' }}>
                     <StatHeader term={sortCol.term} label={sortCol.label} />
@@ -363,7 +362,6 @@ function StatsTable({
                   const short = isSortCol && !ok
                   const baseClass = CELL_COLOR[key] ?? 'text-[color:var(--mm-ink-soft)]'
                   const style = {
-                    ...(isSortCol && color && !short ? { color: accentOrInk(color) } : {}),
                     ...(short ? { color: 'var(--mm-muted)' } : {}),
                     ...(key === 'three_share' ? { borderLeft: '1px solid var(--mm-rule)' } : {}),
                   }
@@ -533,11 +531,8 @@ function TeamDetailPanel({
 
   return (
     <SectionCard variant="standalone" pad="none" className="mt-3 relative">
-      {/* 팀 컬러 좌측 accent bar */}
-      <div className="absolute top-0 left-0 bottom-0 w-1" style={{ background: team.color }} aria-hidden />
       {/* Header */}
       <div className="pl-5 pr-16 py-4 lg:pl-6 flex flex-wrap items-center gap-x-3 gap-y-1" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
-        <div className="w-3.5 h-3.5 rounded-full shrink-0" style={{ backgroundColor: team.color, boxShadow: swatchEdge(team.color) }} />
         <span className="font-bold" style={{ color: 'var(--mm-ink)', fontSize: '24px', letterSpacing: '-0.005em' }}>{team.name}</span>
         <span className="text-sm font-black" style={{ color: 'var(--mm-muted)' }}>라커룸</span>
         {/* 승·패는 바로 위 팀 카드 머리(승률 · N경기 + 승패 막대)에 이미 있다 — 여기서 다시 쓰지 않는다 */}
@@ -627,13 +622,13 @@ function TeamDetailPanel({
                       className="px-3 py-2.5 flex items-center gap-2.5 text-left transition-colors cursor-pointer hover:bg-[color:var(--mm-yellow-soft)] min-w-0"
                       style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
                     >
-                      {item.player && <LeaderAvatar name={item.player.name} photoUrl={item.player.photo_url} color={team.color} />}
+                      {item.player && <LeaderAvatar name={item.player.name} photoUrl={item.player.photo_url} />}
                       <div className="min-w-0">
                         <div className="t-label" style={{ color: 'var(--mm-muted)' }}>{item.label}</div>
                         {/* 띄어쓰기 없는 긴 이름만 칸 안에서 접힌다(3글자 이름은 그대로 한 줄) */}
                         <div className="font-bold" style={{ color: 'var(--mm-ink)', fontSize: '16px', overflowWrap: 'anywhere' }}>{item.player?.name}</div>
                         {/* 폰 2칸에서 「스틸+블록 2.1」이 칸을 넘쳤다(2026-11-08) — 띄어쓰기 자리에서 줄을 넘긴다 */}
-                        <div className="text-xs font-black tabular-nums" style={{ color: accentOrInk(team.color), wordBreak: 'keep-all' }}>{item.val}</div>
+                        <div className="text-xs font-black tabular-nums" style={{ color: 'var(--mm-ink-soft)', wordBreak: 'keep-all' }}>{item.val}</div>
                       </div>
                     </button>
                   ))}
@@ -1079,7 +1074,6 @@ function LeagueTeamsPageInner() {
                 <Link key={o.identityKey} href={`${base}/stats?team=${encodeURIComponent(o.displayName)}`}
                   className="mm-press min-h-11 px-3 inline-flex items-center gap-2 text-sm font-bold"
                   style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', color: 'var(--mm-ink)', background: 'var(--mm-panel-alt)' }}>
-                  <span aria-hidden className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: o.color, boxShadow: swatchEdge(o.color) }} />
                   <span className="min-w-0 flex-1 whitespace-nowrap">{o.displayName}</span>
                   <ChevronRight size={16} aria-hidden className="shrink-0" style={{ color: 'var(--mm-muted)' }} />
                 </Link>

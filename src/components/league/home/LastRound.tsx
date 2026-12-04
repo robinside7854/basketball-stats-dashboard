@@ -13,7 +13,6 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { ChevronRight, ChevronDown, ClipboardList, PlayCircle } from 'lucide-react'
 import SectionCard from '@/components/league/ui/SectionCard'
-import { accentOrInk, swatchEdge } from '@/lib/util/contrastColor'
 import { RecordBar, MarginFigure } from '@/components/league/ui/viz'
 import type { RoundSummary, RoundGame } from './roundTypes'
 import MyLastDay from './MyLastDay'
@@ -48,11 +47,8 @@ function DayTeams({ teams }: { teams: RoundSummary['teams'] }) {
             style={{ ...(dayRank(teams, i) <= 3 ? { background: `var(--rank-${dayRank(teams, i)}-bg)`, color: `var(--rank-${dayRank(teams, i)}-fg)` } : { background: 'var(--mm-panel-alt)', color: 'var(--mm-muted)' }), borderRadius: 'var(--mm-radius-chip)' }}>
             {dayRank(teams, i)}위
           </span>
-          <span className="flex items-center gap-1.5 min-w-0">
-            <span aria-hidden className="block h-4 w-1.5 rounded-sm shrink-0" style={{ background: t.color, boxShadow: swatchEdge(t.color) }} />
-            <span className="whitespace-nowrap font-black text-sm" style={{ color: accentOrInk(t.color) }} title={t.name}>
-              {t.name}
-            </span>
+          <span className="min-w-0 whitespace-nowrap font-black text-sm" style={{ color: 'var(--mm-ink)' }} title={t.name}>
+            {t.name}
           </span>
           <RecordBar wins={t.wins} losses={t.losses} draws={t.draws} height={24} />
           <MarginFigure ptsFor={t.ptsFor} ptsAgainst={t.ptsAgainst} size="sm" />
@@ -62,7 +58,7 @@ function DayTeams({ teams }: { teams: RoundSummary['teams'] }) {
   )
 }
 
-// 한 팀 한 줄 — [색 막대][팀명 …… 점수]. 타일이 좁아(360px 2열 ≈ 140px) 글자를 한 단계 줄였다.
+// 한 팀 한 줄 — [팀명 …… 점수]. 타일이 좁아(360px 2열 ≈ 140px) 글자를 한 단계 줄였다.
 /** 공동 순위 — teams 는 이미 승률 → 득실 순(dayRecord.ts compareDayTeams) */
 function dayRank(teams: RoundSummary['teams'], i: number): number {
   const key = (t: RoundSummary['teams'][number]) => `${(t.wins / Math.max(1, t.wins + t.losses + t.draws)).toFixed(4)}|${t.ptsFor - t.ptsAgainst}`
@@ -73,10 +69,9 @@ function TeamLine({ team, score, won }: { team: RoundGame['home']; score: number
   const name = team?.name ?? '미정'
   return (
     <div className="flex items-center gap-1.5 min-w-0">
-      <span aria-hidden className="block h-3.5 w-1 rounded-sm shrink-0" style={{ background: team?.color ?? 'var(--mm-rule)', boxShadow: team?.color ? swatchEdge(team.color) : undefined }} />
       <span
         className={`min-w-0 flex-1 truncate text-[13px] sm:text-sm ${won ? 'font-black' : 'font-semibold'}`}
-        style={{ color: won ? accentOrInk(team?.color) : 'var(--mm-muted)', lineHeight: 1.25 }}
+        style={{ color: won ? 'var(--mm-ink)' : 'var(--mm-muted)', lineHeight: 1.25 }}
         title={name}
       >
         {name}

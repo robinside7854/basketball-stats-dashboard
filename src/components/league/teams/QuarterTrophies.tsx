@@ -3,7 +3,6 @@
 //   숫자는 /champions(정본 computeQuarterStandings). 공동 1위면 이름을 함께 쓴다.
 import { useEffect, useState } from 'react'
 import SectionCard from '@/components/league/ui/SectionCard'
-import { swatchEdge } from '@/lib/util/contrastColor'
 
 type Champ = { quarter_id: string; label: string; pending?: boolean; teams: { name: string; color: string | null; W: number; L: number; D: number }[] }
 
@@ -49,8 +48,7 @@ export default function QuarterTrophies({ leagueId }: { leagueId: string }) {
             <Trophy label={c.label} pending={c.pending} />
             {c.pending && <span className="mt-1 text-[16px] font-black" style={{ color: 'var(--mm-ink-soft)' }} aria-label="진행 중 — 우승 팀 미정">?</span>}
             {c.teams.map(t => (
-              <span key={t.name} className="mt-1 inline-flex items-center gap-1 text-[13px] font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>
-                {t.color && <span aria-hidden className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: t.color, boxShadow: swatchEdge(t.color) }} />}
+              <span key={t.name} className="mt-1 text-[13px] font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>
                 {t.name}
               </span>
             ))}
