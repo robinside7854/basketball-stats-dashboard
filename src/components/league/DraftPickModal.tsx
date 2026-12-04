@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Sprite, pingpong } from './draftShowArt'
 import type { DraftPlayerBrief } from './DraftPickReveal'
 
@@ -316,7 +317,7 @@ export default function DraftPickModal({
                           </span>
                           <StatCells s={seasonStats?.get(p.id) ?? null} />
                         </button>
-                        {peekId === p.id && <StatCard s={seasonStats?.get(p.id) ?? null} loading={!seasonStats} />}
+                        {peekId === p.id && <StatCard name={p.name} s={seasonStats?.get(p.id) ?? null} loading={!seasonStats} onClose={() => setPeekId(null)} />}
 
                         {/* 인라인 확정 — 고른 그 자리에서 끝낸다. 하단 고정 확정 바는 없앴다
                             (같은 일을 하는 버튼이 둘이라 어느 쪽이 "진짜"인지 매번 물었다).
@@ -499,28 +500,36 @@ function StatCells({ s }: { s: SeasonLine | null }) {
   </>
 }
 
-/** 폰·태블릿 시즌 기록 카드 — 4칸 × 2줄 · 하루 평균 */
-function StatCard({ s, loading }: { s: SeasonLine | null; loading: boolean }) {
-  return (
-    <div className="lg:hidden mt-1 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] p-2">
-      <p className="text-xs font-bold text-[var(--mm-muted)] mb-1 whitespace-nowrap">
+/** 폰·태블릿 시즌 기록 — 가운데 팝업 창(칸 안에 펼치면 좁아 숫자가 겹쳤다, 2026-12-04 운영진) · 4칸 × 2줄 · 하루 평균 */
+function StatCard({ name, s, loading, onClose }: { name: string; s: SeasonLine | null; loading: boolean; onClose: () => void }) {
+  if (typeof document === 'undefined') return null
+  return createPortal(
+    <div className="lg:hidden fixed inset-0 z-[200] flex items-center justify-center bg-[#000000a0] p-4" onClick={onClose} role="dialog" aria-label={`${name} 시즌 기록`}>
+    <div className="w-full max-w-sm rounded-2xl border-2 border-[var(--mm-rule)] bg-[var(--mm-panel)] p-4" onClick={e => e.stopPropagation()}>
+      <div className="flex items-center justify-between mb-2">
+        <p className="text-lg font-black text-[var(--mm-ink)] whitespace-nowrap">{name}</p>
+        <button type="button" onClick={onClose} aria-label="닫기" className="min-h-11 min-w-11 rounded-[var(--mm-radius-ctl)] text-xl font-bold text-[var(--mm-muted)] cursor-pointer">✕</button>
+      </div>
+      <p className="text-sm font-bold text-[var(--mm-muted)] mb-2 whitespace-nowrap">
         {loading ? '시즌 기록 불러오는 중' : s?.gp ? `올해 시즌 · ${s.gp}일 출전 · 하루 평균` : '올해 출전 기록 없음'}
       </p>
       {!!s?.gp && (
-        <div className="grid grid-cols-4 gap-1">
+        <div className="grid grid-cols-4 gap-1.5">
           {STAT_COLS.map(c => {
             const v = statValue(s, c.key)
             const t = v == null ? '—' : c.key === 'fg' || c.key === 'fg3' ? `${Math.round(v * 100)}%` : v.toFixed(1)
             return (
-              <div key={c.key} className="rounded bg-[var(--mm-panel)] py-1 text-center">
+              <div key={c.key} className="rounded-[var(--mm-radius-ctl)] bg-[var(--mm-panel-alt)] py-2 text-center">
                 <p className="text-xs font-bold text-[var(--mm-muted)] whitespace-nowrap">{c.label}</p>
-                <p className="text-base font-black tabular-nums text-[var(--mm-ink)] whitespace-nowrap">{t}</p>
+                <p className="text-lg font-black tabular-nums text-[var(--mm-ink)] whitespace-nowrap">{t}</p>
               </div>
             )
           })}
         </div>
       )}
     </div>
+    </div>,
+    document.body,
   )
 }
 
