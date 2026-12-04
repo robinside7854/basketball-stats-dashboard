@@ -1720,6 +1720,7 @@ export default function DraftPortalClient({
           페이즈 카드의 「선수 선택하기」로 다시 연다. 첫 탭이 선택, 하단 바가 유일한 확정. */}
       {isMyTurn && draft && (
         <BodyPortal><DraftPickModal
+          leagueId={leagueId}
           // 픽마다 remount — 이전 픽의 검색어가 남아 "선수가 없다"로 보이는 것을 막는다.
           // 마감이 아니라 픽 번호로 키를 잡는다: 시계 시작·연장으로 마감이 바뀔 때마다
           // remount 되면 입력 중이던 검색어가 지워진다.
@@ -1751,6 +1752,7 @@ export default function DraftPortalClient({
       {/* 남은 선수 보기 — 내 차례가 아닌 사람도 명단을 본다(2026-12-03 운영진) */}
       {draft && poolViewOpen && (
         <BodyPortal><DraftPickModal
+          leagueId={leagueId}
           open
           viewOnly
           onClose={() => setPoolViewOpen(false)}

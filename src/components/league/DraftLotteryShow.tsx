@@ -229,7 +229,7 @@ export default function DraftLotteryShow({
             </div>
             {hostLines && hostIn >= 1 && (
               <div key={hostLines.join('|')} className="dls-pop absolute z-30 rounded-xl bg-[#ffffff] text-[#111827] px-3 py-1.5 shadow"
-                style={phase === 'list' ? { top: '3%', left: '50%', transform: 'translateX(-50%)', width: 'max-content', maxWidth: '74%' } : { bottom: '70%', left: '58%', transform: 'translateX(-50%)', width: 'max-content', maxWidth: '54%' }}>
+                style={phase === 'list' ? { top: '36%', left: '50%', transform: 'translateX(-50%)', width: 'max-content', maxWidth: '74%' } : { bottom: '60%', left: '58%', transform: 'translateX(-50%)', width: 'max-content', maxWidth: '54%' }}>
                 {hostLines.map((l, i) => (
                   <p key={i} className={`break-keep text-center ${i === 0 ? 'text-sm sm:text-base font-black' : 'text-xs sm:text-sm font-bold'}`}>{l}</p>
                 ))}

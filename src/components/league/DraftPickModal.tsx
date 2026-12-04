@@ -48,7 +48,10 @@ export default function DraftPickModal({
   viewOnly = false,
   roundNumber,
   pickInRound,
+  leagueId,
 }: {
+  /** PC 시즌 기록 표시용(2026-12-04 운영진) */
+  leagueId?: string
   open: boolean
   onClose: () => void
   players: PickModalPlayer[]
@@ -76,6 +79,7 @@ export default function DraftPickModal({
   roundNumber?: number
   pickInRound?: number
 }) {
+  const seasonStats = useSeasonStats(open ? leagueId : undefined)
   const query = ''  // 검색창은 뺐다(2026-12-03 운영진)
   // 지명 확인 대화상자 대상. 행 안의 「픽 확정」은 이 창을 열 뿐이고,
   // 실제 전송은 창에서 한 번 더 누를 때만 일어난다(리허설: 목록에서 손가락이 미끄러져 오지명).
@@ -261,7 +265,7 @@ export default function DraftPickModal({
                           type="button"
                           onClick={() => { if (!viewOnly) onSelect(isSel ? null : p.id) }}
                           aria-pressed={isSel}
-                          className={`w-full min-h-11 px-1.5 sm:px-2 rounded-[var(--mm-radius-ctl)] border flex items-center gap-1.5 text-sm font-bold text-left cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)] ${
+                          className={`w-full min-h-11 lg:min-h-16 px-1.5 sm:px-2 rounded-[var(--mm-radius-ctl)] border flex items-center gap-1.5 text-sm font-bold text-left cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)] ${
                             isSel ? 'border-transparent' : 'bg-[var(--mm-panel)] border-[var(--mm-rule)] text-[var(--mm-ink)] hover:border-[var(--mm-yellow)]'
                           }`}
                           // 좌측 4px 은 포지션 색 — 행 하나만 봐도 어느 열의 선수인지 알 수 있다.
@@ -270,16 +274,21 @@ export default function DraftPickModal({
                             ...(isSel ? { backgroundColor: color, color: onColor, boxShadow: `inset 0 0 0 1px ${ink.border}` } : null),
                           }}
                         >
-                          {/* 사진 — PC 만(폰은 좁아 확인 창에서 크게 본다, 2026-12-04 운영진) */}
-                          <PlayerPhoto url={p.photo_url} name={p.name} className="hidden sm:block w-8 h-8 shrink-0" />
-                          <span className="whitespace-nowrap min-w-0">{p.name}</span>
-                          <span
-                            className="hidden sm:inline ml-auto shrink-0 px-1.5 py-0.5 rounded text-xs font-black font-mono tabular-nums"
-                            style={isSel
-                              ? { backgroundColor: 'rgba(0,0,0,0.18)', color: onColor }
-                              : { backgroundColor: meta.color, color: meta.ink }}
-                          >
-                            {meta.label}
+                          {/* 사진 — PC 만(폰은 좁아 확인 창에서 크게 본다) · PC 는 크게 + 이름 바로 옆 포지션 + 시즌 기록(2026-12-04 운영진) */}
+                          <PlayerPhoto url={p.photo_url} name={p.name} className="hidden sm:block w-10 h-10 lg:w-14 lg:h-14 shrink-0" />
+                          <span className="flex-1 min-w-0 flex flex-col gap-1">
+                          <span className="flex items-center gap-1.5 min-w-0">
+                            <span className="whitespace-nowrap text-sm lg:text-base">{p.name}</span>
+                            <span
+                              className="hidden sm:inline shrink-0 px-1.5 py-0.5 rounded text-xs font-black whitespace-nowrap"
+                              style={isSel
+                                ? { backgroundColor: 'rgba(0,0,0,0.18)', color: onColor }
+                                : { backgroundColor: meta.color, color: meta.ink }}
+                            >
+                              {positionShortOf(p.position) || meta.label}
+                            </span>
+                          </span>
+                          <StatStrip s={seasonStats?.get(p.id) ?? null} />
                           </span>
                         </button>
 
@@ -402,4 +411,45 @@ function HostTalk() {
   const [t, setT] = useState(0)
   useEffect(() => { const id = window.setInterval(() => setT(x => x + 1), 110); return () => window.clearInterval(id) }, [])
   return <Sprite src="host-talk" pick={n => pingpong(t, 0, n - 1)} />
+}
+
+type SeasonLine = { gp: number; pts: number; reb: number; ast: number; stl: number; blk: number; tov: number; fgm: number; fga: number; fg3m: number; fg3a: number }
+/** 올해 시즌 기록(하루 평균) — PC 픽 창에서만 쓴다. 정본 stats 라우트 그대로(같은 캐시 항목). */
+function useSeasonStats(leagueId?: string) {
+  const [map, setMap] = useState<Map<string, SeasonLine> | null>(null)
+  useEffect(() => {
+    if (!leagueId || typeof window === 'undefined' || !window.matchMedia('(min-width: 1024px)').matches) return
+    const y = new Date().getFullYear()
+    let alive = true
+    fetch(`/api/leagues/${leagueId}/stats?from=${y}-01-01&to=${y}-12-31`)
+      .then(r => (r.ok ? r.json() : null))
+      .then((d: { players?: (SeasonLine & { player_id: string })[]; guests?: (SeasonLine & { player_id: string })[] } | null) => {
+        if (!alive || !d) return
+        setMap(new Map([...(d.players ?? []), ...(d.guests ?? [])].map(r => [r.player_id, r])))
+      })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [leagueId])
+  return map
+}
+
+/** 시즌 기록 한 줄 — PC(lg↑)만. 출전 기록이 없으면 「기록 없음」 */
+function StatStrip({ s }: { s: SeasonLine | null }) {
+  if (!s || !s.gp) return <span className="hidden lg:block text-xs font-bold opacity-60 whitespace-nowrap">시즌 기록 없음</span>
+  const avg = (v: number) => (v / s.gp).toFixed(1)
+  const pct = (m: number, a: number) => (a > 0 ? `${Math.round((m / a) * 100)}%` : '—')
+  const cells: [string, string][] = [
+    ['득점', avg(s.pts)], ['리바', avg(s.reb)], ['어시', avg(s.ast)], ['스틸', avg(s.stl)],
+    ['블록', avg(s.blk)], ['야투', pct(s.fgm, s.fga)], ['3점', pct(s.fg3m, s.fg3a)], ['턴오버', avg(s.tov)],
+  ]
+  return (
+    <span className="hidden lg:grid w-full grid-cols-8 gap-x-0.5 text-center" aria-label="시즌 하루 평균">
+      {cells.map(([k, v]) => (
+        <span key={k} className="min-w-0">
+          <span className="block text-xs font-bold opacity-60 whitespace-nowrap">{k}</span>
+          <span className="block text-sm font-black tabular-nums whitespace-nowrap">{v}</span>
+        </span>
+      ))}
+    </span>
+  )
 }

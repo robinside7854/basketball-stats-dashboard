@@ -117,7 +117,7 @@ export default function LeagueDraftPage() {
 
       {/* 준비 체크~진행 중에는 설정을 아예 숨긴다(2026-12-03 운영진 — 진행 중 실수로 고치지 않게). 준비 단계·끝난 뒤에만 보인다 */}
       {isEditMode && qid && (
-        <div className="border border-[color:var(--mm-rule)] rounded-sm overflow-hidden">
+        <div className="mm-draft-hide border border-[color:var(--mm-rule)] rounded-sm overflow-hidden">
           <button onClick={() => setShowSetup(!showSetup)}
             className="w-full flex items-center justify-between gap-2 px-4 min-h-12 bg-[color:var(--mm-panel-alt)] cursor-pointer">
             <span className="flex items-center gap-2 text-[color:var(--mm-yellow-strong)] font-bold text-base break-keep">
