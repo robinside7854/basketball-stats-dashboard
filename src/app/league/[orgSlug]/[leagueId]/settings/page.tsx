@@ -27,7 +27,6 @@ const STATUS_OPTIONS = [
   { value: 'active', label: '진행 중', color: 'text-[#047857]' },
   { value: 'completed', label: '완료', color: 'text-[color:var(--mm-muted)]' },
 ]
-]
 
 const CARD = 'scroll-mt-24 bg-[color:var(--mm-panel)] border border-[color:var(--mm-rule)] p-4 sm:p-5 space-y-4'
 const FIELD = 'bg-[color:var(--mm-panel)] border-[color:var(--mm-rule)] text-[color:var(--mm-ink)] rounded-none min-h-11'
