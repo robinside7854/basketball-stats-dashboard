@@ -57,6 +57,7 @@ export function PlayerLastDayCard({ form, record, extra }: {
       <p className="flex flex-wrap items-baseline gap-x-2 text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>
         <span style={{ color: 'var(--mm-ink)' }}>지난 경기일 · {dayLabel(last.date)}</span>
         {rec && <span className="tabular-nums">{rec}</span>}
+        <span className="ml-auto whitespace-nowrap" style={{ color: 'var(--mm-yellow-strong)' }}>박스스코어 ›</span>
       </p>
       <div className={`grid ${extra ? 'grid-cols-5' : 'grid-cols-3'} gap-2 mt-1.5`}>
         {[...FORM_STATS.map(s => ({ key: s.key as string, label: s.label, unit: s.unit, v: last.values[s.key] })),

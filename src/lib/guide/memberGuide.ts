@@ -155,7 +155,7 @@ export const MEMBER_GUIDE: GuideSection[] = [
         image: 'player-card', caption: '선수 카드', title: '선수 카드',
         lines: [
           { t: '선수 이름을 누르면 선수 카드가 열려요.', icon: 'card' },
-          { t: '기록 추이·플레이스타일·듀오를 봐요.', icon: 'chart' },
+          { t: '요약 · 기록 추이 · 플레이스타일 세 탭이에요.', icon: 'chart' },
           { t: '접힌 칸도 펼쳐서 둘러보세요.', icon: 'expand' },
           { t: '위쪽 검색으로 다른 선수도 찾아볼 수 있어요.', icon: 'search' },
           { t: '상대의 강점과 약점을 분석해 보세요!', icon: 'idea', tip: true },

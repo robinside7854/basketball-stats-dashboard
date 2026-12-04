@@ -135,7 +135,6 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
   // 「기록」 탭 안 보기 — 일별 | 월별 | 분기별
   const [recordView, setRecordView] = useState<'daily' | 'month' | 'quarter'>('daily')
   // 요약 숫자 칸 — 하루 평균 ↔ 누적 스위치(2026-12-03 운영진 — 누적은 「더 보기」에 숨어 있었다)
-  const [statMode, setStatMode] = useState<'avg' | 'total'>('avg')
   const [showEditPanel, setShowEditPanel] = useState(false)
   const [togglingP1, setTogglingP1] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -292,8 +291,8 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
     const s = new Set<PlayerTabKey>(['summary'])
     const v = anyDetail
     if (v?.player_stats || (v?.game_log?.length ?? 0) > 0 || (v?.monthly_stats?.length ?? 0) > 0 || (quarterRows?.length ?? 0) > 0) s.add('records')
-    if ((v?.shot_breakdown?.total_fga ?? 0) > 0 || v?.play_style) s.add('style')
-    if ((duoSource?.dynamic_duo?.length ?? 0) > 0) s.add('duo')
+    // 듀오는 플레이스타일 맨 아래(2026-12-04 운영진) — 듀오만 있어도 플레이스타일 탭을 연다
+    if ((v?.shot_breakdown?.total_fga ?? 0) > 0 || v?.play_style || (duoSource?.dynamic_duo?.length ?? 0) > 0) s.add('style')
     // 「커리어 하이」 탭은 리뉴얼 R3 에서 요약 「더 보기」로 옮겼다 — 탭으로는 열지 않는다
     return s
   }, [anyDetail, duoSource, quarterRows])
@@ -318,8 +317,6 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
 
   // 전체 기간 상세 — 분기를 보다 커리어 하이(요약 「더 보기」)·플레이스타일(듀오)을 열 때만
   const [moreOpen] = useState(false)
-  // 요약 숫자 칸 — 기록(6칸) | 슛(성공률·턴오버율), 2026-12-03 운영진
-  const [tileView, setTileView] = useState<'stats' | 'shoot'>('stats')
   const needAll = false && moreOpen && !!allDetail  // 전체 기간을 따로 받지 않는다(2026-12-03 — 모두 고른 분기 기준)
   useEffect(() => { if (needAll) requestDetail('all') }, [needAll, requestDetail])
 
@@ -368,21 +365,12 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                 pts: '득점', reb: '리바', ast: '어시', stl: '스틸', blk: '블록',
                 fgPct: '야투율', fg3m: '3점 성공', ftm: '자유투 성공',
               }
-              const CH_ORDER = ['pts', 'reb', 'ast', 'stl', 'blk', 'fg3m', 'ftm', 'fgPct']
+              const CH_ORDER = ['pts', 'reb', 'ast', 'fg3m', 'stl', 'blk', 'ftm', 'fgPct']
+              const CH_MAIN = ['pts', 'reb', 'ast', 'fg3m']
               const entries = CH_ORDER
                 .filter(k => careerHigh[k])
                 .map(k => [k, careerHigh[k]] as const)
-              if (entries.length === 0) {
-                return <div className="px-5 py-6 text-center text-sm" style={{ color: 'var(--mm-muted)' }}>아직 기록이 없어요</div>
-              }
-              return (
-                <div>
-                  <p className="text-xs font-black mb-3" style={{ color: 'var(--mm-yellow-strong)' }}>
-                    하루 최고 기록
-                    <span className="ml-2 text-xs font-normal" style={{ color: 'var(--mm-muted)' }}>{periodLabel} · 날짜를 누르면 그날 경기 기록</span>
-                  </p>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {entries.map(([key, ch]) => {
+              const chCell = ([key, ch]: readonly [string, { value: number; extra?: string; date?: string }]) => {
                       const clickable = Boolean(ch.date)
                       const inner = (
                         <>
@@ -421,22 +409,131 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                           {inner}
                         </div>
                       )
-                    })}
+                    }
+              if (entries.length === 0) {
+                return <div className="px-5 py-6 text-center text-sm" style={{ color: 'var(--mm-muted)' }}>아직 기록이 없어요</div>
+              }
+              return (
+                <div>
+                  <p className="text-xs font-black mb-3" style={{ color: 'var(--mm-yellow-strong)' }}>
+                    하루 최고 기록
+                    <span className="ml-2 text-xs font-normal" style={{ color: 'var(--mm-muted)' }}>{periodLabel} · 날짜를 누르면 그날 경기 기록</span>
+                  </p>
+                  {/* 득점·리바·어시·3점 넷만 먼저, 나머지는 「더 보기」(2026-12-04 운영진) */}
+                  <div className="grid grid-cols-2 gap-2">
+                    {entries.filter(([k]) => CH_MAIN.includes(k)).map(chCell)}
                   </div>
+                  {entries.some(([k]) => !CH_MAIN.includes(k)) && (
+                    <details className="group mt-1">
+                      <summary className="list-none cursor-pointer min-h-11 inline-flex items-center gap-1 text-xs font-bold" style={{ color: 'var(--mm-ink-soft)' }}>
+                        <ChevronDown size={14} aria-hidden className="transition-transform group-open:rotate-180" />최고 기록 더 보기
+                      </summary>
+                      <div className="grid grid-cols-2 gap-2">
+                        {entries.filter(([k]) => !CH_MAIN.includes(k)).map(chCell)}
+                      </div>
+                    </details>
+                  )}
                 </div>
               )
               }
-  // 요약 숫자 칸 — 첫 화면 3개(FIRST_TILES), 나머지는 「더 보기」 안(리뉴얼 R3)
-  const statTiles = viewDetail?.player_stats ? [
-                    // 값은 하루(경기한 날) 평균. 순위도 값과 같은 기간(선택한 분기)의 순위를 쓴다 —
-                    //   예전엔 분기를 골라도 순위만 전체 기간 기준이라 숫자와 순위가 어긋났다(2026-10-11).
-                    { label: '출전일', value: viewDetail!.player_stats!.gp, decimals: 0, rank: rk?.gp?.rank ?? 0, total: rk?.gp?.total ?? 0 },
-                    { label: '득점', value: viewDetail!.player_stats!.ppg, decimals: 1, rank: rk?.ppg ?? 0, total: rk?.total ?? 0 },
-                    { label: '리바', value: viewDetail!.player_stats!.rpg, decimals: 1, rank: rk?.rpg ?? 0, total: rk?.total ?? 0 },
-                    { label: '어시', value: viewDetail!.player_stats!.apg, decimals: 1, rank: rk?.apg ?? 0, total: rk?.total ?? 0 },
-                    { label: '스틸', value: viewDetail!.player_stats!.spg, decimals: 1, rank: rk?.spg ?? 0, total: rk?.total ?? 0 },
-                    { label: '블록', value: viewDetail!.player_stats!.bpg, decimals: 1, rank: rk?.bpg ?? 0, total: rk?.total ?? 0 },
-                  ] : []
+
+  // 슛 성공률 3칸 + 턴오버율 — 요약에서 플레이스타일 탭으로 옮겼다(2026-12-04 운영진). 순위는 전체 기준
+  const renderShooting = () => {
+    if (!viewDetail?.player_stats) return null
+    const rk = viewDetail.rankings
+    return (
+      <>
+                <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+                  {[
+                    // 슛 정확도 순위 — 순위 자격 + 스탯 탭과 같은 최소 시도(하루 평균 기준). 미달이면 순위 칸 없음
+                    { label: '야투율', term: 'FG%', pct: viewDetail.player_stats.fg_pct, m: viewDetail.player_stats.fgm, a: viewDetail.player_stats.fga, rt: rk?.fg_pct },
+                    { label: '3점률', term: '3P%', pct: viewDetail.player_stats.fg3_pct, m: viewDetail.player_stats.fg3m, a: viewDetail.player_stats.fg3a, rt: rk?.fg3_pct },
+                    { label: '자유투율', term: 'FT%', pct: viewDetail.player_stats.ft_pct, m: viewDetail.player_stats.ftm, a: viewDetail.player_stats.fta, rt: rk?.ft_pct },
+                  ].map(({ label, term, pct, m, a, rt }) => {
+                    const rank = rt?.rank ?? 0
+                    const total = rt?.total ?? 0
+                    const isChamp = rank === 1
+                    return (
+                      <div
+                        key={label}
+                        className="rounded-sm px-2 py-2 sm:p-2.5 text-center"
+                        style={isChamp
+                          ? { background: 'var(--mm-yellow)', border: '1px solid var(--mm-black)', color: 'var(--mm-black)' }
+                          : { background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }
+                        }
+                      >
+                        <p className="text-xs mb-1 font-bold flex items-center justify-center" style={{ color: isChamp ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>
+                          <span>{label}</span>
+                          <StatHelpTooltip statKey={term} />
+                        </p>
+                        <p className="font-jersey text-xl font-black leading-none tabular-nums" style={{ color: isChamp ? 'var(--mm-black)' : 'var(--mm-ink)' }}>
+                          {a > 0 ? <><CountUp value={pct} decimals={1} />%</> : '—'}
+                        </p>
+                        <p className="text-xs mt-0.5 font-mono" style={{ color: isChamp ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>{m}/{a}</p>
+                        {rank > 0 && a > 0 && (
+                          <p
+                            className="text-xs font-black mt-1 flex items-center justify-center gap-1 whitespace-nowrap tabular-nums"
+                            style={{ color: isChamp ? 'var(--mm-black)' : rank <= 3 ? 'var(--mm-yellow-strong)' : 'var(--mm-muted)' }}
+                          >
+                            {isChamp && <Crown size={14} aria-hidden strokeWidth={2.5} />}
+                            {(rank === 2 || rank === 3) && <Medal size={14} aria-hidden strokeWidth={2.5} />}
+                            {rank}위{total > 0 && <span className="opacity-60"> · {total}명</span>}
+                          </p>
+                        )}
+                        {/* 출전은 채웠는데 시도가 적어 순위에서 빠진 경우 — 스탯 탭의 「시도 부족」과 같은 말 */}
+                        {rank === 0 && a > 0 && viewDetail.player_stats!.gp >= (rk?.min_rounds ?? Infinity) && (
+                          <p className="text-xs font-bold mt-1" style={{ color: 'var(--mm-muted)' }}>시도 부족</p>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+
+                {/* 턴오버율 (2026-11-08 운영진) — 공격을 끝낸 기회 중 턴오버로 끝난 비중. 낮을수록 좋다(advanced.ts tovPct).
+                    스탯 탭 리더보드와 같은 값·같은 순위 자격. 기회 20번 미만이면 「—」 */}
+                {viewDetail.player_stats.tov_pct !== undefined && (() => {
+                  const ps = viewDetail.player_stats!
+                  const v = ps.tov_pct ?? null
+                  const rt = rk?.tov_pct
+                  const rank = v != null ? (rt?.rank ?? 0) : 0
+                  const poss = Math.round(ps.fga + 0.44 * ps.fta + ps.tov)
+                  return (
+                    <div
+                      className="mt-1.5 sm:mt-2 rounded-sm px-3 py-2.5 flex items-center justify-between gap-3"
+                      style={rank === 1
+                        ? { background: 'var(--mm-yellow)', border: '1px solid var(--mm-black)', color: 'var(--mm-black)' }
+                        : { background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}
+                    >
+                      <div className="min-w-0" style={{ wordBreak: 'keep-all' }}>
+                        <p className="text-xs font-bold flex items-center" style={{ color: rank === 1 ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>
+                          <span>턴오버율</span>
+                          <StatHelpTooltip statKey="TOV%" />
+                        </p>
+                        <p className="text-xs mt-0.5" style={{ color: rank === 1 ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>
+                          {v != null ? <>공격 기회 {poss}번 중 턴오버 {ps.tov}번 · 낮을수록 좋아요</> : <>공격 기회가 20번 이상이면 보여요</>}
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="font-jersey text-xl font-black leading-none tabular-nums" style={{ color: rank === 1 ? 'var(--mm-black)' : 'var(--mm-ink)' }}>
+                          {v != null ? <><CountUp value={v} decimals={1} />%</> : '—'}
+                        </p>
+                        {rank > 0 && (
+                          <p
+                            className="text-xs font-black mt-1 flex items-center justify-end gap-1 whitespace-nowrap tabular-nums"
+                            style={{ color: rank === 1 ? 'var(--mm-black)' : rank <= 3 ? 'var(--mm-yellow-strong)' : 'var(--mm-muted)' }}
+                          >
+                            {rank === 1 && <Crown size={14} aria-hidden strokeWidth={2.5} />}
+                            {(rank === 2 || rank === 3) && <Medal size={14} aria-hidden strokeWidth={2.5} />}
+                            {rank}위{(rt?.total ?? 0) > 0 && <span className="opacity-60"> · {rt!.total}명</span>}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })()}
+      </>
+    )
+  }
 
   return (
     <>
@@ -663,11 +760,11 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                   <Link
                     href={`/league/${orgSlug}/${leagueId}/highlights?player=${encodeURIComponent(playerId)}`}
                     onClick={onClose}
-                    className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-[0.14em] px-2.5 py-1 rounded-[var(--mm-radius-ctl)] cursor-pointer transition-colors min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+                    className="inline-flex items-center gap-1.5 text-sm font-bold px-3.5 py-1 rounded-[var(--mm-radius-ctl)] cursor-pointer transition-colors min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
                     style={{ background: 'var(--mm-black)', color: 'var(--mm-yellow)', border: '1px solid var(--mm-black)' }}
                     aria-label={`${displayName} 하이라이트 보기`}
                   >
-                    <Film size={14} aria-hidden /> 하이라이트
+                    <Film size={16} aria-hidden /> 하이라이트 보기
                   </Link>
                 )}
                 {/* 「나와 비교」 단추는 2026-11-15 뺐다 — 선수 비교는 11-02 운영진 결정으로 없앤 기능 */}
@@ -926,10 +1023,12 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
             ) : viewDetail?.player_stats ? (
               <div className="px-4 sm:px-5 py-3 sm:py-4">
                 {viewDetail.form?.last && (
-                  <div className="mb-3">
-                    <PlayerLastDayCard form={viewDetail.form} record={lastLog?.date === viewDetail.form.last.date ? lastLog.record : null}
-                      extra={lastLog?.date === viewDetail.form.last.date ? { stl: lastLog.stl ?? 0, blk: lastLog.blk ?? 0 } : null} />
-                  </div>
+                  // 지난 경기일 = 득점·리바·어시 세 칸, 누르면 그날 박스스코어(2026-12-04 운영진 — 스틸·블록은 뺐다)
+                  <Link href={`/league/${orgSlug}/${leagueId}/boxscore/${viewDetail.form.last.date}?me=1`} onClick={onClose}
+                    className="block mb-3 rounded-[var(--mm-radius-card)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+                    aria-label="지난 경기일 박스스코어 보기">
+                    <PlayerLastDayCard form={viewDetail.form} record={lastLog?.date === viewDetail.form.last.date ? lastLog.record : null} />
+                  </Link>
                 )}
                 {/* 레이더 + 나의 강점 한 묶음(2026-12-03 운영진 — 알약 줄을 따로 두지 않는다) */}
                 {(() => {
@@ -950,7 +1049,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                   )
                 })()}
 
-                {/* 출전 · 전적 · 승률 — 「더 보기」에서 올렸다(2026-12-03 운영진) */}
+                {/* 한 줄 요약 — 출전·전적·승률(2026-12-04 운영진 「핵심만」 — 세 칸을 글 한 줄로) */}
                 {(() => {
                   const ps = viewDetail.player_stats!
                   const wl = viewDetail.win_loss
@@ -958,235 +1057,126 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                   const wrRank = rk?.win_rate_rank ?? 0
                   const has = wl && wl.wins + wl.losses + (wl.draws ?? 0) > 0
                   return (
-                    <div className="mb-3 grid grid-cols-3 gap-1.5 text-center">
-                      <div className="rounded-sm px-2 py-2" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
-                        <p className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>출전</p>
-                        <p className="font-jersey font-black text-xl leading-none tabular-nums mt-1" style={{ color: 'var(--mm-ink)' }}>{ps.gp}<span className="text-sm font-bold ml-0.5">일</span></p>
-                        {gpRank > 0 && <p className="text-xs font-bold mt-1 tabular-nums" style={{ color: 'var(--mm-muted)' }}>{gpRank}위</p>}
-                      </div>
-                      <div className="rounded-sm px-2 py-2" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
-                        <p className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>전적</p>
-                        <p className="font-jersey font-black text-sm sm:text-base leading-tight tabular-nums mt-1.5 flex flex-wrap justify-center gap-x-1">
-                          {has ? <><span className="whitespace-nowrap" style={{ color: 'var(--mm-positive)' }}>{wl!.wins}승</span><span className="whitespace-nowrap" style={{ color: 'var(--mm-live)' }}>{wl!.losses}패</span>{(wl!.draws ?? 0) > 0 && <span className="whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{wl!.draws}무</span>}</> : '—'}
-                        </p>
-                      </div>
-                      <div className="rounded-sm px-2 py-2" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
-                        <p className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>승률</p>
-                        <p className="font-jersey font-black text-xl leading-none tabular-nums mt-1" style={{ color: 'var(--mm-ink)' }}>{has ? `${wl!.win_rate}%` : '—'}</p>
-                        {has && wrRank > 0 && <p className="text-xs font-bold mt-1 tabular-nums" style={{ color: 'var(--mm-muted)' }}>{wrRank}위</p>}
-                      </div>
-                    </div>
-                  )
-                })()}
-                {/* 요즘 흐름 · 팀 득점 중 내 몫 — 작은 글 한 줄씩(2026-12-03 운영진) */}
-                {(() => {
-                  const head = viewDetail.form?.compare ? formHeadline(viewDetail.form.compare) : null
-                  if (!head) return null
-                  return (
-                    <div className="-mt-1.5 mb-3 space-y-0.5 text-xs font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>
-                      {head && <p>{head.lead}<span style={{ color: 'var(--mm-yellow-strong)' }}>{head.diff}</span>{head.tail}</p>}
-                    </div>
+                    <p className="mb-2 flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 text-sm font-bold tabular-nums" style={{ color: 'var(--mm-ink-soft)' }}>
+                      <span className="whitespace-nowrap"><b style={{ color: 'var(--mm-ink)' }}>{ps.gp}일</b> 출전{gpRank > 0 && <span style={{ color: 'var(--mm-muted)' }}> ({gpRank}위)</span>}</span>
+                      {has && <>
+                        <span aria-hidden style={{ color: 'var(--mm-rule)' }}>·</span>
+                        <span className="whitespace-nowrap"><b style={{ color: 'var(--mm-positive)' }}>{wl!.wins}승</b> <b style={{ color: 'var(--mm-live)' }}>{wl!.losses}패</b>{(wl!.draws ?? 0) > 0 && <> <b>{wl!.draws}무</b></>}</span>
+                        <span aria-hidden style={{ color: 'var(--mm-rule)' }}>·</span>
+                        <span className="whitespace-nowrap">승률 <b style={{ color: 'var(--mm-ink)' }}>{wl!.win_rate}%</b>{wrRank > 0 && <span style={{ color: 'var(--mm-muted)' }}> ({wrRank}위)</span>}</span>
+                      </>}
+                    </p>
                   )
                 })()}
 
-                {/* 평균·누적 스위치 + 순위 범위 — 숫자 칸 바로 위 한 줄(2026-12-03 운영진 — 순위 버튼이 숫자와 멀어 바뀐 게 안 보였다) */}
-                <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
-                  {([
-                    { aria: '보기', opts: [['stats', '기록'], ['shoot', '슛']], cur: tileView, set: (v: string) => setTileView(v as 'stats' | 'shoot') },
-                    ...(tileView === 'stats' ? [{ aria: '평균 · 누적', opts: [['avg', '평균'], ['total', '누적']], cur: statMode, set: (v: string) => setStatMode(v as 'avg' | 'total') }] : []),
-                  ] as { aria: string; opts: [string, string][]; cur: string; set: (v: string) => void }[]).map(({ aria, opts, cur, set }) => (
-                    <div key={aria} role="group" aria-label={aria} className="mm-seg gap-0 shrink-0" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)', overflow: 'hidden' }}>
-                      {opts.map(([k, l]) => (
-                        <button key={k} type="button" aria-pressed={cur === k} onClick={() => set(k)}
-                          className="px-2 min-h-11 text-xs font-bold whitespace-nowrap cursor-pointer"
-                          style={cur === k ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)' } : { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)' }}>{l}</button>
-                      ))}
-                    </div>
-                  ))}
-                  {posRanks && tileView === 'stats' && statMode === 'avg' && (
-                    <div role="group" aria-label="순위 범위" className="mm-seg gap-0 shrink-0 ml-auto" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)', overflow: 'hidden' }}>
-                      {([['all', '전체'], ['pos', posRanks.label.replace('코트', '')]] as const).map(([key, label]) => {
+                {/* 하루 평균 — 득점·리바·어시 크게 + 누적 작게 · 스틸·블록·턴오버는 작은 한 줄(2026-12-04 운영진).
+                    [기록|슛]·[평균|누적] 스위치는 없앴다 — 슛 성공률은 플레이스타일 탭, 누적은 칸 아래 작게. 남은 스위치는 순위 범위 하나 */}
+                {posRanks && (
+                  <div className="flex justify-end mb-1.5">
+                    <div role="group" aria-label="순위 범위" className="mm-seg gap-0 shrink-0" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)', overflow: 'hidden' }}>
+                      {([['all', '전체 순위'], ['pos', `${posRanks.label.replace('코트', '')} 순위`]] as const).map(([key, label]) => {
                         const on = (key === 'pos') === rankScopeOn
                         return (
                           <button key={key} type="button" aria-pressed={on} onClick={() => setRankScope(key)}
-                            className="px-2 min-h-11 text-xs font-bold whitespace-nowrap cursor-pointer"
+                            className="px-2.5 min-h-11 text-xs font-bold whitespace-nowrap cursor-pointer"
                             style={on ? { background: 'var(--mm-yellow)', color: 'var(--mm-black)' } : { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)' }}>{label}</button>
                         )
                       })}
                     </div>
-                  )}
-                </div>
-                {tileView === 'stats' && <>
-                <div className="grid grid-cols-3 gap-1.5 mb-3">
-                  {(statMode === 'avg'
-                    ? [...statTiles.filter(t => t.label !== '출전일'), { label: '턴오버', value: viewDetail.player_stats.topg, decimals: 1, rank: rk?.topg ?? 0, total: rk?.total ?? 0 }]
-                    : ([['득점', viewDetail.player_stats.pts], ['리바', viewDetail.player_stats.reb], ['어시', viewDetail.player_stats.ast],
-                        ['스틸', viewDetail.player_stats.stl], ['블록', viewDetail.player_stats.blk], ['턴오버', viewDetail.player_stats.tov]] as const)
-                        .map(([label, value]) => ({ label, value, decimals: 0, rank: 0, total: 0 }))
-                  ).map(({ label, value, decimals, rank, total }) => {
-                    const isChamp = rank === 1
-                    return (
-                      <div
-                        key={label}
-                        className="relative rounded-sm px-2 py-2 sm:p-2.5 text-center overflow-hidden"
-                        style={isChamp
-                          ? { background: 'var(--mm-yellow)', border: '1px solid var(--mm-black)', color: 'var(--mm-black)' }
-                          : { background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }
-                        }
-                      >
-                        <p
-                          className="relative text-xs font-bold mb-1"
-                          style={{ color: isChamp ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}
-                        >{label}</p>
-                        <p
-                          className="relative font-jersey font-black text-3xl sm:text-4xl leading-none tabular-nums"
-                          style={{ color: isChamp ? 'var(--mm-black)' : 'var(--mm-ink)' }}
-                        >
-                          <CountUp value={value} decimals={decimals} />
-                        </p>
-                        {rank > 0 && (
-                          <p
-                            className="relative text-xs font-black mt-1 flex items-center justify-center gap-1 whitespace-nowrap tabular-nums"
-                            style={{ color: isChamp ? 'var(--mm-black)' : rank <= 3 ? 'var(--mm-yellow-strong)' : 'var(--mm-muted)' }}
-                          >
-                            {isChamp && <Crown size={14} aria-hidden strokeWidth={2.5} />}
-                            {(rank === 2 || rank === 3) && <Medal size={14} aria-hidden strokeWidth={2.5} />}
-                            {rank}위{total > 0 && <span className="opacity-60"> · {total}명</span>}
-                          </p>
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
-                {/* 더블더블·트리플더블 — 한 줄 표시(2026-12-03 운영진). 0이면 그리지 않는다 */}
-                {((viewDetail.player_stats.dd2 ?? 0) + (viewDetail.player_stats.td3 ?? 0)) > 0 && (
-                  <p className="-mt-1.5 mb-3 flex flex-wrap items-center gap-x-2 text-xs font-black" style={{ color: 'var(--mm-ink)' }}>
-                    <Flame size={14} strokeWidth={2.5} aria-hidden style={{ color: 'var(--mm-yellow-strong)' }} />
-                    {(viewDetail.player_stats.dd2 ?? 0) > 0 && <span className="whitespace-nowrap tabular-nums">더블더블 {viewDetail.player_stats.dd2}회</span>}
-                    {(viewDetail.player_stats.td3 ?? 0) > 0 && <span className="whitespace-nowrap tabular-nums px-1.5" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 999 }}>트리플더블 {viewDetail.player_stats.td3}회</span>}
-                  </p>
+                  </div>
                 )}
-                </>}
+                {(() => {
+                  const ps = viewDetail.player_stats!
+                  const total = rk?.total ?? 0
+                  const big = [
+                    { label: '득점', value: ps.ppg, sum: ps.pts, rank: rk?.ppg ?? 0 },
+                    { label: '리바운드', value: ps.rpg, sum: ps.reb, rank: rk?.rpg ?? 0 },
+                    { label: '어시스트', value: ps.apg, sum: ps.ast, rank: rk?.apg ?? 0 },
+                  ]
+                  const small = [
+                    { label: '스틸', value: ps.spg, sum: ps.stl, rank: rk?.spg ?? 0 },
+                    { label: '블록', value: ps.bpg, sum: ps.blk, rank: rk?.bpg ?? 0 },
+                    { label: '턴오버', value: ps.topg, sum: ps.tov, rank: rk?.topg ?? 0 },
+                  ]
+                  return (
+                    <>
+                      <p className="text-xs font-bold mb-1" style={{ color: 'var(--mm-muted)' }}>하루 평균</p>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {big.map(({ label, value, sum, rank }) => {
+                          const isChamp = rank === 1
+                          return (
+                            <div key={label} className="rounded-sm px-1.5 py-2.5 text-center"
+                              style={isChamp
+                                ? { background: 'var(--mm-yellow)', border: '1px solid var(--mm-black)', color: 'var(--mm-black)' }
+                                : { background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
+                              <p className="text-xs font-bold mb-1 whitespace-nowrap" style={{ color: isChamp ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>{label}</p>
+                              <p className="font-jersey font-black text-4xl sm:text-5xl leading-none tabular-nums" style={{ color: isChamp ? 'var(--mm-black)' : 'var(--mm-ink)' }}>
+                                <CountUp value={value} decimals={1} />
+                              </p>
+                              {rank > 0 && (
+                                <p className="text-xs font-black mt-1.5 flex items-center justify-center gap-1 whitespace-nowrap tabular-nums"
+                                  style={{ color: isChamp ? 'var(--mm-black)' : rank <= 3 ? 'var(--mm-yellow-strong)' : 'var(--mm-muted)' }}>
+                                  {isChamp && <Crown size={14} aria-hidden strokeWidth={2.5} />}
+                                  {(rank === 2 || rank === 3) && <Medal size={14} aria-hidden strokeWidth={2.5} />}
+                                  {rank}위{total > 0 && <span className="opacity-60"> · {total}명</span>}
+                                </p>
+                              )}
+                              <p className="text-xs font-bold mt-1 whitespace-nowrap tabular-nums" style={{ color: isChamp ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>누적 {sum}</p>
+                            </div>
+                          )
+                        })}
+                      </div>
+                      <div className="mt-1.5 grid grid-cols-3 rounded-sm" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
+                        {small.map(({ label, value, sum, rank }, i) => (
+                          <div key={label} className="px-1.5 py-2 text-center" style={i > 0 ? { borderLeft: '1px solid var(--mm-rule)' } : undefined}>
+                            <p className="text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{label}</p>
+                            <p className="mt-0.5 whitespace-nowrap tabular-nums">
+                              <span className="font-jersey font-black text-xl leading-none" style={{ color: 'var(--mm-ink)' }}>{value.toFixed(1)}</span>
+                              {rank > 0 && <span className="ml-1 text-xs font-black" style={{ color: rank <= 3 ? 'var(--mm-yellow-strong)' : 'var(--mm-muted)' }}>{rank}위</span>}
+                            </p>
+                            <p className="text-xs font-bold whitespace-nowrap tabular-nums" style={{ color: 'var(--mm-muted)' }}>누적 {sum}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )
+                })()}
+
                 {/* 순위가 비어 있는 이유를 숫자로 — 자격은 리그 공통 규칙 하나(eligibility.ts leagueMinRounds) */}
                 {(() => {
                   const gp = viewDetail.player_stats.gp
                   if (!rk?.min_rounds || gp <= 0 || gp >= rk.min_rounds) return null
                   return (
-                    <p className="text-xs font-bold -mt-1 mb-3" style={{ color: 'var(--mm-muted)' }}>
+                    <p className="text-xs font-bold mt-1.5 break-keep" style={{ color: 'var(--mm-muted)' }}>
                       순위는 {periodLabel} {rk.min_rounds}일 이상 출전하면 보여요
                     </p>
                   )
                 })()}
 
-                {tileView === 'shoot' && <>
-                <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-                  {[
-                    // 슛 정확도 순위 — 순위 자격 + 스탯 탭과 같은 최소 시도(하루 평균 기준). 미달이면 순위 칸 없음
-                    { label: '야투율', term: 'FG%', pct: viewDetail.player_stats.fg_pct, m: viewDetail.player_stats.fgm, a: viewDetail.player_stats.fga, rt: rk?.fg_pct },
-                    { label: '3점률', term: '3P%', pct: viewDetail.player_stats.fg3_pct, m: viewDetail.player_stats.fg3m, a: viewDetail.player_stats.fg3a, rt: rk?.fg3_pct },
-                    { label: '자유투율', term: 'FT%', pct: viewDetail.player_stats.ft_pct, m: viewDetail.player_stats.ftm, a: viewDetail.player_stats.fta, rt: rk?.ft_pct },
-                  ].map(({ label, term, pct, m, a, rt }) => {
-                    const rank = rt?.rank ?? 0
-                    const total = rt?.total ?? 0
-                    const isChamp = rank === 1
-                    return (
-                      <div
-                        key={label}
-                        className="rounded-sm px-2 py-2 sm:p-2.5 text-center"
-                        style={isChamp
-                          ? { background: 'var(--mm-yellow)', border: '1px solid var(--mm-black)', color: 'var(--mm-black)' }
-                          : { background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }
-                        }
-                      >
-                        <p className="text-xs mb-1 font-bold flex items-center justify-center" style={{ color: isChamp ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>
-                          <span>{label}</span>
-                          <StatHelpTooltip statKey={term} />
-                        </p>
-                        <p className="font-jersey text-xl font-black leading-none tabular-nums" style={{ color: isChamp ? 'var(--mm-black)' : 'var(--mm-ink)' }}>
-                          {a > 0 ? <><CountUp value={pct} decimals={1} />%</> : '—'}
-                        </p>
-                        <p className="text-xs mt-0.5 font-mono" style={{ color: isChamp ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>{m}/{a}</p>
-                        {rank > 0 && a > 0 && (
-                          <p
-                            className="text-xs font-black mt-1 flex items-center justify-center gap-1 whitespace-nowrap tabular-nums"
-                            style={{ color: isChamp ? 'var(--mm-black)' : rank <= 3 ? 'var(--mm-yellow-strong)' : 'var(--mm-muted)' }}
-                          >
-                            {isChamp && <Crown size={14} aria-hidden strokeWidth={2.5} />}
-                            {(rank === 2 || rank === 3) && <Medal size={14} aria-hidden strokeWidth={2.5} />}
-                            {rank}위{total > 0 && <span className="opacity-60"> · {total}명</span>}
-                          </p>
-                        )}
-                        {/* 출전은 채웠는데 시도가 적어 순위에서 빠진 경우 — 스탯 탭의 「시도 부족」과 같은 말 */}
-                        {rank === 0 && a > 0 && viewDetail.player_stats!.gp >= (rk?.min_rounds ?? Infinity) && (
-                          <p className="text-xs font-bold mt-1" style={{ color: 'var(--mm-muted)' }}>시도 부족</p>
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
-
-                {/* 턴오버율 (2026-11-08 운영진) — 공격을 끝낸 기회 중 턴오버로 끝난 비중. 낮을수록 좋다(advanced.ts tovPct).
-                    스탯 탭 리더보드와 같은 값·같은 순위 자격. 기회 20번 미만이면 「—」 */}
-                {viewDetail.player_stats.tov_pct !== undefined && (() => {
+                {/* 소식 — 요즘 흐름 · 더블더블 · 진행 중 연속 기록 중 눈에 띄는 것 두 개까지(2026-12-04 운영진) */}
+                {(() => {
                   const ps = viewDetail.player_stats!
-                  const v = ps.tov_pct ?? null
-                  const rt = rk?.tov_pct
-                  const rank = v != null ? (rt?.rank ?? 0) : 0
-                  const poss = Math.round(ps.fga + 0.44 * ps.fta + ps.tov)
+                  const news: { key: string; node: React.ReactNode }[] = []
+                  const head = viewDetail.form?.compare ? formHeadline(viewDetail.form.compare) : null
+                  if (head) news.push({ key: 'form', node: <>{head.lead}<b style={{ color: 'var(--mm-yellow-strong)' }}>{head.diff}</b>{head.tail}</> })
+                  if (!selectedQuarterId && meta.active_streaks?.length) {
+                    const c = meta.active_streaks[0]
+                    news.push({ key: 'streak', node: <>{c.label} <b className="tabular-nums" style={{ color: 'var(--mm-yellow-strong)' }}>{c.count}{c.unit}</b> 진행 중</> })
+                  }
+                  const dd = ps.dd2 ?? 0, td = ps.td3 ?? 0
+                  if (dd + td > 0) news.push({ key: 'dd', node: <>{td > 0 && <><b style={{ color: 'var(--mm-yellow-strong)' }}>트리플더블 {td}회</b>{dd > 0 && ' · '}</>}{dd > 0 && <>더블더블 <b className="tabular-nums">{dd}회</b></>}</> })
+                  if (news.length === 0) return null
                   return (
-                    <div
-                      className="mt-1.5 sm:mt-2 rounded-sm px-3 py-2.5 flex items-center justify-between gap-3"
-                      style={rank === 1
-                        ? { background: 'var(--mm-yellow)', border: '1px solid var(--mm-black)', color: 'var(--mm-black)' }
-                        : { background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}
-                    >
-                      <div className="min-w-0" style={{ wordBreak: 'keep-all' }}>
-                        <p className="text-xs font-bold flex items-center" style={{ color: rank === 1 ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>
-                          <span>턴오버율</span>
-                          <StatHelpTooltip statKey="TOV%" />
-                        </p>
-                        <p className="text-xs mt-0.5" style={{ color: rank === 1 ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>
-                          {v != null ? <>공격 기회 {poss}번 중 턴오버 {ps.tov}번 · 낮을수록 좋아요</> : <>공격 기회가 20번 이상이면 보여요</>}
-                        </p>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <p className="font-jersey text-xl font-black leading-none tabular-nums" style={{ color: rank === 1 ? 'var(--mm-black)' : 'var(--mm-ink)' }}>
-                          {v != null ? <><CountUp value={v} decimals={1} />%</> : '—'}
-                        </p>
-                        {rank > 0 && (
-                          <p
-                            className="text-xs font-black mt-1 flex items-center justify-end gap-1 whitespace-nowrap tabular-nums"
-                            style={{ color: rank === 1 ? 'var(--mm-black)' : rank <= 3 ? 'var(--mm-yellow-strong)' : 'var(--mm-muted)' }}
-                          >
-                            {rank === 1 && <Crown size={14} aria-hidden strokeWidth={2.5} />}
-                            {(rank === 2 || rank === 3) && <Medal size={14} aria-hidden strokeWidth={2.5} />}
-                            {rank}위{(rt?.total ?? 0) > 0 && <span className="opacity-60"> · {rt!.total}명</span>}
-                          </p>
-                        )}
-                      </div>
-                    </div>
+                    <ul className="mt-3 space-y-1" aria-label="소식">
+                      {news.slice(0, 2).map(n => (
+                        <li key={n.key} className="flex items-start gap-1.5 text-sm font-bold break-keep" style={{ color: 'var(--mm-ink)' }}>
+                          <Flame size={15} strokeWidth={2.5} aria-hidden className="shrink-0 mt-0.5" style={{ color: 'var(--mm-yellow-strong)' }} />
+                          <span>{n.node}</span>
+                        </li>
+                      ))}
+                    </ul>
                   )
                 })()}
-
-                </>}
-
-                {/* 진행 중 연속 기록 — /me 와 같은 판정·같은 캐시(lib/stats/dashboardBase.ts). 기간과 무관한 값이라 분기를 골라도 그대로다.
-                    단위는 「일」(하루 단위 판정) — 종전 「R」 표기·자체 계산은 2026-10-15 정리했다. */}
-                {!selectedQuarterId && (meta.active_streaks?.length ?? 0) > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5 mt-2" aria-label="진행 중 연속 기록">
-                    {meta.active_streaks!.map(c => (
-                      <span
-                        key={c.key}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-xs font-bold"
-                        style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink)' }}
-                      >
-                        <Flame size={14} aria-hidden style={{ color: 'var(--mm-yellow-strong)' }} />
-                        <span>{c.label}</span>
-                        <span className="font-jersey font-black tabular-nums" style={{ color: 'var(--mm-yellow-strong)' }}>{c.count}{c.unit}</span>
-                      </span>
-                    ))}
-                  </div>
-                )}
 
 
               </div>
@@ -1198,7 +1188,8 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
             ))}
 
             {/* ── 플레이스타일 (2026-10-26) ── 한눈에 태그 → 공격(아래 기존 블록) → 수비·리바운드 → 닮은 NBA 선수 */}
-            {shownTab === 'style' && viewDetail?.play_style && (
+            {/* 슛 기록이 없을 때만 한눈에 세 칸을 따로 — 있으면 아래 공격 칸 네 칸에 합쳤다(2026-12-04 운영진) */}
+            {shownTab === 'style' && viewDetail?.play_style && !((viewDetail.shot_breakdown?.total_fga ?? 0) > 0) && (
               <div className="px-5 pt-4"><PlayStyleTags style={viewDetail.play_style} /></div>
             )}
             {/* ── 공격 ─────────────────────────── */}
@@ -1259,15 +1250,19 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                     <div className="space-y-3">
                       {/* 주 공격 옵션 요약 — "무엇을 자주 쓰는가" 와 "무엇이 잘 들어가는가" 를 분리해 제시 */}
                       {/* 주 공격 · 가장 정확한 존 · 속공 득점 = 가로 세 칸(2026-12-03 운영진 — 비중 숫자 없음) */}
-                      <div className="grid grid-cols-3 gap-2">
+                      {/* 한 줄 네 칸 = 주 공격 · 정확한 존 · 리바운드 · 수비(2026-12-04 운영진 — 「한눈에 보는 플레이스타일」 세 칸과 합침) */}
+                      <div className="grid grid-cols-4 gap-1.5">
                         {[
                           primary ? { k: '주 공격', v: primary.label, sub: `비중 ${primary.data.dist.toFixed(0)}%` as string | null, hi: true } : null,
                           bestPct ? { k: '정확한 존', v: bestPct.label, sub: `${bestPct.data.fg_pct.toFixed(0)}%`, hi: false } : null,
-                          viewDetail?.player_stats?.fb_pts != null ? { k: '속공 득점', v: `${viewDetail.player_stats.fbpg ?? 0}점`, sub: '하루 평균', hi: false } : null,
+                          ...(['rebound', 'defense'] as const).map(side => {
+                            const t = viewDetail?.play_style?.headline?.find(h => h.side === side)
+                            return t ? { k: side === 'rebound' ? '리바운드' : '수비', v: t.label, sub: null, hi: false } : null
+                          }),
                         ].filter((c): c is NonNullable<typeof c> => !!c).map(c => (
-                          <div key={c.k} className="px-2 py-2 text-center min-w-0" style={c.hi ? { background: 'var(--mm-yellow)', border: '1px solid var(--mm-black)' } : { background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
+                          <div key={c.k} className="px-1 py-2 text-center min-w-0 flex flex-col justify-center" style={c.hi ? { background: 'var(--mm-yellow)', border: '1px solid var(--mm-black)' } : { background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
                             <p className="text-[12px] font-black whitespace-nowrap" style={{ color: c.hi ? 'var(--mm-black)' : 'var(--mm-muted)' }}>{c.k}</p>
-                            <p className="font-black text-base whitespace-nowrap mt-0.5" style={{ color: c.hi ? 'var(--mm-black)' : 'var(--mm-ink)' }}>{c.v}</p>
+                            <p className="font-black text-sm leading-tight break-keep mt-0.5" style={{ color: c.hi ? 'var(--mm-black)' : 'var(--mm-ink)' }}>{c.v}</p>
                             {c.sub && <p className="text-[12px] font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>{c.sub}</p>}
                           </div>
                         ))}
@@ -1279,7 +1274,14 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                           <HalfCourtShotChart zones={courtZones} size={420} baseline={(viewDetail?.shot_breakdown as { zone_avg?: { post: number; layup: number; mid: number; three: number } | null } | undefined)?.zone_avg ? { ...LEAGUE_BASELINE, zone: (viewDetail!.shot_breakdown as unknown as { zone_avg: LeagueZone }).zone_avg } : undefined} />
                         </div>
 
-                      {/* 존별 표 — 시도 비중(얼마나 자주) vs 성공률(얼마나 정확) 컬럼 분리 */}
+                      {/* 슛 성공률 + 턴오버율 — 요약에서 옮겼다(2026-12-04 운영진) */}
+                      {renderShooting()}
+
+                      {/* 존별 표 — 코트 그림과 같은 숫자라 「표로 보기」 안으로 접었다(2026-12-04 운영진) */}
+                      <details className="group">
+                        <summary className="list-none cursor-pointer min-h-11 inline-flex items-center gap-1 text-xs font-bold" style={{ color: 'var(--mm-ink-soft)' }}>
+                          <ChevronDown size={14} aria-hidden className="transition-transform group-open:rotate-180" />존별 표로 보기
+                        </summary>
                       <div>
                         <div
                           className="grid items-center gap-2 px-2.5 py-1.5"
@@ -1336,15 +1338,22 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                           시도 비중 = 전체 야투 {totalFGA}회 중 해당 존이 차지하는 비율 · 성공률 = 그 존에서 넣은 비율
                         </p>
                       </div>
+                      </details>
                     </div>
                   )
                 })()}
               </div>
             )}
 
-            {shownTab === 'style' && viewDetail && (viewDetail.play_style || viewDetail.hex_radar) && (
+            {shownTab === 'style' && viewDetail && (viewDetail.play_style || viewDetail.hex_radar || (duoSource?.dynamic_duo?.length ?? 0) > 0) && (
               <div className="px-5 pb-4 space-y-4">
                 {viewDetail.play_style && <PlayStyleDefense style={viewDetail.play_style} />}
+                {/* 다이나믹 듀오 — 탭에서 여기로 합쳤다, 상위 3명(2026-12-04 운영진) */}
+                {(duoSource?.dynamic_duo?.length ?? 0) > 0 && (
+                  <div className="-mx-5" style={{ borderTop: '1px solid var(--mm-rule)' }}>
+                    <DynamicDuoPanel duos={(duoSource!.dynamic_duo ?? []).slice(0, 3)} playerName={displayName} onSelectPartner={onOpenPlayer} />
+                  </div>
+                )}
                 {viewDetail.hex_radar && (
                   <NbaComps
                     radar={viewDetail.hex_radar}
@@ -1353,24 +1362,6 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                   />
                 )}
               </div>
-            )}
-
-            {/* ── 다이나믹 듀오 — 별도 탭 · 5명 · 고른 분기 기준(2026-12-03 운영진) ── */}
-            {shownTab === 'duo' && (
-              duoSource ? (
-                (duoSource.dynamic_duo?.length ?? 0) > 0 && (
-                  <div style={{ borderTop: '1px solid var(--mm-rule)' }}>
-                    <DynamicDuoPanel
-                      duos={duoSource.dynamic_duo ?? []}
-                      playerName={displayName}
-                      // 짝꿍을 누르면 이 카드가 그 선수로 바뀐다(2026-10-14)
-                      onSelectPartner={onOpenPlayer}
-                    />
-                  </div>
-                )
-              ) : (
-                <div className="flex justify-center py-6"><BasketballLoader size={20} /></div>
-              )
             )}
 
             {/* ── 기록 (2026-10-26) — 일별(추세 + 하루 표) / 월별 / 분기별. 종전 「분기·월별」 + 「최근 트렌드 → 일별 기록」 ── */}

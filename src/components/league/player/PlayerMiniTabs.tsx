@@ -11,7 +11,7 @@ export const PLAYER_TABS: { key: PlayerTabKey; label: string }[] = [
   { key: 'summary', label: '요약' },
   { key: 'records', label: '기록 추이' },
   { key: 'style',   label: '플레이스타일' },
-  { key: 'duo',     label: '듀오' },  // 다이나믹 듀오 — 플레이스타일에서 따로 뺐다(2026-12-03 운영진)
+  // 「듀오」 탭은 2026-12-04 운영진 결정으로 플레이스타일 맨 아래로 다시 합쳤다(상위 3명)
   // 「커리어 하이」 탭은 리뉴얼 R3(2026-10-31)에서 요약 「더 보기」 안으로 옮겼다 — 탭 4 → 3
 ]
 
