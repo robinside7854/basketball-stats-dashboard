@@ -2,7 +2,7 @@
 import { useOpenPlayerCard } from '@/contexts/PlayerCardContext'
 import { Fragment, useState, useEffect, useMemo, useRef, Suspense } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
-import { Trophy, TrendingUp, ChevronUp, ChevronDown, RotateCw } from 'lucide-react'
+import { Trophy, TrendingUp, ChevronUp, ChevronDown, RotateCw, SlidersHorizontal } from 'lucide-react'
 import { useOptionalCurrentUser } from '@/contexts/LeagueAuthContext'
 import StatsSkeleton from '@/components/league/stats/StatsSkeleton'
 import TopFiveSlot, { type TopFivePlayer } from '@/components/league/stats/TopFiveSlot'
@@ -20,7 +20,6 @@ import { useLeagueQuarter } from '@/contexts/LeagueQuarterContext'
 import { QuarterChips } from '@/components/league/QuarterChips'
 import { COURT_GROUPS as POSITION_GROUPS, courtGroupOf as positionGroupOf, courtGroupLabel as positionGroupLabel, positionLabelOf, type CourtGroupCode as PositionGroupCode } from '@/lib/league/positionGroup'
 import type { PlayerStat } from '@/types/league'
-import { swatchEdge } from '@/lib/util/contrastColor'
 import StatGate from '@/components/league/auth/StatGate'
 import { tovPct } from '@/lib/stats/advanced'
 import { splitEligible, leagueMinRounds, isPctStatKey, meetsAttemptMin, attemptRuleLabel, type PctStatKey } from '@/lib/stats/eligibility'
@@ -48,7 +47,7 @@ const AVG_TO_TOTAL: Partial<Record<SortKey, SortKey>> = {
   orp: 'oreb', drp: 'dreb', topg: 'tov', fbpg: 'fb_pts',
 }
 const TOTAL_TO_AVG: Partial<Record<SortKey, SortKey>> = Object.fromEntries(Object.entries(AVG_TO_TOTAL).map(([a, t]) => [t, a]))
-type SortKey = 'ppg'|'rpg'|'orp'|'drp'|'apg'|'spg'|'bpg'|'topg'|'fg_pct'|'fg3_pct'|'ft_pct'|'efg_pct'|'gp'|'pts'|'reb'|'oreb'|'dreb'|'ast'|'stl'|'blk'|'tov'|'fgm'|'fg3m'|'ftm'|'minutes_est'|'fbpg'|'fb_pts'|'tov_pct'|'dd2'
+type SortKey = 'ppg'|'rpg'|'orp'|'drp'|'apg'|'spg'|'bpg'|'topg'|'fg_pct'|'fg3_pct'|'ft_pct'|'efg_pct'|'gp'|'pts'|'reb'|'oreb'|'dreb'|'ast'|'stl'|'blk'|'tov'|'fgm'|'fg3m'|'ftm'|'minutes_est'|'fbpg'|'fb_pts'|'tov_pct'|'dd2'|'td3'
 // SortKey → 한글 풀네임 (TopFiveSlot 상단 라벨용)
 const BASIC_FULL_LABELS: Partial<Record<SortKey, string>> = {
   tov_pct: '턴오버율',
@@ -79,6 +78,7 @@ const BASIC_FULL_LABELS: Partial<Record<SortKey, string>> = {
   fbpg:    '속공 득점',
   fb_pts:  '속공 득점 (누적)',
   dd2:     '더블더블 (날 수)',
+  td3:     '트리플더블 (날 수)',
 }
 
 // 슛 분포 — 막대 없이 글자로만(2026-10-25 운영진: 막대가 화면을 복잡하게 만든다).
@@ -186,7 +186,7 @@ function MobileStatCard({
           <div className="font-bold break-keep" style={{ color: 'var(--mm-ink)', fontSize: '16px', letterSpacing: '-0.005em', lineHeight: 1.2, overflowWrap: 'anywhere' }}>{p.name}</div>
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 mt-1">
             {p.team_name && (
-              <Chip size="sm" icon={<span className="inline-block rounded-full" style={{ width: 8, height: 8, background: p.team_color ?? 'var(--mm-rule)', boxShadow: swatchEdge(p.team_color) ?? 'inset 0 0 0 1px var(--mm-rule)' }} />}>
+              <Chip size="sm">
                 <span className="truncate max-w-[7rem]" title={p.team_name}>{p.team_name}</span>
               </Chip>
             )}
@@ -287,6 +287,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   // 팀 필터(2026-11-08 운영진) — 여러 팀 고르기. 고른 팀 선수들 안에서 순위를 다시 매긴다(포지션 범위와 같은 방식).
   //   팀 = 스탯 행의 team_name(그 기간 마지막 경기의 팀 · 분기 팀명) 그대로.
   const [teamSel, setTeamSel] = useState<Set<string>>(new Set())
+  const [filterOpen, setFilterOpen] = useState(false)
   // 따라다니는 정렬 줄(2026-11-08) — 위쪽 고정 메뉴 바로 아래에 붙고, 고르면 표 머리로 스크롤한다
   const sortBarRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
@@ -308,7 +309,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   function scrollToList() {
     requestAnimationFrame(() => {
       const top3 = topRef.current
-      const el = sortBarRef.current ?? top3
+      const el = top3
       if (!el || !top3) return
       const r = top3.getBoundingClientRect()
       // TOP 3 사진이 이미 화면 안에 있으면 움직이지 않는다
@@ -479,10 +480,10 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     { key: 'spg', label: '스틸', term: '스틸' }, { key: 'bpg', label: '블록', term: '블록' },
     { key: 'fg_pct', label: '야투율', term: 'FG%' }, { key: 'fg3_pct', label: '3점률', term: '3P%' }, { key: 'ft_pct', label: '자유투율', term: 'FT%' },
     { key: 'topg', label: '턴오버', term: '턴오버' },
-    // 정렬로 골랐을 때만 표에 한 칸 더 나온다(2026-12-04 — 옛 「고급 지표」 표에서 남긴 셋)
+    // 정렬로 골랐을 때만 표에 한 칸 더 나온다(2026-12-04 — 옛 「고급 지표」 표에서 남긴 셋 · 유효 야투율 → 트리플더블, 같은 날 운영진)
     { key: 'fbpg', label: '속공 득점', term: '속공', more: true },
     { key: 'dd2', label: '더블더블', term: '더블더블', more: true },
-    { key: 'efg_pct', label: '유효 야투율', term: 'eFG%', more: true },
+    { key: 'td3', label: '트리플더블', term: '트리플더블', more: true },
     // (2026-11-03 운영진) 공리·수리·턴오버는 기본으로 보이고, 유효야투(eFG)는 「고급」으로. 「더 보기」 접힘 열은 없다.
   ]
   const TOTAL_COLS: BasicCol[] = [
@@ -495,7 +496,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     { key: 'tov', label: '턴오버', term: 'TOV' },
     { key: 'fb_pts', label: '속공 득점', term: '속공', more: true },
     { key: 'dd2', label: '더블더블', term: '더블더블', more: true },
-    { key: 'efg_pct', label: '유효 야투율', term: 'eFG%', more: true },
+    { key: 'td3', label: '트리플더블', term: '트리플더블', more: true },
   ]
 
   // 노출 상한 적용 — 세 모드가 **같은 visibleCount** 를 쓴다. 모드마다 따로 두면
@@ -521,6 +522,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   function cellVal(p: PlayerStat, key: SortKey): string {
     if (key === 'tov_pct') return p.tov_pct != null ? `${fmt1(p.tov_pct)}%` : '—'
     if (key === 'dd2') return String(p.dd2 ?? 0)
+    if (key === 'td3') return String(p.td3 ?? 0)
     if (key === 'fbpg') return fmt1(p.fbpg ?? (p.gp > 0 ? (p.fb_pts ?? 0) / p.gp : 0))
     if (viewMode === 'avg') {
       if (key === 'gp') return String(p.gp)
@@ -649,7 +651,6 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     return (
       <td className="px-1 py-3 text-left align-middle">
         <span className="inline-flex items-center gap-1.5 text-sm font-semibold break-keep" style={{ color: irr ? 'var(--mm-muted)' : 'var(--mm-ink)' }}>
-          {!irr && <span className="inline-block shrink-0 rounded-full" style={{ width: 8, height: 8, background: p.team_color ?? 'var(--mm-rule)', boxShadow: swatchEdge(p.team_color) ?? 'inset 0 0 0 1px var(--mm-rule)' }} />}
           {irr ? '비정규' : p.team_name}
         </span>
       </td>
@@ -757,7 +758,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   // 종목 고르기 = 칩 격자 · 순위 범위 = 세 칸 스위치(2026-12-04 운영진 — 드롭다운·방향 단추 지양).
   //   폰 4칸×2줄(주요 8개) + 「더 보기」(자유투·속공·더블더블·유효 야투율) · PC 는 12개 한 번에.
   //   TOP 3 바로 위에 붙박이 — 고르면 바로 아래 TOP 3 가 바뀐다(화면 밖이면 그 자리로 스크롤).
-  const EXTRA_KEYS = new Set<string>(['ft_pct', 'ftm', 'fbpg', 'fb_pts', 'dd2', 'efg_pct'])
+  const EXTRA_KEYS = new Set<string>(['ft_pct', 'ftm', 'fbpg', 'fb_pts', 'dd2', 'td3'])
   const sortCols = ALL_COLS.filter(c => c.key !== 'gp')
   const mainCols = sortCols.filter(c => !EXTRA_KEYS.has(c.key))
   const extraCols = sortCols.filter(c => EXTRA_KEYS.has(c.key))
@@ -821,9 +822,16 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
       })}
     </div>
   )
-  const sortBar = (
-    <SectionCard variant="standalone">
-      <div ref={sortBarRef} style={{ scrollMarginTop: navH + 8 }} className="space-y-2">
+  const qSel = startedQuarters.find(q => q.id === selectedQuarterId)
+  const filterSummary: string[] = [
+    qSel ? `${String(qSel.year).slice(2)}.${qSel.quarter}Q` : (seasonYears.length > 1 ? '통산' : '전체 기간'),
+    `${ALL_COLS.find(c => c.key === sortKey)?.label ?? ''}순`,
+    viewMode === 'avg' ? '하루 평균' : '누적',
+    ...(rankScope === 'pos' ? [scopeOpts.find(o => o.v === posGroup)?.label ?? ''] : []),
+    ...teamSel,
+  ]
+  const sortControls = (
+      <div ref={sortBarRef} className="space-y-2">
         {/* 폰 = 두 줄(「프론트코트」가 한 줄에 같이 들면 좁다) · 태블릿↑ = 한 줄 */}
         <div className="grid gap-2 sm:grid-cols-[2fr_3fr] lg:max-w-2xl">
           {viewToggle}
@@ -848,7 +856,6 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
           </div>
         )}
       </div>
-    </SectionCard>
   )
 
   if (gated) {
@@ -864,6 +871,18 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
       {/* 제목 · 분기 · 표 모드를 한 카드에 — 배경 위에 칩만 떠 있지 않게 (2026-10-13) */}
       <SectionCard variant="standalone" className="space-y-3">
         <h2 className="mm-page-title">리그 스탯</h2>
+        {/* 필터 = 평소 접힘(2026-12-04 운영진 「리더보드를 열면 절반이 칩」) — 접힌 줄에 지금 고른 것을 보인다. 기본 = 득점순 */}
+        <button type="button" onClick={() => setFilterOpen(o => !o)} aria-expanded={filterOpen}
+          className="mm-press w-full min-h-11 px-3 flex items-center gap-2 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+          style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
+          <SlidersHorizontal size={16} aria-hidden className="shrink-0" style={{ color: 'var(--mm-ink)' }} />
+          <span className="text-sm font-bold shrink-0" style={{ color: 'var(--mm-ink)' }}>필터</span>
+          <span className="flex-1 min-w-0 text-xs font-semibold break-keep" style={{ color: 'var(--mm-ink-soft)' }}>
+            {filterSummary.map((t, i) => <Fragment key={i}>{i > 0 ? ' · ' : ''}<span className="whitespace-nowrap">{t}</span></Fragment>)}
+          </span>
+          {filterOpen ? <ChevronUp size={18} aria-hidden className="shrink-0" /> : <ChevronDown size={18} aria-hidden className="shrink-0" />}
+        </button>
+        {filterOpen && (<>
         {/* 1줄: 분기 선택 */}
         {/* 분기 고르기 — 아직 시작 안 한 분기는 빼고(2026-12-04 운영진 「27.1Q 때문에 칸이 좁다」),
             해가 둘 이상이면 시즌을 먼저 고른다(선수 카드와 같은 방식). */}
@@ -891,10 +910,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
           const chip = (t: { name: string; color: string }) => (
             <Chip key={t.name} as="button" size="xs" selected={teamSel.has(t.name)} className="whitespace-nowrap"
               onClick={() => setTeamSel(prev => { const n = new Set(prev); if (n.has(t.name)) n.delete(t.name); else n.add(t.name); return n })}>
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                <span aria-hidden className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: t.color, boxShadow: swatchEdge(t.color) }} />
-                {t.name}
-              </span>
+              {t.name}
             </Chip>
           )
           const real = teamOptions.filter(t => t.name !== '비정규')
@@ -917,6 +933,8 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
             </div>
           )
         })()}
+        {sortControls}
+        </>)}
       </SectionCard>
 
       {loading ? (
@@ -956,9 +974,6 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
         />
       ) : (
         <>
-          {/* 정렬 줄 — TOP 5 위에서부터 화면 위에 붙어 따라다닌다. 처음 화면에서도 바로 보이게 TOP 5 보다 위 */}
-          {sortBar}
-
           {/* TOP 5 슬롯 — 테이블 컬럼 헤더 클릭 시 해당 지표 TOP 5 표시 */}
           <div ref={topRef} style={{ scrollMarginTop: navH + barH + 8 }}>
           <TopFiveSlot
