@@ -1565,7 +1565,7 @@ export default function DraftPortalClient({
                     type="button"
                     disabled={introLeftMs > 0}
                     onClick={() => setPickModalOpen(true)}
-                    className="mt-3 w-full sm:w-auto min-h-[56px] px-6 rounded-xl bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] text-lg font-black cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
+                    className="mt-3 w-full sm:w-auto min-h-[56px] px-6 rounded-xl bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] text-lg font-black cursor-pointer disabled:bg-[var(--mm-panel-alt)] disabled:text-[var(--mm-muted)] disabled:cursor-not-allowed disabled:hover:brightness-100 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
                   >
                     {introLeftMs > 0 ? `멘트 중 · ${Math.ceil(introLeftMs / 1000)}초 뒤 선택` : '선수 고르기'}
                   </button>

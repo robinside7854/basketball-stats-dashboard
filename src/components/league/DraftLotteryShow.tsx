@@ -221,7 +221,7 @@ export default function DraftLotteryShow({
             style={{ maxWidth: `calc((100dvh - ${phase === 'list' ? 330 : 190}px) * 4 / 3)` }}>
             {/* 배경 — 살짝 흐리고 어둡게(인물 4명이 앞으로 나오게) */}
             <div aria-hidden className="absolute -inset-2"
-              style={{ backgroundImage: `url(${ART}/studio.png)`, backgroundSize: '100% 100%', filter: 'blur(1.2px) brightness(.82) saturate(.95)' }} />
+              style={{ backgroundImage: `url(${ART}/studio.png)`, backgroundSize: '100% 100%' }} />
             {/* 총무 — 무대 오른쪽에서 걸어 들어와(제자리 걷기 + 이동) 단상 옆에 선다 · 끝나면 결과 발표 */}
             <div className="absolute h-[45%] aspect-square"
               style={{ bottom: '24%', left: `${86 - hostIn * 24}%`, transform: `translateX(-50%) translateY(${walking ? -Math.abs(Math.sin(t / 140)) * 3 : 0}%)`, opacity: hostIn > 0 ? 1 : 0, transition: 'opacity .3s' }}>
@@ -229,7 +229,7 @@ export default function DraftLotteryShow({
             </div>
             {hostLines && hostIn >= 1 && (
               <div key={hostLines.join('|')} className="dls-pop absolute z-30 rounded-xl bg-[#ffffff] text-[#111827] px-3 py-1.5 shadow"
-                style={{ bottom: '70%', left: `${86 - hostIn * 24}%`, transform: 'translateX(-62%)' }}>
+                style={{ bottom: '70%', right: `${Math.max(10, 14 - (1 - hostIn) * 24)}%`, maxWidth: '62%' }}>
                 {hostLines.map((l, i) => (
                   <p key={i} className={`whitespace-nowrap ${i === 0 ? 'text-sm sm:text-base font-black' : 'text-xs sm:text-sm font-bold'}`}>{l}</p>
                 ))}

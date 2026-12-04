@@ -55,7 +55,7 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
   return (
     <div className="relative mb-2 h-36 sm:h-44 overflow-hidden rounded-[var(--mm-radius-ctl)] bg-[#05060a]" aria-label="드래프트 무대">
       <div aria-hidden className="absolute -inset-2"
-        style={{ backgroundImage: `url(${ART}/studio.png)`, backgroundSize: 'cover', backgroundPosition: 'center 70%', filter: 'blur(2.5px) brightness(.6) saturate(.9)' }} />
+        style={{ backgroundImage: `url(${ART}/studio.png)`, backgroundSize: 'cover', backgroundPosition: 'center 70%', filter: 'brightness(.75)' }} />
       {teams.map((tm, i) => {
         const x = teams.length === 1 ? 35 : 11 + (46 / (teams.length - 1)) * i
         const onClock = !completed && tm.id === currentTeamId && !celebrating
