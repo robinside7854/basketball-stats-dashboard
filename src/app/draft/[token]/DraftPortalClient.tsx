@@ -33,6 +33,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useVisiblePolling } from '@/lib/hooks/useVisiblePolling'
 import { positionShortOf } from '@/lib/league/positionGroup'
 import { prefetchVoice, say, sayLater, setVoiceOn, stopVoice, teamClip, onVoiceFail, primeVoice } from '@/lib/draftVoice'
+import { playBgm, playSfx, resumeBgm } from '@/lib/draftSound'
 
 interface Team { id: string; name: string; color: string }
 interface Player { id: string; name: string; number: number | null; position: string | null; plus_one: boolean }
@@ -1143,13 +1144,13 @@ export default function DraftPortalClient({
     setVoiceOn(voiceOn)
     if (!voiceOn) return
     // 폰은 화면을 한 번 눌러야 소리가 난다 — 첫 터치에서 재생 권한을 연다
-    const prime = () => primeVoice()
+    const prime = () => { primeVoice(); resumeBgm() }
     window.addEventListener('pointerdown', prime, { once: true })
     return () => window.removeEventListener('pointerdown', prime)
   }, [voiceOn])
   useEffect(() => {
     onVoiceFail(() => toast.error('소리 재생이 막혔어요. 화면을 한 번 눌러 주세요.', { position: 'bottom-center' }))
-    return () => { onVoiceFail(null); stopVoice() }
+    return () => { onVoiceFail(null); stopVoice(); playBgm(null) }
   }, [])
   // 화면 꺼짐 막기 — 드래프트가 진행 중인 동안만(2026-12-03 운영진). 다른 앱으로 넘어가면 브라우저가 풀고, 돌아오면 다시 건다
   const liveStatus = state?.draft?.status
@@ -1206,12 +1207,14 @@ export default function DraftPortalClient({
     // 첫 픽 시계가 도는 순간 「시작하세요」(2026-12-04 운영진 — 공개 연출 대기 중에 먼저 나왔다)
     if (cur.status === 'in_progress' && cur.picks === 0 && cur.deadline && !prev.deadline) say('draft_start', 'round_1')
     // 커튼이 걷히고 총무가 들어선 뒤 첫 멘트(2026-12-04 운영진)
+    if (!prev.race && cur.race && (cur.status === 'lottery_waiting' || cur.status === 'lottery_done')) { playSfx('curtain'); window.setTimeout(() => playSfx('drumroll', 0.5), 2500) }
     if (!prev.race && cur.race && (cur.status === 'lottery_waiting' || cur.status === 'lottery_done')) sayLater(6200, 'lottery_go')  // 총무 말풍선 「추첨 시작합니다!」와 같은 때
     // 추첨 완료 안내는 결과 목록이 화면에 뜬 순간에 한다(DraftLotteryReveal onResult, 2026-12-03 운영진)
     if (cur.picks > prev.picks) {
       const latest = [...(state?.picks ?? [])].sort((a, b) => b.pick_number - a.pick_number)[0]
       if (latest) {
         const team = state?.teams.find(t => t.id === latest.team_id)
+        playSfx('pick', 0.5)
         const head = [latest.is_auto ? 'auto_pick' : null, teamClip(latest.team_id, team?.name)]
         // 1라운드는 이름을 감췄다가 약 8초 뒤에 공개한다 — 목소리도 그때 이름을 부른다
         say(...head, `player_${latest.player_id}`)
@@ -1233,6 +1236,21 @@ export default function DraftPortalClient({
     const loop = window.setInterval(() => { say(n % 2 ? 'lottery_wait_2' : 'lottery_wait_1'); n++ }, 45_000)
     return () => { window.clearTimeout(first); window.clearInterval(loop) }
   }, [voiceOn, waitingCurtain])
+  // 배경음악(2026-12-04 운영진) — 커튼 대기 = 신나는 음악 · 추첨 중 = 긴장 음악 · 진행이 시작되면 끈다
+  const bgmScene = !voiceOn ? null
+    : waitingCurtain ? 'bgm_wait'
+    : (draftRow?.status === 'lottery_waiting' || draftRow?.status === 'lottery_done') ? 'bgm_lottery'
+    : null
+  useEffect(() => { playBgm(bgmScene) }, [bgmScene])
+  // 남은 시간 10초 째깍 · 0초 버저(마감마다 한 번)
+  const sfxClockRef = useRef<{ tick: string | null; buzz: string | null }>({ tick: null, buzz: null })
+  useEffect(() => {
+    const dl = draftRow?.pick_deadline
+    if (!voiceOn || draftRow?.status !== 'in_progress' || !dl || remainingSeconds == null) return
+    const r = sfxClockRef.current
+    if (remainingSeconds === 3 && r.tick !== dl) { r.tick = dl; playSfx('tick', 0.5) }
+    if (remainingSeconds === 0 && r.buzz !== dl) { r.buzz = dl; playSfx('buzzer', 0.7) }
+  }, [voiceOn, remainingSeconds, draftRow?.status, draftRow?.pick_deadline])
   // 10초 남음 — 마감마다 한 번
   useEffect(() => {
     if (!voiceOn || draftRow?.status !== 'in_progress' || !draftRow.pick_deadline) return
@@ -1817,7 +1835,7 @@ export default function DraftPortalClient({
           raceStartedAt={state.draft.race_started_at ?? null}
           canStart={auth?.role === 'supervisor'}
           onStart={startRace}
-          onResult={() => { if (state.draft?.status === 'lottery_done') say('lottery_done') }}
+          onResult={() => { if (state.draft?.status === 'lottery_done') { if (voiceOn) playSfx('cheer', 0.6); say('lottery_done') } }}
           onClose={() => {
             setShowLottery(false)
             // 같은 추첨 결과(draft_order)는 새로고침 시 재노출 차단.
