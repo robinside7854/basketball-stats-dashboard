@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Sprite, pingpong } from './draftShowArt'
+import { HostTag, Sprite, pingpong } from './draftShowArt'
+
 import { X, Clock, AlertTriangle, Crown } from 'lucide-react'
 import ConfirmModal from '@/components/league/ConfirmModal'
 import { teamInk, swatchEdge } from '@/lib/util/contrastColor'
@@ -372,7 +373,7 @@ export default function DraftPickModal({
               </> : <p>{roundNumber}라운드 {pickInRound}번째 픽{viewOnly ? '' : '!'}</p>}
               <span aria-hidden className={`absolute right-6 -bottom-1.5 w-3 h-3 rotate-45 ${hint ? 'bg-[var(--mm-yellow)]' : 'bg-[var(--mm-black)]'}`} />
             </div>
-            <div className="w-60 h-60 sm:w-72 sm:h-72 -mt-4"><HostTalk /></div>
+            <div className="relative w-60 h-60 sm:w-72 sm:h-72 -mt-4"><HostTalk /><HostTag /></div>
           </div>
         )
       })()}

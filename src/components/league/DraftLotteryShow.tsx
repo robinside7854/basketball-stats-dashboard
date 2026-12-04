@@ -9,7 +9,7 @@ import { useState, useEffect, useRef, useCallback, useMemo, type MouseEvent } fr
 import { Loader2, Play } from 'lucide-react'
 import { playDrumroll, playLotteryHorn, playBeep, primeAudio } from '@/lib/draftSounds'
 import { teamInk, teamAccentOnDark, textOnBg } from '@/lib/util/contrastColor'
-import { Sprite, usePreload, pingpong, leaderArt, ART } from './draftShowArt'
+import { HostTag, Sprite, usePreload, pingpong, leaderArt, ART } from './draftShowArt'
 
 interface Team { id: string; name: string; color: string }
 export interface ShowPerson { id?: string | null; name: string | null; photo_url: string | null }
@@ -226,15 +226,16 @@ export default function DraftLotteryShow({
             <div className="absolute h-[45%] aspect-square"
               style={{ bottom: '24%', left: `${86 - hostIn * 24}%`, transform: `translateX(-50%) translateY(${walking ? -Math.abs(Math.sin(t / 140)) * 3 : 0}%)`, opacity: hostIn > 0 ? 1 : 0, transition: 'opacity .3s' }}>
               <Sprite src={hostSrc} pick={hostPick} />
+              <HostTag />
             </div>
             {/* 말풍선은 총무 그림 위치에서 계산한다(2026-12-04) — 총무 칸(아래 24% · 높이 45%)의 머리 위. 따로 % 를 정하면 머리를 덮었다 */}
             {hostLines && hostIn >= 1 && phase !== 'list' && (
               <div key={hostLines.join('|')} className="dls-pop absolute z-30 rounded-xl bg-[#ffffff] text-[#111827] px-3 py-1.5 shadow"
-                style={{ bottom: `${24 + 45 * 0.97}%`, left: `${86 - hostIn * 24}%`, transform: 'translateX(-50%)', width: 'max-content', maxWidth: 'min(22rem, 60vw)' }}>
+                style={{ bottom: `${24 + 45 * 0.97}%`, right: `${100 - (86 - hostIn * 24) - 8}%`, width: 'max-content', maxWidth: '64%' }}>
                 {hostLines.map((l, i) => (
                   <p key={i} className={`break-keep text-center ${i === 0 ? 'text-sm sm:text-base font-black' : 'text-xs sm:text-sm font-bold'}`}>{l}</p>
                 ))}
-                <span aria-hidden className="absolute left-1/2 -bottom-1.5 -translate-x-1/2 w-3 h-3 rotate-45 bg-[#ffffff]" />
+                <span aria-hidden className="absolute right-[12%] -bottom-1.5 w-3 h-3 rotate-45 bg-[#ffffff]" />
               </div>
             )}
             {hostLines && hostIn >= 1 && phase === 'list' && (
@@ -342,4 +343,5 @@ export default function DraftLotteryShow({
     </div>
   )
 }
+
 

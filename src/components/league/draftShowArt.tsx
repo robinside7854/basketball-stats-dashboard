@@ -69,3 +69,12 @@ export function usePreload(srcs: string[]) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [srcs.join(',')])
 }
+
+/** 총무 이름표(2026-12-04 운영진) — 그림 발치 */
+export function HostTag() {
+  return (
+    <span className="absolute left-1/2 -translate-x-1/2 bottom-0 translate-y-1/2 px-2 py-0.5 rounded-md bg-[var(--mm-yellow)] text-[var(--mm-black)] text-xs font-black whitespace-nowrap shadow">
+      총무 김민수
+    </span>
+  )
+}

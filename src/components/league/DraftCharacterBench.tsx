@@ -88,6 +88,7 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
       })}
       <div className="absolute bottom-6 right-[1%] aspect-square" style={{ height: 'calc((100% - 1.5rem) * 0.88)' }}>
         <Sprite src={hostSrc} pick={hostPick} />
+        <p className="absolute left-1/2 -translate-x-1/2 -bottom-6 h-6 text-xs sm:text-sm font-black whitespace-nowrap text-[#ffd84d]">총무 김민수</p>
       </div>
     </div>
   )
