@@ -389,13 +389,22 @@ export default async function LeagueDetailPage({
     getApprovedSession(leagueId),
     // 진행 중인 드래프트가 있는가 — 한 줄 조회(캐시 밖: 시작·마감이 바로 보여야 한다). 띠는 어드민에게만 그린다.
     //   'setup'(만들고 시작 안 한 것)·리허설(is_test)은 뺀다 — 안 그러면 띠가 몇 주씩 떠 있는다.
+    //   (2026-12-04) 분기가 시작하고 2주 넘게 지난 세션도 뺀다 — 9/16 에 만든 4분기 세션이 「준비 체크」에서
+    //   버려진 채 남아 12월까지 띠가 떴다. 드래프트는 분기 시작 전(늦어도 첫 주)에 하는 일이다.
     createClient()
       .from('league_drafts')
-      .select('id', { count: 'exact', head: true })
+      .select('id, league_quarters(start_date)')
       .eq('league_id', leagueId)
       .eq('is_test', false)
       .not('status', 'in', '(setup,completed)')
-      .then(({ count }) => (count ?? 0) > 0, () => false),
+      .then(({ data }) => {
+        const cutoff = new Date(Date.now() + 9 * 3600_000 - 14 * 86400_000).toISOString().slice(0, 10)
+        return (data ?? []).some(d => {
+          const q = d.league_quarters as { start_date: string | null } | { start_date: string | null }[] | null
+          const start = Array.isArray(q) ? q[0]?.start_date : q?.start_date
+          return !start || start >= cutoff
+        })
+      }, () => false),
   ])
 
   if (!league) notFound()
