@@ -5,7 +5,7 @@
 // 버튼이 44px 미만이라 드래프트 당일 감독관이 잘못 누르기 쉽다. 본문을 줄 단위로 받아
 // 그대로 보여주고, 확인/취소 버튼을 터치 타깃 규격으로 낸다.
 
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import Sheet from '@/components/league/ui/Sheet'
@@ -15,6 +15,8 @@ export interface ConfirmModalProps {
   title: string
   /** 본문 — 줄 단위. 빈 문자열은 문단 간격으로 쓰인다. */
   lines?: string[]
+  /** 줄 글 대신 그릴 내용(사진·칩 등) */
+  children?: ReactNode
   /** 되돌릴 수 없는 액션이면 true — 경고 아이콘 + negative 색 */
   danger?: boolean
   confirmLabel?: string
@@ -27,6 +29,7 @@ export default function ConfirmModal({
   open,
   title,
   lines = [],
+  children,
   danger = false,
   confirmLabel = '확인',
   cancelLabel = '취소',
@@ -52,6 +55,7 @@ export default function ConfirmModal({
         {danger && <AlertTriangle size={20} className="shrink-0" aria-hidden />}
         <span className="min-w-0 break-keep">{title}</span>
       </h3>
+      {children}
       {lines.length > 0 && (
         <div className="space-y-1.5">
           {lines.map((line, i) =>

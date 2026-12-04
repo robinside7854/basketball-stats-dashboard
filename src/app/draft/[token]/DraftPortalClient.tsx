@@ -1224,6 +1224,15 @@ export default function DraftPortalClient({
     if (!voiceOn || slateShown == null || slateShown < 2 || slateShown > 5) return
     say(`round_${slateShown}`)
   }, [slateShown, voiceOn])
+  // 커튼 대기 화면 멘트(2026-12-04 운영진) — 추첨 전까지 10초 뒤 한 번, 그 뒤 45초마다 번갈아
+  const waitingCurtain = draftRow?.status === 'lottery_waiting' && !draftRow?.race_started_at
+  useEffect(() => {
+    if (!voiceOn || !waitingCurtain) return
+    let n = 0
+    const first = window.setTimeout(() => { say('lottery_wait_1'); n = 1 }, 10_000)
+    const loop = window.setInterval(() => { say(n % 2 ? 'lottery_wait_2' : 'lottery_wait_1'); n++ }, 45_000)
+    return () => { window.clearTimeout(first); window.clearInterval(loop) }
+  }, [voiceOn, waitingCurtain])
   // 10초 남음 — 마감마다 한 번
   useEffect(() => {
     if (!voiceOn || draftRow?.status !== 'in_progress' || !draftRow.pick_deadline) return

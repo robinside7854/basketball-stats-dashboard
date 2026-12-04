@@ -14,6 +14,7 @@ export interface PickModalPlayer {
   name: string
   number: number | null
   position: string | null
+  photo_url?: string | null
 }
 
 export interface PickModalMyPick {
@@ -269,6 +270,8 @@ export default function DraftPickModal({
                             ...(isSel ? { backgroundColor: color, color: onColor, boxShadow: `inset 0 0 0 1px ${ink.border}` } : null),
                           }}
                         >
+                          {/* 사진 — PC 만(폰은 좁아 확인 창에서 크게 본다, 2026-12-04 운영진) */}
+                          <PlayerPhoto url={p.photo_url} name={p.name} className="hidden sm:block w-8 h-8 shrink-0" />
                           <span className="whitespace-nowrap min-w-0">{p.name}</span>
                           <span
                             className="hidden sm:inline ml-auto shrink-0 px-1.5 py-0.5 rounded text-xs font-black font-mono tabular-nums"
@@ -353,22 +356,47 @@ export default function DraftPickModal({
           Esc·배경 탭은 취소(ConfirmModal 이 이미 둘 다 처리한다). */}
       <ConfirmModal
         open={confirmPlayer != null}
-        title={`${confirmPlayer?.name ?? ''} 선수를 지명할까요?`}
-        lines={[
-          team?.name ?? '내 팀',
-          positionLabelOf(confirmPlayer?.position) || '포지션 미등록',
-          '확정 후 되돌릴 수 없습니다',
-        ]}
+        title="이 선수를 지명할까요?"
         danger
         confirmLabel="지명 확정"
         cancelLabel="취소"
         onConfirm={acceptConfirm}
         onCancel={closeConfirm}
-      />
+      >
+        {confirmPlayer && (() => {
+          const pm = POSITION_META[primaryPosition(confirmPlayer.position)]
+          return (
+            <div className="space-y-3">
+              <div className="flex items-center gap-4">
+                <PlayerPhoto url={confirmPlayer.photo_url} name={confirmPlayer.name} className="w-24 h-24 sm:w-28 sm:h-28 shrink-0" />
+                <div className="min-w-0 space-y-2">
+                  <p className="text-xl font-black text-[var(--mm-ink)] whitespace-nowrap">{confirmPlayer.name}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    <span className="px-2.5 min-h-8 inline-flex items-center rounded-[var(--mm-radius-chip)] text-sm font-black whitespace-nowrap"
+                      style={{ backgroundColor: color, color: onColor, boxShadow: swatchEdge(color) }}>{team?.name ?? '내 팀'}</span>
+                    <span className="px-2.5 min-h-8 inline-flex items-center rounded-[var(--mm-radius-chip)] text-sm font-black whitespace-nowrap"
+                      style={{ backgroundColor: pm.color, color: pm.ink }}>{positionLabelOf(confirmPlayer.position) || '포지션 미등록'}</span>
+                  </div>
+                </div>
+              </div>
+              <p className="flex items-center gap-2 rounded-[var(--mm-radius-ctl)] bg-[var(--mm-negative-bg)] px-3 py-2 text-sm font-bold text-[var(--mm-negative)] break-keep">
+                <AlertTriangle size={16} className="shrink-0" aria-hidden /> 확정 후 되돌릴 수 없어요
+              </p>
+            </div>
+          )
+        })()}
+      </ConfirmModal>
     </div>
   )
 }
 
+/** 선수 사진 — 없으면 이름 첫 글자 */
+function PlayerPhoto({ url, name, className = '' }: { url?: string | null; name: string; className?: string }) {
+  return url
+    // eslint-disable-next-line @next/next/no-img-element
+    ? <img src={url} alt="" loading="lazy" className={`${className} rounded-full object-cover bg-[var(--mm-panel-alt)]`} />
+    : <span aria-hidden className={`${className} rounded-full bg-[var(--mm-panel-alt)] text-[var(--mm-muted)] font-black flex items-center justify-center`}>{name.slice(0, 1)}</span>
+}
 /** 말하는 총무(그림 띠 왕복) */
 function HostTalk() {
   const [t, setT] = useState(0)
