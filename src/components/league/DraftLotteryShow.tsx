@@ -229,11 +229,11 @@ export default function DraftLotteryShow({
             </div>
             {hostLines && hostIn >= 1 && (
               <div key={hostLines.join('|')} className="dls-pop absolute z-30 rounded-xl bg-[#ffffff] text-[#111827] px-3 py-1.5 shadow"
-                style={{ bottom: '70%', right: `${Math.max(10, 14 - (1 - hostIn) * 24)}%`, maxWidth: '62%' }}>
+                style={{ bottom: '70%', left: '58%', transform: 'translateX(-50%)', width: 'max-content', maxWidth: '54%' }}>
                 {hostLines.map((l, i) => (
-                  <p key={i} className={`whitespace-nowrap ${i === 0 ? 'text-sm sm:text-base font-black' : 'text-xs sm:text-sm font-bold'}`}>{l}</p>
+                  <p key={i} className={`break-keep text-center ${i === 0 ? 'text-sm sm:text-base font-black' : 'text-xs sm:text-sm font-bold'}`}>{l}</p>
                 ))}
-                <span aria-hidden className="absolute left-[62%] -bottom-1.5 -translate-x-1/2 w-3 h-3 rotate-45 bg-[#ffffff]" />
+                <span aria-hidden className="absolute left-[57%] -bottom-1.5 -translate-x-1/2 w-3 h-3 rotate-45 bg-[#ffffff]" />
               </div>
             )}
             {/* 불 꺼짐 */}
