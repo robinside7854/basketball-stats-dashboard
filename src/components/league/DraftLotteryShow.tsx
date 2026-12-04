@@ -39,10 +39,10 @@ const END_MS = 3500            // 마지막 팀장 좌절
 const PAUSE_AT = 6200
 // 총무 자리 — 무대(studio-core) 바닥 위, 단상 오른쪽(2026-12-04 운영진 「공중에 떠 있다」 → 원근에 맞춰 작게)
 //   발 = 그림 y≈395/576 → 아래에서 30% · 키 = 단상(약 16%)의 2배쯤 → 칸 높이 33%
-const HOST_BOTTOM = 30
-const HOST_H = 33
+const HOST_BOTTOM = 37            // 그림이 칸 아래로 약 10% 삐져나와 실제 발은 약 35%(무대 윗면)
+const HOST_H = 23
 const HOST_FROM = 86            // 무대 오른쪽 끝에서 걸어 들어와
-const HOST_TO = 63              // 단상 오른쪽에 선다
+const HOST_TO = 60              // 단상 오른쪽에 선다
 const PRESS_SHOW_MS = 1200     // 두 번째 시작 뒤 총무가 버튼을 누르는 동작
 const AUTO_CLOSE_MS = 10_000
 /** 무대 그림 현수막 순서(왼쪽부터) — 그림을 바꾸면 같이 고친다 */
