@@ -1389,11 +1389,11 @@ export default function DraftPortalClient({
         `}</style>
       )}
       {/* 상단 헤더 */}
-      <div className="flex items-center justify-between gap-2 sm:gap-3 mb-3 sm:mb-5">
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-          <div className="min-w-0 flex-1">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 mb-3 sm:mb-5">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 basis-auto">
+          <div className="min-w-[7rem] flex-1">
             {draft && (draft.status === 'in_progress' || draft.status === 'completed') ? null : embedded ? (
-              <p className="text-lg font-black whitespace-nowrap">{year ? `${String(year).slice(2)}.${quarter}Q 드래프트` : '드래프트'}</p>
+              <p className="text-lg font-black whitespace-nowrap" style={{ whiteSpace: 'nowrap', wordBreak: 'keep-all', overflowWrap: 'normal' }}>{year ? `${String(year).slice(2)}.${quarter}Q 드래프트` : '드래프트'}</p>
             ) : (<>
             <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight leading-tight truncate">{leagueName} 드래프트</h1>
             <p className="text-sm text-[var(--mm-muted)] truncate">{year ? `${year}.${quarter}Q` : ''} {orgSlug && <span className="ml-1">· {orgSlug}</span>}</p>

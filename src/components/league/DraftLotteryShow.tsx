@@ -58,13 +58,7 @@ const AUTO_CLOSE_MS = 10_000
 /** 무대 그림 현수막 순서(왼쪽부터) — 그림을 바꾸면 같이 고친다 */
 const BANNER_ORDER = ['락다운', '챗지피지기', '빅현욱']
 
-/** 조명이 바뀌는 시각들 — 처음엔 빠르고 점점 느려진다(두구두구…뚝) */
-const SWITCHES: number[] = (() => {
-  const out: number[] = []
-  let t = 0, gap = 110
-  while (t + gap < DRUM_MS) { t += gap; out.push(t); gap = Math.min(520, gap * 1.13) }
-  return out
-})()
+const BALL_SHOW_MS = 2400      // 뽑힌 공을 화면 가운데 크게 보이는 시간
 
 type Phase = 'wait' | 'show' | 'list'
 
@@ -144,14 +138,11 @@ export default function DraftLotteryShow({
   const landed = inRound && rt >= PRESS_MS + DRUM_MS
 
   // 조명이 비추는 팀장 — 아직 안 뽑힌 팀장 사이를 돈다. 마지막 칸이 이번 당첨자에 떨어지게 맞춘다.
-  let litId: string | null = null
-  if (dark) {
-    const cand = seats.map(s => s.id).filter(id => !order.slice(0, k).includes(id))
-    const win = cand.indexOf(order[k])
-    const step = SWITCHES.filter(s => s <= rt - PRESS_MS).length
-    const offset = ((win - SWITCHES.length) % cand.length + cand.length) % cand.length
-    litId = cand[(step + offset) % cand.length]
-  } else if (landed) litId = order[k]
+  // 추첨기(2026-12-04 운영진 「NBA 처럼 추첨볼」) — 두구두구 동안 공이 섞이고, 공이 나오면 크게 보인 뒤 그 팀장에게 조명
+  const litId: string | null = landed ? order[k] : null
+  const machineOn = phase === 'show' && drawMs != null && (inRound || intro)
+  const ballT = landed ? rt - PRESS_MS - DRUM_MS : -1
+  const ballTeam = landed ? teamMap[order[k]] : null
 
   // 소리 — 장면마다 한 번
   useEffect(() => {
@@ -215,7 +206,7 @@ export default function DraftLotteryShow({
     once('lottery_seat', SEAT_CALL_AT, ARRIVE_AT + 1800)
     if (paused) once('lottery_ready', PAUSE_AT, Infinity)
   }, [t, paused, phase])
-  usePreload(['studio-core', 'spotlight', 'chair', ...seats.flatMap(s => { const id = leaders[s.id]?.id; return id && PLAYER_ART.has(id) ? [`p-${id}-arrive`, `p-${id}-walk`] : [] }), 'host-idle', 'host-talk', 'host-press', 'host-announce', 'host-clap', 'host-present',
+  usePreload(['studio-core', 'spotlight', 'chair', ...seats.flatMap(s => { const id = leaders[s.id]?.id; return id && PLAYER_ART.has(id) ? [`p-${id}-arrive`, `p-${id}-walk`] : [] }), 'host-idle', 'host-talk', 'host-press', 'host-announce', 'host-clap', 'host-present', 'lottery-machine',
     ...seats.flatMap((s, i) => ['nervous', 'think', 'fold', 'cheer', 'clap', 'slump', 'clutch'].map(m => leaderArt(leaders[s.id]?.id, i, m)))])
   const lastId = order[order.length - 1]
   const endAt = INTRO_MS + rounds * ROUND_MS
@@ -341,6 +332,28 @@ export default function DraftLotteryShow({
             {/* 불 꺼짐 */}
             <div aria-hidden className="pointer-events-none absolute inset-0 z-20 transition-opacity duration-500"
               style={{ background: '#000', opacity: dark ? 0.72 : 0 }} />
+            {/* 추첨기 — 팀장들 위 · 어둠 위에 보이게 */}
+            {machineOn && (
+              <div className="absolute z-[25] aspect-square pointer-events-none" style={{ height: '34%', left: '72%', bottom: '36%', transform: 'translateX(-50%)' }}>
+                <Sprite src="lottery-machine" pick={n => dark ? Math.floor((rt - PRESS_MS) / 70) % n : 0} />
+              </div>
+            )}
+            {/* 뽑힌 공 — 추첨기 아래에서 튀어나와 가운데 크게 */}
+            {ballTeam && ballT >= 0 && ballT < BALL_SHOW_MS && (() => {
+              const g = Math.min(1, ballT / 600)
+              const e = 1 - (1 - g) ** 3
+              const fade = ballT > BALL_SHOW_MS - 400 ? (BALL_SHOW_MS - ballT) / 400 : 1
+              const ink = teamInk(ballTeam.color)
+              return (
+                <div aria-live="polite" className="absolute z-[42] pointer-events-none flex items-center justify-center rounded-full aspect-square"
+                  style={{ left: `${72 - 22 * e}%`, top: `${58 - 18 * e}%`, height: `${8 + 44 * e}%`, transform: 'translate(-50%,-50%)', opacity: fade,
+                    background: `radial-gradient(circle at 35% 30%, #ffffffcc 0 12%, ${ink.bg} 40%)`, border: `3px solid ${ink.border}`, boxShadow: '0 0 40px 8px #fde68a88' }}>
+                  <span className="font-black text-center leading-tight whitespace-nowrap px-2" style={{ color: textOnBg(ink.bg), fontSize: `${0.6 + 1.6 * e}rem` }}>
+                    <span className="block" style={{ fontSize: '0.6em' }}>{k + 1}픽</span>{ballTeam.name}
+                  </span>
+                </div>
+              )
+            })()}
             {/* 팀장 — 앞줄 의자 */}
             {seats.map((s, seatIdx) => {
               const slot = phase === 'list' ? Math.max(0, order.indexOf(s.id)) : seatIdx
@@ -399,7 +412,7 @@ export default function DraftLotteryShow({
                       style={{ imageRendering: 'pixelated', opacity: 0.6 }} />
                   )}
                   {rank != null && (
-                    <span className="dls-pop absolute right-[6%] top-[18%] z-40 rounded-full px-2 py-0.5 text-xs sm:text-base font-black whitespace-nowrap"
+                    <span className={`dls-pop absolute ${x > 60 ? 'left-[6%]' : 'right-[6%]'} top-[18%] z-40 rounded-full px-2 py-0.5 text-xs sm:text-base font-black whitespace-nowrap`}
                       style={{ background: loser ? '#374151' : ink.bg, color: loser ? '#d1d5db' : textOnBg(ink.bg), border: `2px solid ${loser ? '#4b5563' : ink.border}` }}>
                       {rank}픽
                     </span>
