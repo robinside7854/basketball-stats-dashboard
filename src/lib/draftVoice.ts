@@ -7,6 +7,7 @@
 // 기본은 **꺼짐**(이 기기 localStorage) — 여러 기기가 같이 틀면 소리가 겹친다. 빔·스피커 한 대에서만 켠다.
 // 파일이 없으면(새 선수 등) 그 조각만 건너뛴다.
 
+import { duckBgm } from './draftSound'
 const KEY = 'draft_voice_on'
 let on: boolean | null = null
 const queue: string[] = []
@@ -50,6 +51,7 @@ export function setVoiceOn(v: boolean) {
 }
 
 export function stopVoice() {
+  duckBgm(false)
   queue.length = 0
   if (playing) { try { playing.pause() } catch { /* ignore */ } playing = null }
 }
@@ -57,7 +59,8 @@ export function stopVoice() {
 function next() {
   if (playing) return
   const id = queue.shift()
-  if (!id) return
+  if (!id) { duckBgm(false); return }
+  duckBgm(true)
   const a = shared ?? new Audio()
   // 같은 소리 칸을 돌려 쓰므로 「이 조각의 차례」인지는 번호로 가린다(지난 조각의 늦은 실패 알림이 다음 조각을 끊지 않게)
   const my = ++turn

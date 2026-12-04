@@ -6,6 +6,7 @@ import { getBgmUserVolume, setBgmUserVolume } from '@/lib/draftSound'
 
 export default function BgmVolumeControl({ dark = false }: { dark?: boolean }) {
   const [open, setOpen] = useState(false)
+  const [pos, setPos] = useState<{ top: number; right: number } | null>(null)
   const [vol, setVol] = useState(100)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => { setVol(Math.round(getBgmUserVolume() * 100)) }, [open])
@@ -18,13 +19,13 @@ export default function BgmVolumeControl({ dark = false }: { dark?: boolean }) {
   const off = vol === 0
   return (
     <div ref={ref} className="relative shrink-0" onClick={e => e.stopPropagation()}>
-      <button type="button" onClick={() => setOpen(o => !o)} aria-label="배경음악 크기" aria-expanded={open} title="배경음악 크기"
+      <button type="button" onClick={e => { const b = (e.currentTarget as HTMLElement).getBoundingClientRect(); setPos({ top: b.bottom + 6, right: Math.max(8, window.innerWidth - b.right) }); setOpen(o => !o) }} aria-label="배경음악 크기" aria-expanded={open} title="배경음악 크기"
         className={`relative min-w-11 min-h-11 inline-flex items-center justify-center rounded-md cursor-pointer ${dark ? 'bg-[#000000b3] border border-[#ffffff55] text-[#fff]' : 'text-[var(--mm-muted)] hover:text-[var(--mm-ink)] hover:bg-[var(--mm-panel-alt)]'}`}>
         <Music size={18} aria-hidden />
         {off && <span aria-hidden className="absolute w-6 h-0.5 rotate-45 bg-current" />}
       </button>
       {open && (
-        <div className="absolute right-0 top-full mt-1 z-[70] w-56 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel)] p-3 shadow-[var(--mm-shadow-md)]">
+        <div style={pos ? { top: pos.top, right: pos.right } : undefined} className="fixed z-[300] w-56 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel)] p-3 shadow-[var(--mm-shadow-md)]">
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm font-bold text-[var(--mm-ink)] whitespace-nowrap">배경음악</p>
             <p className="text-sm font-bold tabular-nums text-[var(--mm-ink)] whitespace-nowrap">{off ? '끔' : `${vol}`}</p>

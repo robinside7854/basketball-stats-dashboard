@@ -34,7 +34,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useVisiblePolling } from '@/lib/hooks/useVisiblePolling'
 import { positionShortOf } from '@/lib/league/positionGroup'
 import { prefetchVoice, say, setVoiceOn, stopVoice, teamClip, onVoiceFail, primeVoice } from '@/lib/draftVoice'
-import { playBgm, playSfx, resumeBgm } from '@/lib/draftSound'
+import { playBgm, playSfx, resumeBgm, setBgmMuted } from '@/lib/draftSound'
 
 interface Team { id: string; name: string; color: string }
 interface Player { id: string; name: string; number: number | null; position: string | null; plus_one: boolean }
@@ -302,11 +302,12 @@ export default function DraftPortalClient({
   }
 
   // 모듈 전역 muted 와 화면 상태를 맞춘다 (마운트 1회)
-  useEffect(() => { setSoundMuted(isMuted()) }, [])
+  useEffect(() => { setSoundMuted(isMuted()); setBgmMuted(isMuted()) }, [])
 
   function toggleSound() {
     const next = !soundMuted
     setMuted(next)
+    setBgmMuted(next)
     setSoundMuted(next)
     // 첫 상호작용에서 오디오 컨텍스트를 깨운다 — 자동재생 정책 때문에 제스처 없이는 소리가 안 난다
     if (!next) { try { primeAudio() } catch { /* ignore */ } }

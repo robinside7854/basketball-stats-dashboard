@@ -5,7 +5,8 @@
 //   ③ 조명이 멈춘 팀장 = 이번 순위, 환호 · 다시 버튼 → 다음 순위 · 마지막 남은 팀장은 좌절로 끝
 // 순서는 서버가 이미 정했다(order). 화면은 「출발」 시각(raceStartedAt)부터 흐른 시간만 보고
 // 그리므로 모든 기기에서 같은 장면이 같은 때 나온다.
-import { useState, useEffect, useRef, useCallback, useMemo, type MouseEvent } from 'react'
+import { Fragment, useState, useEffect, useRef, useCallback, useMemo, type MouseEvent } from 'react'
+import { say } from '@/lib/draftVoice'
 import { Loader2, Play } from 'lucide-react'
 import { playDrumroll, playLotteryHorn, playBeep, primeAudio } from '@/lib/draftSounds'
 import { teamInk, teamAccentOnDark, textOnBg } from '@/lib/util/contrastColor'
@@ -35,16 +36,17 @@ interface Props {
 const HOST_IN_AT = 2400        // 총무 걷기 시작
 const SEAT_CALL_AT = 4400      // 「…착석해 주세요」
 const ARRIVE_AT = 6600         // 팀장 입장 시작(자리마다 STAGGER 늦게)
-const ARRIVE_STAGGER = 450
-const ARRIVE_MS = 3200         // 걸어 들어와 앉기까지
-const ODDS_AT = 11200          // 확률 안내
-const INTRO_MS = 16200         // PAUSE_AT + 「시작합니다!」·버튼 누르기
+const ARRIVE_STAGGER = 1500   // 한 명씩 — 오른쪽 자리부터(2026-12-04 운영진)
+const WALK_MS = 1800           // 왼쪽 밖에서 자기 의자까지 걷기
+const ARRIVE_MS = 3000         // 걷기 + 앉기
+const ODDS_AT = 13000          // 확률 안내
+const INTRO_MS = 18000         // PAUSE_AT + 「시작합니다!」·버튼 누르기
 const ROUND_MS = 7500          // 버튼 → 어둠 → 조명 돌기 → 멈춤 → 환호
 const PRESS_MS = 500           // 버튼 누르는 동안
 const DRUM_MS = 4000           // 조명이 도는 시간
 const END_MS = 3500            // 마지막 팀장 좌절
 // 확률 안내가 끝나면 멈추고 총무의 두 번째 「추첨 시작」을 기다린다(2026-12-04 운영진)
-const PAUSE_AT = 13400
+const PAUSE_AT = 15200
 // 총무 자리 — 무대(studio-core) 바닥 위, 단상 오른쪽(2026-12-04 운영진 「공중에 떠 있다」 → 원근에 맞춰 작게)
 //   발 = 그림 y≈395/576 → 아래에서 30% · 키 = 단상(약 16%)의 2배쯤 → 칸 높이 33%
 const HOST_H = 21                // 키(칸 높이) — 13 은 난쟁이 같았다(운영진)
@@ -193,7 +195,15 @@ export default function DraftLotteryShow({
     return pingpong(Math.floor(hostT / 70), 0, n - 1)
   }
   const rankOf = (id: string) => { const i = order.indexOf(id); return i >= 0 && i < decided ? i + 1 : null }
-  usePreload(['studio-core', 'spotlight', 'chair', ...seats.flatMap(s => { const id = leaders[s.id]?.id; return id && PLAYER_ART.has(id) ? [`p-${id}-arrive`] : [] }), 'host-idle', 'host-talk', 'host-press', 'host-announce', 'host-clap', 'host-present',
+  // 총무 목소리(녹음 파일이 있을 때만 — 없으면 조용히 건너뜀): 「착석해 주세요」 · 「버튼을 눌러 주십시오」
+  const voiced = useRef<Set<string>>(new Set())
+  useEffect(() => {
+    if (phase !== 'show') return
+    const once = (id: string, at: number, until: number) => { if (t >= at && t < until && !voiced.current.has(id)) { voiced.current.add(id); say(id) } }
+    once('lottery_seat', SEAT_CALL_AT, ARRIVE_AT + 1800)
+    if (paused) once('lottery_ready', PAUSE_AT, Infinity)
+  }, [t, paused, phase])
+  usePreload(['studio-core', 'spotlight', 'chair', ...seats.flatMap(s => { const id = leaders[s.id]?.id; return id && PLAYER_ART.has(id) ? [`p-${id}-arrive`, `p-${id}-walk`] : [] }), 'host-idle', 'host-talk', 'host-press', 'host-announce', 'host-clap', 'host-present',
     ...seats.flatMap((s, i) => ['nervous', 'think', 'fold', 'cheer', 'clap', 'slump', 'clutch'].map(m => leaderArt(leaders[s.id]?.id, i, m)))])
   const lastId = order[order.length - 1]
   const endAt = INTRO_MS + rounds * ROUND_MS
@@ -340,19 +350,30 @@ export default function DraftLotteryShow({
                 return pingpong(Math.floor((Math.max(0, t) + seatIdx * 900) / (step * (mood === 'nervous' ? 1.6 : 1.3))), 0, n - 1)
               }
               // 입장(2026-12-04 운영진) — 빈 의자 → 걸어 들어와 앉기. 본인 그림이 없는 팀장은 앉은 채로 나타난다.
-              const aStart = ARRIVE_AT + seatIdx * ARRIVE_STAGGER
+              // 왼쪽 밖에서 걸어 들어와 자기 의자에 앉는다 — 오른쪽 자리 사람이 먼저(2026-12-04 운영진)
+              const aStart = ARRIVE_AT + (seats.length - 1 - seatIdx) * ARRIVE_STAGGER
               const arriving = phase === 'show' && !reduced && t < aStart + ARRIVE_MS
+              const walking = arriving && t < aStart + WALK_MS
               const pid = leaders[s.id]?.id
               const hasArrive = !!pid && PLAYER_ART.has(pid)
               const baseArt = leaderArt(pid, seatIdx, mood)
               const art = !arriving ? baseArt
-                : hasArrive ? `p-${pid}-arrive`
-                : t < aStart + ARRIVE_MS / 2 ? 'chair' : baseArt
-              const drawPick = arriving && hasArrive
-                ? (n: number) => Math.max(0, Math.min(n - 1, ((t - aStart) / ARRIVE_MS) * n))
+                : walking || !hasArrive && t < aStart + WALK_MS ? 'chair'
+                : hasArrive ? `p-${pid}-arrive` : baseArt
+              // 앉기 = 의자 앞에 선 장면(10번 그림)부터 끝까지
+              const drawPick = arriving && hasArrive && !walking
+                ? (n: number) => Math.min(n - 1, 10 + ((t - aStart - WALK_MS) / (ARRIVE_MS - WALK_MS)) * (n - 10))
                 : pick
+              const wp = walking ? Math.max(0, (t - aStart) / WALK_MS) : 0
+              const walkX = -8 + (x + 8) * wp
               return (
-                <div key={s.id} className="absolute bottom-[2%] h-[35%] aspect-square" style={{ left: `${x}%`, transform: 'translateX(-50%)', zIndex: lit ? 30 : 10, transition: 'left 1.2s ease-in-out' }}>
+                <Fragment key={s.id}>
+                {walking && hasArrive && t >= aStart && (
+                  <div className="absolute bottom-[2%] h-[35%] aspect-square" style={{ left: `${walkX}%`, transform: 'translateX(-50%)', zIndex: 20 }}>
+                    <Sprite pick={n => Math.floor((t - aStart) / 150) % n} src={`p-${pid}-walk`} />
+                  </div>
+                )}
+                <div className="absolute bottom-[2%] h-[35%] aspect-square" style={{ left: `${x}%`, transform: 'translateX(-50%)', zIndex: lit ? 30 : 10, transition: 'left 1.2s ease-in-out' }}>
                   {lit && (
                     // 픽셀 조명 그림(PixelLab) — 검정 바탕을 밝기 기준 투명으로 바꿔 둠
                     // eslint-disable-next-line @next/next/no-img-element
@@ -368,6 +389,7 @@ export default function DraftLotteryShow({
                   )}
                   <div className="relative w-full h-full"><Sprite pick={drawPick} src={art} /></div>
                 </div>
+                </Fragment>
               )
             })}
           </div>
