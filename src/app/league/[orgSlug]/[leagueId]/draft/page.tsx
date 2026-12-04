@@ -90,6 +90,13 @@ export default function LeagueDraftPage() {
     return () => window.clearInterval(t)
   }, [draftId, loadDraft])
 
+  // 준비 중인 세션은 상태를 가끔 다시 본다 — 추첨이 시작되면 설정 칸을 바로 숨기려고(2026-12-04 운영진)
+  useEffect(() => {
+    if (!draftId || (draftStatus !== 'setup' && draftStatus !== 'ready_check')) return
+    const t = window.setInterval(() => { void loadDraft() }, 5_000)
+    return () => window.clearInterval(t)
+  }, [draftId, draftStatus, loadDraft])
+
   // 손대지 않았으면 세션이 있을 때 설정 칸을 접는다(진행 화면이 주인공)
   const showSetup = showSetupRaw ?? !draftId
 
