@@ -13,7 +13,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { KeyRound, Trophy, Crown, ShieldCheck, CheckCircle2, Circle, LogOut, Timer, Users, Dice5, Hand, Video, Volume2, VolumeX, FlaskConical, RotateCcw } from 'lucide-react'
+import { KeyRound, Trophy, Crown, ShieldCheck, CheckCircle2, Circle, LogOut, Timer, Users, Dice5, Hand, Video, FlaskConical, RotateCcw } from 'lucide-react'
 import BodyPortal from '@/components/ui/BodyPortal'
 import DraftSessionControl from '@/components/league/DraftSessionControl'
 import DraftLotteryShow from '@/components/league/DraftLotteryShow'
@@ -28,13 +28,13 @@ import DraftStealBanner, { type StealBannerData } from '@/components/league/Draf
 import DraftChat from '@/components/league/DraftChat'
 import BgmVolumeControl from '@/components/league/BgmVolumeControl'
 import { EXTENSION_SECONDS, AUTOPICK_GRACE_SECONDS } from '@/lib/draftTimer'
-import { primeAudio, playMyTurnBeep, playBeep, setMuted, isMuted } from '@/lib/draftSounds'
+import { primeAudio, playMyTurnBeep, playBeep } from '@/lib/draftSounds'
 import { edgeOnLight, textOnBg, teamInk, teamAccentOnDark, maxTintAlphaForLightText, swatchEdge } from '@/lib/util/contrastColor'
 import { createClient } from '@/lib/supabase/client'
 import { useVisiblePolling } from '@/lib/hooks/useVisiblePolling'
 import { positionShortOf } from '@/lib/league/positionGroup'
 import { prefetchVoice, say, setVoiceOn, stopVoice, teamClip, onVoiceFail, primeVoice } from '@/lib/draftVoice'
-import { playBgm, playSfx, resumeBgm, setBgmMuted } from '@/lib/draftSound'
+import { playBgm, playSfx, resumeBgm } from '@/lib/draftSound'
 
 interface Team { id: string; name: string; color: string }
 interface Player { id: string; name: string; number: number | null; position: string | null; plus_one: boolean }
@@ -156,8 +156,6 @@ export default function DraftPortalClient({
   // 픽이 시작되면(진행/완료) 파괴적인 버튼이 빔에 노출되지 않도록 다시 접는다.
   // 1.5초 폴링 재렌더가 사용자의 열기를 되돌리지 않도록 상태로 제어한다.
   const [opsOpen, setOpsOpen] = useState<boolean | null>(null)
-  // 소리 음소거 — draftSounds 모듈 전역 플래그의 UI 미러. 빔 프로젝터 한 대만 소리를 내도록.
-  const [soundMuted, setSoundMuted] = useState(false)
 
   // ────────────────── 서버 시간 캘리브레이션 ──────────────────
   // 사용자 기기 시계가 어긋난 경우(±수십초) 타이머가 빗나가 잘못된 타이밍에 auto-pick 이
@@ -299,19 +297,6 @@ export default function DraftPortalClient({
     selectPlayer(null)
     setShowCodeModal(false)
     toast('인증 해제 — 다른 코드로 입장하세요')
-  }
-
-  // 모듈 전역 muted 와 화면 상태를 맞춘다 (마운트 1회)
-  useEffect(() => { setSoundMuted(isMuted()); setBgmMuted(isMuted()) }, [])
-
-  function toggleSound() {
-    const next = !soundMuted
-    setMuted(next)
-    setBgmMuted(next)
-    setSoundMuted(next)
-    if (next) stopVoice()
-    // 첫 상호작용에서 오디오 컨텍스트를 깨운다 — 자동재생 정책 때문에 제스처 없이는 소리가 안 난다
-    if (!next) { try { primeAudio() } catch { /* ignore */ } }
   }
 
   function openCodeModal() {
@@ -472,6 +457,9 @@ export default function DraftPortalClient({
         : 0
       return
     }
+    // 되돌리기·다시 하기로 픽이 줄었으면 기준을 낮춘다 — 안 낮추면 같은 번호의 새 픽이 공개되지 않는다(2026-12-04)
+    const maxNow = picks.length > 0 ? Math.max(...picks.map(p => p.pick_number)) : 0
+    if (maxNow < lastPickNumberRef.current) { lastPickNumberRef.current = maxNow; return }
     if (picks.length === 0) return
     const sorted = [...picks].sort((a, b) => a.pick_number - b.pick_number)
     const latest = sorted[sorted.length - 1]
@@ -765,6 +753,20 @@ export default function DraftPortalClient({
     toast.success(mode === 'full' ? '세션 설정 단계로 돌아갔어요' : mode === 'lottery' ? '추첨 시작 전으로 돌아갔어요' : '지명을 처음부터 다시 시작해요')
   }
 
+  // 마지막 지명 하나만 되돌리기(2026-12-04 운영진) — 잘못 누른 픽 하나 때문에 전부 지우지 않게
+  async function undoLastPick() {
+    setConfirmRepick(false)
+    if (!auth || auth.role !== 'supervisor') return
+    const r = await fetch(`/api/leagues/${leagueId}/drafts/${draftId}/undo`, {
+      method: 'POST', headers: { 'X-Draft-Code': auth.plain },
+    }).catch(() => null)
+    const d = await r?.json().catch(() => ({})) as { error?: string; undone?: { pick_number: number; player_name: string } } | undefined
+    if (!r?.ok) { toast.error(d?.error ?? '되돌리기 실패'); return }
+    setPickReveal(null)
+    toast.success(`${d?.undone?.pick_number ?? ''}픽 ${d?.undone?.player_name ?? ''} 지명을 되돌렸어요`)
+    fetchState()
+  }
+
   async function openLotteryScreen() {
     if (!auth || auth.role !== 'supervisor') return
     try { primeAudio() } catch { /* ignore */ }
@@ -1009,6 +1011,9 @@ export default function DraftPortalClient({
   // 다시 하기·나가기 = 시험 세션, 또는 아직 시작 안 한 분기의 실전 세션만(2026-12-04 운영진 — 서버도 막는다)
   const quarterStarted = year != null && quarter != null
     && `${year}-${String((quarter - 1) * 3 + 1).padStart(2, '0')}-01` <= new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
+  const lastPick = (draft?.status === 'in_progress' || draft?.status === 'completed') && state?.picks?.length
+    ? state.picks.reduce((m, p) => (p.pick_number > m.pick_number ? p : m))
+    : null
   const canRedo = auth?.role === 'supervisor' && (!!draft?.is_test || !quarterStarted)
   const isMyTurn = !!(state?.current_team_id && draft?.status === 'in_progress'
     && ((!!auth?.teamId && state.current_team_id === auth.teamId) || soloTest))
@@ -1415,17 +1420,6 @@ export default function DraftPortalClient({
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <BgmVolumeControl />
-          {/* 소리 토글 — 여러 기기가 동시에 소리를 내면 빔 앞에서 에코가 진다 */}
-          <button
-            type="button"
-            onClick={toggleSound}
-            aria-label={soundMuted ? '소리 켜기' : '소리 끄기'}
-            aria-pressed={soundMuted}
-            title={soundMuted ? '소리 켜기' : '소리 끄기'}
-            className="min-w-11 min-h-11 inline-flex items-center justify-center rounded-md text-[var(--mm-muted)] hover:text-[var(--mm-ink)] hover:bg-[var(--mm-panel-alt)] cursor-pointer transition-colors duration-200 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
-          >
-            {soundMuted ? <VolumeX size={20} /> : <Volume2 size={20} />}
-          </button>
           {!auth && embedded ? (
             loginState === 'login' && onLogin ? (
               <Button onClick={onLogin} className="bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] text-base font-bold min-h-[44px] px-4 cursor-pointer">
@@ -1467,7 +1461,14 @@ export default function DraftPortalClient({
                   <div role="dialog" aria-modal="true" aria-label="다시 하기" className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4" onClick={() => setConfirmRepick(false)}>
                     <div className="w-full max-w-sm rounded-xl bg-[var(--mm-panel)] p-4 space-y-3" onClick={e => e.stopPropagation()}>
                       <p className="text-lg font-black text-[var(--mm-ink)]">어디서부터 다시 할까요?</p>
-                      <p className="text-sm text-[var(--mm-ink-soft)] break-keep">지명한 선수는 모두 지워져요.</p>
+                      {lastPick && (
+                        <button type="button" onClick={() => void undoLastPick()}
+                          className="mm-press w-full min-h-11 px-3 py-2 rounded-[var(--mm-radius-ctl)] border-2 border-[var(--mm-ink)] bg-[var(--mm-panel)] text-[var(--mm-ink)] text-left cursor-pointer">
+                          <span className="block text-base font-black">방금 지명만 되돌리기</span>
+                          <span className="block text-xs font-bold break-keep"><span className="whitespace-nowrap">{lastPick.pick_number}픽</span> {lastPick.player_name} → 그 팀 차례로.</span>
+                        </button>
+                      )}
+                      <p className="text-sm text-[var(--mm-ink-soft)] break-keep">아래는 지명한 선수가 모두 지워져요.</p>
                       <button type="button" onClick={() => void restartPicks('full')}
                         className="mm-press w-full min-h-11 px-3 py-2 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] text-[var(--mm-ink)] text-left cursor-pointer">
                         <span className="block text-base font-black">0. 세션 설정부터 다시 하기</span>

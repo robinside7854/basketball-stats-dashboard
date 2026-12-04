@@ -164,6 +164,8 @@ function PickPhotoFlipInner({
  * 탭(또는 Esc)으로 닫거나, 이름이 다 보인 뒤 5초에 자동으로 닫힌다.
  */
 const DURATION_MS = 5000
+/** 일반 공개 자동 닫기(2026-12-04 운영진) — 「그대로 보기」로 멈출 수 있다 */
+const AUTO_CLOSE_MS = 6000
 const CONFETTI_PIECES = 220
 
 /** 폭죽 1발 — 캔버스에 즉시 발사하고 정리 함수를 돌려준다. 일반 공개/드라마틱 공개가 함께 쓴다. */
@@ -301,7 +303,17 @@ function StandardPickReveal({
   // 자동 닫기 — 이름은 마운트 즉시 보이므로 마운트에서 5초를 센다.
   // 카드가 열려 있는 중에 새 픽이 오면 pickKey 가 바뀌어 이 effect 가 다시 돌고,
   // 옛 타이머는 cleanup 으로 죽는다 → 새 카드가 자리를 갈아타며 5초를 새로 받는다.
-  // 2026-12-03 운영진: 읽는 도중 사라졌다 → 자동 닫기 없음, 탭(또는 Esc)으로만 닫는다
+  // 2026-12-03 운영진: 읽는 도중 사라졌다 → 자동 닫기를 뺐다.
+  // 2026-12-04 운영진(점검 2단계): 닫는 사람이 없어 다음 픽 시계가 멈춰 있었다 → 6초 뒤 자동으로 닫되,
+  //   아래 막대로 남은 시간을 보이고 「그대로 보기」를 누르면 자동 닫기를 멈춘다(그 뒤엔 탭으로 닫음).
+  const [hold, setHold] = useState(false)
+  const [holdKey, setHoldKey] = useState<number | null>(null)
+  const held = hold && holdKey === pickKey
+  useEffect(() => {
+    if (pickKey == null || held) return
+    const t = window.setTimeout(() => onCloseRef.current(), AUTO_CLOSE_MS)
+    return () => window.clearTimeout(t)
+  }, [pickKey, held])
 
   // 어떤 오버레이든 Esc 로 닫힌다 — 탭이 먹히지 않는 상황(빔 노트북, 포인터 없는 기기)의 탈출구.
   useEffect(() => {
@@ -520,10 +532,26 @@ function StandardPickReveal({
           </div>
         )}
 
-        <p className="pr-hint mt-6 text-sm text-[#e5e7eb]">탭하여 닫기</p>
+        {held ? (
+          <p className="pr-hint mt-6 text-sm text-[#e5e7eb] break-keep">탭하여 닫기</p>
+        ) : (
+          <div className="mt-6 flex flex-col items-center gap-2">
+            <div aria-hidden className="h-1 w-40 overflow-hidden rounded-full bg-[#ffffff33]">
+              <div key={pickKey ?? 0} className="pr-countdown h-full rounded-full bg-[#ffffff]" />
+            </div>
+            <button type="button"
+              onClick={e => { e.stopPropagation(); setHold(true); setHoldKey(pickKey) }}
+              className="min-h-11 px-4 rounded-full border border-[#ffffff66] text-sm font-bold text-[#fff] cursor-pointer whitespace-nowrap">
+              그대로 보기
+            </button>
+          </div>
+        )}
       </div>
 
       <style jsx>{`
+        .pr-countdown { width: 100%; animation: prCountdown ${AUTO_CLOSE_MS}ms linear forwards; }
+        @keyframes prCountdown { from { width: 100%; } to { width: 0%; } }
+        @media (prefers-reduced-motion: reduce) { .pr-countdown { animation: none; width: 50%; } }
         @keyframes pickFadeIn {
           from { opacity: 0; }
           to { opacity: 1; }

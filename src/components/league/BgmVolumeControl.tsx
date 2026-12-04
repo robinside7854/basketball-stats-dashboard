@@ -1,41 +1,63 @@
 'use client'
-// 배경음악 크기 — 사람마다(이 기기) 0(끔)~100. 드래프트 머리와 추첨 화면에 같이 둔다(2026-12-04 운영진).
+// 드래프트 소리 칸 하나(2026-12-04 운영진 — 「소리 끄기」 단추와 「배경음악 크기」 단추가 따로 있었다).
+//   단추 하나 → 창: 이 기기 소리 전체 끄기/켜기(배경음악·효과음·사회자 목소리) + 배경음악 크기.
+//   드래프트 머리와 추첨 화면에 같이 둔다 — 두 곳이 같은 값을 보게 창을 열 때마다 모듈 값을 다시 읽는다.
 import { useEffect, useRef, useState } from 'react'
-import { Music } from 'lucide-react'
-import { getBgmUserVolume, setBgmUserVolume } from '@/lib/draftSound'
+import { Volume2, VolumeX } from 'lucide-react'
+import { getBgmUserVolume, setBgmUserVolume, setBgmMuted } from '@/lib/draftSound'
+import { isMuted, setMuted } from '@/lib/draftSounds'
+import { stopVoice } from '@/lib/draftVoice'
+
+const EVT = 'draft-sound-change'
 
 export default function BgmVolumeControl({ dark = false }: { dark?: boolean }) {
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState<{ top: number; right: number } | null>(null)
   const [vol, setVol] = useState(100)
+  const [muted, setMutedUi] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    // 기억해 둔 음소거를 배경음악에도 맞추고, 다른 칸(머리 ↔ 추첨 화면)에서 바꾸면 따라간다
+    const sync = () => { const m = isMuted(); setMutedUi(m); setBgmMuted(m) }
+    sync()
+    window.addEventListener(EVT, sync)
+    return () => window.removeEventListener(EVT, sync)
+  }, [])
   useEffect(() => {
     if (!open) return
     const close = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
     window.addEventListener('pointerdown', close)
     return () => window.removeEventListener('pointerdown', close)
   }, [open])
-  const off = vol === 0
+  function toggleMute() {
+    const next = !muted
+    setMuted(next)
+    setBgmMuted(next)
+    if (next) stopVoice()
+    setMutedUi(next)
+    window.dispatchEvent(new Event(EVT))
+  }
+  const silent = muted
   return (
     <div ref={ref} className="relative shrink-0" onClick={e => e.stopPropagation()}>
-      <button type="button" onClick={e => { const b = (e.currentTarget as HTMLElement).getBoundingClientRect(); setPos({ top: b.bottom + 6, right: Math.max(8, window.innerWidth - b.right) }); setVol(Math.round(getBgmUserVolume() * 100)); setOpen(o => !o) }} aria-label="배경음악 크기" aria-expanded={open} title="배경음악 크기"
+      <button type="button" onClick={e => { const b = (e.currentTarget as HTMLElement).getBoundingClientRect(); setPos({ top: b.bottom + 6, right: Math.max(8, window.innerWidth - b.right) }); setVol(Math.round(getBgmUserVolume() * 100)); setMutedUi(isMuted()); setOpen(o => !o) }} aria-label="소리 조절" aria-expanded={open} title="소리 조절"
         className={`relative min-w-11 min-h-11 inline-flex items-center justify-center rounded-md cursor-pointer ${dark ? 'bg-[#000000b3] border border-[#ffffff55] text-[#fff]' : 'text-[var(--mm-muted)] hover:text-[var(--mm-ink)] hover:bg-[var(--mm-panel-alt)]'}`}>
-        <Music size={18} aria-hidden />
-        {off && <span aria-hidden className="absolute w-6 h-0.5 rotate-45 bg-current" />}
+        {silent ? <VolumeX size={20} aria-hidden /> : <Volume2 size={20} aria-hidden />}
       </button>
       {open && (
-        <div style={pos ? { top: pos.top, right: pos.right } : undefined} className="fixed z-[300] w-56 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel)] p-3 shadow-[var(--mm-shadow-md)]">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-bold text-[var(--mm-ink)] whitespace-nowrap">배경음악</p>
-            <p className="text-sm font-bold tabular-nums text-[var(--mm-ink)] whitespace-nowrap">{off ? '끔' : `${vol}`}</p>
-          </div>
-          <input type="range" min={0} max={100} step={5} value={vol} aria-label="배경음악 크기"
-            onChange={e => { const v = Number(e.target.value); setVol(v); setBgmUserVolume(v / 100) }}
-            className="mt-2 w-full accent-[var(--mm-yellow-strong)] cursor-pointer" />
-          <button type="button" onClick={() => { const v = off ? 100 : 0; setVol(v); setBgmUserVolume(v / 100) }}
-            className="mt-2 w-full min-h-11 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] text-sm font-bold text-[var(--mm-ink)] cursor-pointer">
-            {off ? '다시 켜기' : '끄기'}
+        <div style={pos ? { top: pos.top, right: pos.right } : undefined} className="fixed z-[300] w-60 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel)] p-3 shadow-[var(--mm-shadow-md)]">
+          <button type="button" onClick={toggleMute} aria-pressed={muted}
+            className={`w-full min-h-11 rounded-[var(--mm-radius-ctl)] border text-sm font-bold cursor-pointer inline-flex items-center justify-center gap-2 ${muted ? 'border-[var(--mm-yellow-strong)] bg-[var(--mm-yellow)] text-[var(--mm-black)]' : 'border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] text-[var(--mm-ink)]'}`}>
+            {muted ? <><Volume2 size={16} aria-hidden /> 소리 다시 켜기</> : <><VolumeX size={16} aria-hidden /> 이 기기 소리 끄기</>}
           </button>
+          <div className={`mt-3 flex items-center justify-between gap-2 ${muted ? 'opacity-40' : ''}`}>
+            <p className="text-sm font-bold text-[var(--mm-ink)] whitespace-nowrap">배경음악</p>
+            <p className="text-sm font-bold tabular-nums text-[var(--mm-ink)] whitespace-nowrap">{vol === 0 ? '끔' : `${vol}`}</p>
+          </div>
+          <input type="range" min={0} max={100} step={5} value={vol} aria-label="배경음악 크기" disabled={muted}
+            onChange={e => { const v = Number(e.target.value); setVol(v); setBgmUserVolume(v / 100) }}
+            className="mt-2 w-full accent-[var(--mm-yellow-strong)] cursor-pointer disabled:cursor-not-allowed disabled:opacity-40" />
+          <p className="mt-2 text-xs text-[var(--mm-muted)] break-keep">빔·스피커 한 대에서만 켜기.</p>
         </div>
       )}
     </div>
