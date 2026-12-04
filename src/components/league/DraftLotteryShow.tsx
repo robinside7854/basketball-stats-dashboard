@@ -37,6 +37,12 @@ const DRUM_MS = 4000           // 조명이 도는 시간
 const END_MS = 3500            // 마지막 팀장 좌절
 // 확률 안내가 끝나면 멈추고 총무의 두 번째 「추첨 시작」을 기다린다(2026-12-04 운영진)
 const PAUSE_AT = 6200
+// 총무 자리 — 무대(studio-core) 바닥 위, 단상 오른쪽(2026-12-04 운영진 「공중에 떠 있다」 → 원근에 맞춰 작게)
+//   발 = 그림 y≈395/576 → 아래에서 30% · 키 = 단상(약 16%)의 2배쯤 → 칸 높이 33%
+const HOST_BOTTOM = 30
+const HOST_H = 33
+const HOST_FROM = 86            // 무대 오른쪽 끝에서 걸어 들어와
+const HOST_TO = 63              // 단상 오른쪽에 선다
 const PRESS_SHOW_MS = 1200     // 두 번째 시작 뒤 총무가 버튼을 누르는 동작
 const AUTO_CLOSE_MS = 10_000
 /** 무대 그림 현수막 순서(왼쪽부터) — 그림을 바꾸면 같이 고친다 */
@@ -173,7 +179,7 @@ export default function DraftLotteryShow({
     return pingpong(Math.floor(hostT / 70), 0, n - 1)
   }
   const rankOf = (id: string) => { const i = order.indexOf(id); return i >= 0 && i < decided ? i + 1 : null }
-  usePreload(['studio-core', 'host-idle', 'host-talk', 'host-press', 'host-announce', 'host-clap', 'host-present',
+  usePreload(['studio-core', 'spotlight', 'host-idle', 'host-talk', 'host-press', 'host-announce', 'host-clap', 'host-present',
     ...seats.flatMap((s, i) => ['nervous', 'think', 'fold', 'cheer', 'clap', 'slump', 'clutch'].map(m => leaderArt(leaders[s.id]?.id, i, m)))])
   const lastId = order[order.length - 1]
   const endAt = INTRO_MS + rounds * ROUND_MS
@@ -244,15 +250,15 @@ export default function DraftLotteryShow({
               style={{ backgroundImage: `url(${ART}/studio-core.png)`, backgroundSize: '100% 100%' }} />
             <div aria-hidden className="absolute inset-0 pointer-events-none" style={{ boxShadow: 'inset 0 0 40px 18px #05060a' }} />
             {/* 총무 — 무대 오른쪽에서 걸어 들어와(제자리 걷기 + 이동) 단상 옆에 선다 · 끝나면 결과 발표 */}
-            <div className="absolute h-[45%] aspect-square"
-              style={{ bottom: '24%', left: `${86 - hostIn * 24}%`, transform: `translateX(-50%) translateY(${walking ? -Math.abs(Math.sin(t / 140)) * 3 : 0}%)`, opacity: hostIn > 0 ? 1 : 0, transition: 'opacity .3s' }}>
+            <div className="absolute aspect-square"
+              style={{ height: `${HOST_H}%`, bottom: `${HOST_BOTTOM}%`, left: `${HOST_FROM - hostIn * (HOST_FROM - HOST_TO)}%`, transform: `translateX(-50%) translateY(${walking ? -Math.abs(Math.sin(t / 140)) * 3 : 0}%)`, opacity: hostIn > 0 ? 1 : 0, transition: 'opacity .3s' }}>
               <Sprite src={hostSrc} pick={hostPick} />
               <HostTag />
             </div>
             {/* 말풍선은 총무 그림 위치에서 계산한다(2026-12-04) — 총무 칸(아래 24% · 높이 45%)의 머리 위. 따로 % 를 정하면 머리를 덮었다 */}
             {hostLines && hostIn >= 1 && phase !== 'list' && (
               <div key={hostLines.join('|')} className="dls-pop absolute z-30 rounded-xl bg-[#ffffff] text-[#111827] px-3 py-1.5 shadow"
-                style={{ bottom: `${24 + 45 * 0.97}%`, right: `${100 - (86 - hostIn * 24) - 8}%`, width: 'max-content', maxWidth: '64%' }}>
+                style={{ bottom: `${HOST_BOTTOM + HOST_H * 0.97}%`, right: `${100 - (HOST_FROM - hostIn * (HOST_FROM - HOST_TO)) - 6}%`, width: 'max-content', maxWidth: '64%' }}>
                 {hostLines.map((l, i) => (
                   <p key={i} className={`break-keep text-center ${i === 0 ? 'text-sm sm:text-base font-black' : 'text-xs sm:text-sm font-bold'}`}>{l}</p>
                 ))}
@@ -262,7 +268,7 @@ export default function DraftLotteryShow({
             {/* 가운데 맞춤은 바깥 칸(flex)이 한다 — 말풍선의 튀어나오기 애니메이션(dlsPop)이 transform 을 덮어써
                 translateX(-50%) 가 사라져 오른쪽 밖으로 밀려났다(2026-12-04 반복 원인) */}
             {hostLines && hostIn >= 1 && phase === 'list' && (
-              <div className="absolute inset-x-0 z-30 flex justify-center px-2" style={{ bottom: `${24 + 45 * 0.97}%` }}>
+              <div className="absolute inset-x-0 z-30 flex justify-center px-2" style={{ bottom: `${HOST_BOTTOM + HOST_H * 0.97}%` }}>
                 <div key={hostLines.join('|')} className="dls-pop rounded-xl bg-[#ffffff] text-[#111827] px-3 py-1.5 shadow max-w-full">
                   {hostLines.map((l, i) => (
                     <p key={i} className={`break-keep text-center ${i === 0 ? 'text-sm sm:text-base font-black' : 'text-xs sm:text-sm font-bold'}`}>{l}</p>
@@ -302,8 +308,11 @@ export default function DraftLotteryShow({
               return (
                 <div key={s.id} className="absolute bottom-[2%] h-[35%] aspect-square" style={{ left: `${x}%`, transform: 'translateX(-50%)', zIndex: lit ? 30 : 10, transition: 'left 1.2s ease-in-out' }}>
                   {lit && (
-                    <div aria-hidden className="pointer-events-none absolute bottom-0 left-[-25%] w-[150%] h-[290%]"
-                      style={{ clipPath: 'polygon(44% 0,56% 0,100% 100%,0 100%)', background: 'rgba(255,236,170,0.30)' }} />
+                    // 픽셀 조명 그림(PixelLab) — 검정 바탕을 밝기 기준 투명으로 바꿔 둠
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img aria-hidden src={`${ART}/spotlight.png`} alt=""
+                      className="pointer-events-none absolute -bottom-[6%] left-[-25%] w-[150%] h-[300%] max-w-none"
+                      style={{ imageRendering: 'pixelated', opacity: 0.9 }} />
                   )}
                   {rank != null && (
                     <span className="dls-pop absolute left-1/2 -translate-x-1/2 bottom-full mb-0.5 z-10 rounded-full px-2 py-0.5 text-xs sm:text-base font-black whitespace-nowrap"

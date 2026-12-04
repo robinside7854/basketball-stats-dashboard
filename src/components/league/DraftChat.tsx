@@ -381,7 +381,7 @@ export default function DraftChat({ leagueId, draftId, authedCode, teams, authed
               <div className="flex items-center gap-1.5 mb-1 flex-wrap">
                 {isSup ? <ShieldCheck size={14} style={{ color }} /> : <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: color, boxShadow: swatchEdge(color) }} />}
                 <span className="text-xs font-bold" style={{ color: accentOrInk(color) }}>
-                  {isSup ? '총무' : team?.name ?? ''} · {m.sender_label}
+                  {isSup ? (m.sender_label.startsWith('총무') ? m.sender_label : `총무 · ${m.sender_label}`) : `${team?.name ?? ''} · ${m.sender_label}`}
                 </span>
                 <span className="text-xs text-[var(--mm-muted)]">{new Date(m.created_at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}</span>
               </div>

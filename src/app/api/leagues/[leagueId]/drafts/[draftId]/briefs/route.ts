@@ -162,9 +162,11 @@ export async function GET(
   const years = ((quartersRaw ?? []) as { year: number }[]).map(q => q.year).filter(Number.isFinite)
   const minYear = years.length ? Math.min(...years) : null
   const maxYear = years.length ? Math.max(...years) : null
-  const seasonLabel = minYear === null
-    ? '시즌'
-    : minYear === maxYear ? `${maxYear} 시즌` : `${minYear}~${maxYear} 시즌`
+  // 시즌 = 1년 단위(2026-12-04 운영진) — 드래프트 분기의 해. 다음 해 분기가 미리 만들어져 「2026~2027」로 보였다.
+  const { data: dq } = await supabase.from('league_quarters').select('year').eq('id', quarterId).maybeSingle()
+  const draftYear = (dq as { year: number } | null)?.year ?? maxYear
+  void minYear
+  const seasonLabel = draftYear == null ? '시즌' : `${draftYear} 시즌`
 
   // ── 순위 ──────────────────────────────────────────────────────────────────
   // 모집단: 리그 전체 선수 중 gp ≥ RANK_MIN_GP. 드래프트 풀 안에서만 매기면
