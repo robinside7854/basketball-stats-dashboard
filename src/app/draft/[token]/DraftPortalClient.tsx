@@ -1276,6 +1276,7 @@ export default function DraftPortalClient({
   const bgmScene = !voiceOn ? null
     : waitingCurtain ? 'bgm_wait'
     : (draftRow?.status === 'lottery_waiting' || draftRow?.status === 'lottery_done') ? 'bgm_lottery'
+    : draftRow?.status === 'in_progress' ? 'bgm_draft'   // 지명 중 배경음악(2026-12-04 운영진, ElevenLabs)
     : null
   useEffect(() => { playBgm(bgmScene) }, [bgmScene])
   // 10초 남음 — 마감마다 한 번

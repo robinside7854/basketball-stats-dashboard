@@ -99,8 +99,11 @@ export default function DraftLotteryShow({
   useEffect(() => {
     if (startMs == null) return
     if (phase === 'wait') setPhase('show')
-    const id = window.setInterval(() => setNow(Date.now()), 50)
-    return () => window.clearInterval(id)
+    // 화면 주사율에 맞춰 돈다(종전 50ms = 초당 20장이라 커튼이 뚝뚝 끊겨 보였다)
+    let raf = 0
+    const tick = () => { setNow(Date.now()); raf = window.requestAnimationFrame(tick) }
+    raf = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(raf)
   }, [startMs, phase])
 
   useEffect(() => {
@@ -156,7 +159,9 @@ export default function DraftLotteryShow({
     onStart()
   }
 
-  const curtainOpen = phase === 'wait' ? 0 : Math.min(1, Math.max(0, t / 1500))
+  // 커튼 — 천천히 출발해 가속했다 천천히 멈춘다(2026-12-04 운영진 「더 부드럽게」, 1.5초 직선 → 2.6초 easeInOut)
+  const cRaw = phase === 'wait' ? 0 : Math.min(1, Math.max(0, t / 2600))
+  const curtainOpen = cRaw < 0.5 ? 4 * cRaw ** 3 : 1 - (-2 * cRaw + 2) ** 3 / 2
   const hostIn = phase === 'list' ? 1 : phase === 'show' ? Math.min(1, Math.max(0, (t - 1500) / 1800)) : 0
   // 총무 동작(17칸) — 걷기: 0~3칸은 돌아서기, 4~16칸 반복 · 버튼: 라운드 첫 1.2초 · 끝: 발표(박수)
   const walking = phase === 'show' && hostIn > 0 && hostIn < 1
@@ -400,8 +405,8 @@ export default function DraftLotteryShow({
       {/* 커튼 — 화면 전체를 덮는다(2026-12-04 운영진: 걷히기 전엔 팀장 이름도 안 보이게) · 열리며 제목도 사라진다 */}
       {curtainOpen < 1 && (
         <div className="absolute inset-0 z-[45] pointer-events-none overflow-hidden">
-          <div className="absolute inset-y-0 left-0 w-1/2" style={{ background: 'repeating-linear-gradient(90deg,#8b0f1a 0 14px,#a3141f 14px 28px)', transform: `translateX(${-curtainOpen * 100}%)` }} />
-          <div className="absolute inset-y-0 right-0 w-1/2" style={{ background: 'repeating-linear-gradient(90deg,#a3141f 0 14px,#8b0f1a 14px 28px)', transform: `translateX(${curtainOpen * 100}%)` }} />
+          <div className="absolute inset-y-0 left-0 w-1/2" style={{ background: 'repeating-linear-gradient(90deg,#8b0f1a 0 14px,#a3141f 14px 28px)', transform: `translateX(${-curtainOpen * 96}%) scaleX(${1 - curtainOpen * 0.4})`, transformOrigin: 'left center', boxShadow: 'inset -18px 0 24px -8px #00000099', willChange: 'transform' }} />
+          <div className="absolute inset-y-0 right-0 w-1/2" style={{ background: 'repeating-linear-gradient(90deg,#a3141f 0 14px,#8b0f1a 14px 28px)', transform: `translateX(${curtainOpen * 96}%) scaleX(${1 - curtainOpen * 0.4})`, transformOrigin: 'right center', boxShadow: 'inset 18px 0 24px -8px #00000099', willChange: 'transform' }} />
           <div className="absolute inset-x-0 top-[22%] flex flex-col items-center text-center px-4" style={{ opacity: Math.max(0, 1 - curtainOpen * 2.5) }}>
             <p className="text-[#fbbf24] text-sm sm:text-lg font-black tracking-[0.5em] pl-[0.5em]">THE</p>
             <p className="text-[#ffffff] font-black italic leading-none tracking-[0.08em] text-6xl sm:text-8xl" style={{ fontFamily: 'Georgia, \'Times New Roman\', serif', textShadow: '0 4px 0 #5b0a12, 0 0 24px #000000aa' }}>MIRACLE</p>
