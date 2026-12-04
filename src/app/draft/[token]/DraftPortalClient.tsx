@@ -28,7 +28,7 @@ import DraftStealBanner, { type StealBannerData } from '@/components/league/Draf
 import DraftChat from '@/components/league/DraftChat'
 import { EXTENSION_SECONDS, AUTOPICK_GRACE_SECONDS } from '@/lib/draftTimer'
 import { primeAudio, playMyTurnBeep, playBeep, setMuted, isMuted } from '@/lib/draftSounds'
-import { teamInk, teamAccentOnDark, maxTintAlphaForLightText, swatchEdge } from '@/lib/util/contrastColor'
+import { edgeOnLight, teamInk, teamAccentOnDark, maxTintAlphaForLightText, swatchEdge } from '@/lib/util/contrastColor'
 import { createClient } from '@/lib/supabase/client'
 import { useVisiblePolling } from '@/lib/hooks/useVisiblePolling'
 import { positionShortOf } from '@/lib/league/positionGroup'
@@ -1275,22 +1275,12 @@ export default function DraftPortalClient({
           ) : null}
         </div>
       )}
-      {/* 캐릭터 벤치 — 추첨 쇼의 팀장·총무가 드래프트 내내 앉아 있다(2026-12-03 운영진) */}
-      {(draft?.status === 'in_progress' || draft?.status === 'completed') && (state?.teams?.length ?? 0) > 0 && (
-        <DraftCharacterBench
-          teams={state?.teams ?? []}
-          leaderIds={Object.fromEntries((state?.leaders ?? []).map(l => [l.team_id, l.leader_player_id]))}
-          currentTeamId={draft.status === 'in_progress' ? (state?.current_team_id ?? null) : null}
-          lastPick={state?.picks?.length ? state.picks.reduce((a: Pick, b: Pick) => (b.pick_number > a.pick_number ? b : a)) : null}
-          completed={draft.status === 'completed'}
-        />
-      )}
       {/* 테스트 세션 고지 — 모든 단계에서 계속 보인다.
           리허설 중 "이거 진짜 반영되는 거 아니냐"는 질문이 한 번이라도 나오면 진행이 멈춘다. */}
       {draft?.is_test && (
         <div className="mb-2 rounded-lg px-3 py-2 min-h-11 flex items-center gap-2 bg-[var(--mm-yellow)] text-[var(--mm-black)]">
           <FlaskConical size={16} aria-hidden className="shrink-0" />
-          <span className="text-sm sm:text-base font-bold break-keep">테스트 세션 — 결과가 리그에 반영되지 않습니다</span>
+          <span className="text-sm sm:text-base font-bold break-keep">테스트 세션 · 리그 미반영</span>
         </div>
       )}
       {/* 가로채기 배너 — 현황 바 바로 아래(z-20), 3초 후 스스로 사라진다 */}
@@ -1539,7 +1529,7 @@ export default function DraftPortalClient({
                     onClick={() => setPickModalOpen(true)}
                     className="mt-3 w-full sm:w-auto min-h-[56px] px-6 rounded-xl bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] text-lg font-black cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
                   >
-                    선수 고르기
+                    {introLeftMs > 0 ? `멘트 중 · ${Math.ceil(introLeftMs / 1000)}초 뒤 선택` : '선수 고르기'}
                   </button>
                 )}
                 {action === 'final' && (
@@ -1555,6 +1545,16 @@ export default function DraftPortalClient({
             )
           })()}
 
+          {/* 캐릭터 벤치 — 추첨 쇼의 팀장·총무가 드래프트 내내 앉아 있다(2026-12-03 운영진) */}
+          {(draft?.status === 'in_progress' || draft?.status === 'completed') && (state?.teams?.length ?? 0) > 0 && (
+            <DraftCharacterBench
+              teams={state?.teams ?? []}
+              leaderIds={Object.fromEntries((state?.leaders ?? []).map(l => [l.team_id, l.leader_player_id]))}
+              currentTeamId={draft.status === 'in_progress' ? (state?.current_team_id ?? null) : null}
+              lastPick={state?.picks?.length ? state.picks.reduce((a: Pick, b: Pick) => (b.pick_number > a.pick_number ? b : a)) : null}
+              completed={draft.status === 'completed'}
+            />
+          )}
           {/* READY 진행 상황 패널 (ready_check 단계) — 모두 준비 시 감독관에게 '추첨 대기 화면 열기' 버튼 */}
           {draft.status === 'ready_check' && (
             <ReadyPanel
@@ -1956,7 +1956,7 @@ function LotteryWaitScreen({ teams, draftOrder, isSupervisor, onStartLottery, ac
   acting: boolean
 }) {
   return (
-    <div className="mb-3 sm:mb-4 rounded-2xl border-2 border-[var(--mm-rule)] bg-[var(--mm-panel)] p-5 sm:p-8 lg:p-10 text-center overflow-hidden relative">
+    <div className="mb-3 sm:mb-4 rounded-2xl border-2 border-[var(--mm-rule)] bg-[var(--mm-panel)] p-3 sm:p-8 lg:p-10 text-center overflow-hidden relative">
 
       <div className="relative">
         <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--mm-panel-alt)] border border-[var(--mm-rule)] text-[var(--mm-ink)] text-sm font-bold tracking-wide mb-4">
@@ -1970,9 +1970,9 @@ function LotteryWaitScreen({ teams, draftOrder, isSupervisor, onStartLottery, ac
         </p>
 
         {/* 참가 팀들 표시 */}
-        <div className="flex flex-wrap justify-center gap-2 mb-6">
+        <div className="grid gap-1.5 sm:gap-2 mb-6 mx-auto max-w-xl" style={{ gridTemplateColumns: `repeat(${teams.length}, minmax(0, 1fr))` }}>
           {teams.map(t => (
-            <div key={t.id} className="px-2.5 sm:px-3 py-2 rounded-lg bg-[var(--mm-panel)] border-2 text-sm sm:text-base font-bold animate-pulse break-keep" style={{ borderColor: t.color }}>
+            <div key={t.id} className="px-1 sm:px-3 py-2 rounded-lg bg-[var(--mm-panel)] border-2 text-[13px] sm:text-base font-bold animate-pulse whitespace-nowrap text-center" style={{ borderColor: edgeOnLight(t.color) }}>
               <div className="w-2 h-2 inline-block rounded-full mr-2" style={{ background: t.color, boxShadow: swatchEdge(t.color) }} />
               {t.name}
             </div>
@@ -2007,7 +2007,7 @@ function LotteryDoneScreen({ teams, draftOrder, isSupervisor, onStartDraft, acti
 }) {
   const teamMap = Object.fromEntries(teams.map(t => [t.id, t]))
   return (
-    <div className="mb-3 sm:mb-4 rounded-2xl border-2 border-[var(--mm-yellow)] bg-[var(--mm-yellow-soft)] p-5 sm:p-7 lg:p-8 overflow-hidden relative">
+    <div className="mb-3 sm:mb-4 rounded-2xl border-2 border-[var(--mm-yellow)] bg-[var(--mm-yellow-soft)] p-3 sm:p-7 lg:p-8 overflow-hidden relative">
 
       <div className="relative">
         <div className="text-center mb-4">
@@ -2018,20 +2018,20 @@ function LotteryDoneScreen({ teams, draftOrder, isSupervisor, onStartDraft, acti
         </div>
 
         {/* 픽 순서 큰 카드 */}
-        <div className="flex flex-wrap justify-center gap-2 mb-6">
+        <div className="grid gap-1.5 sm:gap-2 mb-6 mx-auto max-w-xl" style={{ gridTemplateColumns: `repeat(${draftOrder.length}, minmax(0, 1fr))` }}>
           {draftOrder.map((tid, idx) => {
             const t = teamMap[tid]
             return (
               <div
                 key={`${tid}-${idx}`}
-                className="flex items-center gap-2 px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl border-2 bg-[var(--mm-panel)] shadow-lg min-w-0 max-w-full"
-                style={{ borderColor: t?.color }}
+                className="flex items-center justify-center gap-1 sm:gap-2 px-1 sm:px-3 py-2 sm:py-2.5 rounded-xl border-2 bg-[var(--mm-panel)] min-w-0 whitespace-nowrap"
+                style={{ borderColor: edgeOnLight(t?.color) }}
               >
-                <span className="text-2xl sm:text-3xl font-black tabular-nums shrink-0" style={{ color: teamAccentOnDark(t?.color), fontFamily: 'var(--font-bebas, sans-serif)' }}>
+                <span className="text-xl sm:text-3xl font-black tabular-nums shrink-0" style={{ color: edgeOnLight(t?.color), fontFamily: 'var(--font-bebas, sans-serif)' }}>
                   {idx + 1}
                 </span>
                 <div className="text-left min-w-0">
-                  <p className="text-sm sm:text-base lg:text-lg font-bold text-[var(--mm-ink)] leading-tight break-keep">{t?.name ?? '?'}</p>
+                  <p className="text-[13px] sm:text-base lg:text-lg font-bold text-[var(--mm-ink)] leading-tight whitespace-nowrap">{t?.name ?? '?'}</p>
                 </div>
               </div>
             )

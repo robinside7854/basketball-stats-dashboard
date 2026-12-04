@@ -219,3 +219,10 @@ export function swatchEdge(hex: string | null | undefined): string | undefined {
     ? 'inset 0 0 0 1.5px var(--mm-ink-soft)'
     : undefined
 }
+
+/** 밝은 화면에서 팀 색 테두리·글자 — 흰색처럼 바탕에 묻히는 색이면 검은 선(2026-12-04 운영진) */
+export function edgeOnLight(hex: string | null | undefined): string {
+  const h = typeof hex === 'string' ? hex.trim() : ''
+  if (!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(h)) return '#111827'
+  return relativeLuminance(h) > 0.6 ? '#111827' : h
+}

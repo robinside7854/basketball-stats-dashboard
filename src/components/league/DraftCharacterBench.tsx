@@ -76,16 +76,16 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
               <div aria-hidden className="pointer-events-none absolute inset-x-[10%] top-0 bottom-6"
                 style={{ clipPath: 'polygon(42% 0,58% 0,100% 100%,0 100%)', background: 'rgba(255,236,170,0.28)' }} />
             )}
-            <div className="relative flex-1 min-h-0 aspect-square">
+            <div className="relative flex-1 min-h-0 flex items-end justify-center"><div className="h-[76%] aspect-square">
               <Sprite src={leaderArt(leaderIds[tm.id], i, mood)} pick={pick} />
-            </div>
+            </div></div>
             <p className="relative h-6 text-xs sm:text-sm font-black whitespace-nowrap" style={{ color: teamAccentOnDark(tm.color) }}>
               {tm.name}
             </p>
           </div>
         )
       })}
-      <div className="absolute bottom-6 right-[2%] h-[72%] aspect-square">
+      <div className="absolute bottom-6 top-0 right-[1%] aspect-square">
         <Sprite src={hostSrc} pick={hostPick} />
       </div>
     </div>

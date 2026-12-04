@@ -206,7 +206,7 @@ export default function DraftLotteryShow({
             <div aria-hidden className="absolute -inset-2"
               style={{ backgroundImage: `url(${ART}/studio.png)`, backgroundSize: '100% 100%', filter: 'blur(2.5px) brightness(.78) saturate(.9)' }} />
             {/* 총무 — 무대 오른쪽에서 걸어 들어와(제자리 걷기 + 이동) 단상 옆에 선다 · 끝나면 결과 발표 */}
-            <div className="absolute h-[27%] aspect-square"
+            <div className="absolute h-[38%] aspect-square"
               style={{ bottom: '24%', left: `${86 - hostIn * 24}%`, transform: `translateX(-50%) translateY(${walking ? -Math.abs(Math.sin(t / 140)) * 3 : 0}%)`, opacity: hostIn > 0 ? 1 : 0, transition: 'opacity .3s' }}>
               <Sprite src={hostSrc} pick={hostPick} />
             </div>
