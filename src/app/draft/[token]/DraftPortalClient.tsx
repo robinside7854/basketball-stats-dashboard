@@ -1904,6 +1904,7 @@ export default function DraftPortalClient({
           canStart={auth?.role === 'supervisor'}
           onStart={startRace}
           drawStartedAt={state.draft.draw_started_at ?? null}
+          clockOffsetMs={serverOffsetMsRef.current}
           onDraw={startDraw}
           onExit={canRedo ? () => { setShowLottery(false); void restartPicks('full') } : undefined}
           chatSide={!!auth}

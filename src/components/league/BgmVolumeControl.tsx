@@ -9,7 +9,6 @@ export default function BgmVolumeControl({ dark = false }: { dark?: boolean }) {
   const [pos, setPos] = useState<{ top: number; right: number } | null>(null)
   const [vol, setVol] = useState(100)
   const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => { setVol(Math.round(getBgmUserVolume() * 100)) }, [open])
   useEffect(() => {
     if (!open) return
     const close = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
@@ -19,7 +18,7 @@ export default function BgmVolumeControl({ dark = false }: { dark?: boolean }) {
   const off = vol === 0
   return (
     <div ref={ref} className="relative shrink-0" onClick={e => e.stopPropagation()}>
-      <button type="button" onClick={e => { const b = (e.currentTarget as HTMLElement).getBoundingClientRect(); setPos({ top: b.bottom + 6, right: Math.max(8, window.innerWidth - b.right) }); setOpen(o => !o) }} aria-label="배경음악 크기" aria-expanded={open} title="배경음악 크기"
+      <button type="button" onClick={e => { const b = (e.currentTarget as HTMLElement).getBoundingClientRect(); setPos({ top: b.bottom + 6, right: Math.max(8, window.innerWidth - b.right) }); setVol(Math.round(getBgmUserVolume() * 100)); setOpen(o => !o) }} aria-label="배경음악 크기" aria-expanded={open} title="배경음악 크기"
         className={`relative min-w-11 min-h-11 inline-flex items-center justify-center rounded-md cursor-pointer ${dark ? 'bg-[#000000b3] border border-[#ffffff55] text-[#fff]' : 'text-[var(--mm-muted)] hover:text-[var(--mm-ink)] hover:bg-[var(--mm-panel-alt)]'}`}>
         <Music size={18} aria-hidden />
         {off && <span aria-hidden className="absolute w-6 h-0.5 rotate-45 bg-current" />}

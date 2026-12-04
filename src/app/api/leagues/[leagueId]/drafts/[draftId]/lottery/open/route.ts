@@ -20,12 +20,12 @@ export async function POST(
 
   const { data: draft } = await supabase
     .from('league_drafts')
-    .select('id, quarter_id, status, ready_state')
+    .select('id, quarter_id, status, ready_state, is_test')
     .eq('id', draftId)
     .eq('league_id', leagueId)
     .maybeSingle()
   if (!draft) return NextResponse.json({ error: '세션을 찾을 수 없습니다' }, { status: 404 })
-  const d = draft as { id: string; quarter_id: string; status: string; ready_state: Record<string, boolean> }
+  const d = draft as { id: string; quarter_id: string; status: string; ready_state: Record<string, boolean>; is_test: boolean | null }
 
   // 권한: 어드민/감독관/PIN
   const session = await requireCeoSession()
@@ -41,7 +41,8 @@ export async function POST(
   }
 
   // 모두 준비 확인 (force 옵션)
-  if (!body.force) {
+  // 준비 건너뛰기(force)는 리허설(테스트) 세션만 — 실전은 모든 팀장·총무가 준비완료해야 한다
+  if (!(body.force && d.is_test)) {
     // 드래프트 참가 단장 = 상시팀뿐. 임시팀이 섞이면 영원히 '모두 준비' 가 안 된다
     const { data: teams } = await supabase.from('league_teams').select('id').eq('league_id', leagueId).is('exhibition_date', null)
     const teamIds = (teams ?? []).map(t => t.id)

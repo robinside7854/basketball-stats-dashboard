@@ -23,14 +23,14 @@ export async function POST(
 
   const { data: draft } = await supabase
     .from('league_drafts')
-    .select('id, quarter_id, status, race_started_at, draw_started_at')
+    .select('id, quarter_id, status, race_started_at, draw_started_at, is_test')
     .eq('id', draftId)
     .eq('league_id', leagueId)
     .maybeSingle()
   if (!draft) return NextResponse.json({ error: '세션을 찾을 수 없습니다' }, { status: 404 })
-  const d = draft as { id: string; quarter_id: string; status: string; race_started_at: string | null; draw_started_at: string | null }
+  const d = draft as { id: string; quarter_id: string; status: string; race_started_at: string | null; draw_started_at: string | null; is_test: boolean | null }
 
-  // 권한: /lottery 와 동일 — 어드민 세션 OR 감독관 코드 OR 리그 편집 PIN
+  // 권한: /lottery 와 동일 — CEO 세션 OR 감독관 코드 OR 리그 어드민
   const session = await requireCeoSession()
   if (!session) {
     const sup = await verifySupervisorCode(req, leagueId, d.quarter_id)
@@ -47,6 +47,8 @@ export async function POST(
   if (body.stage === 'draw') {
     if (!d.race_started_at) return NextResponse.json({ error: '먼저 커튼을 열어 주세요' }, { status: 409 })
     if (d.draw_started_at) return NextResponse.json({ ok: true, already: true })
+    // 입장·안내가 끝나 화면이 「추첨 시작」을 기다릴 때만 받는다(DraftLotteryShow 의 PAUSE_AT 15.2초 · 시계 차이 1초 여유)
+    if (Date.now() - Date.parse(d.race_started_at) < 14_000) return NextResponse.json({ error: '아직 입장 안내 중이에요. 잠시 뒤 눌러 주세요' }, { status: 409 })
     const { error: e2 } = await supabase.from('league_drafts')
       .update({ draw_started_at: new Date().toISOString() })
       .eq('id', draftId).is('draw_started_at', null)

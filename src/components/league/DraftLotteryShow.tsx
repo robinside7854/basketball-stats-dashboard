@@ -69,8 +69,8 @@ const SWITCHES: number[] = (() => {
 type Phase = 'wait' | 'show' | 'list'
 
 export default function DraftLotteryShow({
-  order, odds, teams, onClose, onResult, raceStartedAt, canStart = false, onStart, host, leaders = {}, onRedo, title, chatSide = false, drawStartedAt = null, onDraw, onExit, quarterLabel = '',
-}: Props & { quarterLabel?: string; onRedo?: () => void; title?: string; chatSide?: boolean; drawStartedAt?: string | null; onDraw?: () => void; onExit?: () => void }) {
+  order, odds, teams, onClose, onResult, raceStartedAt, canStart = false, onStart, leaders = {}, onRedo, title, chatSide = false, drawStartedAt = null, onDraw, onExit, quarterLabel = '', clockOffsetMs = 0,
+}: Props & { clockOffsetMs?: number; quarterLabel?: string; onRedo?: () => void; title?: string; chatSide?: boolean; drawStartedAt?: string | null; onDraw?: () => void; onExit?: () => void }) {
   const teamMap = useMemo(() => Object.fromEntries(teams.map(t => [t.id, t])), [teams])
   // 자리 순서 = 팀 목록 순서(추첨 순서로 앉히면 결과가 미리 보인다)
   // 처음 자리 = 무대 현수막 순서(그림 public/draft-show/studio.png 왼쪽부터, 2026-12-04 운영진) — 팀장이 자기 현수막 아래 앉는다.
@@ -89,19 +89,29 @@ export default function DraftLotteryShow({
   const soundRef = useRef<string>('')
   const startMs = raceStartedAt ? Date.parse(raceStartedAt) : null
   const drawMs = drawStartedAt ? Date.parse(drawStartedAt) : null
-  const rawT = startMs == null ? -1 : now - startMs
-  const t = startMs == null ? -1 : drawMs == null ? Math.min(rawT, PAUSE_AT) : PAUSE_AT + Math.max(0, now - drawMs)
+  // 서버 시계에 맞춘 지금(기기마다 시계가 달라 장면이 어긋나지 않게)
+  const sNow = now + (clockOffsetMs ?? 0)
+  const rawT = startMs == null ? -1 : sNow - startMs
+  const t = startMs == null ? -1 : drawMs == null ? Math.min(rawT, PAUSE_AT) : PAUSE_AT + Math.max(0, sNow - drawMs)
   const paused = startMs != null && drawMs == null && rawT >= PAUSE_AT
   const [drawing, setDrawing] = useState(false)
   const [exitAsk, setExitAsk] = useState(false)
 
+  // 최신 함수를 부른다(처음 그린 때의 함수에 굳지 않게)
+  const onResultRef = useRef(onResult)
+  const onCloseRef = useRef(onClose)
+  useEffect(() => { onResultRef.current = onResult; onCloseRef.current = onClose })
+  // 이미 끝난 판을 늦게 연 기기 — 효과음·결과 알림 없이 목록만
+  const lateRef = useRef<boolean | null>(null)
   const finish = useCallback(() => {
     if (doneRef.current) return
     doneRef.current = true
     setPhase('list')
-    try { playLotteryHorn() } catch { /* ignore */ }
-    try { onResult?.() } catch { /* ignore */ }
-    setTimeout(() => onClose(), AUTO_CLOSE_MS)
+    if (!lateRef.current) {
+      try { playLotteryHorn() } catch { /* ignore */ }
+      try { onResultRef.current?.() } catch { /* ignore */ }
+    }
+    setTimeout(() => onCloseRef.current(), AUTO_CLOSE_MS)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -118,9 +128,11 @@ export default function DraftLotteryShow({
 
   useEffect(() => {
     if (startMs == null) return
-    if (reduced) { const id = setTimeout(finish, 800); return () => clearTimeout(id) }
+    if (lateRef.current === null && t >= 0) lateRef.current = t >= total
+    // 동작 줄이기 기기도 총무가 「추첨 시작」을 누른 뒤에만 결과를 보인다
+    if (reduced) { if (drawMs == null) return; const id = setTimeout(finish, 800); return () => clearTimeout(id) }
     if (t >= total) finish()
-  }, [t, total, startMs, reduced, finish])
+  }, [t, total, startMs, drawMs, reduced, finish])
 
   // ── 지금 장면 계산 ──
   const intro = t < INTRO_MS
@@ -264,6 +276,11 @@ export default function DraftLotteryShow({
             className={`min-h-11 min-w-11 px-3 rounded-[var(--mm-radius-ctl)] text-sm font-bold whitespace-nowrap cursor-pointer border ${exitAsk ? 'bg-[#dc2626] border-[#dc2626] text-[#fff]' : 'bg-[#000000b3] border-[#ffffff55] text-[#fff]'}`}>
             {exitAsk ? '정말 나가기' : <>✕<span className="hidden sm:inline"> 나가기</span></>}
           </button>
+          {exitAsk && (
+            <p role="alert" className="rounded-[var(--mm-radius-ctl)] bg-[#7f1d1d] border border-[#fca5a5] px-3 py-2 text-xs sm:text-sm font-bold text-[#fff] break-keep">
+              <span className="block whitespace-nowrap">지금 나가면 추첨 결과가 지워져요.</span><span className="block whitespace-nowrap">추첨을 처음부터 다시 해야 해요.</span>
+            </p>
+          )}
           {exitAsk && (
             <button type="button" onClick={e => { e.stopPropagation(); setExitAsk(false) }}
               className="min-h-11 px-3 rounded-[var(--mm-radius-ctl)] text-sm font-bold whitespace-nowrap cursor-pointer bg-[#000000b3] border border-[#ffffff55] text-[#fff]">

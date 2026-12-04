@@ -73,8 +73,8 @@ function next() {
     playing = null
     // 재생 자체를 막힌 경우(NotAllowedError)는 알린다 — 파일 없음(새 선수)은 조용히 대체
     const name = (err as { name?: string } | undefined)?.name
-    if (name === 'AbortError') return
-    if (name === 'NotAllowedError') { onFail?.(id); queue.length = 0; return }
+    if (name === 'AbortError') { if (!queue.length) duckBgm(false); return }
+    if (name === 'NotAllowedError') { onFail?.(id); queue.length = 0; duckBgm(false); return }
     if (id.startsWith('player_')) queue.unshift('pick_made')
     next()
   }
