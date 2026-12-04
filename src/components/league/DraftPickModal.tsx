@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Sprite, pingpong } from './draftShowArt'
 import type { DraftPlayerBrief } from './DraftPickReveal'
@@ -109,24 +109,6 @@ export default function DraftPickModal({
   const [confirmId, setConfirmId] = useState<string | null>(null)
   // 폰·태블릿 — 선수를 누르면 그 아래 시즌 기록 카드(PC 는 줄에 8칸이 이미 보인다, 2026-12-04 운영진)
   const [peekId, setPeekId] = useState<string | null>(null)
-  // 길게 누르기(2026-12-04 운영진 — 누를 때마다 팝업이 떠 고르기가 불편했다). 짧게 = 고르기 · 길게 = 시즌 기록
-  const press = useRef<{ timer: number | null; x: number; y: number; fired: boolean }>({ timer: null, x: 0, y: 0, fired: false })
-  const cancelPress = () => { if (press.current.timer != null) window.clearTimeout(press.current.timer); press.current.timer = null }
-  const startPress = (id: string, e: React.PointerEvent) => {
-    if (e.pointerType === 'mouse') return
-    cancelPress()
-    press.current = { timer: null, x: e.clientX, y: e.clientY, fired: false }
-    press.current.timer = window.setTimeout(() => {
-      press.current.timer = null
-      press.current.fired = true
-      try { navigator.vibrate?.(15) } catch {}
-      setPeekId(id)
-    }, 450)
-  }
-  const movePress = (e: React.PointerEvent) => {
-    if (press.current.timer == null) return
-    if (Math.abs(e.clientX - press.current.x) > 10 || Math.abs(e.clientY - press.current.y) > 10) cancelPress()
-  }
   const ranks = useMemo(() => participantRanks(seasonStats, participantIds ?? []), [seasonStats, participantIds])
 
   // Escape 로 닫기 — 확정 전송 중에는 무시(중복 제출/혼란 방지).
@@ -274,7 +256,8 @@ export default function DraftPickModal({
           「홍길동 픽 확정」 인라인 버튼이 두 줄로 접히고 이름도 잘린다(실측). 그룹이 3개뿐이라
           스택해도 스크롤이 길지 않다. sm 이상부터 그룹 수만큼 열을 세운다. */}
       <div className="flex-1 min-h-0 overflow-y-auto px-1 pb-80">
-        <p className="lg:hidden pt-2 pb-1 text-sm font-bold text-[var(--mm-muted)] break-keep">선수를 길게 누르면 시즌 기록·순위.</p>
+        {/* 길게 누르기는 폰의 글자 고르기와 겹쳐 뺐다(2026-12-04 운영진) — 기록은 「남은 선수 보기」에서 눌러 본다 */}
+        <p className="lg:hidden pt-2 pb-1 text-sm font-bold text-[var(--mm-muted)] break-keep">{viewOnly ? '선수를 누르면 시즌 기록·순위.' : '시즌 기록은 「남은 선수 보기」에서.'}</p>
         {groups.length === 0 ? (
           <p className="text-center text-base text-[var(--mm-muted)] py-10">해당하는 선수가 없습니다</p>
         ) : (
@@ -324,16 +307,10 @@ export default function DraftPickModal({
                         <button
                           type="button"
                           onClick={() => {
-                            // 길게 눌러 기록을 연 손은 고르기로 치지 않는다
-                            if (press.current.fired) { press.current.fired = false; return }
-                            if (!viewOnly) onSelect(isSel ? null : p.id)
+                            // 남은 선수 보기 = 누르면 기록 · 내 차례 = 누르면 고르기
+                            if (viewOnly) setPeekId(id => (id === p.id ? null : p.id))
+                            else onSelect(isSel ? null : p.id)
                           }}
-                          onPointerDown={e => startPress(p.id, e)}
-                          onPointerMove={movePress}
-                          onPointerUp={cancelPress}
-                          onPointerCancel={cancelPress}
-                          onPointerLeave={cancelPress}
-                          onContextMenu={e => e.preventDefault()}
                           aria-pressed={isSel}
                           className={`w-full min-h-11 lg:min-h-14 px-1.5 sm:px-2 rounded-[var(--mm-radius-ctl)] border flex items-center gap-1.5 lg:grid lg:[grid-template-columns:var(--dpm-row)] lg:gap-x-0.5 text-sm font-bold text-left cursor-pointer select-none [-webkit-touch-callout:none] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)] ${
                             isSel ? 'border-transparent' : 'bg-[var(--mm-panel)] border-[var(--mm-rule)] text-[var(--mm-ink)] hover:border-[var(--mm-yellow)]'
@@ -543,7 +520,7 @@ function StatCard({ name, s, loading, rank, total, onClose }: { name: string; s:
   if (typeof document === 'undefined') return null
   return createPortal(
     <div className="lg:hidden fixed inset-0 z-[200] flex items-center justify-center bg-[#000000a0] p-4" onClick={onClose} role="dialog" aria-label={`${name} 시즌 기록`}>
-    <div className="w-full max-w-sm rounded-2xl border-2 border-[var(--mm-rule)] bg-[var(--mm-panel)] p-4" onClick={e => e.stopPropagation()}>
+    <div className="w-full max-w-sm rounded-2xl border-2 border-[var(--mm-rule)] bg-[var(--mm-panel)] p-4 select-none" onClick={e => e.stopPropagation()}>
       <div className="flex items-center justify-between mb-2">
         <p className="text-lg font-black text-[var(--mm-ink)] whitespace-nowrap">{name}</p>
         <button type="button" onClick={onClose} aria-label="닫기" className="min-h-11 min-w-11 rounded-[var(--mm-radius-ctl)] text-xl font-bold text-[var(--mm-muted)] cursor-pointer">✕</button>

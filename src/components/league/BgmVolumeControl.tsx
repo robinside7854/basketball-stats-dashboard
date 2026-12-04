@@ -9,10 +9,18 @@ import { isMuted, setMuted } from '@/lib/draftSounds'
 import { stopVoice } from '@/lib/draftVoice'
 
 const EVT = 'draft-sound-change'
+const POPUP_W = 240 // w-60
+// 창은 단추 오른쪽 끝에 맞추되 화면 안으로 끌어온다(2026-12-04 — 폰에서 단추가 왼쪽에 있으면 창이 화면 밖으로 나갔다)
+function popupPos(b: DOMRect) {
+  const vw = window.innerWidth
+  const w = Math.min(POPUP_W, vw - 16)
+  const left = Math.min(Math.max(8, b.right - w), vw - w - 8)
+  return { top: b.bottom + 6, left }
+}
 
 export default function BgmVolumeControl({ dark = false }: { dark?: boolean }) {
   const [open, setOpen] = useState(false)
-  const [pos, setPos] = useState<{ top: number; right: number } | null>(null)
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
   const [vol, setVol] = useState(100)
   const [muted, setMutedUi] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -40,12 +48,12 @@ export default function BgmVolumeControl({ dark = false }: { dark?: boolean }) {
   const silent = muted
   return (
     <div ref={ref} className="relative shrink-0" onClick={e => e.stopPropagation()}>
-      <button type="button" onClick={e => { const b = (e.currentTarget as HTMLElement).getBoundingClientRect(); setPos({ top: b.bottom + 6, right: Math.max(8, window.innerWidth - b.right) }); setVol(Math.round(getBgmUserVolume() * 100)); setMutedUi(isMuted()); setOpen(o => !o) }} aria-label="소리 조절" aria-expanded={open} title="소리 조절"
+      <button type="button" onClick={e => { const b = (e.currentTarget as HTMLElement).getBoundingClientRect(); setPos(popupPos(b)); setVol(Math.round(getBgmUserVolume() * 100)); setMutedUi(isMuted()); setOpen(o => !o) }} aria-label="소리 조절" aria-expanded={open} title="소리 조절"
         className={`relative min-w-11 min-h-11 inline-flex items-center justify-center rounded-md cursor-pointer ${dark ? 'bg-[#000000b3] border border-[#ffffff55] text-[#fff]' : 'text-[var(--mm-muted)] hover:text-[var(--mm-ink)] hover:bg-[var(--mm-panel-alt)]'}`}>
         {silent ? <VolumeX size={20} aria-hidden /> : <Volume2 size={20} aria-hidden />}
       </button>
       {open && (
-        <div style={pos ? { top: pos.top, right: pos.right } : undefined} className="fixed z-[300] w-60 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel)] p-3 shadow-[var(--mm-shadow-md)]">
+        <div style={pos ? { top: pos.top, left: pos.left } : undefined} className="fixed z-[300] w-60 max-w-[calc(100vw-16px)] rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel)] p-3 shadow-[var(--mm-shadow-md)]">
           <button type="button" onClick={toggleMute} aria-pressed={muted}
             className={`w-full min-h-11 rounded-[var(--mm-radius-ctl)] border text-sm font-bold cursor-pointer inline-flex items-center justify-center gap-2 ${muted ? 'border-[var(--mm-yellow-strong)] bg-[var(--mm-yellow)] text-[var(--mm-black)]' : 'border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] text-[var(--mm-ink)]'}`}>
             {muted ? <><Volume2 size={16} aria-hidden /> 소리 다시 켜기</> : <><VolumeX size={16} aria-hidden /> 이 기기 소리 끄기</>}
