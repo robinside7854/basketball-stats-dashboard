@@ -26,6 +26,7 @@ import DraftNextUpChips from '@/components/league/DraftNextUpChips'
 import DraftRoundSlate from '@/components/league/DraftRoundSlate'
 import DraftStealBanner, { type StealBannerData } from '@/components/league/DraftStealBanner'
 import DraftChat from '@/components/league/DraftChat'
+import BgmVolumeControl from '@/components/league/BgmVolumeControl'
 import { EXTENSION_SECONDS, AUTOPICK_GRACE_SECONDS } from '@/lib/draftTimer'
 import { primeAudio, playMyTurnBeep, playBeep, setMuted, isMuted } from '@/lib/draftSounds'
 import { edgeOnLight, textOnBg, teamInk, teamAccentOnDark, maxTintAlphaForLightText, swatchEdge } from '@/lib/util/contrastColor'
@@ -1399,6 +1400,7 @@ export default function DraftPortalClient({
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          <BgmVolumeControl />
           {/* 소리 토글 — 여러 기기가 동시에 소리를 내면 빔 앞에서 에코가 진다 */}
           <button
             type="button"
@@ -1905,6 +1907,7 @@ export default function DraftPortalClient({
           onExit={canRedo ? () => { setShowLottery(false); void restartPicks('full') } : undefined}
           chatSide={!!auth}
           title={`${year ?? new Date().getFullYear()}${quarter ? ` Q${quarter}` : ''} DRAFT`}
+          quarterLabel={year && quarter ? `${year}년 ${quarter}분기` : ''}
           onRedo={canRedo ? () => { setShowLottery(false); setConfirmRepick(true) } : undefined}
           onResult={() => { if (state.draft?.status === 'lottery_done') { if (voiceOn) playSfx('cheer', 0.6); say('lottery_done') } }}
           onClose={() => {

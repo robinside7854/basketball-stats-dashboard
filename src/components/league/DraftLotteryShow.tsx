@@ -9,6 +9,7 @@ import { useState, useEffect, useRef, useCallback, useMemo, type MouseEvent } fr
 import { Loader2, Play } from 'lucide-react'
 import { playDrumroll, playLotteryHorn, playBeep, primeAudio } from '@/lib/draftSounds'
 import { teamInk, teamAccentOnDark, textOnBg } from '@/lib/util/contrastColor'
+import BgmVolumeControl from './BgmVolumeControl'
 import { HostTag, Sprite, usePreload, pingpong, leaderArt, ART } from './draftShowArt'
 
 interface Team { id: string; name: string; color: string }
@@ -30,13 +31,20 @@ interface Props {
 }
 
 // ── 시간표(ms, 출발 시각 기준) ─────────────────────────────
-const INTRO_MS = 9000          // 커튼 열림 + 총무 입장 + 단상으로
+// (2026-12-04 운영진 재구성) 커튼 → 빈 의자 3개 → 총무 입장·「착석해 주세요」 → 팀장 입장·착석 → 확률 안내 → 「버튼을 눌러 주십시오」(멈춤)
+const HOST_IN_AT = 2400        // 총무 걷기 시작
+const SEAT_CALL_AT = 4400      // 「…착석해 주세요」
+const ARRIVE_AT = 6600         // 팀장 입장 시작(자리마다 STAGGER 늦게)
+const ARRIVE_STAGGER = 450
+const ARRIVE_MS = 3200         // 걸어 들어와 앉기까지
+const ODDS_AT = 11200          // 확률 안내
+const INTRO_MS = 16200         // PAUSE_AT + 「시작합니다!」·버튼 누르기
 const ROUND_MS = 7500          // 버튼 → 어둠 → 조명 돌기 → 멈춤 → 환호
 const PRESS_MS = 500           // 버튼 누르는 동안
 const DRUM_MS = 4000           // 조명이 도는 시간
 const END_MS = 3500            // 마지막 팀장 좌절
 // 확률 안내가 끝나면 멈추고 총무의 두 번째 「추첨 시작」을 기다린다(2026-12-04 운영진)
-const PAUSE_AT = 6200
+const PAUSE_AT = 13400
 // 총무 자리 — 무대(studio-core) 바닥 위, 단상 오른쪽(2026-12-04 운영진 「공중에 떠 있다」 → 원근에 맞춰 작게)
 //   발 = 그림 y≈395/576 → 아래에서 30% · 키 = 단상(약 16%)의 2배쯤 → 칸 높이 33%
 const HOST_H = 21                // 키(칸 높이) — 13 은 난쟁이 같았다(운영진)
@@ -59,8 +67,8 @@ const SWITCHES: number[] = (() => {
 type Phase = 'wait' | 'show' | 'list'
 
 export default function DraftLotteryShow({
-  order, odds, teams, onClose, onResult, raceStartedAt, canStart = false, onStart, host, leaders = {}, onRedo, title, chatSide = false, drawStartedAt = null, onDraw, onExit,
-}: Props & { onRedo?: () => void; title?: string; chatSide?: boolean; drawStartedAt?: string | null; onDraw?: () => void; onExit?: () => void }) {
+  order, odds, teams, onClose, onResult, raceStartedAt, canStart = false, onStart, host, leaders = {}, onRedo, title, chatSide = false, drawStartedAt = null, onDraw, onExit, quarterLabel = '',
+}: Props & { quarterLabel?: string; onRedo?: () => void; title?: string; chatSide?: boolean; drawStartedAt?: string | null; onDraw?: () => void; onExit?: () => void }) {
   const teamMap = useMemo(() => Object.fromEntries(teams.map(t => [t.id, t])), [teams])
   // 자리 순서 = 팀 목록 순서(추첨 순서로 앉히면 결과가 미리 보인다)
   // 처음 자리 = 무대 현수막 순서(그림 public/draft-show/studio.png 왼쪽부터, 2026-12-04 운영진) — 팀장이 자기 현수막 아래 앉는다.
@@ -162,7 +170,7 @@ export default function DraftLotteryShow({
   // 커튼 — 천천히 출발해 가속했다 천천히 멈춘다(2026-12-04 운영진 「더 부드럽게」, 1.5초 직선 → 2.6초 easeInOut)
   const cRaw = phase === 'wait' ? 0 : Math.min(1, Math.max(0, t / 2600))
   const curtainOpen = cRaw < 0.5 ? 4 * cRaw ** 3 : 1 - (-2 * cRaw + 2) ** 3 / 2
-  const hostIn = phase === 'list' ? 1 : phase === 'show' ? Math.min(1, Math.max(0, (t - 1500) / 1800)) : 0
+  const hostIn = phase === 'list' ? 1 : phase === 'show' ? Math.min(1, Math.max(0, (t - HOST_IN_AT) / 1800)) : 0
   // 총무 동작(17칸) — 걷기: 0~3칸은 돌아서기, 4~16칸 반복 · 버튼: 라운드 첫 1.2초 · 끝: 발표(박수)
   const walking = phase === 'show' && hostIn > 0 && hostIn < 1
   const endT = t - (INTRO_MS + rounds * ROUND_MS)
@@ -203,14 +211,18 @@ export default function DraftLotteryShow({
   const hostLines: string[] | null = phase === 'list'
     ? ['픽 순서는 스네이크 방식', `1라운드 ${snake.join(' → ')}`, `2라운드 ${[...snake].reverse().join(' → ')}`]
     : phase !== 'show' ? null
-    : intro ? (t < 3400 ? null : paused ? ['준비됐나요?', '버튼을 누르면 추첨 시작!'] : t < PAUSE_AT ? oddsLines : ['드래프트 순서 추첨, 시작합니다!'])
+    : intro ? (t < SEAT_CALL_AT ? null
+      : paused ? ['준비되었다면 시작하겠습니다.', '모두 준비되셨다면', '추첨 시작 버튼을 눌러주십시오.']
+      : t < ARRIVE_AT + 1800 ? [`${quarterLabel ? `${quarterLabel} ` : ''}드래프트`, '추첨을 시작합니다.', '준비된 팀장님들은', '모두 착석해주세요.']
+      : t < ODDS_AT ? null
+      : t < PAUSE_AT ? oddsLines : ['드래프트 순서 추첨, 시작합니다!'])
     : inRound && !landed ? [`${k + 1}픽 주인공은?`]
     : landed ? [`${k + 1}픽 · ${teamMap[order[k]]?.name ?? ''}!`]
     : ['추첨 끝! 순서 확정']
 
   let headline = '추첨 대기'
   if (phase === 'show') {
-    if (intro) headline = '총무 입장'
+    if (intro) headline = t < ARRIVE_AT ? '총무 입장' : t < ODDS_AT ? '팀장 입장' : '추첨 준비'
     else if (inRound && !landed) headline = `${k + 1}픽 추첨 중`
     else if (landed) headline = `${k + 1}픽 · ${teamMap[order[k]]?.name ?? ''}`
     else headline = `${order.length}픽 · ${teamMap[lastId]?.name ?? ''}`
@@ -250,7 +262,9 @@ export default function DraftLotteryShow({
           )}
         </div>
       )}
-      <div className={`shrink-0 ${onExit && phase !== 'list' ? 'px-14' : 'px-4'} pt-3 pb-2 text-center`}>
+      {/* 배경음악 크기 — 사람마다(2026-12-04 운영진) */}
+      <div className="absolute top-2 right-2 z-[55]" style={{ marginTop: 'env(safe-area-inset-top)' }}><BgmVolumeControl dark /></div>
+      <div className="shrink-0 px-14 pt-3 pb-2 text-center">
         <p className="text-sm font-black tracking-[0.3em] text-amber-400">DRAFT LOTTERY</p>
         <h2 key={headline} className="dls-pop text-xl sm:text-3xl font-black text-[#ffffff] leading-tight break-keep">
           {phase === 'list' ? '추첨 결과' : headline}
@@ -274,7 +288,7 @@ export default function DraftLotteryShow({
             <div className="absolute aspect-square"
               style={{ height: `${HOST_H}%`, bottom: `${HOST_BOTTOM}%`, left: `${HOST_FROM + hostIn * (HOST_TO - HOST_FROM)}%`, transform: `translateX(-50%) translateY(${walking ? -Math.abs(Math.sin(t / 140)) * 3 : 0}%)`, opacity: hostIn > 0 ? 1 : 0, transition: 'opacity .3s' }}>
               <div className="w-full h-full" style={{ transform: 'scaleX(-1)' }}><Sprite src={hostSrc} pick={hostPick} /></div>
-              {t < PAUSE_AT && !paused && <HostTag side />}
+              {t < SEAT_CALL_AT && <HostTag side />}
             </div>
             {/* 말풍선은 총무 그림 위치에서 계산한다(2026-12-04) — 총무 칸(아래 24% · 높이 45%)의 머리 위. 따로 % 를 정하면 머리를 덮었다 */}
             {hostLines && hostIn >= 1 && phase !== 'list' && (

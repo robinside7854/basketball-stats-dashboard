@@ -8,6 +8,21 @@ export type Sfx = 'curtain' | 'drumroll' | 'cheer' | 'pick' | 'buzzer'
 let bgm: HTMLAudioElement | null = null
 let bgmId: Bgm | null = null
 
+// 사람마다 배경음악 크기(0 = 끔 ~ 1) — 이 기기에만 저장(2026-12-04 운영진)
+const VOL_KEY = 'draft_bgm_vol'
+let userVol = 1
+try { if (typeof window !== 'undefined') { const v = parseFloat(localStorage.getItem(VOL_KEY) ?? ''); if (Number.isFinite(v)) userVol = Math.min(1, Math.max(0, v)) } } catch { /* ignore */ }
+const baseVol = (id: Bgm) => (id === 'bgm_draft' ? 0.13 : 0.25)
+export function getBgmUserVolume() { return userVol }
+export function setBgmUserVolume(v: number) {
+  userVol = Math.min(1, Math.max(0, v))
+  try { localStorage.setItem(VOL_KEY, String(userVol)) } catch { /* ignore */ }
+  if (bgm && bgmId) {
+    bgm.volume = baseVol(bgmId) * userVol
+    if (userVol === 0) bgm.pause(); else if (bgm.paused) bgm.play().catch(() => {})
+  }
+}
+
 export function playBgm(id: Bgm | null) {
   if (typeof window === 'undefined' || id === bgmId) return
   if (bgm) { try { bgm.pause() } catch { /* ignore */ } bgm = null }
@@ -16,14 +31,15 @@ export function playBgm(id: Bgm | null) {
   const a = new Audio(`/draft-sound/${id}.mp3`)
   a.loop = true
   // 지명 중 음악은 더 작게 — 시계 소리·지명 발표 목소리를 덮지 않게
-  a.volume = id === 'bgm_draft' ? 0.13 : 0.25
+  a.volume = baseVol(id) * userVol
   bgm = a
+  if (userVol === 0) return
   a.play().catch(() => { /* 첫 터치 전이면 막힌다 — 다음 터치 때 다시 */ })
 }
 
 /** 폰은 터치 뒤에야 소리가 난다 — 막혔던 배경음악을 다시 튼다 */
 export function resumeBgm() {
-  if (bgm && bgm.paused) bgm.play().catch(() => {})
+  if (bgm && bgm.paused && userVol > 0) bgm.play().catch(() => {})
 }
 
 export function playSfx(id: Sfx, volume = 0.6) {
