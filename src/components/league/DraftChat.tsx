@@ -34,6 +34,8 @@ interface Props {
    * 정작 봐야 할 준비 현황이 좁아진다. 기본 true(기존 동작).
    */
   pinned?: boolean
+  /** 추첨 쇼 위에 띄울 때(2026-12-04 운영진) — 쇼보다 위 층 · 폰은 화면 아래 절반만 덮고 어둡게 깔지 않는다 */
+  overShow?: boolean
   /** 모바일 상단 현황 띠 — 채팅이 화면을 덮는 동안에도 누구 차례·몇 초인지 보이게 */
   currentTeamName?: string | null
   currentTeamColor?: string | null
@@ -46,7 +48,7 @@ interface Props {
 const POLL_MS = 2500
 const DING_COOLDOWN_MS = 1500
 
-export default function DraftChat({ leagueId, draftId, authedCode, teams, authedRole, authedTeamId, authedLabel, open: openProp, onOpenChange, currentTeamName, currentTeamColor, remainingSeconds, isMyTurn, lastPick, pinned = true }: Props) {
+export default function DraftChat({ leagueId, draftId, authedCode, teams, authedRole, authedTeamId, authedLabel, open: openProp, onOpenChange, currentTeamName, currentTeamColor, remainingSeconds, isMyTurn, lastPick, pinned = true, overShow = false }: Props) {
   const [msgs, setMsgs] = useState<ChatMsg[]>([])
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
@@ -268,7 +270,8 @@ export default function DraftChat({ leagueId, draftId, authedCode, teams, authed
 
   // FAB (모바일 전용, 닫힌 상태에서만 표시)
   const showMobileFab = !open
-  const showMobileBackdrop = open
+  const showMobileBackdrop = open && !overShow
+  const zTop = overShow ? 'z-[60]' : 'z-40'
 
   return (
     <>
@@ -276,7 +279,7 @@ export default function DraftChat({ leagueId, draftId, authedCode, teams, authed
       {showMobileFab && (
         <button onClick={() => setOpen(true)}
           aria-label={unread > 0 ? `채팅 (읽지 않은 메시지 ${unread}건)` : '채팅 열기'}
-          className={`mm-press ${pinned ? 'lg:hidden ' : ''}fixed right-4 z-40 flex items-center justify-center gap-2 px-4 py-3 min-h-16 min-w-16 rounded-full border-[3px] border-[var(--mm-ink)] bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] shadow-2xl cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]`}
+          className={`mm-press ${pinned ? 'lg:hidden ' : ''}fixed right-4 ${zTop} flex items-center justify-center gap-2 px-4 py-3 min-h-16 min-w-16 rounded-full border-[3px] border-[var(--mm-ink)] bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] shadow-2xl cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]`}
           // 390px 에서 bottom-4 는 운영 패널의 「팀장 지정」 select 위에 그대로 얹혔다(2026-09-18 실측).
           // 한 칸(5.5rem) 올려 폼 컨트롤과 겹치지 않게 한다.
           style={{ bottom: 'calc(5.5rem + env(safe-area-inset-bottom))' }}
@@ -302,7 +305,7 @@ export default function DraftChat({ leagueId, draftId, authedCode, teams, authed
       {/* 본 패널 — 모바일: open=true 일 때만 표시(슬라이드 인). lg+: 항상 표시(고정 사이드바) */}
       {/* 높이는 아래 .draft-chat-panel 에서 100vh → 100dvh 순으로 준다.
           iOS 사파리의 100vh 는 주소창 높이를 빼지 않아 입력창이 화면 밖으로 밀렸다. */}
-      <div className={`draft-chat-panel ${open ? 'flex' : 'hidden'} ${pinned ? 'lg:flex' : ''} fixed top-0 right-0 z-40 w-[88vw] max-w-full sm:w-[340px] overflow-hidden flex-col bg-[var(--mm-panel)] border-l border-[var(--mm-rule)] shadow-2xl ${open ? 'animate-slideInRight' : ''}`}>
+      <div className={`draft-chat-panel ${open ? 'flex' : 'hidden'} ${pinned ? 'lg:flex' : ''} fixed top-0 right-0 ${zTop} ${overShow ? 'draft-chat-peek' : ''} w-[88vw] max-w-full sm:w-[340px] overflow-hidden flex-col bg-[var(--mm-panel)] border-l border-[var(--mm-rule)] shadow-2xl ${open ? 'animate-slideInRight' : ''}`}>
       <style jsx>{`
         .draft-chat-panel {
           height: 100vh;
@@ -315,6 +318,9 @@ export default function DraftChat({ leagueId, draftId, authedCode, teams, authed
         @keyframes fadeIn {
           from { opacity: 0; }
           to { opacity: 1; }
+        }
+        @media (max-width: 1023px) {
+          .draft-chat-peek { top: auto; bottom: 0; width: 100vw; height: 46dvh; border-radius: 16px 16px 0 0; }
         }
         .animate-slideInRight { animation: slideInRight 0.22s ease-out; }
         .animate-fadeIn { animation: fadeIn 0.18s ease-out; }

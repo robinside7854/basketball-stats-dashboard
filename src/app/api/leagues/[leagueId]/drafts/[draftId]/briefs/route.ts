@@ -169,7 +169,9 @@ export async function GET(
   // ── 순위 ──────────────────────────────────────────────────────────────────
   // 모집단: 리그 전체 선수 중 gp ≥ RANK_MIN_GP. 드래프트 풀 안에서만 매기면
   //   "전체 n위"라는 문구와 실제 모집단이 어긋난다(팀장·이미 배정된 선수가 빠져 있다).
-  const qualified = season.players.filter(p => p.gp >= RANK_MIN_GP)
+  // 2026-12-04 운영진: 순위 표본 = 시즌 경기일의 50% 이상 뛴 선수(최소 RANK_MIN_GP일)
+  const rankMinGp = Math.max(RANK_MIN_GP, Math.ceil((season.total_rounds ?? 0) * 0.5))
+  const qualified = season.players.filter(p => p.gp >= rankMinGp)
   const rankTotal = qualified.length
   const rankByKey = Object.fromEntries(
     // 성공률은 시도 기준을 채운 선수만(리더보드와 같은 규칙) — 3점 몇 개 던진 센터가 「3점 강점」으로 뜨던 것(2026-12-03 운영진)
@@ -242,7 +244,7 @@ export async function GET(
   return NextResponse.json({
     prev_quarter: prevQuarter,
     season_label: seasonLabel,
-    rank_min_gp: RANK_MIN_GP,
+    rank_min_gp: rankMinGp,
     season_rounds: seasonRounds,
     briefs,
   }, { headers: { 'Cache-Control': 'private, max-age=60' } })

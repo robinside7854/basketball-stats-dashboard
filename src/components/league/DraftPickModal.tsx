@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Sprite, pingpong } from './draftShowArt'
 import type { DraftPlayerBrief } from './DraftPickReveal'
 
-import { X, Clock, AlertTriangle, Crown } from 'lucide-react'
+import { X, Clock, AlertTriangle, Crown, ChevronDown, ChevronUp, ChevronsUpDown } from 'lucide-react'
 import ConfirmModal from '@/components/league/ConfirmModal'
 import { MAX_EXTENSIONS, EXTENSION_SECONDS } from '@/lib/draftTimer'
 import { POSITION_GROUP_ORDER, POSITION_META, primaryPosition, type PositionGroup } from '@/lib/draft/positions'
@@ -279,9 +279,12 @@ export default function DraftPickModal({
                     <span />
                     {STAT_COLS.map(c => (
                       <button key={c.key} type="button" onClick={() => toggleSort(c.key)}
-                        className={`min-h-8 text-xs font-bold whitespace-nowrap cursor-pointer rounded ${sort?.key === c.key ? 'text-[var(--mm-ink)]' : 'text-[var(--mm-muted)] hover:text-[var(--mm-ink)]'}`}
-                        aria-label={`${c.label}로 정렬`}>
-                        {c.label}{sort?.key === c.key ? (sort.dir === 'desc' ? ' ▼' : ' ▲') : ''}
+                        className={`min-h-8 mx-px inline-flex items-center justify-center gap-0.5 text-xs font-bold whitespace-nowrap cursor-pointer rounded-md border ${sort?.key === c.key ? 'bg-[var(--mm-yellow)] border-[var(--mm-yellow-strong)] text-[var(--mm-black)]' : 'bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)] hover:bg-[var(--mm-yellow)]'}`}
+                        aria-label={`${c.label}로 정렬`} aria-pressed={sort?.key === c.key}>
+                        {c.label}
+                        {sort?.key === c.key
+                          ? (sort.dir === 'desc' ? <ChevronDown size={14} aria-hidden /> : <ChevronUp size={14} aria-hidden />)
+                          : <ChevronsUpDown size={12} aria-hidden className="opacity-50" />}
                       </button>
                     ))}
                   </div>

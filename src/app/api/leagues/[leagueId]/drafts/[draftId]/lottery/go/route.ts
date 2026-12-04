@@ -23,12 +23,12 @@ export async function POST(
 
   const { data: draft } = await supabase
     .from('league_drafts')
-    .select('id, quarter_id, status, race_started_at')
+    .select('id, quarter_id, status, race_started_at, draw_started_at')
     .eq('id', draftId)
     .eq('league_id', leagueId)
     .maybeSingle()
   if (!draft) return NextResponse.json({ error: '세션을 찾을 수 없습니다' }, { status: 404 })
-  const d = draft as { id: string; quarter_id: string; status: string; race_started_at: string | null }
+  const d = draft as { id: string; quarter_id: string; status: string; race_started_at: string | null; draw_started_at: string | null }
 
   // 권한: /lottery 와 동일 — 어드민 세션 OR 감독관 코드 OR 리그 편집 PIN
   const session = await requireCeoSession()
@@ -41,6 +41,17 @@ export async function POST(
 
   if (d.status !== 'lottery_done') {
     return NextResponse.json({ error: `출발 불가 — 현재 상태: ${d.status} (lottery_done 단계 필요)` }, { status: 409 })
+  }
+  // 두 번째 누름(2026-12-04 운영진) — 커튼·안내 뒤 「추첨 시작」. 한 번만 찍힌다.
+  const body = await req.json().catch(() => ({})) as { stage?: string }
+  if (body.stage === 'draw') {
+    if (!d.race_started_at) return NextResponse.json({ error: '먼저 커튼을 열어 주세요' }, { status: 409 })
+    if (d.draw_started_at) return NextResponse.json({ ok: true, already: true })
+    const { error: e2 } = await supabase.from('league_drafts')
+      .update({ draw_started_at: new Date().toISOString() })
+      .eq('id', draftId).is('draw_started_at', null)
+    if (e2) return NextResponse.json({ error: e2.message }, { status: 500 })
+    return NextResponse.json({ ok: true })
   }
   if (d.race_started_at) {
     return NextResponse.json({ ok: true, already: true, race_started_at: d.race_started_at })

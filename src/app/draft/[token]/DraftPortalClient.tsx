@@ -32,7 +32,7 @@ import { edgeOnLight, textOnBg, teamInk, teamAccentOnDark, maxTintAlphaForLightT
 import { createClient } from '@/lib/supabase/client'
 import { useVisiblePolling } from '@/lib/hooks/useVisiblePolling'
 import { positionShortOf } from '@/lib/league/positionGroup'
-import { prefetchVoice, say, sayLater, setVoiceOn, stopVoice, teamClip, onVoiceFail, primeVoice } from '@/lib/draftVoice'
+import { prefetchVoice, say, setVoiceOn, stopVoice, teamClip, onVoiceFail, primeVoice } from '@/lib/draftVoice'
 import { playBgm, playSfx, resumeBgm } from '@/lib/draftSound'
 
 interface Team { id: string; name: string; color: string }
@@ -67,6 +67,7 @@ interface DraftState {
     lottery_done: boolean
     /** 추첨 레이스 출발 시각 — null 이면 팁오프 대기 (migration 118) */
     race_started_at?: string | null
+    draw_started_at?: string | null
     pick_deadline: string | null
     extensions_used: Record<string, number>
     /** 리허설 세션 — 픽·팀장이 리그(분기 소속)에 반영되지 않는다 (migration 115) */
@@ -798,6 +799,21 @@ export default function DraftPortalClient({
   }
 
   /** 레이스 출발 — 순서는 이미 정해져 있고, 이 버튼이 모두의 화면에서 공을 굴린다 */
+  async function startDraw() {
+    if (!auth || auth.role !== 'supervisor') return
+    try {
+      const r = await fetch(`/api/leagues/${leagueId}/drafts/${draftId}/lottery/go`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Draft-Code': auth.plain },
+        body: JSON.stringify({ stage: 'draw' }),
+      })
+      const data = await r.json()
+      if (!r.ok) toast.error(data.error ?? '시작 실패')
+    } finally {
+      fetchState()
+    }
+  }
+
   async function startRace() {
     if (!auth || auth.role !== 'supervisor') return
     try { primeAudio() } catch { /* ignore */ }
@@ -1201,11 +1217,11 @@ export default function DraftPortalClient({
     prefetchVoice([...(state?.teams ?? []).map(t => `team_${t.id}`), ...poolKey.split(',').filter(Boolean).map(id => `player_${id}`), 'auto_pick', 'pick_made'])
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [voiceOn, liveStatus, poolKey])
-  const voicePrevRef = useRef<{ id: string; status: string; race: string | null; deadline: string | null; picks: number; round: number; clockKey: string | null } | null>(null)
+  const voicePrevRef = useRef<{ id: string; status: string; race: string | null; draw: string | null; deadline: string | null; picks: number; round: number; clockKey: string | null } | null>(null)
   useEffect(() => {
     const d = state?.draft
     if (!d) return
-    const cur = { id: d.id, status: d.status, race: d.race_started_at ?? null, deadline: d.pick_deadline ?? null, picks: d.total_picks, round: d.current_round, clockKey: voicePrevRef.current?.clockKey ?? null }
+    const cur = { id: d.id, status: d.status, race: d.race_started_at ?? null, draw: d.draw_started_at ?? null, deadline: d.pick_deadline ?? null, picks: d.total_picks, round: d.current_round, clockKey: voicePrevRef.current?.clockKey ?? null }
     const prev = voicePrevRef.current
     voicePrevRef.current = cur
     // 다른 세션(분기)으로 바뀐 첫 순간은 「바뀜」이 아니다 — 지난 분기를 열 때 완료 안내가 울렸다(2026-12-03)
@@ -1224,7 +1240,7 @@ export default function DraftPortalClient({
     if (cur.status === 'in_progress' && cur.picks === 0 && cur.deadline && !prev.deadline) say('draft_start')
     // 커튼이 걷히고 총무가 들어선 뒤 첫 멘트(2026-12-04 운영진)
     if (!prev.race && cur.race && (cur.status === 'lottery_waiting' || cur.status === 'lottery_done')) playSfx('curtain')
-    if (!prev.race && cur.race && (cur.status === 'lottery_waiting' || cur.status === 'lottery_done')) sayLater(6200, 'lottery_go')  // 총무 말풍선 「추첨 시작합니다!」와 같은 때
+    if (!prev.draw && cur.draw && (cur.status === 'lottery_waiting' || cur.status === 'lottery_done')) say('lottery_go')  // 두 번째 「추첨 시작」 — 총무가 버튼을 누르는 때
     // 추첨 완료 안내는 결과 목록이 화면에 뜬 순간에 한다(DraftLotteryReveal onResult, 2026-12-03 운영진)
     if (cur.picks > prev.picks) {
       const latest = [...(state?.picks ?? [])].sort((a, b) => b.pick_number - a.pick_number)[0]
@@ -1833,7 +1849,8 @@ export default function DraftPortalClient({
           authedLabel={auth.label}
           open={chatOpen}
           onOpenChange={setChatOpen}
-          pinned={chatPinned}
+          pinned={chatPinned || showLottery}
+          overShow={showLottery}
           // 모바일에서 채팅을 열면 타이머·픽 버튼이 완전히 가려진다 → 패널 상단에 얇은 현황 띠
           currentTeamName={state.draft.status === 'in_progress' ? (currentTeam?.name ?? null) : null}
           currentTeamColor={currentTeam?.color ?? null}
@@ -1878,6 +1895,9 @@ export default function DraftPortalClient({
           raceStartedAt={state.draft.race_started_at ?? null}
           canStart={auth?.role === 'supervisor'}
           onStart={startRace}
+          drawStartedAt={state.draft.draw_started_at ?? null}
+          onDraw={startDraw}
+          chatSide={!!auth}
           title={`${year ?? new Date().getFullYear()}${quarter ? ` Q${quarter}` : ''} DRAFT`}
           onRedo={auth?.role === 'supervisor' ? () => { setShowLottery(false); setConfirmRepick(true) } : undefined}
           onResult={() => { if (state.draft?.status === 'lottery_done') { if (voiceOn) playSfx('cheer', 0.6); say('lottery_done') } }}
