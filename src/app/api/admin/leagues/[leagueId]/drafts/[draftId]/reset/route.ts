@@ -32,19 +32,24 @@ export async function POST(
   const body = await req.json().catch(() => ({})) as { delete_picks?: boolean; mode?: string }
   const deletePicks = body.delete_picks !== false  // 기본 true
   const lotteryMode = body.mode === 'lottery'
+  // 지명만 처음부터(2026-12-04 운영진) — 추첨 순서는 그대로 두고 픽만 지운 뒤 1라운드 1픽으로
+  const picksMode = body.mode === 'picks'
 
   const supabase = createClient()
 
   // 드래프트 + 분기 조회
   const { data: draft } = await supabase
     .from('league_drafts')
-    .select('id, quarter_id, is_test, applied_at')
+    .select('id, quarter_id, is_test, applied_at, status, draft_order')
     .eq('id', draftId)
     .eq('league_id', leagueId)
     .maybeSingle()
   if (!draft) return NextResponse.json({ error: '세션을 찾을 수 없습니다' }, { status: 404 })
-  const d = draft as { id: string; quarter_id: string; is_test: boolean; applied_at: string | null }
+  const d = draft as { id: string; quarter_id: string; is_test: boolean; applied_at: string | null; status: string; draft_order: string[] | null }
   // 리그에 반영한 드래프트는 되돌리지 않는다 — 이미 분기 소속이 됐다(고치려면 팀 탭 명단 편집으로)
+  if (picksMode && (!['in_progress', 'completed'].includes(d.status) || !(d.draft_order ?? []).length)) {
+    return NextResponse.json({ error: '지명이 시작된 뒤에만 지명부터 다시 할 수 있어요' }, { status: 409 })
+  }
   if (d.applied_at) return NextResponse.json({ error: '이미 리그에 반영한 드래프트예요 — 소속은 팀 탭 「명단 편집」에서 고쳐 주세요' }, { status: 409 })
 
   // 감사 로그에 "몇 명의 분기 멤버십이 되돌아갔는지" 를 남기기 위해 블록 밖에서 센다.
@@ -83,7 +88,15 @@ export async function POST(
   // ⚠ lottery 모드에서 draft_order 를 반드시 비운다 — 포털의 LotteryWaitScreen 이
   //    draftOrder.length > 0 이면 감독관의 「추첨 시작」 버튼을 disabled 로 둔다.
   //    지난 추첨 결과가 남아 있으면 대기 화면까지는 가 놓고 아무도 추첨을 못 돌린다.
-  const resetPayload = {
+  const resetPayload = picksMode ? {
+    status: 'in_progress',
+    current_pick_index: 0,
+    current_round: 1,
+    total_picks: 0,
+    completed_at: null,
+    pick_deadline: null,   // 화면이 start-clock 으로 첫 픽 시계를 다시 건다
+    extensions_used: {},
+  } : {
     status: lotteryMode ? 'lottery_waiting' : 'setup',
     current_pick_index: 0,
     current_round: 1,
@@ -111,7 +124,7 @@ export async function POST(
     await logAudit({
       req, action: 'draft.reset', targetTable: 'league_drafts', targetId: draftId,
       leagueId, quarterId: d.quarter_id, result: 'failure',
-      detail: { mode: lotteryMode ? 'lottery' : 'full' },
+      detail: { mode: picksMode ? 'picks' : lotteryMode ? 'lottery' : 'full' },
     })
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
@@ -120,8 +133,8 @@ export async function POST(
   await logAudit({
     req, action: 'draft.reset', targetTable: 'league_drafts', targetId: draftId,
     leagueId, quarterId: d.quarter_id,
-    detail: { mode: lotteryMode ? 'lottery' : 'full', deletePicks, revertedMemberships, isTest: d.is_test },
+    detail: { mode: picksMode ? 'picks' : lotteryMode ? 'lottery' : 'full', deletePicks, revertedMemberships, isTest: d.is_test },
   })
 
-  return NextResponse.json({ draft: updated, deleted_picks: deletePicks, mode: lotteryMode ? 'lottery' : 'full' })
+  return NextResponse.json({ draft: updated, deleted_picks: deletePicks, mode: picksMode ? 'picks' : lotteryMode ? 'lottery' : 'full' })
 }
