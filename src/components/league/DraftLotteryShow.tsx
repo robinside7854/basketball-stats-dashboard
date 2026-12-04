@@ -48,8 +48,8 @@ const SWITCHES: number[] = (() => {
 type Phase = 'wait' | 'show' | 'list'
 
 export default function DraftLotteryShow({
-  order, odds, teams, onClose, onResult, raceStartedAt, canStart = false, onStart, host, leaders = {},
-}: Props) {
+  order, odds, teams, onClose, onResult, raceStartedAt, canStart = false, onStart, host, leaders = {}, onRedo,
+}: Props & { onRedo?: () => void }) {
   const teamMap = useMemo(() => Object.fromEntries(teams.map(t => [t.id, t])), [teams])
   // 자리 순서 = 팀 목록 순서(추첨 순서로 앉히면 결과가 미리 보인다)
   const seats = useMemo(() => teams.filter(t => order.includes(t.id)), [teams, order])
@@ -238,12 +238,15 @@ export default function DraftLotteryShow({
                 <span aria-hidden className="absolute right-[12%] -bottom-1.5 w-3 h-3 rotate-45 bg-[#ffffff]" />
               </div>
             )}
+            {/* 가운데 맞춤은 바깥 칸(flex)이 한다 — 말풍선의 튀어나오기 애니메이션(dlsPop)이 transform 을 덮어써
+                translateX(-50%) 가 사라져 오른쪽 밖으로 밀려났다(2026-12-04 반복 원인) */}
             {hostLines && hostIn >= 1 && phase === 'list' && (
-              <div key={hostLines.join('|')} className="dls-pop absolute z-30 rounded-xl bg-[#ffffff] text-[#111827] px-3 py-1.5 shadow"
-                style={{ bottom: `${24 + 45 * 0.97}%`, left: '50%', transform: 'translateX(-50%)', width: 'max-content', maxWidth: '74%' }}>
-                {hostLines.map((l, i) => (
-                  <p key={i} className={`break-keep text-center ${i === 0 ? 'text-sm sm:text-base font-black' : 'text-xs sm:text-sm font-bold'}`}>{l}</p>
-                ))}
+              <div className="absolute inset-x-0 z-30 flex justify-center px-2" style={{ bottom: `${24 + 45 * 0.97}%` }}>
+                <div key={hostLines.join('|')} className="dls-pop rounded-xl bg-[#ffffff] text-[#111827] px-3 py-1.5 shadow max-w-full">
+                  {hostLines.map((l, i) => (
+                    <p key={i} className={`break-keep text-center ${i === 0 ? 'text-sm sm:text-base font-black' : 'text-xs sm:text-sm font-bold'}`}>{l}</p>
+                  ))}
+                </div>
               </div>
             )}
             {/* 불 꺼짐 */}
@@ -324,6 +327,13 @@ export default function DraftLotteryShow({
                 )
               })}
               <p className="col-span-3 text-center text-sm text-[#d1d5db] mt-1 break-keep">탭하여 닫기 · 10초 후 자동 닫힘</p>
+              {/* 총무만 — 결과가 나온 뒤에도 처음부터(2026-12-04 운영진, 실전 세션 포함) */}
+              {onRedo && (
+                <button type="button" onClick={e => { e.stopPropagation(); onRedo() }}
+                  className="col-span-3 justify-self-center min-h-11 px-4 rounded-[var(--mm-radius-ctl)] border border-[#ffffff66] text-[#ffffff] text-sm font-bold whitespace-nowrap cursor-pointer">
+                  ↺ 다시 하기
+                </button>
+              )}
             </div>
           )}
           {phase === 'wait' && (
