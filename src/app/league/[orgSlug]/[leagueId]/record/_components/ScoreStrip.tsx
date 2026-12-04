@@ -1,6 +1,13 @@
 import { ClipboardList, RefreshCw, Zap } from 'lucide-react'
+import { swatchEdge } from '@/lib/util/contrastColor'
 import type { SideView } from '../_lib/sides'
 import type { GameSlot, RosterPlayer, Setter } from '../_lib/types'
+
+/** 그 경기 달 유니폼 색 칸(2026-12-04 운영진) — 팀 색은 서버가 유니폼 색으로 내려준다(lib/league/teamColor.ts) */
+function UniformBar({ color }: { color: string | null | undefined }) {
+  if (!color) return null
+  return <span aria-hidden className="w-2 lg:w-2.5 shrink-0 self-stretch" style={{ background: color, boxShadow: swatchEdge(color) }} />
+}
 
 // 컴팩트 스코어 스트립 (기록 중) — 점수 · 기록 내역 · +1 · 교체 · 스탯 + 지금 쿼터 팀파울
 export default function ScoreStrip({
@@ -27,11 +34,13 @@ export default function ScoreStrip({
     <div className="bg-[color:var(--mm-ground)] border border-[color:var(--mm-rule)] rounded-xl overflow-hidden">
       <div className="flex items-stretch min-h-11">
         {/* 좌우는 이 쿼터의 코트 배치를 따른다(위 스코어보드와 같은 sideView) */}
-        <div className="flex-1 min-w-0 py-1.5 px-2 lg:py-2 lg:px-3 flex items-center gap-1.5 lg:gap-2">
+        <UniformBar color={sideView(leftSide).team?.color} />
+        {/* 폰은 이름 위 · 점수 아래(5글자 팀 이름 + 세 자리 점수가 반쪽 칸을 넘쳤다, 2026-12-04) */}
+        <div className="flex-1 min-w-0 py-1.5 px-2 lg:py-2 lg:px-3 flex flex-col items-end gap-0.5 sm:flex-row sm:items-center sm:gap-1.5 lg:gap-2">
           <span className="text-xs font-bold whitespace-nowrap text-[color:var(--mm-ink)]">
             {sideView(leftSide).team?.name ?? (leftSide === 'home' ? '홈팀' : '어웨이팀')}
           </span>
-          <span className="text-2xl font-black text-[color:var(--mm-ink)] tabular-nums leading-none ml-auto">
+          <span className="text-2xl font-black text-[color:var(--mm-ink)] tabular-nums leading-none sm:ml-auto">
             {sideView(leftSide).score}
           </span>
         </div>
@@ -39,14 +48,15 @@ export default function ScoreStrip({
           <span className="hidden sm:inline text-xs text-green-400 font-bold tracking-widest">LIVE</span>
           <span className="text-sm text-[color:var(--mm-muted)] font-black leading-none">:</span>
         </div>
-        <div className="flex-1 min-w-0 py-1.5 px-2 lg:py-2 lg:px-3 flex items-center gap-1.5 lg:gap-2">
-          <span className="text-2xl font-black text-[color:var(--mm-ink)] tabular-nums leading-none mr-auto">
+        <div className="flex-1 min-w-0 py-1.5 px-2 lg:py-2 lg:px-3 flex flex-col-reverse items-start gap-0.5 sm:flex-row sm:items-center sm:gap-1.5 lg:gap-2">
+          <span className="text-2xl font-black text-[color:var(--mm-ink)] tabular-nums leading-none sm:mr-auto">
             {sideView(rightSide).score}
           </span>
           <span className="text-xs font-bold whitespace-nowrap text-[color:var(--mm-ink)]">
             {sideView(rightSide).team?.name ?? (rightSide === 'home' ? '홈팀' : '어웨이팀')}
           </span>
         </div>
+        <UniformBar color={sideView(rightSide).team?.color} />
         <button
           onClick={() => setShowGameLog(true)}
           className="border-l border-[color:var(--mm-rule)] px-3 min-h-11 flex items-center gap-1 text-xs text-[color:var(--mm-ink)] hover:text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-panel-alt)]/60 cursor-pointer transition-colors shrink-0"
