@@ -1197,7 +1197,8 @@ export default function DraftPortalClient({
     if (!prev || prev.id !== cur.id || !voiceOn) return
     if (prev.status !== cur.status) {
       if (cur.status === 'lottery_waiting') window.setTimeout(() => { if (voicePrevRef.current?.status === 'lottery_waiting' && !voicePrevRef.current.race) say('lottery_open') }, 300)
-      else if (cur.status === 'in_progress' && prev.status !== 'in_progress') stopVoice()  // 남은 추첨 안내는 버린다 · 「시작하세요」는 시계가 도는 순간(아래)
+      // 남은 추첨 안내는 버리고 1라운드 안내(「1픽, 누가 지명될까요?」)를 먼저 — 「시작하세요」는 픽 시계가 도는 순간(아래, 2026-12-04 운영진)
+      else if (cur.status === 'in_progress' && prev.status !== 'in_progress') { stopVoice(); say('round_1') }
       // 방금(2분 안) 끝난 경우만 — 이미 끝난 분기(4Q 탭 등)를 열 때 상태가 늦게 채워지며 울렸다(2026-12-03)
       else if (cur.status === 'completed' && d.completed_at && Date.now() - new Date(d.completed_at).getTime() < 120_000) {
         const id = cur.id
@@ -1205,7 +1206,7 @@ export default function DraftPortalClient({
       }
     }
     // 첫 픽 시계가 도는 순간 「시작하세요」(2026-12-04 운영진 — 공개 연출 대기 중에 먼저 나왔다)
-    if (cur.status === 'in_progress' && cur.picks === 0 && cur.deadline && !prev.deadline) say('draft_start', 'round_1')
+    if (cur.status === 'in_progress' && cur.picks === 0 && cur.deadline && !prev.deadline) say('draft_start')
     // 커튼이 걷히고 총무가 들어선 뒤 첫 멘트(2026-12-04 운영진)
     if (!prev.race && cur.race && (cur.status === 'lottery_waiting' || cur.status === 'lottery_done')) playSfx('curtain')
     if (!prev.race && cur.race && (cur.status === 'lottery_waiting' || cur.status === 'lottery_done')) sayLater(6200, 'lottery_go')  // 총무 말풍선 「추첨 시작합니다!」와 같은 때
