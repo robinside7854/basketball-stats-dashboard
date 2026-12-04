@@ -340,23 +340,11 @@ export default function DraftLotteryShow({
               )}
             </div>
           )}
-          {phase === 'wait' && (
-            <div className="absolute inset-x-0 bottom-0 z-50 flex flex-col items-center gap-3 px-4 pb-6 pt-10 bg-[#000000cc]">
-              <p className="text-base sm:text-lg text-[#f3f4f6] font-bold text-center break-keep">총무가 시작하면 추첨 시작</p>
-              {canStart ? (
-                <button type="button" onClick={handleStart} disabled={starting}
-                  className="h-14 min-w-[180px] px-8 rounded-2xl bg-[var(--mm-yellow)] text-[var(--mm-black)] text-lg font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60">
-                  {starting ? <Loader2 size={20} className="animate-spin" aria-hidden /> : <Play size={20} aria-hidden />}
-                  {starting ? '시작하는 중' : '추첨 시작'}
-                </button>
-              ) : <p className="text-sm text-[#d1d5db]">잠시만 기다려 주세요</p>}
-            </div>
-          )}
         </div>
       )}
       {/* 커튼 — 화면 전체를 덮는다(2026-12-04 운영진: 걷히기 전엔 팀장 이름도 안 보이게) · 열리며 제목도 사라진다 */}
       {curtainOpen < 1 && (
-        <div aria-hidden className="absolute inset-0 z-[45] pointer-events-none overflow-hidden">
+        <div className="absolute inset-0 z-[45] pointer-events-none overflow-hidden">
           <div className="absolute inset-y-0 left-0 w-1/2" style={{ background: 'repeating-linear-gradient(90deg,#8b0f1a 0 14px,#a3141f 14px 28px)', transform: `translateX(${-curtainOpen * 100}%)` }} />
           <div className="absolute inset-y-0 right-0 w-1/2" style={{ background: 'repeating-linear-gradient(90deg,#a3141f 0 14px,#8b0f1a 14px 28px)', transform: `translateX(${curtainOpen * 100}%)` }} />
           <div className="absolute inset-x-0 top-[22%] flex flex-col items-center text-center px-4" style={{ opacity: Math.max(0, 1 - curtainOpen * 2.5) }}>
@@ -367,6 +355,19 @@ export default function DraftLotteryShow({
               <p className="text-[#fbbf24] text-xl sm:text-3xl font-black tracking-[0.3em] pl-[0.3em]">{title ?? 'DRAFT'}</p>
               <span className="h-px w-10 sm:w-16 bg-[#fbbf24]" />
             </div>
+            {/* 시작 — 제목 바로 아래(2026-12-04 운영진: 아래 검은 띠가 커튼을 흐렸다) */}
+            {phase === 'wait' && (canStart ? (
+              <button type="button" onClick={handleStart} disabled={starting}
+                className="pointer-events-auto mt-8 h-14 min-w-[180px] px-10 rounded-full bg-[#fbbf24] text-[#111827] text-xl font-black tracking-[0.25em] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                style={{ boxShadow: '0 4px 0 #92400e, 0 0 24px #00000080' }}>
+                {starting ? <Loader2 size={20} className="animate-spin" aria-hidden /> : <Play size={20} aria-hidden />}
+                {starting ? 'STARTING' : 'START'}
+              </button>
+            ) : (
+              <p className="mt-8 text-base sm:text-lg font-bold text-[#fef3c7] break-keep" style={{ textShadow: '0 2px 6px #000000' }}>
+                <span className="whitespace-nowrap">총무가 추첨 시작 버튼을 누르면</span><br /><span className="whitespace-nowrap">곧 시작합니다. 행운을 빕니다.</span>
+              </p>
+            ))}
           </div>
         </div>
       )}
