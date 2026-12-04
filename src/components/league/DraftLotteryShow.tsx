@@ -269,7 +269,7 @@ export default function DraftLotteryShow({
             <div className="absolute aspect-square"
               style={{ height: `${HOST_H}%`, bottom: `${HOST_BOTTOM}%`, left: `${HOST_FROM + hostIn * (HOST_TO - HOST_FROM)}%`, transform: `translateX(-50%) translateY(${walking ? -Math.abs(Math.sin(t / 140)) * 3 : 0}%)`, opacity: hostIn > 0 ? 1 : 0, transition: 'opacity .3s' }}>
               <div className="w-full h-full" style={{ transform: 'scaleX(-1)' }}><Sprite src={hostSrc} pick={hostPick} /></div>
-              <HostTag side />
+              {t < PAUSE_AT && !paused && <HostTag side />}
             </div>
             {/* 말풍선은 총무 그림 위치에서 계산한다(2026-12-04) — 총무 칸(아래 24% · 높이 45%)의 머리 위. 따로 % 를 정하면 머리를 덮었다 */}
             {hostLines && hostIn >= 1 && phase !== 'list' && (

@@ -74,8 +74,11 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
         return (
           <div key={tm.id} className="absolute bottom-0 h-full flex flex-col items-center" style={{ left: `${x}%`, width: '22%', transform: 'translateX(-50%)' }}>
             {(onClock || mine) && (
-              <div aria-hidden className="pointer-events-none absolute inset-x-[10%] top-0 bottom-6"
-                style={{ clipPath: 'polygon(42% 0,58% 0,100% 100%,0 100%)', background: 'rgba(255,236,170,0.28)' }} />
+              // 추첨 무대와 같은 픽셀 조명 그림(PixelLab) — 캐릭터 뒤에 깔린다
+              // eslint-disable-next-line @next/next/no-img-element
+              <img aria-hidden src={`${ART}/spotlight.png`} alt=""
+                className="pointer-events-none absolute inset-x-[-5%] top-0 bottom-5 w-[110%] h-[calc(100%-1.25rem)] max-w-none"
+                style={{ imageRendering: 'pixelated', opacity: 0.6 }} />
             )}
             <div className="relative flex-1 min-h-0 flex items-end justify-center"><div className="h-[76%] aspect-square">
               <Sprite src={leaderArt(leaderIds[tm.id], i, mood)} pick={pick} />

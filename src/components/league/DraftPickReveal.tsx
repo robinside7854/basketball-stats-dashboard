@@ -467,7 +467,7 @@ function StandardPickReveal({
           {brief && (
             <p className="flex justify-center">
               <span className="text-xs sm:text-sm font-black px-2.5 py-0.5 rounded-full whitespace-nowrap" style={{ background: '#27272a', color: '#f4f4f5' }}>
-                직전 분기 {brief.prev_pick ? `${brief.prev_pick.pick}순위` : 'NEW'}
+                직전 분기 {brief.prev_pick ? `${brief.prev_pick.pick}순위` : brief.prev_team_name ?? 'NEW'}
               </span>
             </p>
           )}
@@ -680,7 +680,7 @@ function buildStatBoxes(brief: DraftPlayerBrief | null | undefined): StatBox[] {
   const prev: StatBox = {
     key: 'prev',
     label: '직전 분기',
-    value: brief.prev_pick ? `${brief.prev_pick.pick}순위` : 'NEW',
+    value: brief.prev_pick ? `${brief.prev_pick.pick}순위` : brief.prev_team_name ?? 'NEW',
     rank: null,
   }
   if (!brief.gp) return [prev]

@@ -163,8 +163,10 @@ export async function GET(
   const minYear = years.length ? Math.min(...years) : null
   const maxYear = years.length ? Math.max(...years) : null
   // 시즌 = 1년 단위(2026-12-04 운영진) — 드래프트 분기의 해. 다음 해 분기가 미리 만들어져 「2026~2027」로 보였다.
-  const { data: dq } = await supabase.from('league_quarters').select('year').eq('id', quarterId).maybeSingle()
-  const draftYear = (dq as { year: number } | null)?.year ?? maxYear
+  //   1분기 드래프트는 지난해 기록으로 뽑으니 지난해(2027 1분기 → 「2026 시즌」).
+  const { data: dq } = await supabase.from('league_quarters').select('year, quarter').eq('id', quarterId).maybeSingle()
+  const dqr = dq as { year: number; quarter: number } | null
+  const draftYear = dqr ? (dqr.quarter === 1 ? dqr.year - 1 : dqr.year) : maxYear
   void minYear
   const seasonLabel = draftYear == null ? '시즌' : `${draftYear} 시즌`
 
