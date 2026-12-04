@@ -872,6 +872,19 @@ export default function DraftPortalClient({
 
   // 픽 시간 변경 (감독관 권한)
   // applyNow=true 면 현재 픽에도 즉시 적용 (서버가 pick_deadline 재계산)
+  async function saveSessionSettings(patch: { voice_on?: boolean; lottery_odds?: Record<string, number> | null }) {
+    if (!auth || auth.role !== 'supervisor') return
+    const r = await fetch(`/api/admin/leagues/${leagueId}/drafts/${draftId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'X-Draft-Code': auth.plain },
+      body: JSON.stringify({ settings_only: true, ...patch }),
+    })
+    const data = await r.json().catch(() => ({}))
+    if (!r.ok) { toast.error((data as { error?: string }).error ?? '저장 실패'); return }
+    toast.success('저장했어요')
+    void fetchState()
+  }
+
   async function changePickSeconds(newSeconds: number, applyNow: boolean) {
     if (!auth || auth.role !== 'supervisor' || !state?.draft) return
     const r = await fetch(`/api/admin/leagues/${leagueId}/drafts/${draftId}/pick-seconds`, {
@@ -1638,9 +1651,9 @@ export default function DraftPortalClient({
               진행 중에 풀·리셋·삭제 버튼이 펼쳐져 있으면 스코어보드를 밀어낼 뿐 아니라
               빔 화면에 파괴적인 버튼이 그대로 노출된다. */}
           {/* 리그 드래프트 탭(embedded)은 설정 칸이 위에 따로 있다 — 진행 화면에는 운영 패널을 두지 않는다 */}
-          {auth?.role === 'supervisor' && (!embedded || draft.status === 'setup') && (
+          {auth?.role === 'supervisor' && draft.status !== 'completed' && (
             <details
-              open={opsOpen ?? !(draft.status === 'in_progress' || draft.status === 'completed')}
+              open={opsOpen ?? draft.status !== 'in_progress'}
               onToggle={e => setOpsOpen(e.currentTarget.open)}
               className="mt-4 sm:mt-6 rounded-2xl border border-[var(--mm-rule)] bg-[var(--mm-panel)]"
             >
@@ -1648,7 +1661,14 @@ export default function DraftPortalClient({
                 <ShieldCheck size={16} className="text-[var(--mm-yellow-strong)] shrink-0" aria-hidden /> 운영 패널
               </summary>
               <div className="px-4 pb-4 space-y-3">
-                {draft.status !== 'completed' && (
+                <SessionSettingsCard
+                  voiceOn={(draft as { voice_on?: boolean }).voice_on === true}
+                  odds={draft.lottery_odds}
+                  teams={state?.teams ?? []}
+                  oddsLocked={!['setup', 'ready_check', 'lottery_waiting'].includes(draft.status)}
+                  onSave={saveSessionSettings}
+                />
+                {(
                   <PickSecondsCard currentSeconds={draft.pick_seconds ?? 80} onChange={changePickSeconds} />
                 )}
                 {!embedded && <DraftSessionControl
@@ -2249,3 +2269,62 @@ function PickSecondsCard({ currentSeconds, onChange }: { currentSeconds: number;
 
 
 
+
+/** 운영 패널 — 사회자 목소리 · 추첨 확률(2026-12-04 운영진: 세션을 만든 뒤에도 여기서 바꾼다) */
+function SessionSettingsCard({ voiceOn, odds, teams, oddsLocked, onSave }: {
+  voiceOn: boolean
+  odds: Record<string, number> | null
+  teams: { id: string; name: string }[]
+  oddsLocked: boolean
+  onSave: (p: { voice_on?: boolean; lottery_odds?: Record<string, number> | null }) => Promise<void>
+}) {
+  const [mode, setMode] = useState<'equal' | 'weighted'>(odds ? 'weighted' : 'equal')
+  const [w, setW] = useState<Record<string, string>>(() => Object.fromEntries(teams.map(t => [t.id, odds?.[t.id] != null ? String(Math.round(odds[t.id] * 100)) : String(Math.round(100 / Math.max(1, teams.length)))])))
+  const [saving, setSaving] = useState(false)
+  const sum = teams.reduce((a, t) => a + (Number(w[t.id]) || 0), 0)
+  async function saveOdds() {
+    if (mode === 'weighted' && sum !== 100) { toast.error('합을 100%로 맞춰 주세요'); return }
+    setSaving(true)
+    await onSave({ lottery_odds: mode === 'weighted' ? Object.fromEntries(teams.map(t => [t.id, (Number(w[t.id]) || 0) / 100])) : null })
+    setSaving(false)
+  }
+  return (
+    <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-2xl p-4 space-y-3">
+      <label className="flex items-center gap-3 min-h-11 cursor-pointer">
+        <input type="checkbox" checked={voiceOn} onChange={e => void onSave({ voice_on: e.target.checked })}
+          className="w-5 h-5 shrink-0 cursor-pointer accent-[var(--mm-yellow-strong)]" />
+        <span className="text-base font-bold text-[var(--mm-ink)] break-keep">AI 사회자 목소리</span>
+      </label>
+      <div className="space-y-2">
+        <p className="text-base font-bold text-[var(--mm-ink)] break-keep">추첨 확률</p>
+        {oddsLocked ? (
+          <p className="text-sm text-[var(--mm-ink-soft)] break-keep">추첨이 끝나 바꿀 수 없어요.</p>
+        ) : (
+          <>
+            <div className="mm-seg gap-1.5">
+              {(['equal', 'weighted'] as const).map(m => (
+                <button key={m} type="button" onClick={() => setMode(m)}
+                  className={`min-h-11 px-3 rounded-[var(--mm-radius-ctl)] border text-sm font-bold whitespace-nowrap cursor-pointer ${mode === m ? 'bg-[var(--mm-yellow)] border-[var(--mm-yellow)] text-[var(--mm-black)]' : 'bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink-soft)]'}`}>
+                  {m === 'equal' ? '균등' : '가중치'}
+                </button>
+              ))}
+            </div>
+            {mode === 'weighted' && teams.map(t => (
+              <label key={t.id} className="flex items-center gap-2">
+                <span className="flex-1 min-w-0 text-sm font-bold text-[var(--mm-ink)] whitespace-nowrap">{t.name}</span>
+                <input type="number" inputMode="decimal" min={0} max={100} value={w[t.id] ?? ''}
+                  onChange={e => setW(x => ({ ...x, [t.id]: e.target.value }))}
+                  className="w-20 min-h-11 px-2 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] text-right text-base" />
+                <span className="text-sm text-[var(--mm-ink-soft)]">%</span>
+              </label>
+            ))}
+            {mode === 'weighted' && <p className="text-xs text-[var(--mm-ink-soft)]">합 {sum}%</p>}
+            <Button onClick={saveOdds} disabled={saving} className="w-full bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] min-h-11 text-sm font-bold">
+              {saving ? '저장 중' : '추첨 확률 저장'}
+            </Button>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}

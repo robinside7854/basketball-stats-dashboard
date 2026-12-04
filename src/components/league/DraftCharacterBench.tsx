@@ -64,10 +64,11 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
         const mood = completed ? 'clap'
           : mine ? (ct < POINT_MS ? 'point' : 'cheer')
           : onClock ? 'think'
-          : (['fold', 'nervous', 'fold'] as const)[i % 3]
+          : 'nervous'  // 대기 = 무릎에 손 얹고 가만히(2026-12-04 운영진)
         const pick = (n: number) => {
           if (mood === 'point') return ct / POINT_MS * n
           if (mood === 'cheer') { const k = Math.floor((ct - POINT_MS) / 60); return k < n ? k : pingpong(k - n, Math.floor(n / 2), n - 1) }
+          if (!onClock) return 0
           return pingpong(Math.floor((t + i * 900) / (75 * pace)), 0, n - 1)
         }
         return (

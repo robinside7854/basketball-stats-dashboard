@@ -40,7 +40,7 @@ export default function DraftSetupStepper({
   onQuarterCreated,
   onSessionChanged,
 }: Props) {
-  const [openStep, setOpenStep] = useState<StepId | null>(null)
+  const [openStep, setOpenStep] = useState<StepId | 0 | null>(null)  // 0 = 모두 접음
   const [hasSession, setHasSession] = useState<boolean | null>(null)
 
   const refresh = useCallback(async () => {
@@ -64,7 +64,7 @@ export default function DraftSetupStepper({
 
   const done: Record<StepId, boolean> = { 1: !!selectedQid, 2: hasSession === true }
   const firstOpen: StepId = ([1, 2] as StepId[]).find(n => !done[n]) ?? 2
-  const current = openStep ?? firstOpen
+  const current: StepId | 0 = openStep ?? firstOpen
 
   const summary: Record<StepId, string> = {
     1: quarterLabel ? `${quarterLabel} 선택됨` : '분기를 고르세요',
@@ -144,7 +144,7 @@ export default function DraftSetupStepper({
               <h3>
                 <button
                   type="button"
-                  onClick={() => setOpenStep(isOpen ? null : s.id)}
+                  onClick={() => setOpenStep(isOpen ? 0 : s.id)}
                   aria-expanded={isOpen}
                   className={`w-full flex items-center gap-3 px-4 min-h-14 text-left cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow-strong)] focus-visible:ring-inset ${
                     isOpen ? 'bg-[var(--mm-yellow-soft)]' : 'bg-[var(--mm-panel-alt)] hover:bg-[var(--mm-yellow-soft)]'

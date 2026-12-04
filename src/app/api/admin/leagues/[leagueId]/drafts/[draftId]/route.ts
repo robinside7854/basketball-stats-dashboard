@@ -17,6 +17,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/admin'
 import { isDraftManager, isDraftSessionControllerByDraftId } from '@/lib/draftManagerAuth'
 import { logAudit } from '@/lib/audit'
+import { cleanOdds } from '@/lib/draft/odds'
 
 export async function PATCH(
   req: Request,
@@ -27,7 +28,7 @@ export async function PATCH(
   if (!await isDraftSessionControllerByDraftId(req, leagueId, draftId)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const body = await req.json().catch(() => null) as
-    | { leaders?: Record<string, string | null>; pool_player_ids?: string[] }
+    | { leaders?: Record<string, string | null>; pool_player_ids?: string[]; voice_on?: boolean; lottery_odds?: unknown; settings_only?: boolean }
     | null
   if (!body) return NextResponse.json({ error: '본문 누락' }, { status: 400 })
 
@@ -40,6 +41,22 @@ export async function PATCH(
     .maybeSingle()
   if (!draft) return NextResponse.json({ error: '세션을 찾을 수 없습니다' }, { status: 404 })
   const d = draft as { id: string; quarter_id: string; status: string; is_test: boolean }
+
+  // 운영 패널 설정(2026-12-04 운영진) — 사회자 목소리는 언제든, 추첨 확률은 추첨 전까지
+  if (body.settings_only) {
+    const patch: Record<string, unknown> = {}
+    if (typeof body.voice_on === 'boolean') patch.voice_on = body.voice_on
+    if ('lottery_odds' in body) {
+      if (!['setup', 'ready_check', 'lottery_waiting'].includes(d.status)) {
+        return NextResponse.json({ error: '추첨 확률은 추첨 전까지만 바꿀 수 있어요' }, { status: 409 })
+      }
+      patch.lottery_odds = cleanOdds(body.lottery_odds)
+    }
+    if (Object.keys(patch).length === 0) return NextResponse.json({ error: '바꿀 값이 없어요' }, { status: 400 })
+    const { error } = await supabase.from('league_drafts').update(patch).eq('id', draftId).eq('league_id', leagueId)
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json({ ok: true })
+  }
   if (d.status !== 'setup') {
     return NextResponse.json({ error: `참여 설정은 준비(setup) 단계에서만 수정 가능합니다 (현재: ${d.status})` }, { status: 409 })
   }
