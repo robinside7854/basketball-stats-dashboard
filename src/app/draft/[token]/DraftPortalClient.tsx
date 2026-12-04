@@ -1897,6 +1897,7 @@ export default function DraftPortalClient({
           onStart={startRace}
           drawStartedAt={state.draft.draw_started_at ?? null}
           onDraw={startDraw}
+          onExit={auth?.role === 'supervisor' ? () => { setShowLottery(false); void restartPicks('full') } : undefined}
           chatSide={!!auth}
           title={`${year ?? new Date().getFullYear()}${quarter ? ` Q${quarter}` : ''} DRAFT`}
           onRedo={auth?.role === 'supervisor' ? () => { setShowLottery(false); setConfirmRepick(true) } : undefined}

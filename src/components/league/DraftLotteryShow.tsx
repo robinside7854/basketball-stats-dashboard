@@ -39,10 +39,10 @@ const END_MS = 3500            // 마지막 팀장 좌절
 const PAUSE_AT = 6200
 // 총무 자리 — 무대(studio-core) 바닥 위, 단상 오른쪽(2026-12-04 운영진 「공중에 떠 있다」 → 원근에 맞춰 작게)
 //   발 = 그림 y≈395/576 → 아래에서 30% · 키 = 단상(약 16%)의 2배쯤 → 칸 높이 33%
-const HOST_H = 20                // 키(칸 높이) — 13 은 난쟁이 같았다(운영진)
-const HOST_BOTTOM = 35            // 발 = 단상 받침 높이(그림이 칸 아래로 약 10% 삐져나온다)
+const HOST_H = 21                // 키(칸 높이) — 13 은 난쟁이 같았다(운영진)
+const HOST_BOTTOM = 32            // 발 = 단상 받침 높이(그림이 칸 아래로 약 10% 삐져나온다)
 const HOST_FROM = 8             // 무대 왼쪽에서 걸어 들어와(운영진)
-const HOST_TO = 40              // 단상 왼쪽에 서서 오른쪽을 본다
+const HOST_TO = 45              // 단상 왼쪽에 서서 오른쪽을 본다
 const PRESS_SHOW_MS = 1200     // 두 번째 시작 뒤 총무가 버튼을 누르는 동작
 const AUTO_CLOSE_MS = 10_000
 /** 무대 그림 현수막 순서(왼쪽부터) — 그림을 바꾸면 같이 고친다 */
@@ -59,8 +59,8 @@ const SWITCHES: number[] = (() => {
 type Phase = 'wait' | 'show' | 'list'
 
 export default function DraftLotteryShow({
-  order, odds, teams, onClose, onResult, raceStartedAt, canStart = false, onStart, host, leaders = {}, onRedo, title, chatSide = false, drawStartedAt = null, onDraw,
-}: Props & { onRedo?: () => void; title?: string; chatSide?: boolean; drawStartedAt?: string | null; onDraw?: () => void }) {
+  order, odds, teams, onClose, onResult, raceStartedAt, canStart = false, onStart, host, leaders = {}, onRedo, title, chatSide = false, drawStartedAt = null, onDraw, onExit,
+}: Props & { onRedo?: () => void; title?: string; chatSide?: boolean; drawStartedAt?: string | null; onDraw?: () => void; onExit?: () => void }) {
   const teamMap = useMemo(() => Object.fromEntries(teams.map(t => [t.id, t])), [teams])
   // 자리 순서 = 팀 목록 순서(추첨 순서로 앉히면 결과가 미리 보인다)
   // 처음 자리 = 무대 현수막 순서(그림 public/draft-show/studio.png 왼쪽부터, 2026-12-04 운영진) — 팀장이 자기 현수막 아래 앉는다.
@@ -83,6 +83,7 @@ export default function DraftLotteryShow({
   const t = startMs == null ? -1 : drawMs == null ? Math.min(rawT, PAUSE_AT) : PAUSE_AT + Math.max(0, now - drawMs)
   const paused = startMs != null && drawMs == null && rawT >= PAUSE_AT
   const [drawing, setDrawing] = useState(false)
+  const [exitAsk, setExitAsk] = useState(false)
 
   const finish = useCallback(() => {
     if (doneRef.current) return
@@ -229,6 +230,21 @@ export default function DraftLotteryShow({
         @media (prefers-reduced-motion: reduce){.dls-nervous,.dls-cheer,.dls-pop{animation:none!important}}
       `}</style>
 
+      {/* 나가기 — 총무만 · 추첨 전(세션 설정)으로 되돌린다(2026-12-04 운영진) · 두 번 눌러 확인 */}
+      {onExit && phase !== 'list' && (
+        <div className="absolute top-2 left-2 z-[55] flex items-center gap-1.5" style={{ marginTop: 'env(safe-area-inset-top)' }}>
+          <button type="button" onClick={e => { e.stopPropagation(); if (exitAsk) onExit(); else setExitAsk(true) }}
+            className={`min-h-11 px-3 rounded-[var(--mm-radius-ctl)] text-sm font-bold whitespace-nowrap cursor-pointer border ${exitAsk ? 'bg-[#dc2626] border-[#dc2626] text-[#fff]' : 'bg-[#000000b3] border-[#ffffff55] text-[#fff]'}`}>
+            {exitAsk ? '정말 나가기' : '✕ 나가기'}
+          </button>
+          {exitAsk && (
+            <button type="button" onClick={e => { e.stopPropagation(); setExitAsk(false) }}
+              className="min-h-11 px-3 rounded-[var(--mm-radius-ctl)] text-sm font-bold whitespace-nowrap cursor-pointer bg-[#000000b3] border border-[#ffffff55] text-[#fff]">
+              취소
+            </button>
+          )}
+        </div>
+      )}
       <div className="shrink-0 px-4 pt-3 pb-2 text-center">
         <p className="text-sm font-black tracking-[0.3em] text-amber-400">DRAFT LOTTERY</p>
         <h2 key={headline} className="dls-pop text-xl sm:text-3xl font-black text-[#ffffff] leading-tight break-keep">
@@ -312,15 +328,15 @@ export default function DraftLotteryShow({
                     // eslint-disable-next-line @next/next/no-img-element
                     <img aria-hidden src={`${ART}/spotlight.png`} alt=""
                       className="pointer-events-none absolute -bottom-[6%] left-[-25%] w-[150%] h-[300%] max-w-none"
-                      style={{ imageRendering: 'pixelated', opacity: 0.9 }} />
+                      style={{ imageRendering: 'pixelated', opacity: 0.6 }} />
                   )}
                   {rank != null && (
-                    <span className="dls-pop absolute left-1/2 -translate-x-1/2 bottom-full mb-0.5 z-10 rounded-full px-2 py-0.5 text-xs sm:text-base font-black whitespace-nowrap"
+                    <span className="dls-pop absolute right-[6%] top-[18%] z-40 rounded-full px-2 py-0.5 text-xs sm:text-base font-black whitespace-nowrap"
                       style={{ background: loser ? '#374151' : ink.bg, color: loser ? '#d1d5db' : textOnBg(ink.bg), border: `2px solid ${loser ? '#4b5563' : ink.border}` }}>
                       {rank}픽
                     </span>
                   )}
-                  <Sprite pick={pick} src={art} />
+                  <div className="relative w-full h-full"><Sprite pick={pick} src={art} /></div>
                 </div>
               )
             })}
