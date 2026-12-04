@@ -10,7 +10,7 @@ import { useState, type CSSProperties } from 'react'
 import { Trophy } from 'lucide-react'
 import { positionShortOf, positionLabelOf } from '@/lib/league/positionGroup'
 import { seededShuffle } from '@/lib/draft/shuffle'
-import { teamInk, teamAccentOnDark, blendHex } from '@/lib/util/contrastColor'
+import { teamAccentOnDark, blendHex } from '@/lib/util/contrastColor'
 
 interface Team { id: string; name: string; color: string }
 interface Pick {
@@ -102,7 +102,6 @@ export default function DraftScoreboard({ title, teams, picks, draftOrder, metho
                   style={{ background: 'rgba(15,15,15,0.85)', borderColor: `${team.color}66` }}
                 >
                   <div className="flex items-center gap-2 mb-2 min-w-0">
-                    <span className="w-4 h-4 rounded-full shrink-0 border" style={{ background: teamInk(team.color).bg, borderColor: teamInk(team.color).border }} />
                     <span className="text-base sm:text-lg font-black text-[#ffffff] truncate min-w-0 break-keep">{team.name}</span>
                     <span className="ml-auto text-sm font-mono tabular-nums text-[color:var(--mm-muted)] shrink-0">{roster.length}명</span>
                   </div>
@@ -217,7 +216,6 @@ export default function DraftScoreboard({ title, teams, picks, draftOrder, metho
                           style={{ color: numberColor, fontFamily: 'var(--font-bebas, system-ui, sans-serif)' }}>
                           #{pickNumber}
                         </span>
-                        <span className="hidden sm:inline-block w-5 h-5 rounded-full shrink-0 border" style={{ background: teamInk(color).bg, borderColor: teamInk(color).border }} />
                         <span className="text-[12px] sm:text-base font-bold text-[#f3f4f6] whitespace-nowrap tracking-tight">
                           {team?.name ?? '?'}
                         </span>

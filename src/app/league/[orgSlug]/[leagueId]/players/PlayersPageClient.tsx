@@ -22,7 +22,6 @@ import { useParams } from 'next/navigation'
 import { useOpenPlayerCard } from '@/contexts/PlayerCardContext'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import type { RosterCard, RosterCardsResponse } from '@/app/api/leagues/[leagueId]/roster-cards/route'
-import { swatchEdge } from '@/lib/util/contrastColor'
 import { POSITION_GROUPS, positionGroupLabel, positionGroupOf, type PositionGroupCode } from '@/lib/league/positionGroup'
 
 type Period = 'quarter' | 'all'
@@ -216,10 +215,7 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
                   {data.teams.map(t => (
                     <Chip key={t.id} as="button" size="xs" selected={teamSel.has(t.id)}
                       onClick={() => setTeamSel(prev => toggleIn(prev, t.id))}>
-                      <span className="inline-flex items-center gap-1.5">
-                        <span aria-hidden className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: t.color, boxShadow: swatchEdge(t.color) }} />
-                        {t.name}
-                      </span>
+                      {t.name}
                     </Chip>
                   ))}
                 </div>
@@ -373,7 +369,6 @@ function TeamBadge({ p, small = false }: { p: RosterCard; small?: boolean }) {
     <>
       <span className={`inline-flex items-center gap-1 px-1.5 font-bold whitespace-nowrap ${h}`}
         style={{ background: 'var(--mm-panel-alt)', color: p.team ? 'var(--mm-ink)' : 'var(--mm-muted)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}>
-        {p.team && <span aria-hidden className="w-2 h-2 rounded-full shrink-0" style={{ background: p.team.color, boxShadow: swatchEdge(p.team.color) }} />}
         {p.team ? p.team.name : '비정규'}
       </span>
       {p.plus_one && (

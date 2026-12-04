@@ -85,14 +85,6 @@ export default function NewTeamPage() {
           />
           <p className="text-xs text-[var(--mm-muted)] mt-1">이 팀이 경기 기록 편집 시 사용하는 PIN</p>
         </div>
-        <div>
-          <label className="text-xs text-[var(--mm-muted)] mb-1.5 block">대표 색상</label>
-          <div className="flex items-center gap-3">
-            <input type="color" value={form.accent_color} onChange={e => handleChange('accent_color', e.target.value)}
-              className="w-10 h-10 rounded-lg border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] cursor-pointer" />
-            <span className="text-sm text-[var(--mm-ink-soft)]">{form.accent_color}</span>
-          </div>
-        </div>
 
         <div className="pt-2 flex gap-3">
           <Button type="submit" disabled={loading} className="bg-[var(--mm-ink)] text-[var(--mm-panel)] hover:opacity-90 cursor-pointer min-h-11">

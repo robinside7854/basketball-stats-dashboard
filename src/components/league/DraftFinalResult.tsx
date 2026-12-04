@@ -257,7 +257,6 @@ export default function DraftFinalResult({ open, onClose, title, teams, picks, d
                         {idx + 1}
                       </span>
                     )}
-                    <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: teamInk(t.color).bg, border: `1px solid ${teamInk(t.color).border}` }} />
                     <h3 className="text-base sm:text-lg lg:text-xl font-black text-[#ffffff] truncate break-keep min-w-0">{t.name}</h3>
                     <span className="ml-auto flex items-center gap-2 shrink-0">
                       {typeof teamAvgSec[t.id] === 'number' && (

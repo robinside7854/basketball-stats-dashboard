@@ -16,7 +16,6 @@ import Chip from '@/components/league/ui/Chip'
 import { pickCurrentQuarter } from '@/lib/league/currentQuarter'
 import { useLeagueQuarter } from '@/contexts/LeagueQuarterContext'
 import { tallyDayRecord, identityKeyOf, type DayRecord } from '@/lib/stats/dayRecord'
-import { swatchEdge } from '@/lib/util/contrastColor'
 import RsvpPageClient from '@/components/league/rsvp/RsvpPageClient'
 import Sheet from '@/components/league/ui/Sheet'
 
@@ -644,8 +643,7 @@ function ScheduleContent({ venueDefaults }: { venueDefaults: VenueDefaults | nul
                         <Fragment key={t.key}>
                           {/* 그날 순위(2026-11-04 — 박스스코어와 같은 금·은·동). 순서로만 짐작하던 것을 숫자로 */}
                           <DayRankBadge rank={dayRankOf(rec.teams, ti)} />
-                          <span className="inline-flex items-center gap-1.5 min-w-0" title={t.name}>
-                            <span aria-hidden className="w-2 h-2 rounded-full shrink-0" style={{ background: t.color ?? 'var(--mm-muted)', boxShadow: swatchEdge(t.color ?? 'var(--mm-muted)') }} />
+                          <span className="inline-flex items-center min-w-0" title={t.name}>
                             <span className={`text-xs truncate ${ti === 0 ? 'font-black' : 'font-bold'}`} style={{ color: 'var(--mm-ink)' }}>{t.name}</span>
                           </span>
                           <RecordBar wins={t.wins} losses={t.losses} draws={t.draws} height={22} />

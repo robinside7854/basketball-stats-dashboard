@@ -15,7 +15,6 @@ import EmptyState from '@/components/league/EmptyState'
 import SectionCard from '@/components/league/ui/SectionCard'
 
 const PlayerQuickViewModal = dynamic(() => import('@/components/league/PlayerQuickViewModal'), { ssr: false })
-import { swatchEdge } from '@/lib/util/contrastColor'
 import MonthlyRosterPanel from './MonthlyRosterPanel'
 import NicknamePanel from './NicknamePanel'
 import { pickCurrentQuarter } from '@/lib/league/currentQuarter'
@@ -576,13 +575,13 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
   }
 
   /** 오늘 기준 소속 — 이 달 정규(120)가 있으면 그것, 없으면 지금 분기 소속. 정규가 아니면 null */
-  function todayAffiliation(playerId: string): { teamId: string; name: string; color: string } | null {
+  function todayAffiliation(playerId: string): { teamId: string; name: string } | null {
     if (!todayQ) return null
     const m = todayMap[playerId] ?? membershipMap[todayQ.id]?.[playerId]
     if (!m?.team_id || !m.is_regular) return null
     const ov = teamOverrides[todayQ.id]?.[m.team_id]
     const team = teams.find(t => t.id === m.team_id)
-    return { teamId: m.team_id, name: ov?.name ?? team?.name ?? '팀', color: ov?.color ?? team?.color ?? '#6B4A2A' }
+    return { teamId: m.team_id, name: ov?.name ?? team?.name ?? '팀' }
   }
 
 
@@ -642,25 +641,18 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
               const teamId = getCellTeamId(q.id, p.id)
               return teamId ? isLeader(q.id, teamId, p.id) : false
             })
-            // 현재 분기(특정 분기를 골랐으면 그 분기) 팀 컬러 → 카드 왼쪽 스트립
-            const now = todayAffiliation(p.id)
-            const cardAccent = now?.color ?? null
             return (
               <div
                 key={p.id}
                 className="relative bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-md overflow-hidden hover:shadow-[0_10px_36px_-8px_rgba(0,0,0,0.20)] hover:-translate-y-0.5 transition-[box-shadow,transform] duration-200 cursor-pointer group"
                 onClick={() => setSelectedPlayer(p)}
               >
-                {/* 팀 컬러 왼쪽 스트립 (팀 컬러 유지 — 팀 식별 데이터) · hover 시 노랑 accent 폴백 */}
-                {cardAccent ? (
-                  <div className="absolute left-0 top-0 bottom-0 w-[3px]" style={{ backgroundColor: cardAccent }} />
-                ) : (
-                  <span
-                    aria-hidden
-                    className="absolute left-0 top-0 bottom-0 w-[3px] opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-                    style={{ background: 'var(--mm-yellow-soft)' }}
-                  />
-                )}
+                {/* hover 시 노랑 왼쪽 스트립 (팀 색 스트립은 2026-12-04 팀 색 폐지로 뺐다) */}
+                <span
+                  aria-hidden
+                  className="absolute left-0 top-0 bottom-0 w-[3px] opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                  style={{ background: 'var(--mm-yellow-soft)' }}
+                />
 
                 <div className="p-2.5 pl-3.5 lg:p-3 lg:pl-4 flex gap-2.5 lg:gap-3">
                   {/* 4:5 썸네일 — 프로 선수 프로필처럼 크게 (모바일에선 이름 여유 확보를 위해 축소) */}
@@ -777,10 +769,6 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
                         <span className="text-xs font-medium text-[var(--mm-muted)]">지금 소속</span>
                         {now ? (
                           <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--mm-ink)] whitespace-nowrap">
-                            <span
-                              className="inline-block w-2.5 h-2.5 rounded-full shrink-0"
-                              style={{ backgroundColor: now.color, boxShadow: swatchEdge(now.color) }}
-                            />
                             {now.name}
                             {/* 왕관은 팀장에게만 — 지정은 「달별 정규 멤버」 칸에서 */}
                             {isPlayerLeader && <Crown size={14} aria-label="팀장" className="shrink-0" />}

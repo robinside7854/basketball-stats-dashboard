@@ -133,8 +133,6 @@ export default function TeamDetailClient({ team, playerCount }: Props) {
     else { const d = await res.json().catch(() => ({})); toast.error(d.error ?? '삭제 실패') }
   }
 
-  const accentColor = team.accent_color ?? '#3b82f6'
-
   return (
     <div className="space-y-6 max-w-2xl">
       {/* 헤더 */}
@@ -144,7 +142,6 @@ export default function TeamDetailClient({ team, playerCount }: Props) {
         </Link>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: accentColor }} aria-hidden />
             <h1 className="text-2xl font-bold text-[var(--mm-ink)] truncate">{team.name}</h1>
             {!team.is_public && (
               <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-[var(--mm-panel-alt)] text-[var(--mm-muted)] border border-[var(--mm-rule)]">

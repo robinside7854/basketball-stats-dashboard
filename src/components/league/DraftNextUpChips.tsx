@@ -6,7 +6,6 @@
 // 서버는 "현재" 팀만 내려주므로 다음 2팀은 클라이언트가 같은 규칙으로 앞서 나가야 한다.
 
 import { ChevronRight } from 'lucide-react'
-import { teamInk } from '@/lib/util/contrastColor'
 
 interface Team { id: string; name: string; color: string }
 
@@ -90,7 +89,6 @@ export default function DraftNextUpChips({
             className={`inline-flex items-center gap-1 shrink-0`}
           >
             {i > 0 && <ChevronRight size={14} className="text-[var(--mm-muted)] shrink-0" aria-hidden />}
-            <span className="w-2.5 h-2.5 rounded-full shrink-0 border" style={{ backgroundColor: teamInk(t?.color).bg, borderColor: teamInk(t?.color).border }} aria-hidden />
             <span className="text-sm font-bold text-[var(--mm-ink-soft)] whitespace-nowrap">
               {t?.name ?? '?'}
             </span>

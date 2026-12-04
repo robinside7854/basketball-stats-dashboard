@@ -9,7 +9,6 @@ import { Fragment, useState, useEffect, useRef, useCallback, useMemo, type Mouse
 import { say } from '@/lib/draftVoice'
 import { Loader2, Play } from 'lucide-react'
 import { playDrumroll, playLotteryHorn, playBeep, primeAudio } from '@/lib/draftSounds'
-import { teamInk, teamAccentOnDark, textOnBg } from '@/lib/util/contrastColor'
 import BgmVolumeControl from './BgmVolumeControl'
 import { HostTag, Sprite, usePreload, pingpong, leaderArt, ART, PLAYER_ART } from './draftShowArt'
 
@@ -362,7 +361,6 @@ export default function DraftLotteryShow({
             )}
             {/* 뽑힌 공 — 추첨기 관을 굴러 나와 가운데 크게 */}
             {ballTeam && ballT >= 0 && ballT < BALL_SHOW_MS && (() => {
-              const ink = teamInk(ballTeam.color)
               // ① 관을 타고 굴러 내려온다(점점 빨라짐) — 작은 공, 글자 없음
               if (ballT < ROLL_MS) {
                 const s = (ballT / ROLL_MS) ** 1.7
@@ -370,7 +368,7 @@ export default function DraftLotteryShow({
                 return (
                   <div aria-hidden className="absolute z-[42] pointer-events-none rounded-full aspect-square"
                     style={{ left: `${x}%`, top: `${y}%`, height: '4.5%', transform: `translate(-50%,-50%) rotate(${-ballT * 0.9}deg)`,
-                      background: `radial-gradient(circle at 35% 30%, #ffffffcc 0 14%, ${ink.bg} 45%)`, border: `2px solid ${ink.border}`, boxShadow: '0 0 12px 3px #fde68a88' }} />
+                      background: 'radial-gradient(circle at 35% 30%, #ffffffcc 0 14%, var(--mm-panel-alt) 45%)', border: '2px solid var(--mm-rule)', boxShadow: '0 0 12px 3px #fde68a88' }} />
                 )
               }
               // ② 관 끝에서 떠올라 가운데 크게
@@ -381,8 +379,8 @@ export default function DraftLotteryShow({
               return (
                 <div aria-live="polite" className="absolute z-[42] pointer-events-none flex items-center justify-center rounded-full aspect-square"
                   style={{ left: `${sx + (50 - sx) * e}%`, top: `${sy + (40 - sy) * e}%`, height: `${4.5 + 47.5 * e}%`, transform: 'translate(-50%,-50%)', opacity: fade,
-                    background: `radial-gradient(circle at 35% 30%, #ffffffcc 0 12%, ${ink.bg} 40%)`, border: `3px solid ${ink.border}`, boxShadow: '0 0 40px 8px #fde68a88' }}>
-                  <span className="font-black text-center leading-tight whitespace-nowrap px-2" style={{ color: textOnBg(ink.bg), fontSize: `${0.6 + 1.6 * e}rem` }}>
+                    background: 'radial-gradient(circle at 35% 30%, #ffffffcc 0 12%, var(--mm-panel-alt) 40%)', border: '3px solid var(--mm-rule)', boxShadow: '0 0 40px 8px #fde68a88' }}>
+                  <span className="font-black text-center leading-tight whitespace-nowrap px-2" style={{ color: 'var(--mm-ink)', fontSize: `${0.6 + 1.6 * e}rem` }}>
                     <span className="block" style={{ fontSize: '0.6em' }}>{k + 1}픽</span>{ballTeam.name}
                   </span>
                 </div>
@@ -403,7 +401,6 @@ export default function DraftLotteryShow({
                 : cheering ? 'cheer'
                 : rank != null ? 'clap'
                 : dark ? 'nervous' : idleMood
-              const ink = teamInk(s.color)
               // 사람마다 빠르기·시작점을 조금씩 달리 — 셋이 똑같이 움직이지 않게
               const pace = [1, 1.18, 0.86][seatIdx % 3]
               const step = 60 * pace
@@ -447,7 +444,7 @@ export default function DraftLotteryShow({
                   )}
                   {rank != null && (
                     <span className={`dls-pop absolute ${x > 60 ? 'left-[6%]' : 'right-[6%]'} top-[18%] z-40 rounded-full px-2 py-0.5 text-xs sm:text-base font-black whitespace-nowrap`}
-                      style={{ background: loser ? '#374151' : ink.bg, color: loser ? '#d1d5db' : textOnBg(ink.bg), border: `2px solid ${loser ? '#4b5563' : ink.border}` }}>
+                      style={{ background: loser ? '#374151' : 'var(--mm-panel-alt)', color: loser ? '#d1d5db' : 'var(--mm-ink)', border: `2px solid ${loser ? '#4b5563' : 'var(--mm-rule)'}` }}>
                       {rank}픽
                     </span>
                   )}
@@ -464,7 +461,7 @@ export default function DraftLotteryShow({
               const x = seats.length === 1 ? 50 : 20 + (60 / (seats.length - 1)) * slot
               return (
                 <div key={s.id} className="absolute top-1 -translate-x-1/2 text-center" style={{ left: `${x}%`, transition: 'left 1.2s ease-in-out' }}>
-                  <p className="text-sm sm:text-base font-black whitespace-nowrap" style={{ color: teamAccentOnDark(s.color) }}>{s.name}</p>
+                  <p className="text-sm sm:text-base font-black whitespace-nowrap text-[#fff]">{s.name}</p>
                   <p className="text-xs sm:text-sm text-[#d1d5db] whitespace-nowrap">{leaders[s.id]?.name ?? '팀장'}</p>
                 </div>
               )
@@ -492,10 +489,9 @@ export default function DraftLotteryShow({
             <div className="dls-pop mx-auto mt-1 w-full max-w-xl px-3 grid grid-cols-3 gap-1.5">
               {order.map((tid, idx) => {
                 const tm = teamMap[tid]
-                const ink = teamInk(tm?.color)
                 return (
                   <div key={tid} className="rounded-xl px-1.5 py-1.5 flex items-baseline justify-center gap-1 whitespace-nowrap"
-                    style={{ background: ink.bg, color: textOnBg(ink.bg), boxShadow: `inset 0 0 0 2px ${idx === 0 ? '#fbbf24' : 'rgba(255,255,255,0.45)'}`, animationDelay: `${idx * 120}ms` }}>
+                    style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink)', boxShadow: `inset 0 0 0 2px ${idx === 0 ? '#fbbf24' : 'rgba(255,255,255,0.45)'}`, animationDelay: `${idx * 120}ms` }}>
                     <p className="text-base sm:text-2xl font-black leading-none">{idx + 1}<span className="text-sm">픽</span></p>
                     <p className="text-[13px] sm:text-base font-black whitespace-nowrap">{tm?.name}</p>
                   </div>

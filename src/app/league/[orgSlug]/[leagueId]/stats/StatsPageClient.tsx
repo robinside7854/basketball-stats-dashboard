@@ -253,7 +253,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   const [rawPlayers, setPlayers] = useState<PlayerStat[]>(initial?.players ?? [])
   // 「소속」(2026-11-15 운영진) = 그 분기 정규 팀(이번 분기면 이 달 정규 먼저 — roster-cards 의 team), 없으면 「비정규」.
   //   기록은 어느 팀에서 뛰었든 합친 그대로다. 전체 기간이면 지금 분기 소속.
-  const [affMap, setAffMap] = useState<Map<string, { name: string; color: string } | null> | null>(null)
+  const [affMap, setAffMap] = useState<Map<string, { name: string } | null> | null>(null)
   useEffect(() => {
     if (!quarterReady) return
     // 소속만 받는다(affiliationOnly — 기록 숫자를 다시 읽지 않아 캐시 읽기 0회, 2026-11-30)
@@ -261,12 +261,12 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     let off = false
     fetch(`/api/leagues/${leagueId}/roster-cards?affiliationOnly=1${q}`).then(r => r.ok ? r.json() : null).then(d => {
       if (off || !d?.players) return
-      setAffMap(new Map((d.players as { id: string; team: { name: string; color: string } | null }[]).map(p => [p.id, p.team])))
+      setAffMap(new Map((d.players as { id: string; team: { name: string } | null }[]).map(p => [p.id, p.team])))
     }).catch(() => {})
     return () => { off = true }
   }, [leagueId, selectedQuarterId, quarterReady])
   const players = useMemo(() => affMap
-    ? rawPlayers.map(p => { const t = affMap.get(p.player_id); return { ...p, team_name: t?.name ?? '비정규', team_color: t?.color ?? null } })
+    ? rawPlayers.map(p => { const t = affMap.get(p.player_id); return { ...p, team_name: t?.name ?? '비정규' } })
     : rawPlayers, [rawPlayers, affMap])
   const [totalRounds, setTotalRounds] = useState(initial?.totalRounds ?? 0)  // 기간 내 열린 라운드 수 (자격 커트라인 분모)
   const [loading, setLoading] = useState(!initial)
@@ -380,9 +380,9 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   const [teamSelQ, setTeamSelQ] = useState(selectedQuarterId)
   if (teamSelQ !== selectedQuarterId) { setTeamSelQ(selectedQuarterId); setTeamSel(new Set()) }
   const teamOptions = useMemo(() => {
-    const m = new Map<string, string>()
-    for (const p of players) if (p.team_name && !m.has(p.team_name)) m.set(p.team_name, p.team_color ?? '#9ca3af')
-    return [...m].map(([name, color]) => ({ name, color })).sort((a, b) => a.name.localeCompare(b.name, 'ko'))
+    const m = new Set<string>()
+    for (const p of players) if (p.team_name) m.add(p.team_name)
+    return [...m].map(name => ({ name })).sort((a, b) => a.name.localeCompare(b.name, 'ko'))
   }, [players])
   // 팀 탭 「이 팀 선수 기록 보기」(?team=팀이름)로 들어오면 그 팀만 고른 채로 연다 — 한 번만(2026-12-04)
   const teamParam = searchParams.get('team')
@@ -907,7 +907,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
         {/* 팀 필터 — 여러 개 고르기 */}
         {teamOptions.length > 1 && (() => {
           // 진짜 팀은 한 줄(긴 팀명도 꺾이지 않게) · 비정규·「팀 전체」는 아랫줄 (2026-12-01 운영진)
-          const chip = (t: { name: string; color: string }) => (
+          const chip = (t: { name: string }) => (
             <Chip key={t.name} as="button" size="xs" selected={teamSel.has(t.name)} className="whitespace-nowrap"
               onClick={() => setTeamSel(prev => { const n = new Set(prev); if (n.has(t.name)) n.delete(t.name); else n.add(t.name); return n })}>
               {t.name}

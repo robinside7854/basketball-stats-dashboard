@@ -10,7 +10,6 @@ import { toast } from 'sonner'
 import { Loader2, RotateCcw, GripVertical, Crown } from 'lucide-react'
 import SectionCard from '@/components/league/ui/SectionCard'
 import { UNIFORMS, UNIFORM_LABEL, type Uniform } from '@/lib/league/uniformPhoto'
-import { swatchEdge } from '@/lib/util/contrastColor'
 import { monthsBetween, monthLabel, monthOf } from '@/lib/league/monthlyRoster'
 import type { Quarter } from '@/types/league'
 import type { Team } from '../_types'
@@ -116,7 +115,6 @@ export default function MonthlyRosterPanel({ leagueId, quarters, teams, teamOver
   }, [leagueId, qId, month])
 
   const teamName = (tid: string) => teamOverrides[qId]?.[tid]?.name ?? teams.find(t => t.id === tid)?.name ?? '팀'
-  const teamColor = (tid: string) => teamOverrides[qId]?.[tid]?.color ?? teams.find(t => t.id === tid)?.color ?? '#888888'
 
   const regularTeamOf = (r: Row) => (r.team_id && r.is_regular ? r.team_id : null)
   const quarterRegularTeamOf = (r: Row) => (r.quarter_team_id && r.quarter_is_regular ? r.quarter_team_id : null)
@@ -276,7 +274,6 @@ export default function MonthlyRosterPanel({ leagueId, quarters, teams, teamOver
           >
             {columns.map(c => {
               const isNone = c.key === NONE
-              const color = isNone ? null : teamColor(c.key)
               return (
                 <div
                   key={c.key}
@@ -295,9 +292,6 @@ export default function MonthlyRosterPanel({ leagueId, quarters, teams, teamOver
                   }`}
                 >
                   <p className="flex items-center gap-2 font-black text-[var(--mm-ink)] pb-2">
-                    {color && (
-                      <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: color, boxShadow: swatchEdge(color) }} />
-                    )}
                     {isNone ? '정규 아님' : teamName(c.key)}
                     <span className="text-sm font-bold text-[var(--mm-muted)]">{c.players.length}명</span>
                   </p>

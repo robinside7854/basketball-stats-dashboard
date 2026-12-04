@@ -1,5 +1,5 @@
 // 선수 카드 머리의 소속팀 (2026-10-16 사용자 피드백 — 「카드 어디에도 소속팀이 없다」).
-//   · PlayerTeamLine — 현 소속팀(지금 분기 기준)을 가장 먼저 크게: 팀 색 점 + 팀명, 비정규면 「비정규」.
+//   · PlayerTeamLine — 현 소속팀(지금 분기 기준)을 가장 먼저 크게: 팀명, 비정규면 「비정규」(팀 색 점은 2026-12-04 팀 색 폐지로 뺐다).
 //   · PlayerTeamHistory — 분기별 소속을 분기마다 한 칸(팀 색 띠 + 분기 + 팀명). 지금 분기는 노란 테두리.
 //   데이터는 detail 라우트의 current_team / team_history — 팀명은 (team_id, quarter_id) 정체성으로 이미 풀려 온다.
 import { useState } from 'react'
@@ -19,20 +19,9 @@ export interface TeamHistoryEntry {
 }
 export type CurrentTeam = TeamHistoryEntry
 
-function Dot({ color, size = 10 }: { color: string | null; size?: number }) {
-  return (
-    <span
-      aria-hidden
-      className="inline-block shrink-0 rounded-full"
-      style={{ width: size, height: size, background: color ?? 'var(--mm-muted)', border: '1px solid var(--mm-rule)' }}
-    />
-  )
-}
-
 export default function PlayerTeamLine({ team, className = '' }: { team: CurrentTeam; className?: string }) {
   return (
     <div className={`flex items-center gap-1.5 flex-wrap min-w-0 ${className}`}>
-      <Dot color={team.color} size={12} />
       <span className="font-jersey text-lg sm:text-xl font-black leading-tight break-keep" style={{ color: 'var(--mm-ink)' }}>
         {team.team_name ?? '소속 팀 없음'}
       </span>

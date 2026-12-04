@@ -28,11 +28,13 @@ import DraftChat from '@/components/league/DraftChat'
 import BgmVolumeControl from '@/components/league/BgmVolumeControl'
 import { EXTENSION_SECONDS, AUTOPICK_GRACE_SECONDS } from '@/lib/draftTimer'
 import { primeAudio, playMyTurnBeep, playBeep } from '@/lib/draftSounds'
-import { edgeOnLight, textOnBg, teamInk, maxTintAlphaForLightText, swatchEdge } from '@/lib/util/contrastColor'
 import { useVisiblePolling } from '@/lib/hooks/useVisiblePolling'
 import { positionShortOf } from '@/lib/league/positionGroup'
 import { prefetchVoice, say, setVoiceOn, stopVoice, teamClip, onVoiceFail, primeVoice } from '@/lib/draftVoice'
 import { playBgm, playSfx, resumeBgm } from '@/lib/draftSound'
+
+/** 드래프트 무대 강조색 — 팀 색 대신 한 가지(2026-12-04 운영진) */
+const DRAFT_STAGE_ACCENT = '#f5c400'
 
 interface Team { id: string; name: string; color: string }
 interface Player { id: string; name: string; number: number | null; position: string | null; plus_one: boolean }
@@ -214,6 +216,8 @@ export default function DraftPortalClient({
     if (typeof d?.server_time_ms === 'number') serverOffsetMsRef.current = d.server_time_ms - Date.now()
     if (typeof d?.v === 'string') versionRef.current = d.v
     lastFullAtRef.current = Date.now()
+    // 팀 색 개념 폐지(2026-12-04 운영진) — 드래프트 무대의 빛·테두리는 팀마다 다른 색 대신 리그 노랑 한 가지
+    if (Array.isArray(d.teams)) d = { ...d, teams: (d.teams as Array<Record<string, unknown>>).map(t => ({ ...t, color: DRAFT_STAGE_ACCENT })) }
     setState(d as unknown as DraftState)
   }, [])
   /** 전체 받기 — 첫 화면·내가 무언가를 누른 뒤 */
@@ -413,7 +417,7 @@ export default function DraftPortalClient({
       pickNumber: latest.pick_number,
       roundNumber: latest.round_number,
       teamName: team?.name ?? '?',
-      teamColor: team?.color ?? '#6b7280',
+      teamColor: DRAFT_STAGE_ACCENT,
       playerName: latest.player_name,
       playerNumber: latest.player_number,
       playerPosition: latest.player_position,
@@ -434,7 +438,7 @@ export default function DraftPortalClient({
         pickNumber: latest.pick_number,
         playerName: latest.player_name,
         teamName: team?.name ?? '상대 팀',
-        teamColor: team?.color ?? '#6b7280',
+        teamColor: DRAFT_STAGE_ACCENT,
       })
       toast.warning(`${latest.player_name} 선수를 ${team?.name ?? '상대 팀'}에 빼앗겼습니다 — 다시 골라 주세요`, {
         duration: 4000,
@@ -1017,14 +1021,8 @@ export default function DraftPortalClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isMyTurn, draft?.status, onlyAvailablePlayerId, auth, picking, draftId, cancelLastPickTimer])
 
-  // 내 차례 배경 틴팅 — 외곽 래퍼에만 적용 (안쪽 카드는 영향 X).
-  // 강한 블렌드(80%~A6)로 팀 컬러가 확실히 지배해 절대 놓치지 않도록.
-  // 텍스트는 흰색 + text-shadow 로 안전 (안쪽 카드는 자체 bg 유지하므로 본문 가독성 OK).
-  const myTurnColor = isMyTurn && myTeam?.color ? myTeam.color : null
-  // 「내 차례」 틴트는 화면 **전체 배경**이다. 설계값 0.7 을 그대로 쓰면 빅현욱(#ffffff)에서
-  // 표면이 #9d9d9d 가 되어 그 위 흰 글자가 2.1:1 로 무너진다(실측). 팀별로 알파 상한을 재서
-  // 어두운 팀은 설계값 그대로, 밝은 팀만 옅게 깐다 — 색은 남기고 글자는 살린다.
-  const tintA = myTurnColor ? maxTintAlphaForLightText(myTurnColor) : 0.7
+  // 내 차례 — 외곽 래퍼가 살짝 밝아졌다 돌아온다(팀 색 틴트는 2026-12-04 팀 색 폐지로 뺐다)
+  const myTurnOn = isMyTurn && !!myTeam
 
   // ────────────────── 선수 선택 모달 자동 오픈 ──────────────────
   // 내 차례가 되면 pick_deadline 당 딱 한 번 자동으로 연다. 사용자가 닫았는데 폴링(1.5초)마다
@@ -1141,7 +1139,7 @@ export default function DraftPortalClient({
     const p = [...(state?.picks ?? [])].sort((a, b) => b.pick_number - a.pick_number)[0]
     if (!p) return null
     const t = state?.teams.find(x => x.id === p.team_id)
-    return { team: t?.name ?? '', color: t?.color ?? null, player: p.player_name, round: p.round_number }
+    return { team: t?.name ?? '', player: p.player_name, round: p.round_number }
   }, [state?.picks, state?.teams])
   // 목소리 미리 받기 — 진행 중 · 목소리 켠 기기만(팀·선수 사이 틈을 없앤다)
   const poolKey = (state?.available_players ?? []).map(p => p.id).join(',')
@@ -1247,7 +1245,7 @@ export default function DraftPortalClient({
 
   return (
     <div
-      className={`max-w-screen-2xl mx-auto transition-[padding] duration-200 ${safeAreaPadding} ${myTurnColor ? 'is-my-turn' : ''}`}
+      className={`max-w-screen-2xl mx-auto transition-[padding] duration-200 ${safeAreaPadding} ${myTurnOn ? 'is-my-turn' : ''}`}
       style={outerStyle}
     >
       {/* 상단 고정 1줄 상태 바 — 스크롤해도 "지금 누구 차례, 몇 초 남았나"가 사라지지 않게 */}
@@ -1256,7 +1254,6 @@ export default function DraftPortalClient({
           className="sticky z-30 mb-2 rounded-lg px-3 py-2 min-h-11 flex flex-wrap items-center gap-x-2 gap-y-1 bg-[var(--mm-panel)] border border-[var(--mm-rule)]"
           style={{ top: 'env(safe-area-inset-top, 0px)' }}
         >
-          <span className="w-3 h-3 rounded-full shrink-0 border" style={{ backgroundColor: teamInk(currentTeam?.color).bg, borderColor: teamInk(currentTeam?.color).border }} aria-hidden />
           <span className="text-base font-bold text-[var(--mm-ink)] whitespace-nowrap">{currentTeam?.name ?? '대기 중'}</span>
           {isMyTurn && (
             <span className="shrink-0 px-2 py-0.5 rounded-md bg-[var(--mm-positive-bg)] text-[var(--mm-positive-fg)] border border-[var(--mm-positive)] text-sm font-black">내 차례</span>
@@ -1295,12 +1292,8 @@ export default function DraftPortalClient({
       {/* 가로채기 배너 — 현황 바 바로 아래(z-20), 3초 후 스스로 사라진다 */}
       <DraftStealBanner data={stealBanner} onDone={clearStealBanner} />
       {/* 내 차례 펄스 keyframes — 콜아웃 카드 + 외곽 래퍼에서 사용 */}
-      {myTurnColor && (
+      {myTurnOn && (
         <style>{`
-          @keyframes myTurnPulse {
-            0%, 100% { box-shadow: 0 0 0 1px ${myTurnColor}66, 0 0 24px ${myTurnColor}44; }
-            50%      { box-shadow: 0 0 0 2px ${myTurnColor}aa, 0 0 48px ${myTurnColor}88; }
-          }
           @keyframes myTurnBrightPulse {
             0%, 100% { filter: brightness(1); }
             50%      { filter: brightness(1.08); }
@@ -1313,7 +1306,6 @@ export default function DraftPortalClient({
           }
           @media (prefers-reduced-motion: reduce) {
             .is-my-turn { animation: none !important; }
-            .is-my-turn [style*="myTurnPulse"] { animation: none !important; }
           }
         `}</style>
       )}
@@ -1723,7 +1715,6 @@ export default function DraftPortalClient({
           overShow={showLottery}
           // 모바일에서 채팅을 열면 타이머·픽 버튼이 완전히 가려진다 → 패널 상단에 얇은 현황 띠
           currentTeamName={state.draft.status === 'in_progress' ? (currentTeam?.name ?? null) : null}
-          currentTeamColor={currentTeam?.color ?? null}
           remainingSeconds={state.draft.status === 'in_progress' ? remainingSeconds : null}
           isMyTurn={isMyTurn}
           lastPick={lastPickLine}
@@ -1873,7 +1864,6 @@ function ReadyPanel({
               ready ? 'bg-[var(--mm-positive-bg)] border-[var(--mm-positive)] text-[var(--mm-positive-fg)]' : 'bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink-soft)]'
             }`}>
               {ready ? <CheckCircle2 size={14} className="shrink-0" /> : <Circle size={14} className="shrink-0" />}
-              <div className="w-2 h-2 rounded-full shrink-0 border" style={{ backgroundColor: teamInk(t.color).bg, borderColor: teamInk(t.color).border }} />
               <span>{t.name} 단장</span>
             </span>
           )
@@ -1923,8 +1913,7 @@ function LotteryWaitScreen({ teams, draftOrder, isSupervisor, onStartLottery, ac
         {/* 참가 팀들 표시 */}
         <div className="grid gap-1.5 sm:gap-2 mb-6 mx-auto max-w-xl" style={{ gridTemplateColumns: `repeat(${teams.length}, minmax(0, 1fr))` }}>
           {teams.map(t => (
-            <div key={t.id} className="px-1 sm:px-3 py-2 rounded-lg bg-[var(--mm-panel)] border-2 text-[13px] sm:text-base font-bold motion-safe:animate-pulse whitespace-nowrap text-center" style={{ borderColor: edgeOnLight(t.color) }}>
-              <div className="w-2 h-2 inline-block rounded-full mr-2" style={{ background: t.color, boxShadow: swatchEdge(t.color) }} />
+            <div key={t.id} className="px-1 sm:px-3 py-2 rounded-lg bg-[var(--mm-panel)] border-2 border-[var(--mm-rule)] text-[13px] sm:text-base font-bold motion-safe:animate-pulse whitespace-nowrap text-center">
               {t.name}
             </div>
           ))}
@@ -1975,8 +1964,7 @@ function LotteryDoneScreen({ teams, draftOrder, odds, isSupervisor, onStartDraft
             return (
               <div
                 key={`${tid}-${idx}`}
-                className="flex items-center justify-center gap-1 sm:gap-2 px-1 sm:px-3 py-2 sm:py-2.5 rounded-xl min-w-0 whitespace-nowrap"
-                style={{ background: teamInk(t?.color).bg, color: textOnBg(teamInk(t?.color).bg), boxShadow: swatchEdge(t?.color) }}
+                className="flex items-center justify-center gap-1 sm:gap-2 px-1 sm:px-3 py-2 sm:py-2.5 rounded-xl min-w-0 whitespace-nowrap bg-[var(--mm-panel-alt)] text-[var(--mm-ink)] border border-[var(--mm-rule)]"
               >
                 <span className="text-xl sm:text-3xl font-black tabular-nums shrink-0" style={{ fontFamily: 'var(--font-bebas, sans-serif)' }}>
                   {idx + 1}
@@ -2054,10 +2042,8 @@ function TeamPickRoster({ teams, picks, draftOrder, poolSize, pickDurations }: {
             <div
               key={t.id}
               className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-3"
-              style={{ borderTopColor: t.color, borderTopWidth: 3 }}
             >
               <div className="flex items-center gap-2 mb-2 min-w-0">
-                <div className="w-2.5 h-2.5 rounded-full shrink-0 border" style={{ backgroundColor: teamInk(t.color).bg, borderColor: teamInk(t.color).border }} />
                 <p className="text-base font-bold text-[var(--mm-ink)] truncate">{t.name}</p>
                 <span className="text-xs text-[var(--mm-muted)] ml-auto font-mono shrink-0 tabular-nums">{list.length}명</span>
               </div>

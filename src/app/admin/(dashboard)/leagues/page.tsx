@@ -191,11 +191,6 @@ export default function AdminLeaguesPage() {
               {/* 팀 헤더 — 미라클모닝농구단처럼 대회가 여러 개여도 팀은 한 번만 나온다.
                   375px 에서는 요약·설정이 한 줄에 안 들어가 화면 밖으로 밀렸다 → 접히게 한다. */}
               <div className="flex items-center gap-3 flex-wrap px-4 sm:px-5 py-3.5 bg-[var(--mm-panel-alt)] border-b border-[var(--mm-rule)]">
-                <span
-                  className="w-3 h-3 rounded-full shrink-0"
-                  style={{ backgroundColor: group.team?.accent_color ?? 'var(--mm-muted)' }}
-                  aria-hidden
-                />
                 <div className="flex-1 min-w-0 basis-40">
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="font-semibold text-[var(--mm-ink)]">{group.team?.name ?? '(팀 정보 없음)'}</p>

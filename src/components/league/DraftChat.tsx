@@ -4,7 +4,6 @@ import { Send, MessageCircle, ShieldCheck, X, AlertTriangle } from 'lucide-react
 import { playChatDing } from '@/lib/draftSounds'
 import { createClient } from '@/lib/supabase/client'
 import { useVisiblePolling } from '@/lib/hooks/useVisiblePolling'
-import { textOnBg, accentOrInk, swatchEdge } from '@/lib/util/contrastColor'
 
 interface Team { id: string; name: string; color: string }
 interface ChatMsg {
@@ -38,17 +37,16 @@ interface Props {
   overShow?: boolean
   /** 모바일 상단 현황 띠 — 채팅이 화면을 덮는 동안에도 누구 차례·몇 초인지 보이게 */
   currentTeamName?: string | null
-  currentTeamColor?: string | null
   remainingSeconds?: number | null
   isMyTurn?: boolean
   /** 방금 지명 — 채팅을 연 동안에도 진행을 알게 */
-  lastPick?: { team: string; color: string | null; player: string; round: number } | null
+  lastPick?: { team: string; player: string; round: number } | null
 }
 
 const POLL_MS = 2500
 const DING_COOLDOWN_MS = 1500
 
-export default function DraftChat({ leagueId, draftId, authedCode, teams, authedRole, authedTeamId, authedLabel, open: openProp, onOpenChange, currentTeamName, currentTeamColor, remainingSeconds, isMyTurn, lastPick, pinned = true, overShow = false }: Props) {
+export default function DraftChat({ leagueId, draftId, authedCode, teams, authedRole, authedTeamId, authedLabel, open: openProp, onOpenChange, currentTeamName, remainingSeconds, isMyTurn, lastPick, pinned = true, overShow = false }: Props) {
   const [msgs, setMsgs] = useState<ChatMsg[]>([])
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
@@ -339,7 +337,6 @@ export default function DraftChat({ leagueId, draftId, authedCode, teams, authed
           PC 는 본문이 옆에 그대로 있으므로 숨긴다. */}
       {currentTeamName && (
         <div className="lg:hidden px-3 py-2 min-h-11 flex items-center gap-2 border-b border-[var(--mm-rule)] bg-[var(--mm-panel)]">
-          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: currentTeamColor ?? 'var(--mm-muted)' }} aria-hidden />
           <span className="text-sm font-bold text-[var(--mm-ink)] whitespace-nowrap">{currentTeamName}</span>
           {isMyTurn && <span className="shrink-0 px-2 py-0.5 rounded bg-[var(--mm-positive-bg)] text-[var(--mm-positive-fg)] border border-[var(--mm-positive)] text-sm font-black">내 차례</span>}
           {remainingSeconds != null && (
@@ -353,7 +350,6 @@ export default function DraftChat({ leagueId, draftId, authedCode, teams, authed
       {lastPick && (
         <div className="lg:hidden px-3 py-1.5 flex flex-wrap items-center gap-x-1.5 border-b border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] text-sm">
           <span className="text-[var(--mm-muted)] whitespace-nowrap">방금 지명 · {lastPick.round}라운드</span>
-          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: lastPick.color ?? 'var(--mm-muted)' }} aria-hidden />
           <span className="font-bold text-[var(--mm-ink)] whitespace-nowrap">{lastPick.team}</span>
           <span className="font-black text-[var(--mm-ink)] whitespace-nowrap">→ {lastPick.player}</span>
         </div>
@@ -373,21 +369,17 @@ export default function DraftChat({ leagueId, draftId, authedCode, teams, authed
         {msgs.map(m => {
           const team = m.team_id ? teamMap[m.team_id] : null
           const isSup = m.sender_role === 'supervisor'
-          // hex 문자열이 accentOrInk·`color + '33'` 색연산에 들어가므로 CSS 변수를 못 쓴다
-          const color = isSup ? '#f59e0b' : (team?.color ?? '#A8A29E')
           const mine = isMine(m)
           return (
             <div key={`chat-${m.id}`} className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
               <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-                {isSup ? <ShieldCheck size={14} style={{ color }} /> : <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: color, boxShadow: swatchEdge(color) }} />}
-                <span className="text-xs font-bold" style={{ color: accentOrInk(color) }}>
+                {isSup && <ShieldCheck size={14} className="text-[var(--mm-yellow-strong)]" />}
+                <span className="text-xs font-bold text-[var(--mm-ink)]">
                   {isSup ? (m.sender_label.startsWith('총무') ? m.sender_label : `총무 · ${m.sender_label}`) : `${team?.name ?? ''} · ${m.sender_label}`}
                 </span>
                 <span className="text-xs text-[var(--mm-muted)]">{new Date(m.created_at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}</span>
               </div>
-              {/* 팀 컬러가 흰색이면 하드코딩 text-[var(--mm-ink)] 가 사라진다 → textOnBg 로 대비색 결정 (2026-08-08 핫픽스) */}
-              <div className={`max-w-[85%] px-3 py-2 rounded-2xl text-sm sm:text-base break-words leading-relaxed ${mine ? 'rounded-tr-sm' : 'rounded-tl-sm bg-[var(--mm-panel-alt)] text-[var(--mm-ink)]'}`}
-                style={mine ? { backgroundColor: color + '33', border: `1px solid ${color}66`, color: 'var(--mm-ink)' } : undefined}>
+              <div className={`max-w-[85%] px-3 py-2 rounded-2xl text-sm sm:text-base break-words leading-relaxed text-[var(--mm-ink)] ${mine ? 'rounded-tr-sm bg-[var(--mm-yellow-soft)] border border-[var(--mm-rule)]' : 'rounded-tl-sm bg-[var(--mm-panel-alt)]'}`}>
                 {m.message}
               </div>
             </div>

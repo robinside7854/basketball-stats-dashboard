@@ -151,12 +151,11 @@ export default function HighlightsFilterBar({
                   disabled={off}
                   onClick={() => setTeam(active ? null : t.id)}
                   className={`px-3 py-1.5 min-h-[36px] text-xs font-bold transition-colors inline-flex items-center gap-1.5 ${off ? '' : 'cursor-pointer'}`}
-                  style={chip(active, t.color || undefined, off)}
+                  style={chip(active, undefined, off)}
                   aria-pressed={active}
                   aria-disabled={off}
                   title={off ? offTitle : undefined}
                 >
-                  {t.color && <span aria-hidden className="inline-block w-2 h-2 rounded-full" style={{ background: t.color, boxShadow: swatchEdge(t.color) }} />}
                   {t.name}
                   <span className="text-xs opacity-80">{n}</span>
                 </button>

@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Loader2, Plus, Users, ShieldCheck, Clock } from 'lucide-react'
-import { swatchEdge } from '@/lib/util/contrastColor'
 import { FEATURE_KEYS, FEATURE_LABELS, type ClubFeatures } from '@/lib/club/features'
 
 type ClubItem = {
@@ -48,7 +47,7 @@ export default function ClubList() {
             <div className="flex items-center gap-3">
               {c.logo_url
                 ? <img src={c.logo_url} alt="" className="w-10 h-10 rounded-lg object-contain bg-[var(--mm-panel-alt)]" />
-                : <span className="w-10 h-10 rounded-lg shrink-0" style={{ backgroundColor: c.accent_color ?? '#3b82f6', boxShadow: swatchEdge(c.accent_color ?? '#3b82f6') }} />}
+                : <span aria-hidden className="w-10 h-10 rounded-lg shrink-0 inline-flex items-center justify-center bg-[var(--mm-panel-alt)] border border-[var(--mm-rule)] text-[var(--mm-muted)]"><Users size={18} /></span>}
               <div className="min-w-0 flex-1">
                 <p className="font-bold text-[var(--mm-ink)] break-keep">{c.name}</p>
                 <p className="text-xs text-[var(--mm-muted)]">{c.org_slug}{c.sub_slug && c.sub_slug !== 'main' ? ` / ${c.sub_slug}` : ''} · {c.is_public ? '공개' : '비공개'}</p>
