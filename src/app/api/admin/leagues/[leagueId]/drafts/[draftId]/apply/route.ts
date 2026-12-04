@@ -26,6 +26,18 @@ export async function POST(
   if (d.status !== 'completed') return NextResponse.json({ error: '드래프트가 끝난 뒤에 반영할 수 있어요' }, { status: 409 })
   if (d.applied_at) return NextResponse.json({ error: '이미 반영했어요' }, { status: 409 })
 
+  // 중간에 끝낸(강제 종료) 드래프트면 안 뽑힌 사람이 남는다 — 운영진이 알고 누르게(2026-12-04 점검).
+  //   종전엔 뽑힌 사람만 조용히 반영돼, 남은 사람은 소속 없이 빠진 줄 몰랐다.
+  const body = await req.json().catch(() => ({})) as { allow_partial?: boolean }
+  const [{ count: poolCount }, { count: pickCount }] = await Promise.all([
+    supabase.from('league_draft_pool').select('league_player_id', { count: 'exact', head: true }).eq('draft_id', draftId),
+    supabase.from('league_draft_picks').select('id', { count: 'exact', head: true }).eq('draft_id', draftId),
+  ])
+  const left = Math.max(0, (poolCount ?? 0) - (pickCount ?? 0))
+  if (left > 0 && body.allow_partial !== true) {
+    return NextResponse.json({ error: `아직 안 뽑힌 선수 ${left}명이 있어요`, unpicked: left }, { status: 409 })
+  }
+
   const actor = await resolveAuditActor(req, { leagueId }).catch(() => null)
   const label = actor?.label ?? '운영진'
   // 먼저 「반영함」으로 표시한다(그 값일 때만) — 두 사람이 동시에 눌러도 한 번만 쓴다

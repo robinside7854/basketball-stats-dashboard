@@ -11,3 +11,11 @@ export async function draftQuarterStarted(sb: SupabaseClient, quarterId: string)
 }
 
 export const STARTED_QUARTER_MSG = '이미 시작한 분기라 실전 드래프트의 팀장·소속을 바꿀 수 없어요 — 시험 세션으로 연습해 주세요'
+
+/** 이 분기 단장 코드를 모두 끈다(2026-12-04 점검) — 시험 세션 팀장이 받은 코드가 실전 세션까지 살아 있어,
+ *  실전 팀장이 들어오기 전엔 시험 팀장이 그 팀 지명을 할 수 있었다. 새 세션·세션 삭제·팀장 변경 때 부른다.
+ *  진짜 팀장은 로그인하면 /me 가 자기 코드를 다시 켜 준다(픽 기록이 코드 id 를 가리켜 지우지는 않는다). */
+export async function deactivateManagerCodes(sb: SupabaseClient, leagueId: string, quarterId: string): Promise<void> {
+  await sb.from('league_draft_codes').update({ is_active: false })
+    .eq('league_id', leagueId).eq('quarter_id', quarterId).eq('role', 'manager')
+}

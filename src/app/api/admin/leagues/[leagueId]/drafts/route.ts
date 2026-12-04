@@ -32,7 +32,7 @@ import { isDraftManager, isDraftSessionController } from '@/lib/draftManagerAuth
 import { logAudit } from '@/lib/audit'
 import { featureOnForLeague } from '@/lib/club/settings'
 import { scopeProblem } from '@/lib/league/scopeCheck'
-import { draftQuarterStarted, STARTED_QUARTER_MSG } from '@/lib/draft/quarterGuard'
+import { draftQuarterStarted, STARTED_QUARTER_MSG, deactivateManagerCodes } from '@/lib/draft/quarterGuard'
 
 export async function POST(
   req: Request,
@@ -161,6 +161,9 @@ export async function POST(
     })
     return NextResponse.json({ error: `풀 저장 실패: ${poolErr.message}` }, { status: 500 })
   }
+
+  // 지난 세션(시험 포함)의 단장 코드는 끈다 — 이 세션 팀장이 로그인하면 /me 가 다시 켠다
+  await deactivateManagerCodes(supabase, leagueId, body.quarter_id)
 
   // ⚠ 여기가 감사 05 가 "반쪽" 이라고 지적한 자리다. 위 created_by 는 CEO 세션일 때만
   //   이메일이 찍히고 PIN·감독관 코드로 만들면 NULL 이라, 기록이 있는 것처럼 보이지만

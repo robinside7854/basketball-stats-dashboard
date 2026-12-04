@@ -16,6 +16,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/admin'
 import { verifyDraftCode } from '@/lib/leagueDraftAuth'
 import { resolveTeamId } from '@/lib/league/teamScope'
+import { graceOver } from '@/lib/draft/autoPick'
 
 interface DraftRow {
   id: string
@@ -31,6 +32,7 @@ interface DraftRow {
   /** 리허설 세션 — true 면 분기 멤버십(league_player_quarters)을 쓰지 않는다 */
   is_test: boolean
   started_at: string | null
+  pick_deadline: string | null
 }
 
 /**
@@ -66,7 +68,7 @@ export async function POST(
   // 드래프트 조회
   const { data: draft } = await supabase
     .from('league_drafts')
-    .select('id, league_id, quarter_id, status, draft_order, current_pick_index, current_round, total_picks, method, pick_seconds, is_test, started_at')
+    .select('id, league_id, quarter_id, status, draft_order, current_pick_index, current_round, total_picks, method, pick_seconds, is_test, started_at, pick_deadline')
     .eq('id', draftId)
     .eq('league_id', leagueId)
     .maybeSingle()
@@ -78,6 +80,12 @@ export async function POST(
   // 첫 픽은 시작 안내(약 9초)가 끝난 뒤에만(2026-12-03 운영진 — 픽이 먼저 되고 안내가 뒤늦게 나왔다)
   if (d.total_picks === 0 && d.started_at && Date.now() < new Date(d.started_at).getTime() + 9_000) {
     return NextResponse.json({ error: '시작 안내 중이에요. 잠시 뒤에 지명해 주세요.' }, { status: 409 })
+  }
+
+  // 마감 + 유예(10초)까지 지났으면 손 지명은 받지 않는다(2026-12-04 점검) — 그때부터는 자동 지명 차례다.
+  //   종전엔 시간 제한 없이 받아, 자동 지명과 손 지명이 같은 차례를 두고 다퉜다. 3초는 화면·네트워크 여유.
+  if (graceOver(d.pick_deadline, Date.now(), 3_000)) {
+    return NextResponse.json({ error: '시간이 지나 자동 지명 중이에요' }, { status: 409 })
   }
 
   // 단장 코드 검증

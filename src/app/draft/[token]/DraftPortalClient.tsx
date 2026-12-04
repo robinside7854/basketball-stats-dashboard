@@ -30,7 +30,6 @@ import BgmVolumeControl from '@/components/league/BgmVolumeControl'
 import { EXTENSION_SECONDS, AUTOPICK_GRACE_SECONDS } from '@/lib/draftTimer'
 import { primeAudio, playMyTurnBeep, playBeep } from '@/lib/draftSounds'
 import { edgeOnLight, textOnBg, teamInk, teamAccentOnDark, maxTintAlphaForLightText, swatchEdge } from '@/lib/util/contrastColor'
-import { createClient } from '@/lib/supabase/client'
 import { useVisiblePolling } from '@/lib/hooks/useVisiblePolling'
 import { positionShortOf } from '@/lib/league/positionGroup'
 import { prefetchVoice, say, setVoiceOn, stopVoice, teamClip, onVoiceFail, primeVoice } from '@/lib/draftVoice'
@@ -211,44 +210,48 @@ export default function DraftPortalClient({
     return () => { cancelled = true }
   }, [leagueId, draftId, authKey, embedded])
 
+  // 마지막으로 받은 상태의 「판 번호」 — 가벼운 확인에 실어 보내 바뀌었을 때만 전체를 받는다(2026-12-04 점검 3단계)
+  const versionRef = useRef<string>('')
+  const lastFullAtRef = useRef<number>(0)
+  const applyState = useCallback((d: { server_time_ms?: number; v?: string } & Record<string, unknown>) => {
+    // 서버 시각과 로컬 시각 오프셋 보정 — RTT 만큼의 작은 노이즈가 있지만
+    // ±수십초 단위 시계 오차에 비해 무시할 수 있어 충분히 안전.
+    if (typeof d?.server_time_ms === 'number') serverOffsetMsRef.current = d.server_time_ms - Date.now()
+    if (typeof d?.v === 'string') versionRef.current = d.v
+    lastFullAtRef.current = Date.now()
+    setState(d as unknown as DraftState)
+  }, [])
+  /** 전체 받기 — 첫 화면·내가 무언가를 누른 뒤 */
   const fetchState = useCallback(async () => {
     try {
       const r = await fetch(`/api/leagues/${leagueId}/drafts/current?quarterId=${quarterId}`, { cache: 'no-store' })
       if (!r.ok) return
-      const d = await r.json()
-      // 서버 시각과 로컬 시각 오프셋 보정 — RTT 만큼의 작은 노이즈가 있지만
-      // ±수십초 단위 시계 오차에 비해 무시할 수 있어 충분히 안전.
-      if (typeof d?.server_time_ms === 'number') {
-        serverOffsetMsRef.current = d.server_time_ms - Date.now()
-      }
-      setState(d)
+      applyState(await r.json())
     } catch { /* ignore */ }
-  }, [leagueId, quarterId])
+  }, [leagueId, quarterId, applyState])
+  /** 가벼운 확인 — 바뀐 게 없으면 판 번호·서버 시각만 온다. 15초마다 한 번은 전체(풀·팀장 같은 칸도 맞추게). */
+  const pollState = useCallback(async () => {
+    const stale = Date.now() - lastFullAtRef.current > 15_000
+    const v = stale ? '' : versionRef.current
+    try {
+      const r = await fetch(`/api/leagues/${leagueId}/drafts/current?quarterId=${quarterId}&light=1&v=${encodeURIComponent(v)}`, { cache: 'no-store' })
+      if (!r.ok) return
+      const d = await r.json()
+      if (d?.same) {
+        if (typeof d.server_time_ms === 'number') serverOffsetMsRef.current = d.server_time_ms - Date.now()
+        return
+      }
+      applyState(d)
+    } catch { /* ignore */ }
+  }, [leagueId, quarterId, applyState])
 
   useEffect(() => { fetchState() }, [fetchState])
   // 탭이 숨겨지면 멈추고, 다시 보이면 즉시 1회 가져온 뒤 재개 (useVisiblePolling).
   // 완료된 드래프트는 60초 — 결과 화면을 띄워 둔 탭이 1.5초마다 서버를 부르던 것(CPU 한도 초과 원인).
-  useVisiblePolling(fetchState, state?.draft?.status === 'completed' ? 60_000 : POLL_INTERVAL_MS)
-
-  // ────────────────── Supabase Realtime 구독 ──────────────────
-  // 1.5s 폴링은 안전망. websocket 으로 league_drafts / league_draft_picks
-  // INSERT·UPDATE 를 받자마자 fetchState() 호출 → 클라이언트 간 체감 지연 <200ms.
-  // RLS 가 막아도 폴링 fallback 으로 정상 동작.
-  useEffect(() => {
-    if (!draftId) return
-    const supabase = createClient()
-    const channel = supabase.channel(`draft_realtime_${draftId}`)
-    let cancelled = false
-    const refetch = () => { if (!cancelled) fetchState() }
-    channel
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'league_drafts', filter: `id=eq.${draftId}` }, refetch)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'league_draft_picks', filter: `draft_id=eq.${draftId}` }, refetch)
-      .subscribe()
-    return () => {
-      cancelled = true
-      try { supabase.removeChannel(channel) } catch { /* ignore */ }
-    }
-  }, [draftId, fetchState])
+  // 관전자는 2.5초 — 누를 일이 없어 조금 늦어도 된다.
+  // ※ 예전 Supabase 실시간 구독은 지웠다(2026-12-04) — 드래프트 표가 실시간 배포 목록에 없고 읽기 정책도 없어
+  //   한 번도 알림이 오지 않았다. 연결만 30개씩 열고 있었다.
+  useVisiblePolling(pollState, state?.draft?.status === 'completed' ? 60_000 : auth ? POLL_INTERVAL_MS : 2_500)
 
   // 코드 입력 → lookup-code 로 본인 식별
   async function submitCode() {
@@ -1124,7 +1127,7 @@ export default function DraftPortalClient({
   // 시작 안내(약 9초) 동안은 첫 픽 창을 열지 않는다 — 서버도 그동안 첫 픽을 막는다(2026-12-03 운영진)
   const [introTick, setIntroTick] = useState(0)
   const introLeftMs = draftRow?.status === 'in_progress' && (draftRow.total_picks ?? 0) === 0 && draftRow.started_at
-    ? new Date(draftRow.started_at).getTime() + 10_000 - Date.now() : 0  // 서버(9초)보다 1초 여유 — 기기 시계 차이
+    ? new Date(draftRow.started_at).getTime() + 10_000 - getNow() : 0  // 서버(9초)보다 1초 여유 · 서버 시각 기준(2026-12-04 — 기기 시계가 틀리면 「멘트 중」이 너무 길거나 짧았다)
   useEffect(() => {
     if (introLeftMs <= 0) return
     const t = window.setTimeout(() => setIntroTick(x => x + 1), introLeftMs + 50)

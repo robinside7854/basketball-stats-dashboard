@@ -19,7 +19,7 @@ import { isDraftManager, isDraftSessionControllerByDraftId } from '@/lib/draftMa
 import { logAudit } from '@/lib/audit'
 import { cleanOdds } from '@/lib/draft/odds'
 import { scopeProblem } from '@/lib/league/scopeCheck'
-import { draftQuarterStarted, STARTED_QUARTER_MSG } from '@/lib/draft/quarterGuard'
+import { draftQuarterStarted, STARTED_QUARTER_MSG, deactivateManagerCodes } from '@/lib/draft/quarterGuard'
 
 export async function PATCH(
   req: Request,
@@ -104,6 +104,9 @@ export async function PATCH(
     }
   }
 
+  // 팀장이 바뀌었을 수 있다 — 옛 팀장의 단장 코드를 끈다(새 팀장은 로그인하면 /me 가 켠다)
+  if (Object.keys(leaders).length) await deactivateManagerCodes(supabase, leagueId, d.quarter_id)
+
   // 풀 교체 (팀장 제외)
   if (Array.isArray(body.pool_player_ids)) {
     const rawPool = body.pool_player_ids.filter(id => typeof id === 'string' && id && !leaderPlayerIds.has(id))
@@ -171,7 +174,9 @@ export async function DELETE(
     })
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
-  // 픽으로 만들어진 분기 멤버십이 함께 되돌아간다 — 몇 명이 영향받았는지 남긴다.
+  // 이 세션 팀장의 단장 코드도 끈다 — 다음 세션까지 살아 있으면 남의 팀을 지명할 수 있다
+  await deactivateManagerCodes(supabase, leagueId, d.quarter_id)
+  // 세션 삭제 기록(분기 소속은 건드리지 않는다 — revertedMemberships 는 늘 0).
   await logAudit({
     req, action: 'draft.delete', targetTable: 'league_drafts', targetId: draftId,
     leagueId, quarterId: d.quarter_id,

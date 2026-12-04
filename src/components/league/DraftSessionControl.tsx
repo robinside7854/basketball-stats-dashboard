@@ -345,6 +345,7 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
       title: '드래프트 결과를 리그에 반영할까요?',
       lines: [
         `뽑힌 ${draft.total_picks}명이 이 분기 정규 소속이 돼요.`,
+        ...(pool.length > draft.total_picks ? [`안 뽑힌 ${pool.length - draft.total_picks}명은 소속 없이 남아요.`] : []),
         '반영한 뒤에는 드래프트를 리셋할 수 없어요.',
         '소속을 고칠 때는 명단 탭 「편집」에서 해요.',
       ],
@@ -356,7 +357,10 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
   async function applyToLeague() {
     if (!draft) return
     setActing(true)
-    const res = await fetch(`/api/admin/leagues/${leagueId}/drafts/${draft.id}/apply`, { method: 'POST', headers: authHeaders })
+    // 확인 창에 안 뽑힌 사람 수를 이미 보였으므로 그대로 반영한다(서버는 이 표시 없이 오면 409)
+    const res = await fetch(`/api/admin/leagues/${leagueId}/drafts/${draft.id}/apply`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders }, body: JSON.stringify({ allow_partial: true }),
+    })
     setActing(false)
     const d = await res.json().catch(() => ({}))
     if (res.ok) { toast.success(`리그에 반영했어요 · ${d.applied ?? 0}명`); fetchData(true); onChanged?.() }

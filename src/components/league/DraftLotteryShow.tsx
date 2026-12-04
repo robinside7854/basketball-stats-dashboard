@@ -97,6 +97,7 @@ export default function DraftLotteryShow({
   useEffect(() => { onResultRef.current = onResult; onCloseRef.current = onClose })
   // 이미 끝난 판을 늦게 연 기기 — 효과음·결과 알림 없이 목록만
   const lateRef = useRef<boolean | null>(null)
+  const closeTimerRef = useRef<number | null>(null)
   const finish = useCallback(() => {
     if (doneRef.current) return
     doneRef.current = true
@@ -105,9 +106,11 @@ export default function DraftLotteryShow({
       try { playLotteryHorn() } catch { /* ignore */ }
       try { onResultRef.current?.() } catch { /* ignore */ }
     }
-    setTimeout(() => onCloseRef.current(), AUTO_CLOSE_MS)
+    // 화면이 먼저 닫히면 이 시계도 끈다(2026-12-04 점검 — 옛 추첨 화면의 시계가 새로 연 추첨 화면을 닫았다)
+    closeTimerRef.current = window.setTimeout(() => onCloseRef.current(), AUTO_CLOSE_MS)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  useEffect(() => () => { if (closeTimerRef.current != null) window.clearTimeout(closeTimerRef.current) }, [])
 
   // 시계 — 출발 뒤에만 돈다
   useEffect(() => {

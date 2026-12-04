@@ -17,12 +17,15 @@ import { createClient } from '@/lib/supabase/admin'
 import { canViewLeague } from '@/lib/auth/guard'
 import { resolveTeamId } from '@/lib/league/teamScope'
 import { newPickDeadline } from '@/lib/draftTimer'
+import { graceOver, runAutoPick } from '@/lib/draft/autoPick'
+import type { SupabaseClient } from '@supabase/supabase-js'
 
 /** 마감이 비어 있는 채로 이만큼 지나면 서버가 대신 시계를 건다(공개 연출 최장 13.5초 + 여유) */
 const STALL_GUARD_MS = 30_000
 
 interface DraftRow {
   id: string
+  quarter_id: string
   status: string
   draft_order: string[]
   current_pick_index: number
@@ -44,6 +47,45 @@ interface DraftRow {
   is_test: boolean
   /** 테스트 세션 전용 팀장 { team_id: league_player_id } — 실전 세션은 NULL (migration 116) */
   test_leaders: Record<string, string> | null
+}
+
+const DRAFT_COLS = 'id, quarter_id, status, draft_order, current_pick_index, current_round, total_picks, method, started_at, completed_at, pick_seconds, ready_state, lottery_odds, lottery_done, race_started_at, draw_started_at, pick_deadline, extensions_used, is_test, test_leaders, applied_at, voice_on'
+/** 서버 자동 지명은 화면들의 자동 지명(유예 끝 +0~2초)보다 조금 늦게 — 화면이 먼저 하면 그걸로 끝난다 */
+const SERVER_AUTOPICK_EXTRA_MS = 3_000
+
+/** 화면 새로고침 때마다 서버가 대신 해 두는 일(2026-12-04 점검 3단계) — 바뀐 게 있으면 true
+ *  ① 마감이 빈 채로 30초 → 시계를 건다(종전부터 있던 안전망)
+ *  ② 마감 + 유예가 끝났는데 아무도 안 뽑았다 → 무작위 자동 지명(단장·총무 화면이 모두 닫혀 있어도 멈추지 않게) */
+async function maintain(sb: SupabaseClient, leagueId: string, d: DraftRow): Promise<boolean> {
+  if (d.status !== 'in_progress') return false
+  if (!d.pick_deadline) {
+    const { data: last } = await sb.from('league_draft_picks').select('picked_at')
+      .eq('draft_id', d.id).order('pick_number', { ascending: false }).limit(1)
+    const lastAt = ((last ?? [])[0] as { picked_at?: string } | undefined)?.picked_at ?? d.started_at
+    const baseMs = lastAt ? new Date(lastAt).getTime() : NaN
+    if (!Number.isFinite(baseMs) || Date.now() - baseMs <= STALL_GUARD_MS) return false
+    const { data: bumped } = await sb.from('league_drafts')
+      .update({ pick_deadline: newPickDeadline(Date.now(), d.pick_seconds) })
+      .eq('id', d.id).eq('status', 'in_progress').is('pick_deadline', null)
+      .select('pick_deadline')
+    return !!bumped && bumped.length > 0
+  }
+  if (!graceOver(d.pick_deadline, Date.now(), SERVER_AUTOPICK_EXTRA_MS)) return false
+  const r = await runAutoPick(sb, leagueId, d, 'random')
+  return r.ok
+}
+
+/** 화면이 다시 받아야 하는지 가르는 값 — 진행에 쓰이는 칸이 하나라도 바뀌면 달라진다 */
+function versionOf(d: DraftRow | null): string {
+  if (!d) return 'none'
+  const x = d as DraftRow & { applied_at?: string | null; voice_on?: boolean | null }
+  return [
+    d.id, d.status, d.total_picks, d.current_pick_index, d.current_round, d.pick_deadline ?? '',
+    JSON.stringify(d.ready_state ?? {}), d.lottery_done ? 1 : 0, d.race_started_at ?? '', d.draw_started_at ?? '',
+    d.completed_at ?? '', x.applied_at ?? '', x.voice_on ? 1 : 0, d.pick_seconds,
+    JSON.stringify(d.extensions_used ?? {}), JSON.stringify(d.lottery_odds ?? {}), JSON.stringify(d.test_leaders ?? {}),
+    (d.draft_order ?? []).join(','),
+  ].join('|')
 }
 
 function computeCurrentTeam(d: DraftRow): string | null {
@@ -72,6 +114,17 @@ export async function GET(
   if (!quarterId) return NextResponse.json({ error: 'quarterId 필요' }, { status: 400 })
 
   const supabase = createClient()
+
+  // 가벼운 확인(2026-12-04 점검 3단계) — 화면은 1.5초마다 이것만 묻고, 바뀌었을 때만 전체를 받는다.
+  //   전체 응답은 DB 를 8번 읽는다. 관전자 30명이면 시간당 7만 번이라 「바뀐 게 있나」만 먼저 본다.
+  if (searchParams.get('light') === '1') {
+    const sel = () => supabase.from('league_drafts').select(DRAFT_COLS).eq('league_id', leagueId).eq('quarter_id', quarterId).maybeSingle()
+    let { data: row } = await sel()
+    if (row && await maintain(supabase, leagueId, row as DraftRow)) ({ data: row } = await sel())
+    const v = versionOf(row as DraftRow | null)
+    if (v === searchParams.get('v')) return NextResponse.json({ same: true, v, server_time_ms: Date.now() })
+    // 바뀌었으면 아래로 내려가 전체를 준다
+  }
   // 드래프트 풀 후보는 팀 명단 전체다 — 대회 화면에서만 추가된 선수도 리그 드래프트에서
   // 뽑을 수 있어야 "명단 공유"가 실제로 성립한다.
   const teamId = await resolveTeamId(leagueId)
@@ -80,7 +133,7 @@ export async function GET(
   const [{ data: draft }, { data: teamsRaw }, { data: overrides }, { data: players }, { data: leaders }, { data: supCodes }] = await Promise.all([
     supabase
       .from('league_drafts')
-      .select('id, status, draft_order, current_pick_index, current_round, total_picks, method, started_at, completed_at, pick_seconds, ready_state, lottery_odds, lottery_done, race_started_at, draw_started_at, pick_deadline, extensions_used, is_test, test_leaders, applied_at, voice_on')
+      .select(DRAFT_COLS)
       .eq('league_id', leagueId)
       .eq('quarter_id', quarterId)
       .maybeSingle(),
@@ -154,10 +207,16 @@ export async function GET(
       teams,
       leaders: leaderList,
       supervisor_exists: supervisorExists,
+      v: versionOf(null),
       server_time_ms: Date.now(),
     })
   }
-  const d = draft as DraftRow
+  let d = draft as DraftRow
+  // 대신 해 둘 일(시계 안전망·자동 지명) — 바뀌었으면 행을 다시 읽어 그 상태로 준다
+  if (await maintain(supabase, leagueId, d)) {
+    const { data: again } = await supabase.from('league_drafts').select(DRAFT_COLS).eq('id', d.id).maybeSingle()
+    if (again) d = again as DraftRow
+  }
 
   // 테스트 세션의 팀장은 리그 표가 아니라 세션 행(test_leaders)에 있다 (migration 116).
   // 실전 세션과 같은 모양(이름·등번호 enrichment 포함)으로 맞춰 내려보내야 화면이 갈라지지 않는다.
@@ -199,27 +258,7 @@ export async function GET(
     is_auto: p.picked_by_code_id == null,
   }))
 
-  // ── 안전망: 아무도 공개 화면을 안 닫아도 30초 뒤엔 시계가 돌아간다 ──
-  // 픽이 끝나면 서버는 pick_deadline 을 비우고, 공개 연출을 닫은 클라이언트가 start-clock 으로
-  // 시계를 건다. 그 단장이 자리를 비우거나 브라우저가 죽으면 마감이 영영 NULL 로 남아
-  // 드래프트가 통째로 멈춘다 — 마지막 픽(픽이 없으면 시작) 이후 30초가 지나면 여기서 대신 건다.
-  // start-clock 과 같은 조건부 UPDATE 라 동시 호출돼도 마감은 한 번만 정해진다.
-  if (d.status === 'in_progress' && !d.pick_deadline) {
-    const lastAt = picks.length > 0 ? picks[picks.length - 1].picked_at : d.started_at
-    const baseMs = lastAt ? new Date(lastAt).getTime() : NaN
-    if (Number.isFinite(baseMs) && Date.now() - baseMs > STALL_GUARD_MS) {
-      const { data: bumped } = await supabase
-        .from('league_drafts')
-        .update({ pick_deadline: newPickDeadline(Date.now(), d.pick_seconds) })
-        .eq('id', d.id)
-        .eq('status', 'in_progress')
-        .is('pick_deadline', null)
-        .select('pick_deadline')
-      if (bumped && bumped.length > 0) {
-        d.pick_deadline = (bumped[0] as { pick_deadline: string | null }).pick_deadline
-      }
-    }
-  }
+  // 시계 안전망(30초)은 위 maintain() 이 맡는다.
 
   const pickedPlayerIds = new Set(picks.map(p => p.player_id))
   const poolIds = new Set((poolRaw ?? []).map(p => p.league_player_id))
@@ -239,6 +278,7 @@ export async function GET(
     leaders: d.is_test ? testLeaderList : leaderList,
     host,
     supervisor_exists: supervisorExists,
+    v: versionOf(d),
     // 클라이언트가 서버 시간과 자기 시간 간 오프셋을 계산해 타이머 캘리브레이션에 사용
     server_time_ms: Date.now(),
   })
