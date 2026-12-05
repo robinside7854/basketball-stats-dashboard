@@ -12,8 +12,10 @@ export const TOPICS: Topic[] = [
   { key: 'vs', label: '맞대결', qs: ['내가 유독 밀리는 상대', '내가 잘 이기는 상대', '나는 누구랑 같이 뛸 때 잘 이기나', '{p}와 나의 맞대결'] },
   { key: 'stop', label: '상대 공략', qs: ['득점 1위 선수 막는 법', '{p} 막는 법', '{p} 강점과 약점'] },
   { key: 'team', label: '우리 팀', qs: ['우리 팀 약점 3가지', '우리 팀 강점 3가지'] },
-  { key: 'rank', label: '순위', qs: ['이번 분기 득점 순위', '이번 분기 3점 성공률 순위', '이번 분기 리바운드 순위'] },
 ]
+/** 순위 질문 — 「순위」 주제 단추는 2026-12-05 운영진 결정으로 뺐다(7일 60개 중 2개 · 리더보드와 겹침).
+ *  직접 쓴 순위 질문의 「이어서 물어보기」에만 쓴다. 서버 순위 조회(rankStatOf)는 그대로. */
+export const RANK_QS = ['이번 분기 득점 순위', '이번 분기 3점 성공률 순위', '이번 분기 리바운드 순위']
 
 export const ALL_TOPIC_QS = TOPICS.flatMap(t => t.qs)
 export const needsPlayer = (q: TopicQ) => q.includes('{p}')
@@ -65,7 +67,7 @@ export function followUps(question: string, calls: Call[], me?: string | null): 
       add(mine ? '내가 유독 밀리는 상대' : null); add(mine ? '요즘 내 흐름' : null)
     } else if (c.name === 'rankings') {
       // 순위 → 같은 주제의 다른 순위 (2026-12-01)
-      for (const x of TOPICS.find(t => t.key === 'rank')?.qs ?? []) add(x)
+      for (const x of RANK_QS) add(x)
     } else if (c.name === 'player_game_log') {
       add(mine ? '내 약점과 개선점' : null); add(mine ? '내 강점 살리는 법' : null)
     }

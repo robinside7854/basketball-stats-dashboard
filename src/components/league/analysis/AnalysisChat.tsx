@@ -88,9 +88,16 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
           <Sparkles size={20} aria-hidden style={{ color: 'var(--mm-ink)' }} />
           <h1 className="text-xl font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>AI 분석</h1>
         </div>
-        <p className="text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>경기 기록 숫자로 답해요.</p>
-        <p className="text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>전술 그림·영상 판단은 못 해요.</p>
-        <p className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>참고용 · 최근 10개 저장<br />질문은 서비스 개선에 쓰여요</p>
+        {/* AI 분석 「핵심만」 1단계(2026-12-05 운영진): 안내 네 줄은 대화가 없을 때만 — 대화 중엔 한 줄 */}
+        {items.length === 0 ? (
+          <>
+            <p className="text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>경기 기록 숫자로 답해요.</p>
+            <p className="text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>전술 그림·영상 판단은 못 해요.</p>
+            <p className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>참고용 · 최근 10개 저장<br />질문은 서비스 개선에 쓰여요</p>
+          </>
+        ) : (
+          <p className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>참고용 · 기록 숫자로만 답해요</p>
+        )}
       </div>
       {!ready && (
         <p className="px-3 py-2 text-sm font-bold" style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', borderRadius: 'var(--mm-radius-chip)' }}>
@@ -112,9 +119,9 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
                 <>
                   <AnswerView raw={it.answer} />
                   <div className="flex justify-end mt-2">
-                    <button type="button" onClick={() => navigator.clipboard.writeText(answerToText(it.answer, it.question)).then(() => toast.success('복사 완료'), () => toast.error('복사 실패'))}
+                    <button type="button" onClick={() => { track('ai_click', { what: 'copy' }); void navigator.clipboard.writeText(answerToText(it.answer, it.question)).then(() => toast.success('복사 완료'), () => toast.error('복사 실패')) }}
                       aria-label="답 복사" title="복사"
-                      className="inline-flex items-center justify-center w-8 h-8 cursor-pointer"
+                      className="inline-flex items-center justify-center w-11 h-11 cursor-pointer"
                       style={{ color: 'var(--mm-muted)', borderRadius: 'var(--mm-radius-chip)' }}>
                       <Copy size={15} aria-hidden />
                     </button>
@@ -148,7 +155,7 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
           {TOPICS.map(t => {
             const on = t.key === topic
             return (
-              <button key={t.key} type="button" role="tab" aria-selected={on} onClick={() => { setTopic(t.key); setPicking(null) }}
+              <button key={t.key} type="button" role="tab" aria-selected={on} onClick={() => { track('ai_click', { what: `topic_${t.key}` }); setTopic(t.key); setPicking(null) }}
                 className="min-h-11 px-2 text-sm font-black cursor-pointer whitespace-nowrap"
                 style={on ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)', border: '1px solid var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' } : chipStyle}>{t.label}</button>
             )
@@ -158,7 +165,7 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
           <div className="flex flex-col gap-2 p-2" style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }}>
             <div className="flex items-center gap-2">
               <p className="flex-1 text-sm font-black" style={{ color: 'var(--mm-ink)' }}>「{fillPlayer(picking, 'OO')}」 · 선수 고르기</p>
-              <button type="button" aria-label="닫기" onClick={() => { setPicking(null); setFind('') }}
+              <button type="button" aria-label="닫기" onClick={() => { track('ai_click', { what: 'pick_close' }); setPicking(null); setFind('') }}
                 className="inline-flex items-center justify-center w-9 h-9 cursor-pointer" style={{ color: 'var(--mm-muted)' }}><X size={18} aria-hidden /></button>
             </div>
             <input value={find} onChange={e => setFind(e.target.value)} placeholder="이름 찾기" aria-label="이름 찾기"
