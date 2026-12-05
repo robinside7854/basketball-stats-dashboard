@@ -7,6 +7,7 @@
 import { stripReservedDepositor } from '@/lib/wallet/depositorName'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
+import { track } from '@vercel/analytics'
 import { Wallet, Copy, Loader2, X, Minus, Plus, Ticket, ArrowDownLeft, ArrowUpRight, Clock, RotateCcw } from 'lucide-react'
 import { useCurrentUser } from '@/contexts/LeagueAuthContext'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
@@ -68,7 +69,6 @@ function bonusOf(amount: number, r?: Rules): number {
 }
 
 const BTN_PRIMARY = { background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }
-const BTN_GHOST = { background: 'var(--mm-panel)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }
 const INPUT = 'mt-1 w-full min-h-11 px-3 border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-base'
 /** 11월 · 12월 */
 const mon = (m: string) => `${Number(m.slice(5, 7))}월`
@@ -206,7 +206,7 @@ function History({ rows, fill = false }: { rows: Row[]; fill?: boolean }) {
         <h3 className="font-black text-lg" style={{ color: 'var(--mm-ink)' }}>내역</h3>
         <div className="mm-seg gap-1.5" role="group" aria-label="내역 필터">
           {chips.map(c => (
-            <button key={c.key} type="button" aria-pressed={filter === c.key} onClick={() => { setFilter(c.key); setPage(0) }}
+            <button key={c.key} type="button" aria-pressed={filter === c.key} onClick={() => { track('wallet_click', { what: `history_${c.key}` }); setFilter(c.key); setPage(0) }}
               className="mm-press min-h-11 px-3 text-sm font-bold"
               style={{ background: filter === c.key ? 'var(--mm-ink)' : 'var(--mm-panel-alt)', color: filter === c.key ? 'var(--mm-panel)' : 'var(--mm-ink-soft)', borderRadius: 999 }}>
               {c.label}
@@ -331,11 +331,13 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
     if (!Number.isInteger(typedAmount) || typedAmount <= 0) { toast.error('금액을 숫자로 적어 주세요'); return }
     if (!depositor.trim()) { toast.error('입금자명을 적어 주세요'); return }
     const got = typedAmount + bonusOf(typedAmount, rules)
+    track('wallet_click', { what: 'charge_request' })
     if (await post({ action: 'charge', amount: typedAmount, depositor_name: depositor.trim() },
       `충전 요청을 보냈어요. 어드민이 입금을 확인하면 ${fmtP(got)}가 들어와요`)) { setAmount(''); setSheet(null) }
   }
 
   async function submitBuy() {
+    track('wallet_click', { what: buyKind === 'regular_pass' ? 'buy_pass' : 'buy_nonregular' })
     if (buyKind === 'regular_pass') {
       setBusy(true)
       try {
@@ -360,6 +362,7 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
     if (!refundBank.trim() || !acct || !refundHolder.trim()) { toast.error('은행 · 계좌번호 · 예금주 모두 입력'); return }
     if (acct.replace(/-/g, '').length < 8) { toast.error('계좌번호 재확인 필요'); return }
     const lost = me.balance - me.refundable
+    track('wallet_click', { what: 'refund_request' })
     if (!confirm(`${me.refundable.toLocaleString()}원 환불을 요청할까요?${lost > 0 ? `\n환불하면 남은 ${fmtP(lost)}(보너스 등)는 사라지고 잔액이 0P 가 돼요.` : ''}`)) return
     if (await post({ action: 'refund', holder: refundHolder.trim(), account: `${refundBank.trim()} ${acct}` },
       '환불 요청을 보냈어요. 어드민이 송금하면 내역에 보여요')) setSheet(null)
@@ -378,6 +381,7 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
 
   function copyBank() {
     if (!data?.bank) return
+    track('wallet_click', { what: 'copy_bank' })
     const digits = data.bank.match(/[\d-]{8,}/)?.[0] ?? data.bank
     navigator.clipboard?.writeText(digits).then(() => toast.success('계좌번호를 복사했어요'), () => {})
   }
@@ -420,15 +424,16 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
                   <div className="text-sm font-bold" style={{ color: 'var(--mm-muted)' }}>내 포인트</div>
                   <div className="font-black text-[36px] leading-tight tabular-nums" style={{ color: me.balance < 0 ? 'var(--mm-live-bg)' : 'var(--mm-ink)' }}>{fmtP(me.balance)}</div>
                 </div>
-                <div className="flex gap-1.5 shrink-0">
-                  <button type="button" onClick={() => setSheet('refund')} className="mm-press min-h-11 px-3 text-sm font-bold" style={BTN_GHOST}>환불</button>
-                  <button type="button" onClick={() => setSheet('charge')} className="mm-press min-h-11 px-4 text-sm font-black" style={BTN_PRIMARY}>충전</button>
-                </div>
+                {/* 월렛 「핵심만」 1단계(2026-12-05 운영진): 큰 단추는 「충전」 하나 — 환불은 한 달 1건이라 아래 작은 글자로 */}
+                <button type="button" onClick={() => { track('wallet_click', { what: 'charge' }); setSheet('charge') }} className="mm-press shrink-0 min-h-11 px-5 text-sm font-black" style={BTN_PRIMARY}>충전</button>
               </div>
               {me.balance < 0 && (
                 <div className="mt-1 text-sm font-bold break-keep" style={{ color: 'var(--mm-live-bg)' }}>미납 {(-me.balance).toLocaleString()}P. 입금하면 자동으로 채워져요.</div>
               )}
-              <div className="mt-1 text-xs" style={{ color: 'var(--mm-ink-soft)' }}>환불 가능 {me.refundable.toLocaleString()}원 · 유효기간 없음</div>
+              <button type="button" onClick={() => { track('wallet_click', { what: 'refund' }); setSheet('refund') }}
+                className="mm-press mt-1 inline-flex items-center min-h-11 text-sm font-bold underline underline-offset-4 whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
+                환불 요청
+              </button>
               {pending && (
                 <div className="mt-2 flex items-center justify-between gap-2 px-3 py-2" style={{ background: 'var(--mm-yellow-soft)', border: '1px solid var(--mm-yellow-strong)', borderRadius: 'var(--mm-radius-ctl)' }}>
                   <span className="text-sm min-w-0" style={{ color: 'var(--mm-ink)' }}>
@@ -447,15 +452,15 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
             <SectionCard variant="standalone">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-black text-lg" style={{ color: 'var(--mm-ink)' }}>내 티켓</h3>
-                <button type="button" onClick={() => openBuy(openMonths.length > 0 ? 'regular_pass' : 'non_regular')}
+                <button type="button" onClick={() => { track('wallet_click', { what: 'buy_open' }); openBuy(openMonths.length > 0 ? 'regular_pass' : 'non_regular') }}
                   className="mm-press min-h-11 px-3 text-sm font-black inline-flex items-center gap-1" style={BTN_PRIMARY}>
                   <Plus size={15} aria-hidden />티켓 사기
                 </button>
               </div>
               <div className="mt-2 grid grid-cols-2 gap-2">
-                {cardMonths.map(m => <RegularPassCard key={m} month={m} owned={ownedMonths.has(m)} sale={saleOf(m)} onBuy={() => openBuy('regular_pass', m)} />)}
+                {cardMonths.map(m => <RegularPassCard key={m} month={m} owned={ownedMonths.has(m)} sale={saleOf(m)} onBuy={() => { track('wallet_click', { what: 'pass_card' }); openBuy('regular_pass', m) }} />)}
               </div>
-              <button type="button" onClick={() => openBuy('non_regular')}
+              <button type="button" onClick={() => { track('wallet_click', { what: 'nonregular_card' }); openBuy('non_regular') }}
                 className="mm-press mt-2 w-full flex items-center justify-between gap-2 p-3 text-left"
                 style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}>
                 <span className="min-w-0">
@@ -602,7 +607,7 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
               </p>
             )}
             <p className="text-xs break-keep" style={{ color: 'var(--mm-muted)' }}>들어오면 잔액이 바로 늘어나요.<br />2분 지나도 그대로면 운영진에게 연락.</p>
-            <button type="button" onClick={() => setOtherName(true)} className="mm-press w-full min-h-11 text-sm font-bold underline underline-offset-2" style={{ color: 'var(--mm-ink-soft)' }}>
+            <button type="button" onClick={() => { track('wallet_click', { what: 'other_name' }); setOtherName(true) }} className="mm-press w-full min-h-11 text-sm font-bold underline underline-offset-2" style={{ color: 'var(--mm-ink-soft)' }}>
               다른 이름으로 입금했어요
             </button>
           </div>

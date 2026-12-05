@@ -7,6 +7,7 @@
 import { useClub } from '@/contexts/ClubContext'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { track } from '@vercel/analytics'
 import { Check, X, Search, Copy, Ticket, ChevronDown } from 'lucide-react'
 import { refreshPendingCharges } from '@/lib/hooks/usePendingCharges'
 import SectionCard from '@/components/league/ui/SectionCard'
@@ -97,6 +98,7 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
   }
 
   async function review(r: RequestItem, decision: 'approve' | 'reject') {
+    track('wallet_click', { what: `admin_${decision}` })
     const refund = r.kind === 'refund'
     let note: string | null = null
     if (decision === 'approve') {
@@ -118,6 +120,7 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
   }
 
   async function openMember(m: AdminRes['members'][number]) {
+    track('wallet_click', { what: 'admin_member' })
     setOpenPlayer(m); setLedger(null); setTickets([]); setRefundable(0); setAdjAmount(''); setAdjMemo(''); setAdjSign(1)
     const [res, saleRes] = await Promise.all([
       fetch(`${api}?playerId=${m.player_id}`, { cache: 'no-store' }),
@@ -134,6 +137,7 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
 
   // 회원 대신 정규권 사기 — 그 회원의 남은 포인트로(남은 비정규 티켓 할인 자동 · 판매 기간·정원 그대로)
   async function buyPassFor() {
+    track('wallet_click', { what: 'admin_buy_for' })
     if (!openPlayer || !openSale) return
     const mon = `${Number(openSale.month.slice(5, 7))}월`
     if (!confirm(`${openPlayer.name} 님 ${mon} 정규권을 대신 살까요?\n${openPlayer.name} 님 포인트에서 빠져요.\n남은 비정규 티켓이 있으면 할인에 써요.`)) return
@@ -162,6 +166,7 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
 
   // 비정규 티켓 사용 처리 — 참가신청(다음 단계)이 붙기 전까지 어드민이 손으로 한다.
   async function useTicket() {
+    track('wallet_click', { what: 'admin_use_ticket' })
     if (!openPlayer) return
     const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' })
     const date = prompt(`${openPlayer.name} 님 비정규 티켓 한 장을 사용 처리해요.\n경기 날짜 (YYYY-MM-DD)`, today)
@@ -177,6 +182,7 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
   }
 
   async function returnTicket(t: TicketItem) {
+    track('wallet_click', { what: 'admin_return_ticket' })
     const note = prompt(`${ticketTitle(t)} — ${fmtP(t.price)}를 돌려줘요(포인트 환불).\n이유 (필수 · 회원도 내역에서 봐요)`, '')
     if (note === null) return
     if (!note.trim()) { toast.error('이유를 적어 주세요'); return }
@@ -190,6 +196,7 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
   }
 
   async function adjust() {
+    track('wallet_click', { what: 'admin_adjust' })
     if (!openPlayer) return
     const n = Number(adjAmount)
     if (!Number.isInteger(n) || n <= 0) { toast.error('금액을 숫자로 적어 주세요'); return }
@@ -212,12 +219,16 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
 
   return (
     <>
+      {/* 월렛 「핵심만」 1단계(2026-12-05 운영진): 자동 충전이 자리 잡아 대기 요청이 거의 늘 0 — 0건이면 한 줄로 접는다 */}
+      {data.pending.length === 0 ? (
+        <div className="flex items-center gap-2 px-4 min-h-11 text-sm font-bold break-keep" style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)', color: 'var(--mm-ink-soft)' }}>
+          <Check size={16} aria-hidden style={{ color: 'var(--mm-ink)' }} />기다리는 충전·환불 요청 없음
+        </div>
+      ) : (
       <SectionCard variant="standalone" emphasized>
-        <h3 className="font-black text-lg break-keep" style={{ color: 'var(--mm-ink)' }}>어드민 · 충전·환불 확인</h3>
-        <p className="text-xs mb-3 break-keep" style={{ color: 'var(--mm-muted)' }}>충전은 입금자명·금액이 맞으면 승인해요. 5만원 이상이면 보너스는 자동이에요. 환불은 회원 계좌로 송금한 뒤 「송금했어요」를 눌러요. 처리한 사람은 기록에 남아요.</p>
-        {data.pending.length === 0 ? (
-          <p className="text-sm py-2" style={{ color: 'var(--mm-ink-soft)' }}>대기 중인 요청 없음</p>
-        ) : (
+        <h3 className="font-black text-lg break-keep" style={{ color: 'var(--mm-ink)' }}>충전·환불 확인 · {data.pending.length}건</h3>
+        <p className="text-xs mb-3 break-keep" style={{ color: 'var(--mm-muted)' }}>충전 = 입금자명·금액 맞으면 승인.<br />환불 = 송금 뒤 「송금했어요」.</p>
+        {(
           <ul>
             {data.pending.map(r => (
               <li key={r.id} className="py-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
@@ -255,6 +266,7 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
           </ul>
         )}
       </SectionCard>
+      )}
 
       {/* 정규권 판매(2026-11-10 운영진 — 운영진이 기간·정원을 열고 선착순) */}
       <SectionCard variant="standalone">
