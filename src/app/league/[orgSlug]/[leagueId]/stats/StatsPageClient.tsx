@@ -6,7 +6,6 @@ import { useParams, useSearchParams } from 'next/navigation'
 import { Trophy, TrendingUp, ChevronUp, ChevronDown, RotateCw, SlidersHorizontal } from 'lucide-react'
 import { useOptionalCurrentUser } from '@/contexts/LeagueAuthContext'
 import StatsSkeleton from '@/components/league/stats/StatsSkeleton'
-import TopFiveSlot, { type TopFivePlayer } from '@/components/league/stats/TopFiveSlot'
 
 // 선수 비교(PlayerCompareModal)·용어 시트(StatsGlossarySheet)·「슈팅」 모드는 2026-11-02 운영진 결정으로 뺐다
 //   — 파일은 남아 있다(되돌리기: docs/renewal-rollback.md R6). 성공률 열은 기본 표에, TS%·2점률은 「고급」에.
@@ -19,7 +18,7 @@ import EmptyState from '@/components/league/ui/EmptyState'
 import Avatar from '@/components/league/ui/Avatar'
 import { useLeagueQuarter } from '@/contexts/LeagueQuarterContext'
 import { QuarterChips } from '@/components/league/QuarterChips'
-import { COURT_GROUPS as POSITION_GROUPS, courtGroupOf as positionGroupOf, courtGroupLabel as positionGroupLabel, positionLabelOf, type CourtGroupCode as PositionGroupCode } from '@/lib/league/positionGroup'
+import { COURT_GROUPS as POSITION_GROUPS, courtGroupOf as positionGroupOf, positionLabelOf, type CourtGroupCode as PositionGroupCode } from '@/lib/league/positionGroup'
 import type { PlayerStat } from '@/types/league'
 import StatGate from '@/components/league/auth/StatGate'
 import { tovPct } from '@/lib/stats/advanced'
@@ -49,38 +48,6 @@ const AVG_TO_TOTAL: Partial<Record<SortKey, SortKey>> = {
 }
 const TOTAL_TO_AVG: Partial<Record<SortKey, SortKey>> = Object.fromEntries(Object.entries(AVG_TO_TOTAL).map(([a, t]) => [t, a]))
 type SortKey = 'ppg'|'rpg'|'orp'|'drp'|'apg'|'spg'|'bpg'|'topg'|'fg_pct'|'fg3_pct'|'ft_pct'|'efg_pct'|'gp'|'pts'|'reb'|'oreb'|'dreb'|'ast'|'stl'|'blk'|'tov'|'fgm'|'fg3m'|'ftm'|'minutes_est'|'fbpg'|'fb_pts'|'tov_pct'|'dd2'|'td3'
-// SortKey → 한글 풀네임 (TopFiveSlot 상단 라벨용)
-const BASIC_FULL_LABELS: Partial<Record<SortKey, string>> = {
-  tov_pct: '턴오버율',
-  gp:      '출전 경기',
-  ppg:     '득점',
-  rpg:     '리바운드',
-  orp:     '공격 리바운드',
-  drp:     '수비 리바운드',
-  apg:     '어시스트',
-  spg:     '스틸',
-  bpg:     '블록',
-  topg:    '턴오버',
-  pts:     '득점 (누적)',
-  reb:     '리바운드 (누적)',
-  oreb:    '공격 리바운드 (누적)',
-  dreb:    '수비 리바운드 (누적)',
-  ast:     '어시스트 (누적)',
-  stl:     '스틸 (누적)',
-  blk:     '블록 (누적)',
-  tov:     '턴오버 (누적)',
-  fgm:     '야투 성공',
-  fg3m:    '3점 성공',
-  ftm:     '자유투 성공',
-  fg_pct:  '야투율',
-  fg3_pct: '3점 성공률',
-  ft_pct:  '자유투 성공률',
-  efg_pct: '유효 야투율',
-  fbpg:    '속공 득점',
-  fb_pts:  '속공 득점 (누적)',
-  dd2:     '더블더블 (날 수)',
-  td3:     '트리플더블 (날 수)',
-}
 
 // 슛 분포 — 막대 없이 글자로만(2026-10-25 운영진: 막대가 화면을 복잡하게 만든다).
 function IneligibleTag() {
@@ -132,7 +99,7 @@ function rankTier(rank: number | null): { color: string; bg: string; accent: str
 // 폰(<md)에서는 넓은 표 대신 카드 한 장에 한 사람. 정렬 지표를 크게, 보조 숫자 3~4개는 아래 한 줄에.
 // (1위 대비 막대는 2026-10-25 운영진 결정으로 걷어냈다 — 막대 계산·범례도 2026-10-26 정리)
 // 카드 전체가 선수 상세(퀵뷰) 열기. 안에 용어 툴팁 버튼이 있어 <button> 대신 role="button" div.
-// 적을수록 좋은 지표 — 정렬·TOP 3 모두 적은 순
+// 적을수록 좋은 지표 — 적은 순으로 줄 세운다
 const LOW_BETTER = new Set<string>(['tov_pct', 'topg', 'tov'])
 type CardItem = { key: string; label: string; value: string; active?: boolean; sub?: string; onTap?: () => void }
 
@@ -292,9 +259,8 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   // 따라다니는 정렬 줄(2026-11-08) — 위쪽 고정 메뉴 바로 아래에 붙고, 고르면 표 머리로 스크롤한다
   const sortBarRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
-  const topRef = useRef<HTMLDivElement>(null)
   const [navH, setNavH] = useState(0)
-  const barH = 0  // 따라다니던 정렬 줄은 2026-12-04 에 없앴다(칩 격자는 TOP 3 바로 위에 붙박이)
+  const barH = 0  // 따라다니던 정렬 줄은 2026-12-04 에 없앴다
   useEffect(() => {
     const nav = document.querySelector<HTMLElement>('.mm-rec-hide.sticky')
     const measure = () => {
@@ -305,17 +271,14 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     if (nav) ro.observe(nav)
     return () => ro.disconnect()
   }, [])
-  // 표 머리가 화면 위쪽(정렬 줄 바로 아래)에 오게 — 이미 그 근처면 움직이지 않는다
-  // (2026-12-04 운영진) 종목을 바꾸면 TOP 3 로 간다 — 목록(4위부터)으로 내려가 1~3위가 화면 밖이었다
+  // 종목을 바꾸면 목록 머리로 간다 — 머리가 이미 화면 위쪽 절반 안이면 움직이지 않는다
+  //   (2026-12-05 운영진: TOP 3 사진 칸을 없애고 목록이 1위부터 — 종전엔 TOP 3 로 갔다)
   function scrollToList() {
     requestAnimationFrame(() => {
-      const top3 = topRef.current
-      const el = top3
-      if (!el || !top3) return
-      const r = top3.getBoundingClientRect()
-      // TOP 3 사진이 이미 화면 안에 있으면 움직이지 않는다
-      if (r.top >= navH && r.top < window.innerHeight * 0.55) return
+      const el = listRef.current
+      if (!el) return
       const top = el.getBoundingClientRect().top
+      if (top >= navH && top < window.innerHeight * 0.55) return
       const target = navH + 8
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       window.scrollTo({ top: window.scrollY + top - target, behavior: reduce ? 'auto' : 'smooth' })
@@ -550,40 +513,6 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     }
   }
 
-  // TOP 5 슬롯용 데이터 — 현재 statMode + 해당 모드의 sortKey 로 상위 5명 산출
-  // 리더는 항상 값이 큰 순 (사용자 sortDir 무시)
-  const topFive = useMemo<{ key: string | null; label: string | null; fullLabel: string | null; players: TopFivePlayer[] }>(() => {
-    if (rankPlayers.length === 0) {
-      return { key: null, label: null, fullLabel: null, players: [] }
-    }
-    const eligibleBase = rankPlayers.filter(p => p.gp >= effectiveMinGP)
-
-    {
-      const col = (viewMode === 'avg' ? AVG_COLS : TOTAL_COLS).find(c => c.key === sortKey)
-      const label = col?.label ?? String(sortKey)
-      const fullLabel = BASIC_FULL_LABELS[sortKey] ?? label
-      // 성공률은 하루 평균 최소 시도를 채운 선수만 (eligibility.ts — 표 순위와 같은 기준)
-      const pk = pctKeyOf(sortKey)
-      const pool = (pk ? eligibleBase.filter(p => meetsAttemptMin(p, pk)) : eligibleBase)
-        .filter(p => sortKey !== 'tov_pct' || p.tov_pct != null)
-      // 턴오버·턴오버율은 낮을수록 좋다 — TOP 5 도 낮은 순
-      const low = LOW_BETTER.has(sortKey)
-      const sorted = [...pool].sort((a, b) => (low ? -1 : 1) * (((b[sortKey] as number) ?? 0) - ((a[sortKey] as number) ?? 0))).slice(0, 3)
-      return {
-        key: `basic:${sortKey}:${viewMode}`,
-        label,
-        fullLabel,
-        players: sorted.map(p => ({
-          id: p.player_id,
-          name: p.name,
-          photo_url: p.photo_url,
-          value: cellVal(p, sortKey),
-        })),
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sortKey, rankPlayers, effectiveMinGP, viewMode])
-
   const base = `/league/${orgSlug}/${leagueId}`
   // 리더보드·팀·기록실 3개 서브탭 (2026-09-28 명단 → 팀 화면 · 2026-10-14 어워즈 삭제 · 2026-10-16 기록실 승격).
   // 배열은 공유 헬퍼(statsTabs.ts)에서 가져온다 — 페이지마다 배열이
@@ -601,11 +530,8 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     const i = filtered.indexOf(me)
     return i >= 0 && !lowAttempts(me, basicPctKey) ? i + 1 : null
   })()
-  // 맨 위 고정은 5위 밖일 때만 — 5위 안이면 TOP 5·목록 첫 화면에 이미 보여 같은 기록이 두 번 나왔다(2026-11-08 운영진)
+  // 맨 위 고정은 5위 밖일 때만 — 5위 안이면 목록 첫 화면에 이미 보여 같은 기록이 두 번 나왔다(2026-11-08 운영진)
   const pinBasic = me != null && !(myBasicRank != null && myBasicRank <= 5)
-  // 폰 카드 목록은 4위부터(2026-12-04) — 1~3위는 바로 위 TOP 3 사진 칸에 있다. 뒤집어 정렬했을 땐 그대로 다 보인다
-  const skipTop3 = topFive.players.length === 3
-    && visibleBasic.slice(0, 3).every((p, i) => p.player_id === topFive.players[i]?.id)
   // 모바일 카드 — 세 모드가 목록·고정 줄에서 같은 모양을 쓴다
   function basicCard(p: PlayerStat, rank: number | null, opts: { pinned?: boolean; key?: string } = {}) {
     const sortCol = ALL_COLS.find(c => c.key === sortKey)
@@ -758,18 +684,13 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   }
   // 종목 고르기 = 칩 격자 · 순위 범위 = 세 칸 스위치(2026-12-04 운영진 — 드롭다운·방향 단추 지양).
   //   폰 4칸×2줄(주요 8개) + 「더 보기」(자유투·속공·더블더블·유효 야투율) · PC 는 12개 한 번에.
-  //   TOP 3 바로 위에 붙박이 — 고르면 바로 아래 TOP 3 가 바뀐다(화면 밖이면 그 자리로 스크롤).
+  //   고르면 아래 목록이 그 종목 1위부터 바뀐다(화면 밖이면 목록 머리로 스크롤).
   const EXTRA_KEYS = new Set<string>(['ft_pct', 'ftm', 'fbpg', 'fb_pts', 'dd2', 'td3'])
   const sortCols = ALL_COLS.filter(c => c.key !== 'gp')
   const mainCols = sortCols.filter(c => !EXTRA_KEYS.has(c.key))
   const extraCols = sortCols.filter(c => EXTRA_KEYS.has(c.key))
   const [extraOpen, setExtraOpen] = useState(false)
   const extraShown = extraOpen || EXTRA_KEYS.has(sortKey)
-  const topFiveFooter = (
-    <div className="mt-3">
-      <AttemptRuleCaption k={basicPctKey} />
-    </div>
-  )
   const pickSort = (k: string) => { setSortKey(k as SortKey); scrollToList() }
   // 종목 = 칸이 맞붙은 남색 판(2026-12-04 운영진 3차 — 기간·팀 필터의 노란 알약과 모양이 같아 반복돼 보였다).
   //   고른 칸 = 남색 바탕 · 칸 사이 가는 선 · 바깥 모서리 한 번. 평균/누적·순위 범위 스위치도 같은 판 모양.
@@ -787,7 +708,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   const scopeOpts: { v: string; label: string }[] = [{ v: 'all', label: '전체' }, ...POSITION_GROUPS.map(g => ({ v: g.code as string, label: g.label }))]
   const scopeValue = rankScope === 'pos' ? posGroup : 'all'
   const switchBtnCls = 'min-h-11 px-1 text-sm font-bold whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--mm-yellow-strong)]'
-  // 하루 평균 / 누적 — TOP 3 아래 표 머리에 있어 바꾸려면 다시 올라와야 했다(2026-12-04 운영진) → 종목과 같은 상자로
+  // 하루 평균 / 누적 — 표 머리에 있어 바꾸려면 다시 올라와야 했다(2026-12-04 운영진) → 종목과 같은 상자로
   const viewToggle = (
     <div role="group" aria-label="하루 평균 또는 누적" className="mm-seg-full gap-px overflow-hidden" style={panelWrap}>
       {(['avg', 'total'] as ViewMode[]).map(m => (
@@ -838,7 +759,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
           {viewToggle}
           {scopeSwitch}
         </div>
-        <div role="group" aria-label="종목 (TOP 3 함께 바뀜)" className="grid grid-cols-4 gap-px overflow-hidden lg:grid-cols-6 xl:grid-cols-12" style={panelWrap}>
+        <div role="group" aria-label="종목" className="grid grid-cols-4 gap-px overflow-hidden lg:grid-cols-6 xl:grid-cols-12" style={panelWrap}>
           {mainCols.map(catBtn)}
           {/* PC 는 넉넉해 「더 보기」 없이 다 보인다 */}
           {extraCols.map(c => <span key={c.key} className="hidden lg:contents">{catBtn(c)}</span>)}
@@ -975,18 +896,6 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
         />
       ) : (
         <>
-          {/* TOP 5 슬롯 — 테이블 컬럼 헤더 클릭 시 해당 지표 TOP 5 표시 */}
-          <div ref={topRef} style={{ scrollMarginTop: navH + barH + 8 }}>
-          <TopFiveSlot
-            metricKey={topFive.key && (rankScope === 'pos' ? `${topFive.key}:pos-${posGroup}` : topFive.key)}
-            metricLabel={topFive.label}
-            metricFullLabel={topFive.fullLabel && (rankScope === 'pos' ? `${positionGroupLabel(posGroup)} · ${topFive.fullLabel}` : topFive.fullLabel)}
-            players={topFive.players}
-            onPlayerClick={(id, name) => setQuickViewPlayer({ id, name })}
-            footer={topFiveFooter}
-          />
-          </div>
-
           {/* 「이 표 읽는 법」 접힘 상자는 머리의 「숫자 읽는 법」 시트로 합쳤다(2026-10-14) */}
 
           {/* 전체 스탯 테이블 */}
@@ -1025,7 +934,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
             {/* Basic — 모바일 카드뷰 (정렬 지표 크게 + 보조 4칸). 맨 위는 「내 기록」 고정 */}
             <div className="lg:hidden p-2.5 space-y-2 md:space-y-0 md:grid md:grid-cols-2 md:gap-2">
               {pinBasic && me && basicCard(me, myBasicRank, { pinned: true, key: 'mine' })}
-              {visibleBasic.map((p, i) => (skipTop3 && i < 3 && !lowAttempts(p, basicPctKey)) ? null : basicCard(p, i + 1))}
+              {visibleBasic.map((p, i) => basicCard(p, i + 1))}
             </div>
 
             {/* Basic — 데스크탑 테이블 */}
