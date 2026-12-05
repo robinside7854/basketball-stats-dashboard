@@ -7,6 +7,7 @@
 //
 // 득점은 보여주지 않는다 — +1 가산 규칙(isPlusOneFor) 때문에 "성공 × 2/3" 이 실제 득점과 어긋난다.
 // 색만으로 구분하지 않는다: 모든 막대 옆에 유형 이름·숫자를 글로 둔다.
+import { teamChipName } from '@/lib/league/teamShortName'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { Target } from 'lucide-react'
 import EmptyState from '@/components/league/ui/EmptyState'
@@ -266,7 +267,7 @@ export default function ShotTypeBreakdown({ rows, games, teams, players, emptyTi
                   className={chipClass}
                   style={chipStyle(activeTeamFilter === t.key)}
                 >
-                  {t.name}
+                  {teamChipName(t.name)}
                 </button>
               ))}
             </div>

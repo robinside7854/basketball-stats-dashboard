@@ -1,4 +1,5 @@
 'use client'
+import { teamChipName } from '@/lib/league/teamShortName'
 import { useOpenPlayerCard } from '@/contexts/PlayerCardContext'
 // 일별 박스스코어 콘텐츠 — 페이지에서 사용
 //
@@ -746,7 +747,7 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                         // 팀 색 폐지(2026-12-04) — 고른 칩은 「전체」와 같은 모양
                         ? { background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)', borderRadius: 'var(--mm-radius-chip)' }
                         : { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}
-                    >{t.name}</button>
+                    >{teamChipName(t.name)}</button>
                   ))}
                 </div>
               )}
@@ -774,7 +775,7 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                           : { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}
                       >
                         <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                          {o.name}
+                          {teamChipName(o.name)}
                         </span>
                         {o.rec && <span className="font-semibold tabular-nums whitespace-nowrap" style={{ opacity: 0.75 }}>{o.rec}</span>}
                       </button>

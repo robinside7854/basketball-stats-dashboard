@@ -6,6 +6,7 @@
 //   사용자 피드백(2026-10-16): 등번호·출석 막대·게스트는 보이지 않는다. 얼굴을 크게.
 //   2026-11-08 운영진: 소속팀(그 분기 · 지금 분기면 이 달 정규)·+1 을 보이고, 기본 정렬 = 출석순,
 //   팀·포지션 필터 칩(여러 개 고르기 — 같은 묶음 안은 「또는」, 팀과 포지션 사이는 「그리고」).
+import { teamChipName } from '@/lib/league/teamShortName'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
 import { BadgeCheck, ChevronRight, Filter, Loader2, Pencil, Plus, Search, UserX, Users } from 'lucide-react'
@@ -215,7 +216,7 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
                   {data.teams.map(t => (
                     <Chip key={t.id} as="button" size="xs" selected={teamSel.has(t.id)}
                       onClick={() => setTeamSel(prev => toggleIn(prev, t.id))}>
-                      {t.name}
+                      {teamChipName(t.name)}
                     </Chip>
                   ))}
                 </div>

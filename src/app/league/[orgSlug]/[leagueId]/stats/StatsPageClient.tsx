@@ -1,4 +1,5 @@
 'use client'
+import { teamChipName } from '@/lib/league/teamShortName'
 import { useOpenPlayerCard } from '@/contexts/PlayerCardContext'
 import { Fragment, useState, useEffect, useMemo, useRef, Suspense } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
@@ -910,7 +911,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
           const chip = (t: { name: string }) => (
             <Chip key={t.name} as="button" size="xs" selected={teamSel.has(t.name)} className="whitespace-nowrap"
               onClick={() => setTeamSel(prev => { const n = new Set(prev); if (n.has(t.name)) n.delete(t.name); else n.add(t.name); return n })}>
-              {t.name}
+              {teamChipName(t.name)}
             </Chip>
           )
           const real = teamOptions.filter(t => t.name !== '비정규')
