@@ -191,6 +191,7 @@ export const ADMIN_GUIDE: AdminSection[] = [
         kind: 'cards', items: [
           { icon: 'list', who: 'auto', title: '명단 자동', desc: '참가신청에서 배치한 사람이 그 팀으로' },
           { icon: 'video', who: 'admin', title: '폰 기록', desc: '영상 조작 버튼은 화면 맨 아래' },
+          { icon: 'list', who: 'admin', title: '점수줄 「⋯」', desc: '기록 내역 · 스탯 · 가로 화면 · 경기 마감' },
           { icon: 'video', who: 'admin', title: '영상 연동', desc: '날짜 카드 「영상 연동」 · 안 붙은 날만' },
           { icon: 'list', who: 'admin', title: '그 밖의 단추', desc: '대관 없음 · 시간·장소 · 삭제는 「⋯」 안' },
         ],

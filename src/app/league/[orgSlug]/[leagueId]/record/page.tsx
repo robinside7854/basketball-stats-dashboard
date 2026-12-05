@@ -1,6 +1,6 @@
 'use client'
 import LeagueSubTabs from '@/components/league/LeagueSubTabs'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useParams } from 'next/navigation'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { useGameStore } from '@/store/gameStore'
@@ -42,7 +42,6 @@ import CompletedBanner from './_components/CompletedBanner'
 import ScoreStrip from './_components/ScoreStrip'
 import QuarterSelector from './_components/QuarterSelector'
 import RecBottomBar from './_components/RecBottomBar'
-import { QUARTER_OPTIONS } from './_lib/constants'
 import RecordingTools from './_components/RecordingTools'
 import StarterSelect from './_components/StarterSelect'
 import IrregularTeamModal from './_components/IrregularTeamModal'
@@ -96,7 +95,7 @@ function RecordInner({ orgSlug, leagueId, leagueHeaders }: { orgSlug: string; le
   //   ⑥ 분기 팀 ⑦ 임시팀 ⑧~⑫ 쿼터 영상(목록 캐시·영상 표·패널 열기·링크 대상·시작 쿼터)
   //   ⑬~⑯ 이어서 기록(장면 저장·이탈 경고·장면 복원·영상 위치) ⑰ 이벤트 기반 쿼터 복원
   //   effect 가 없는 동작 묶음(use*Actions·useSlotCore)은 매 렌더 새로 만드는 함수라 위치와 무관하다.
-  const { seekRelative, togglePlay, playbackRate, setPlaybackRate } = useYoutubeRemote({ ytPlayer }) // ①
+  const { seekRelative, togglePlay } = useYoutubeRemote({ ytPlayer }) // ①
 
   const st = useRecordState()
   const {
@@ -222,9 +221,8 @@ function RecordInner({ orgSlug, leagueId, leagueHeaders }: { orgSlug: string; le
 
   // ── 폰 기록 집중 화면 (2026-11-08 운영진) ── 기록 중(시작 · 마감 전)에는 영상 + 점수줄 + 패드만.
   //   <html> 에 mm-rec-focus 를 붙이면 globals.css 가 폰·태블릿에서만 위 메뉴·하단 탭·날짜·슬롯 등을 숨긴다.
-  //   「전체 화면 보기」로 그 경기 동안 끌 수 있다(경기를 바꾸면 다시 켜진다).
-  const [focusOffSlot, setFocusOffSlot] = useState<string | null>(null)
-  const recFocus = st.gameStarted && !!selectedSlot && !selectedSlot.is_complete && focusOffSlot !== selectedSlotId
+  //   (2026-12-05 운영진) 끄는 단추는 없앴다 — 기록 중엔 늘 집중 화면이다.
+  const recFocus = st.gameStarted && !!selectedSlot && !selectedSlot.is_complete
   useEffect(() => {
     const el = document.documentElement
     el.classList.toggle('mm-rec-focus', recFocus)
@@ -436,9 +434,6 @@ function RecordInner({ orgSlug, leagueId, leagueHeaders }: { orgSlug: string; le
                 ytPlayer={ytPlayer}
                 seekRelative={seekRelative}
                 togglePlay={togglePlay}
-                playbackRate={playbackRate}
-                setPlaybackRate={setPlaybackRate}
-                quarterPicker={!singleSegment ? { value: currentQuarter, onChange: setCurrentQuarter, options: QUARTER_OPTIONS } : undefined}
                 openCompleteModal={openCompleteModal}
               />
 
@@ -473,17 +468,16 @@ function RecordInner({ orgSlug, leagueId, leagueHeaders }: { orgSlug: string; le
                         setShowPlusOneModal={setShowPlusOneModal}
                         setShowSubModal={setShowSubModal}
                         setShowBoxscoreModal={setShowBoxscoreModal}
+                        openCompleteModal={openCompleteModal}
                       />
 
-                      {/* 쿼터 선택 — 영상 한 편이 곧 한 경기(한 쿼터)인 경기에서는 감춘다(singleSegment) */}
-                      {!singleSegment && <QuarterSelector currentQuarter={currentQuarter} setCurrentQuarter={setCurrentQuarter} />}
+                      {/* 쿼터 선택 — 2026-12-05 운영진 「쿼터 삭제」: 보통 경기(영상 한 편 = 한 경기)에서는 안 보인다.
+                          대회 · 쿼터 영상이 붙은 경기 · 이미 2쿼터 이상으로 기록 중인 경기에서만 남긴다(그 경기는 쿼터가 있어야 기록이 맞다). */}
+                      {(isTournament || showQuarterUi || currentQuarter > 1) && <QuarterSelector currentQuarter={currentQuarter} setCurrentQuarter={setCurrentQuarter} />}
 
                       <RecBottomBar
                         seekRelative={seekRelative}
                         togglePlay={togglePlay}
-                        playbackRate={playbackRate}
-                        setPlaybackRate={setPlaybackRate}
-                        quarterPicker={!singleSegment ? { value: currentQuarter, onChange: setCurrentQuarter, options: QUARTER_OPTIONS } : undefined}
                       />
                       {/* 입력 패드 · 상대 점수 안내(대회) · 실시간 요약 (게스트·타팀 임시 출전은 교체 모달 안) */}
                       <RecordingTools
@@ -500,13 +494,9 @@ function RecordInner({ orgSlug, leagueId, leagueHeaders }: { orgSlug: string; le
                         foulCounts={foulCounts}
                         activePlusOneIds={activePlusOneIds}
                         oppTeam={oppTeam}
-                        statsRefresh={statsRefresh}
                         handleEventSaved={handleEventSaved}
                         fetchLiveScore={fetchLiveScore}
                         loadRoster={loadRoster}
-                        focusOn={recFocus}
-                        toggleFocus={() => setFocusOffSlot(recFocus ? selectedSlotId : null)}
-                        openCompleteModal={openCompleteModal}
                       />
                     </>
                   ) : (

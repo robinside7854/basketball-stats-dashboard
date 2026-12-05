@@ -1037,9 +1037,14 @@ export default function LeagueEventInputPad({
         </div>
       )}
 
-      {/* ── 이벤트 버튼 (선수 선택 후) ── */}
-      {selectedPlayer && !awaitingAssist && !addingAssistForLast && !awaitingRebound && !awaitingTovPair && (
-        <div className="space-y-1 pt-0.5">
+      {/* ── 이벤트 버튼 ── 2026-12-05 운영진(기록기 검토): 선수를 고르기 전에도 흐리게 보인다 —
+          단추가 나타났다 사라지며 화면이 위아래로 흔들렸다. 고르기 전엔 눌리지 않는다(inert). */}
+      {!awaitingAssist && !addingAssistForLast && !awaitingRebound && !awaitingTovPair && (
+        <div
+          className={`space-y-1 pt-0.5 transition-opacity ${selectedPlayer ? '' : 'opacity-40 select-none'}`}
+          inert={!selectedPlayer}
+          aria-hidden={!selectedPlayer || undefined}
+        >
           {/* ft_3pt_2: EVENT_GROUPS에 없는 자동 진입 2구 — 직접 O/X 표시 */}
           {pendingShot?.type === 'ft_3pt_2' ? (
             <div>

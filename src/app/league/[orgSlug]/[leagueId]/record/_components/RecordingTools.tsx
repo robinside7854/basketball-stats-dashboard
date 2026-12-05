@@ -1,14 +1,13 @@
 import LeagueEventInputPad from '@/components/league/LeagueEventInputPad'
-import LiveStatStrip from './LiveStatStrip'
 import type { SideView } from '../_lib/sides'
 import type { GameSlot } from '../_lib/types'
 
-// 기록 중 입력 영역 — 입력 패드 · (대회) 상대 점수 안내 · 실시간 요약
+// 기록 중 입력 영역 — 입력 패드 · (대회) 상대 점수 안내
 export default function RecordingTools({
   leagueId, leagueHeaders, selectedSlot, selectedSlotId, currentQuarter, isTournament,
   leftSide, rightSide, sideView, onCourt,
-  foulCounts, activePlusOneIds, oppTeam, statsRefresh,
-  handleEventSaved, fetchLiveScore, loadRoster, focusOn, toggleFocus, openCompleteModal,
+  foulCounts, activePlusOneIds, oppTeam,
+  handleEventSaved, fetchLiveScore, loadRoster,
 }: {
   leagueId: string
   leagueHeaders: Record<string, string>
@@ -23,13 +22,9 @@ export default function RecordingTools({
   foulCounts: Record<string, number>
   activePlusOneIds: string[]
   oppTeam: GameSlot['home_team']
-  statsRefresh: number
   handleEventSaved: (eventType?: string) => void
   fetchLiveScore: () => Promise<void>
   loadRoster: (slot: GameSlot) => Promise<void>
-  focusOn: boolean
-  toggleFocus: () => void
-  openCompleteModal: () => Promise<void>
 }) {
   return (
     <>
@@ -75,51 +70,8 @@ export default function RecordingTools({
 
       {/* 게스트·임시 선수 추가 · 타팀 임시 출전은 2026-11-03 부터 「교체」 모달 안에 있다(운영진 — 자주 있는 일이 아니다). */}
 
-      {/* 실시간 요약 — 기록이 쌓이는 것이 바로 보이게(운영진 2026-11-03). 코트 위 선수만, 숫자 6개. */}
-      {/* 폰 기록 집중 화면의 맨 아래 — 마감(경기당 한 번이라 스크롤해서 누른다)과 집중 화면 켜고 끄기.
-          「경기 진행 중 · 마감」 상자는 집중 화면에서 숨겨지므로 마감은 여기서 한다. PC 는 영상 위 상자 그대로. */}
-      <div className="lg:hidden grid grid-cols-3 gap-2 pt-1">
-        {/* 가로 전체화면(2026-11-14 운영진) — 폰을 눕히면 왼쪽 영상 · 오른쪽 기록기. 안드로이드는 화면 방향도 가로로 고정한다
-            (아이폰 브라우저는 고정을 막아 두어 폰을 직접 눕히면 된다 — 눕히기만 해도 같은 배치가 된다). */}
-        <button type="button" onClick={() => { void toggleLandscape() }}
-          className="min-h-11 rounded-lg text-xs font-bold border border-[color:var(--mm-rule)] text-[color:var(--mm-ink-soft)] cursor-pointer break-keep">
-          가로 전체화면
-        </button>
-        <button type="button" onClick={toggleFocus}
-          className="min-h-11 rounded-lg text-xs font-bold border border-[color:var(--mm-rule)] text-[color:var(--mm-ink-soft)] cursor-pointer">
-          {focusOn ? '전체 화면 보기' : '기록 집중 화면으로'}
-        </button>
-        <button type="button" onClick={() => { void openCompleteModal() }}
-          className="min-h-11 rounded-lg text-xs font-bold cursor-pointer"
-          style={{ background: 'var(--mm-live-bg)', color: '#FFFFFF' }}>
-          경기 마감
-        </button>
-      </div>
-      {/* 집중 화면에서는 접어 둔다(2026-11-22 운영진 — 기록 중엔 볼 일이 없다). PC·전체 화면에서는 펼친 채. */}
-      <details key={focusOn ? 'focus' : 'full'} open={!focusOn} className="group">
-        <summary className="flex items-center gap-1.5 min-h-11 px-1 text-xs font-bold cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden" style={{ color: 'var(--mm-muted)' }}>
-          <span className="transition-transform group-open:rotate-90">›</span> 실시간 기록 보기
-        </summary>
-      <LiveStatStrip
-          leagueId={leagueId}
-          gameId={selectedSlotId}
-          refreshKey={statsRefresh}
-          left={{ team: sideView(leftSide).team ?? undefined, players: sideView(leftSide).roster.filter(p => onCourt.includes(p.id)) }}
-          right={{ team: sideView(rightSide).team ?? undefined, players: sideView(rightSide).roster.filter(p => onCourt.includes(p.id)) }}
-        />
-      </details>
+      {/* 「실시간 기록 보기」(2026-12-05 운영진 삭제 — 「⋯ → 이 경기 스탯」과 같은 숫자) ·
+          패드 아래 「가로 전체화면 · 기록 집중 화면 · 경기 마감」 세 단추(점수줄 「⋯」 메뉴로 옮김)는 없앴다. */}
     </>
   )
-}
-
-async function toggleLandscape() {
-  try {
-    if (document.fullscreenElement) {
-      try { (screen.orientation as ScreenOrientation & { unlock?: () => void }).unlock?.() } catch {}
-      await document.exitFullscreen()
-      return
-    }
-    await document.documentElement.requestFullscreen({ navigationUI: 'hide' })
-    try { await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape') } catch {}
-  } catch { /* 전체화면을 막은 브라우저(아이폰) — 폰을 눕히면 같은 배치가 된다 */ }
 }

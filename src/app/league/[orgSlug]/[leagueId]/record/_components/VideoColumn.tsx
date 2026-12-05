@@ -3,7 +3,6 @@ import { AlertTriangle, CheckCircle2, Play, PlayCircle, Square } from 'lucide-re
 import YouTubePlayer from '@/components/record/YouTubePlayer'
 import type { SideView } from '../_lib/sides'
 import type { ActiveVideo, GameSlot } from '../_lib/types'
-import { PLAYBACK_RATES, formatPlaybackRate, type PlaybackRate } from '@/lib/youtube/playbackRate'
 
 // ── 좌측: 비디오 + 경기 제어 (sticky, 뷰포트 높이 고정) ──
 //   모바일: display:contents → 비디오 sticky 기준이 그리드 전체가 되어 기록 중에도 항상 보임
@@ -13,7 +12,7 @@ import { PLAYBACK_RATES, formatPlaybackRate, type PlaybackRate } from '@/lib/you
 //     · 신규: max-h + overflow-y-auto 로 컨테이너 내부에서 스크롤 가능
 export default function VideoColumn({
   selectedSlot, gameStarted, activeVideo, showQuarterUi, currentQuarter,
-  leftSide, rightSide, sideView, ytPlayer, seekRelative, togglePlay, playbackRate, setPlaybackRate, quarterPicker, openCompleteModal,
+  leftSide, rightSide, sideView, ytPlayer, seekRelative, togglePlay, openCompleteModal,
 }: {
   selectedSlot: GameSlot
   gameStarted: boolean
@@ -26,10 +25,6 @@ export default function VideoColumn({
   ytPlayer: YT.Player | null
   seekRelative: (delta: number) => void
   togglePlay: () => void
-  playbackRate: PlaybackRate
-  setPlaybackRate: (rate: PlaybackRate) => void
-  /** 폰 기록 집중 화면의 쿼터 고르기(쿼터를 나누지 않는 경기면 넘기지 않는다) */
-  quarterPicker?: { value: number; onChange: (q: number) => void; options: readonly { value: number; label: string }[] }
   openCompleteModal: () => Promise<void>
 }) {
   return (
@@ -103,7 +98,7 @@ export default function VideoColumn({
               이 relative 래퍼가 없으면 `absolute top-2` 가 바깥 sticky 박스를 기준으로 잡혀,
               위에 쌓은 경고 배너를 LIVE 스코어보드가 덮는다. 경기 시작 뒤에는 스코어보드가
               항상 켜져 있으므로, 배너가 정작 필요한 상황에서만 안 보이게 된다(육안 검증에서 잡음). */}
-          <div className="relative">
+          <div className="mm-rec-player relative mx-auto">
           {/* key 에 영상 주소가 들어가므로 쿼터를 넘기면 플레이어가 그 쿼터 영상으로 다시 뜬다.
               (대회는 쿼터마다 영상이 다르다 — activeVideo 가 그 판정을 담당) */}
           <YouTubePlayer
@@ -144,50 +139,7 @@ export default function VideoColumn({
                   {label}
                 </button>
               ))}
-              <span className="text-xs text-[color:var(--mm-muted)] ml-1 hidden lg:inline">Space·←·→·[ ]</span>
-              {/* 폰·태블릿: 재생 속도는 버튼 하나(누를 때마다 다음 속도) — 두 줄이면 위에 고정된 영상 영역이
-                  선발 목록의 팀 이름 줄까지 덮었다(2026-11-07 운영진 캡처) */}
-              <button type="button"
-                onClick={() => setPlaybackRate(PLAYBACK_RATES[(PLAYBACK_RATES.indexOf(playbackRate) + 1) % PLAYBACK_RATES.length])}
-                aria-label={`재생 속도 ${formatPlaybackRate(playbackRate)} — 누르면 다음 속도`}
-                className={`lg:hidden min-h-[44px] min-w-[52px] px-2 rounded-lg text-sm font-black cursor-pointer inline-flex items-center justify-center ${
-                  playbackRate === 1 ? 'text-[color:var(--mm-ink)] border border-[color:var(--mm-rule)]' : 'bg-[color:var(--mm-yellow)] text-[color:var(--mm-black)]'
-                }`}>
-                {formatPlaybackRate(playbackRate)}
-              </button>
-              {/* 폰 기록 집중 화면에서만: 쿼터 고르기(쿼터 줄을 숨긴 대신). 경기당 몇 번 안 바꾸므로 작게. */}
-              {quarterPicker && (
-                <select
-                  aria-label="기록 중인 쿼터"
-                  value={quarterPicker.value}
-                  onChange={e => quarterPicker.onChange(Number(e.target.value))}
-                  className="mm-rec-only lg:!hidden min-h-[44px] px-1 rounded-lg text-sm font-black border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-[color:var(--mm-ink)]">
-                  {quarterPicker.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </select>
-              )}
-            </div>
-          )}
-          {/* 재생 속도 — 영상 우하단 (2026-11-03). 10분 경기를 8분에 기록하고 있어
-              손보다 영상 재생 시간이 병목이었다. 기기별로 마지막 속도를 기억하고 쿼터를 넘겨도 유지된다.
-              단축키 [ / ]. 유튜브 자체 메뉴와 달리 한 번 누르면 끝. */}
-          {ytPlayer && (
-            <div
-              className="hidden lg:flex items-center gap-0.5 rounded-xl px-1 py-1 lg:absolute lg:bottom-2 lg:right-2 lg:z-20 lg:bg-black/75 lg:backdrop-blur-sm"
-              role="group" aria-label="재생 속도"
-            >
-              {PLAYBACK_RATES.map(rate => {
-                const on = rate === playbackRate
-                return (
-                  <button key={rate} onClick={() => setPlaybackRate(rate)}
-                    aria-pressed={on}
-                    aria-label={`재생 속도 ${formatPlaybackRate(rate)}`}
-                    className={`min-h-[44px] min-w-[44px] px-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors inline-flex items-center justify-center max-lg:flex-1 ${
-                      on ? 'bg-[color:var(--mm-yellow)] text-[color:var(--mm-black)]' : 'text-[color:var(--mm-ink)] lg:text-[#fff] max-lg:hover:bg-[color:var(--mm-panel)] lg:hover:bg-white/15'
-                    }`}>
-                    {formatPlaybackRate(rate)}
-                  </button>
-                )
-              })}
+              <span className="text-xs text-[color:var(--mm-muted)] ml-1 hidden lg:inline">Space·←·→</span>
             </div>
           )}
           </div>
