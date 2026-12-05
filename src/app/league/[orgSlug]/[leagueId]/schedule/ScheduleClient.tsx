@@ -6,7 +6,7 @@ import { useParams, useSearchParams } from 'next/navigation'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
-import { CalendarDays, Trash2, Loader2, BarChart2, ChevronDown, Pencil, Clock, MapPin, Users, CalendarOff, PenLine, CheckCircle2, ClipboardList, Youtube, MoreHorizontal } from 'lucide-react'
+import { CalendarDays, Trash2, Loader2, BarChart2, Pencil, Clock, MapPin, Users, CalendarOff, PenLine, CheckCircle2, ClipboardList, Youtube, MoreHorizontal, ChevronRight } from 'lucide-react'
 import { BasketballLoader } from '@/components/league/BasketballIcons'
 import EmptyState from '@/components/league/EmptyState'
 import SubTabLoadingSkeleton from '@/components/league/SubTabLoadingSkeleton'
@@ -19,6 +19,8 @@ import { tallyDayRecord, identityKeyOf, type DayRecord } from '@/lib/stats/dayRe
 import RsvpPageClient from '@/components/league/rsvp/RsvpPageClient'
 import Sheet from '@/components/league/ui/Sheet'
 import VideoSyncSheet from '@/components/league/schedule/VideoSyncSheet'
+import { Pager, pageSlice } from '@/components/league/wallet/walletParts'
+import { useClub } from '@/contexts/ClubContext'
 
 // is_skipped = 휴관 등으로 안 모인 주. 지우는 대신 표시로 남긴다 —
 // 지우면 '일정 등록'을 누를 때마다 start_date 기준으로 다시 만들어져 되살아난다.
@@ -96,14 +98,8 @@ function hhmm(t?: string | null): string {
   return t ? t.slice(0, 5) : ''
 }
 
-// 한 번에 보여줄 날짜 카드 수 — 나머지는 "더 보기" 로 점진 노출한다.
-// 흡수된 구 박스스코어 목록은 5일씩 서버 페이지네이션이었다. 이 페이지는 편집(추가/삭제)이
-// 같은 배열을 공유해야 해서 서버 페이지네이션 대신, 이미 fetch 해 둔 배열을 클라이언트에서
-// 점진 노출하는 방식을 택했다(삭제 직후 "몇 페이지째였는지" 추적이 필요 없어진다).
-// 실측(2026-08-09): 미라클 리그 32개 날짜, 모바일은 1열 그리드라 한 번에 다 펼치면 스크롤이
-// 과하다 — 10장이면 초기 노출 분량이 구 목록 2페이지(10일)와 비슷해 이 값으로 잡았다.
-const INITIAL_VISIBLE = 10
-const REVEAL_STEP = 10
+// 한 쪽에 보일 날짜 카드 수 — 쪽 번호로 넘긴다(2026-12-05 운영진 — 「더 보기」로 늘어나던 목록을 다른 화면과 같게).
+const PAGE_SIZE = 10
 
 // ⚠ 이 컴포넌트는 반드시 파일 최상단(모듈 스코프)에 둔다. 렌더 함수 안에서 정의하면
 //    리렌더마다 새 컴포넌트 타입이 되어 입력칸이 매번 교체되고, 한글 IME 조합이 글자마다
@@ -235,7 +231,8 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
   const [selectedQFilter, setSelectedQFilter] = useState<'all' | string>(quarterFromRedirect || 'all')
   const [dateQuarterMap, setDateQuarterMap] = useState<Record<string, string>>({})
   const [dayResults, setDayResults] = useState<Record<string, DayResult>>({})
-  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE)
+  const [page, setPage] = useState(0)
+  const { features } = useClub()
   const [editingDate, setEditingDate] = useState<string | null>(null)
   const [savingDate, setSavingDate] = useState<string | null>(null)
   const today = todayYmd()
@@ -293,8 +290,8 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
     }
   }, [quarters, selectedQFilter])
 
-  // 분기 필터를 바꾸면 이전 필터 기준으로 늘려둔 "더 보기" 상태를 초기값으로 되돌린다.
-  useEffect(() => { setVisibleCount(INITIAL_VISIBLE) }, [selectedQFilter])
+  // 분기 필터를 바꾸면 첫 쪽으로
+  useEffect(() => { setPage(0) }, [selectedQFilter])
 
   // 시간·장소·정원 저장 — 예정 일정에만 쓴다.
   async function saveDetails(date: string, patch: { start_time: string; place: string; capacity: string }) {
@@ -409,11 +406,17 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
     return quarters.find(q => q.start_date && q.end_date && date >= q.start_date && date <= q.end_date)?.id
   }
 
+  // 앞으로 있을 날(오늘 포함 · 아직 결과 없음) — 맨 위 「다음 경기」 칸의 재료(분기 칩과 무관, 2026-12-05 운영진)
+  const isUpcomingDate = (sd: ScheduleDate) => sd.date >= today && !datesWithStats.has(sd.date)
+  const upcomingAsc = dates.filter(isUpcomingDate).sort((a, b) => a.date.localeCompare(b.date))
+  const nextDate = upcomingAsc.find(sd => !sd.is_skipped) ?? null
+  const laterDates = upcomingAsc.filter(sd => sd !== nextDate).slice(0, 3)
+  // 회원 목록 = 결과가 있는 날만(앞날은 위 「다음 경기」 칸 · 「경기 없음」·기록 전 날은 뺀다). 운영진은 고칠 것이 있어 전부.
   const filteredSortedDates = [...dates]
     .filter(sd => selectedQFilter === 'all' || quarterOf(sd.date) === selectedQFilter)
+    .filter(sd => isEditMode || datesWithStats.has(sd.date))
     .sort((a, b) => b.date.localeCompare(a.date))
-  const visibleDates = filteredSortedDates.slice(0, visibleCount)
-  const hasMoreDates = filteredSortedDates.length > visibleCount
+  const visibleDates = pageSlice(filteredSortedDates, page, PAGE_SIZE)
 
   return (
     <>
@@ -429,20 +432,7 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2
-            className="font-black"
-            style={{ color: 'var(--mm-ink)', fontSize: '28px', letterSpacing: '-0.005em' }}
-          >
-            경기 일정
-          </h2>
-          <p
-            className="t-label font-medium mt-1 tabular-nums"
-            style={{ color: 'var(--mm-muted)' }}
-          >
-            {/* 「총 N개 날짜 등록됨」은 운영 지표라 운영진에게만 (2026-10-26) */}
-            {/* 리뉴얼 R4 (2026-10-31): 회원에게는 안내 문장을 뺐다 */}
-            {isEditMode ? `총 ${dates.length}개 날짜 등록됨` : null}
-          </p>
+          <h2 className="mm-page-title">경기 일정</h2>
         </div>
         </div>
         {/* 분기 필터 — 제목 카드 안으로 (배경 위에 칩만 떠 있지 않게, 2026-10-13) */}
@@ -484,6 +474,53 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
         />
       ) : (
         <>
+        {/* 다음 경기 — 맨 위 한 칸(2026-12-05 운영진 「회원에게 중요한 것부터」). 시간·장소는 고정 대관을 따른다 */}
+        {nextDate && (() => {
+          const t = nextDate.start_time ?? venueDefaults?.start_time ?? null
+          const pl = nextDate.place ?? venueDefaults?.place ?? null
+          const cap = nextDate.capacity ?? venueDefaults?.capacity ?? null
+          return (
+            <section
+              aria-label="다음 경기"
+              className="px-4 py-4 lg:px-6 space-y-2.5"
+              style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-ink)', borderRadius: 'var(--mm-radius-card)', boxShadow: 'var(--mm-edge-light), var(--mm-shadow-sm)' }}
+            >
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <Chip tone="accent">다음 경기</Chip>
+                <span className="font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)', fontSize: '20px', lineHeight: 1.2 }}>{formatDateShort(nextDate.date)}</span>
+                {features.rsvp && (
+                  <Link
+                    href={`/league/${orgSlug}/${leagueId}/rsvp`}
+                    className="ml-auto inline-flex items-center justify-center gap-1 text-sm font-bold whitespace-nowrap px-3 min-h-11 rounded-[var(--mm-radius-ctl)]"
+                    style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-yellow)' }}
+                  >
+                    참가 명단<ChevronRight size={14} aria-hidden />
+                  </Link>
+                )}
+              </div>
+              {(t || pl || cap) && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" style={{ color: 'var(--mm-ink-soft)' }}>
+                  {t && <span className="inline-flex items-center gap-1 whitespace-nowrap"><Clock size={14} aria-hidden style={{ color: 'var(--mm-muted)' }} />{hhmm(t)}</span>}
+                  {pl && <span className="inline-flex items-center gap-1 min-w-0"><MapPin size={14} aria-hidden className="shrink-0" style={{ color: 'var(--mm-muted)' }} /><span className="break-keep">{pl}</span></span>}
+                  {cap && <span className="inline-flex items-center gap-1 whitespace-nowrap"><Users size={14} aria-hidden style={{ color: 'var(--mm-muted)' }} />정원 {cap}명</span>}
+                </div>
+              )}
+              {laterDates.length > 0 && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-xs" style={{ borderTop: '1px solid var(--mm-rule)', color: 'var(--mm-muted)' }}>
+                  <span className="font-bold whitespace-nowrap">그다음</span>
+                  {laterDates.map(sd => (
+                    <span key={sd.id} className="whitespace-nowrap">
+                      {formatDateShort(sd.date)}{sd.is_skipped ? ' · 쉬어요' : ''}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </section>
+          )
+        })()}
+        {filteredSortedDates.length === 0 ? (
+          <p className="py-8 text-center text-sm" style={{ color: 'var(--mm-muted)' }}>이 기간 경기 없음.</p>
+        ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           {visibleDates.map(sd => {
             const isFuture = sd.date >= today
@@ -514,18 +551,13 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
               >
                 <BarChart2 size={14} />박스스코어
               </Link>
-            ) : (
-              <span
-                className="inline-flex items-center justify-center gap-1.5 text-sm font-medium whitespace-nowrap px-4 py-2 min-h-[44px] cursor-not-allowed select-none"
-                style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-muted)', border: '1px dashed var(--mm-rule)' }}
-              >
-                <BarChart2 size={14} />박스스코어
-              </span>
-            )
+            ) : null
+            // 회원 카드는 통째로 누르면 박스스코어(2026-12-05 운영진) — 카드 안에 다른 단추가 없다
+            const memberLink = !isEditMode && datesWithStats.has(sd.date)
             return (
             <div
               key={sd.id}
-              className="flex flex-col gap-2.5 px-4 py-4 lg:px-6"
+              className={`relative flex flex-col gap-2.5 px-4 py-4 lg:px-6 ${memberLink ? 'mm-lift' : ''}`}
               style={{
                 background: 'var(--mm-panel)',
                 border: '1px solid var(--mm-rule)',
@@ -564,9 +596,17 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
                   </Chip>
                 )}
               </div>
-              {/* 읽기 모드에서만 날짜와 같은 줄에 붙인다. 편집 모드에서는 버튼이 최대 3개까지
-                  늘어나 같은 줄에 두면 날짜 폭이 한 글자까지 눌린다 — 아래 별도 행으로 내린다. */}
-              {!isEditMode && !upcoming && datesWithStats.has(sd.date) && <div className="shrink-0 hidden sm:block">{boxscoreEl}</div>}
+              {memberLink && (
+                <>
+                  <Link
+                    href={`/league/${orgSlug}/${leagueId}/boxscore/${sd.date}`}
+                    aria-label={`${formatDate(sd.date)} 박스스코어`}
+                    className="absolute inset-0 z-[1]"
+                    style={{ borderRadius: 'var(--mm-radius-card)' }}
+                  />
+                  <ChevronRight size={18} aria-hidden className="ml-auto shrink-0" style={{ color: 'var(--mm-muted)' }} />
+                </>
+              )}
               </div>
 
               {/* 기록 · 영상 칸(어드민, 오늘·지난 날짜) — 「경기 기록」 탭을 여기로 합쳤다(2026-12-05 운영진).
@@ -684,7 +724,7 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
               {/* 그날 결과 — 팀별 승패 (2026-10-11). 예전엔 「일정·결과」인데 결과가 하나도 없어서
                   누가 이겼는지 보려면 날짜마다 박스스코어를 열어야 했다. 승패는 색만이 아니라 숫자로 쓴다. */}
               {!upcoming && dayResults[sd.date] && (() => {
-                const { record: rec, games: dayGames } = dayResults[sd.date]
+                const { record: rec } = dayResults[sd.date]
                 if (rec.regularGames === 0 && rec.exhibitionGames === 0) return null
                 return (
                 <div className="px-3 py-2.5 space-y-1.5" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
@@ -709,48 +749,9 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
                       ))}
                     </div>
                   )}
-                  {/* 경기별 바로가기 (2026-10-15) — 홈 경기 타일처럼 그 경기를 펼친 박스스코어로. 처음엔 접어 둔다
-                      (하루 9경기면 카드가 두 배로 길어진다). <details> 라 상태·스크립트가 없다. */}
-                  {dayGames.length > 0 && (
-                    <details className="group">
-                      <summary
-                        className="mm-press list-none [&::-webkit-details-marker]:hidden flex sm:inline-flex items-center justify-center gap-1 min-h-11 px-3 mt-1 text-xs font-bold cursor-pointer"
-                        style={{ color: 'var(--mm-ink-soft)', background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}
-                      >
-                        경기별 결과 {dayGames.length}경기
-                        <ChevronDown size={14} aria-hidden className="transition-transform group-open:rotate-180" />
-                      </summary>
-                      <ol className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pb-1">
-                        {dayGames.map((g, gi) => {
-                          const hw = g.home_score > g.away_score, aw = g.away_score > g.home_score
-                          const num = g.slot_num ?? gi + 1
-                          return (
-                            <li key={g.id}>
-                              <Link
-                                href={`/league/${orgSlug}/${leagueId}/boxscore/${sd.date}?game=${g.id}`}
-                                className="mm-press flex items-center gap-1.5 min-h-11 px-2.5 text-xs tabular-nums hover:brightness-95"
-                                style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', color: 'var(--mm-ink-soft)' }}
-                                aria-label={`${num}경기 ${g.home} ${g.home_score} 대 ${g.away_score} ${g.away}${g.is_exhibition ? ' 친선전' : ''} 박스스코어`}
-                              >
-                                {/* 「10경기」(두 자리)가 36px 칸을 넘어 홈 팀 이름에 붙었다 → 40px */}
-                                <span className="shrink-0 w-10 whitespace-nowrap font-bold" style={{ color: 'var(--mm-muted)' }}>{num}경기</span>
-                                <span className={`min-w-0 flex-1 truncate text-right ${hw ? 'font-black' : ''}`} style={{ color: hw ? 'var(--mm-ink)' : undefined }}>{g.home}</span>
-                                <span className="shrink-0 font-black" style={{ color: 'var(--mm-ink)' }}>{g.home_score}:{g.away_score}</span>
-                                <span className={`min-w-0 flex-1 truncate ${aw ? 'font-black' : ''}`} style={{ color: aw ? 'var(--mm-ink)' : undefined }}>{g.away}</span>
-                                {g.is_exhibition && <span className="shrink-0 text-[12px] font-bold" style={{ color: 'var(--mm-muted)' }}>친선</span>}
-                              </Link>
-                            </li>
-                          )
-                        })}
-                      </ol>
-                    </details>
-                  )}
                 </div>
                 )
               })()}
-
-              {/* 폰: 박스스코어 버튼은 카드 맨 아래 한 줄 전체(엄지로 누르기 쉬운 자리, 2026-11-04) */}
-              {!isEditMode && !upcoming && datesWithStats.has(sd.date) && <div className="sm:hidden [&>*]:w-full">{boxscoreEl}</div>}
 
               {/* 시간·장소·정원 — 입력된 것만 그린다. 비어 있으면 줄 자체가 없다.
                   '미정'을 나열하면 과거 날짜 32개가 전부 '미정 · 미정'으로 도배된다. */}
@@ -800,21 +801,8 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
           )})}
         </div>
 
-        {/* 더 보기 — 이미 fetch 된 배열을 점진 노출(서버 재요청 없음). 남은 개수를 라벨에
-            보여줘 몇 번 눌러야 끝인지 미리 가늠할 수 있게 한다. */}
-        {hasMoreDates && (
-          <div className="flex justify-center pt-1">
-            <button
-              type="button"
-              onClick={() => setVisibleCount(c => c + REVEAL_STEP)}
-              className="inline-flex items-center justify-center gap-1.5 text-sm font-bold whitespace-nowrap px-5 py-2.5 min-h-11 transition-colors cursor-pointer hover:bg-[color:var(--mm-panel-alt)]"
-              style={{ border: '1px solid var(--mm-rule)', color: 'var(--mm-muted)' }}
-            >
-              <ChevronDown size={14} aria-hidden />
-              더 보기 ({filteredSortedDates.length - visibleDates.length}개 남음)
-            </button>
-          </div>
         )}
+        <Pager page={page} total={filteredSortedDates.length} size={PAGE_SIZE} onChange={setPage} />
         </>
       )}
     </div>
