@@ -1,4 +1,4 @@
-// 드래프트 현재 상태 — 공개 (인증 불필요, 시청용)
+// 드래프트 현재 상태 — 운영진·그 분기 팀장만 (2026-12-05 — 관전 없음, lib/draft/viewGuard.ts)
 //
 // GET ?quarterId=X
 // 반환:
@@ -15,7 +15,7 @@
 import { loadTeamColors } from '@/lib/league/teamColor'
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/admin'
-import { canViewLeague } from '@/lib/auth/guard'
+import { draftViewAccess, draftViewDenied } from '@/lib/draft/viewGuard'
 import { resolveTeamId } from '@/lib/league/teamScope'
 import { newPickDeadline } from '@/lib/draftTimer'
 import { graceOver, runAutoPick } from '@/lib/draft/autoPick'
@@ -106,13 +106,12 @@ export async function GET(
   { params }: { params: Promise<{ leagueId: string }> },
 ) {
   const { leagueId } = await params
-  // 팀 비공개 전환 시 화면만 막으면 API 로 뚫린다 — 데이터 계층에서 재확인
-  if (!(await canViewLeague(req, leagueId))) {
-    return NextResponse.json({ error: 'login_required' }, { status: 401 })
-  }
   const { searchParams } = new URL(req.url)
   const quarterId = searchParams.get('quarterId')
   if (!quarterId) return NextResponse.json({ error: 'quarterId 필요' }, { status: 400 })
+  // 운영진·그 분기 팀장만(2026-12-05 운영진 — 관전 없음). 화면만 막으면 API 로 뚫린다
+  const denied = draftViewDenied(await draftViewAccess(req, leagueId, quarterId))
+  if (denied) return denied
 
   const supabase = createClient()
 

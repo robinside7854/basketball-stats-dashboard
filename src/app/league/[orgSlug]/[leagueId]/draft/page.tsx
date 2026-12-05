@@ -3,15 +3,17 @@
 //
 // 종전엔 화면이 셋이었다(리그 탭 = 준비 · 공유 링크 포털 = 진행 · CEO 콘솔 = 준비). 헷갈려서 하나로 합쳤다.
 //   · 위: 「드래프트 설정」 — 어드민(league_user_accounts.role='admin') · CEO 에게만. ① 분기 ② 세션(팀장·참여 선수)
-//   · 아래: 진행 화면(DraftPortalClient embedded) — 모두에게.
-//       로그인한 어드민 = 총무(준비·추첨·시작), 이 세션 팀장 = 단장(우리 팀 픽), 그 밖 = 관전.
+//   · 아래: 진행 화면(DraftPortalClient embedded) — 운영진과 이 세션 팀장에게만(2026-12-05 운영진 — 관전 없음.
+//       하순위로 뽑힌 걸 본인이 보면 기분 나쁠 수 있다). 로그인한 어드민 = 총무(준비·추첨·시작), 이 세션 팀장 = 단장(우리 팀 픽),
+//       그 밖의 회원은 「운영진·팀장 전용」 안내만 본다(서버도 lib/draft/viewGuard.ts 로 막는다).
 //       코드를 따로 나눠 주지 않는다 — 입장은 로그인으로(`drafts/[draftId]/me`).
 // 옛 공유 링크(/draft/<token>)는 이 화면으로 보낸다.
 import { useState, useEffect, useCallback } from 'react'
 import { useParams } from 'next/navigation'
 import { toast } from 'sonner'
-import { Settings2, Sparkles } from 'lucide-react'
+import { Lock, Settings2, Sparkles } from 'lucide-react'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
+import { useOptionalCurrentUser } from '@/contexts/LeagueAuthContext'
 import DraftSetupStepper from '@/components/league/DraftSetupStepper'
 import DraftOpsPanel from '@/components/league/DraftOpsPanel'
 import DraftPortalClient from '@/app/draft/[token]/DraftPortalClient'
@@ -23,6 +25,8 @@ interface Team { id: string; name: string; color: string }
 export default function LeagueDraftPage() {
   const { orgSlug, leagueId } = useParams<{ orgSlug: string; leagueId: string }>()
   const { isEditMode, leagueHeaders, openLogin } = useLeagueEditMode()
+  // 로그인하면 입장 판정을 다시 받는다(잠금 안내 → 진행 화면)
+  const userId = useOptionalCurrentUser()?.user?.id ?? null
   const [quarters, setQuarters] = useState<Quarter[]>([])
   const [qid, setQid] = useState<string | null>(null)
   const [draftId, setDraftId] = useState<string | null>(null)
@@ -30,6 +34,8 @@ export default function LeagueDraftPage() {
   const [loaded, setLoaded] = useState(false)
   const [draftStatus, setDraftStatus] = useState<string | null>(null)
   const [showSetupRaw, setShowSetup] = useState<boolean | null>(null)
+  // 서버 판정(운영진·이 분기 팀장만) — login = 로그인 안 함, forbidden = 회원이지만 팀장 아님
+  const [access, setAccess] = useState<'ok' | 'login' | 'forbidden'>('ok')
 
   const loadQuarters = useCallback(async (select?: string) => {
     const qs: Quarter[] = await fetch(`/api/leagues/${leagueId}/quarters`).then(r => r.json()).catch(() => [])
@@ -39,14 +45,19 @@ export default function LeagueDraftPage() {
     const fromUrl = new URLSearchParams(window.location.search).get('q')
     if (fromUrl && (qs ?? []).some(q => q.id === fromUrl)) { setQid(fromUrl); return }
     // 진행 중인 드래프트가 있는 분기를 먼저(메뉴로 다시 들어와도 그 판으로)
-    const live = await Promise.all((qs ?? []).slice(-6).map(q =>
+    const scan = await Promise.all((qs ?? []).slice(-6).map(q =>
       fetch(`/api/leagues/${leagueId}/drafts/current?quarterId=${q.id}`, { cache: 'no-store' })
-        .then(r => (r.ok ? r.json() : null)).then(d => (['ready_check', 'lottery_waiting', 'lottery_done', 'in_progress'].includes(d?.draft?.status) ? q.id : null)).catch(() => null)))
-    const liveId = live.filter(Boolean).pop()
+        .then(r => (r.ok ? r.json() : null)).then(d => ({ id: q.id, status: (d?.draft?.status ?? null) as string | null })).catch(() => ({ id: q.id, status: null }))))
+    const liveId = scan.filter(x => ['ready_check', 'lottery_waiting', 'lottery_done', 'in_progress'].includes(x.status ?? '')).pop()?.id
     if (liveId) { setQid(liveId); return }
+    // 팀장은 자기 분기 세션만 열린다 — 준비 중인 세션이 있는 분기로(지금 분기에 세션이 없어도 다음 분기 드래프트에 들어가게)
+    const preparing = scan.filter(x => x.status === 'setup').pop()?.id
+    const curId = ((qs ?? []).find(q => q.is_current) ?? (qs ?? [])[(qs ?? []).length - 1])?.id
+    if (preparing && !scan.some(x => x.id === curId && x.status)) { setQid(preparing); return }
     const cur = (qs ?? []).find(q => q.is_current) ?? (qs ?? [])[(qs ?? []).length - 1]
     if (cur) setQid(cur.id)
-  }, [leagueId])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 로그인하면 팀장 분기를 다시 찾는다
+  }, [leagueId, userId])
   // eslint-disable-next-line react-hooks/set-state-in-effect -- 서버에서 읽어 오는 비동기 로드
   useEffect(() => { void loadQuarters() }, [loadQuarters])
   // 고른 분기를 주소에 남긴다(새로고침 대비)
@@ -60,22 +71,24 @@ export default function LeagueDraftPage() {
 
   const loadDraft = useCallback(async () => {
     if (!qid) return
-    const d = await fetch(`/api/leagues/${leagueId}/drafts/current?quarterId=${qid}`, { cache: 'no-store' })
-      .then(r => (r.ok ? r.json() : null)).catch(() => null) as { draft?: { id: string; status?: string } | null; teams?: Team[] } | null
+    const res = await fetch(`/api/leagues/${leagueId}/drafts/current?quarterId=${qid}`, { cache: 'no-store' }).catch(() => null)
+    setAccess(res?.status === 401 ? 'login' : res?.status === 403 ? 'forbidden' : 'ok')
+    const d = (res?.ok ? await res.json().catch(() => null) : null) as { draft?: { id: string; status?: string } | null; teams?: Team[] } | null
     setDraftId(d?.draft?.id ?? null)
     setDraftStatus(d?.draft?.status ?? null)
     setTeams(d?.teams ?? [])
     setLoaded(true)
-  }, [leagueId, qid])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- userId 는 로그인 뒤 다시 받기 위한 신호
+  }, [leagueId, qid, userId])
   // eslint-disable-next-line react-hooks/set-state-in-effect -- 서버에서 읽어 오는 비동기 로드
   useEffect(() => { void loadDraft() }, [loadDraft])
 
   // 세션이 아직 없을 때만 가끔 다시 본다 — 어드민이 다른 기기에서 세션을 만들면 저절로 나타나게
   useEffect(() => {
-    if (draftId) return
+    if (draftId || access !== 'ok') return
     const t = window.setInterval(() => { void loadDraft() }, 15_000)
     return () => window.clearInterval(t)
-  }, [draftId, loadDraft])
+  }, [draftId, access, loadDraft])
 
   // 준비 중인 세션은 상태를 가끔 다시 본다 — 추첨이 시작되면 설정 칸을 바로 숨기려고(2026-12-04 운영진)
   useEffect(() => {
@@ -154,6 +167,18 @@ export default function LeagueDraftPage() {
 
       {!loaded ? (
         <div className="flex justify-center py-16"><BasketballLoader /></div>
+      ) : access !== 'ok' ? (
+        <div className="text-center py-16 text-[color:var(--mm-ink-soft)] space-y-3">
+          <Lock size={32} className="mx-auto text-[color:var(--mm-muted)]" aria-hidden />
+          <p className="text-lg font-bold break-keep">운영진·팀장 전용</p>
+          <p className="text-sm text-[color:var(--mm-muted)] break-keep">
+            {access === 'login' ? '팀장·운영진은 로그인 후 입장.' : '드래프트는 운영진과 팀장만 볼 수 있어요.'}
+          </p>
+          {access === 'login' && (
+            <button onClick={openLogin}
+              className="min-h-11 px-5 rounded-[var(--mm-radius-ctl)] text-sm font-bold bg-[color:var(--mm-yellow)] text-[color:var(--mm-black)] cursor-pointer whitespace-nowrap">로그인</button>
+          )}
+        </div>
       ) : draftId && qid ? (
         <DraftPortalClient
           key={`${qid}:${draftId}`}

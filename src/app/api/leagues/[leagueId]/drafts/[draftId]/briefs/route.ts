@@ -6,8 +6,7 @@
 // /api/leagues/[id]/stats 를 부르면 401 로 조용히 빈다. 연출이 스탯을 못 받으면
 // "기록 없음"으로 보이므로, 드래프트 세션 범위로 한정한 읽기 전용 라우트를 둔다.
 //
-// 가드는 canViewLeague — 공개 리그면 관전자도 본다. 라이브 드래프트 화면은
-// 애초에 공개 관전용이고, 같은 숫자가 관전 페이지의 선수 카드에 이미 노출된다.
+// 가드는 draftViewAccess — 운영진·그 세션 팀장만(2026-12-05 운영진, 관전 없음).
 //
 // 2026-09-17: 집계 범위를 "직전 분기"에서 **리그 시즌 전체**로 넓혔다(리허설 피드백).
 //   숫자는 computeLeagueStats(quarterId 없음) 를 그대로 쓴다 — 스탯 탭·홈 SSR 과 같은
@@ -15,7 +14,7 @@
 
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/admin'
-import { canViewLeague } from '@/lib/auth/guard'
+import { draftViewAccess, draftViewDenied } from '@/lib/draft/viewGuard'
 import { resolveTeamId } from '@/lib/league/teamScope'
 import { getPreviousQuarterId } from '@/lib/leagueStats'
 import { computeLeagueStats } from '@/lib/stats/leagueStats'
@@ -125,10 +124,6 @@ export async function GET(
   { params }: { params: Promise<{ leagueId: string; draftId: string }> },
 ) {
   const { leagueId, draftId } = await params
-  if (!(await canViewLeague(req, leagueId))) {
-    return NextResponse.json({ error: 'login_required' }, { status: 401 })
-  }
-
   const supabase = createClient()
   const { data: draft } = await supabase
     .from('league_drafts')
@@ -139,6 +134,9 @@ export async function GET(
   if (!draft) return NextResponse.json({ error: '세션을 찾을 수 없습니다' }, { status: 404 })
   const quarterId = (draft as { quarter_id: string }).quarter_id
   const dRow = draft as { is_test: boolean | null; test_leaders: Record<string, string> | null }
+  // 운영진·그 세션 팀장만(2026-12-05 — 관전 없음)
+  const denied = draftViewDenied(await draftViewAccess(req, leagueId, quarterId))
+  if (denied) return denied
 
   const teamId = await resolveTeamId(leagueId)
   const [{ data: poolRaw }, { data: playersRaw }, season, { data: quartersRaw }, { data: leadersRaw }] = await Promise.all([
