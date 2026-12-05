@@ -19,15 +19,16 @@
 //   · 최근 날짜 3개 — 날짜 시트를 열지 않고 한 번에. 나머지 날짜는 그대로 「날짜 ▾」 시트에 있다.
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
-import { CalendarDays, ChevronDown, Pin, Search, Trophy, User, X, RotateCw } from 'lucide-react'
+import { CalendarDays, ChevronDown, Pin, Search, Star, Trophy, User, X, RotateCw } from 'lucide-react'
 import { Avatar, Chip, Sheet } from '@/components/league/ui'
 import { formatFeedDate } from './feedFormat'
 import { useOptionalCurrentUser } from '@/contexts/LeagueAuthContext'
+import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 
 // 칩 줄에 바로 꺼내 둘 최근 날짜 수 — 360px 에서 가로 스크롤 한 번이면 닿는 만큼
 const QUICK_DAYS = 3
 
-export type FeedKind = 'all' | 'best' | 'classics'   // 'milestones' 는 2026-11-02 뺐다(R6)
+export type FeedKind = 'all' | 'best' | 'classics' | 'shortform'   // 'milestones' 는 2026-11-02 뺐다(R6) · 'shortform' = 운영진 숏폼 모음(2026-12-05)
 
 export type FeedDay = { date: string; clips: number }
 export type FeedPlayerLabel = { id: string; name: string; number: number | null; photo_url: string | null }
@@ -57,7 +58,8 @@ export default function HighlightsFeedChips({ leagueId, days: allDays, knownPlay
   const pathname = usePathname()
   const sp = useSearchParams()
   const fRaw = sp.get('f')
-  const kind: FeedKind = fRaw === 'best' || fRaw === 'classics' ? fRaw : 'all'
+  const kind: FeedKind = fRaw === 'best' || fRaw === 'classics' || fRaw === 'shortform' ? fRaw : 'all'
+  const { isEditMode } = useLeagueEditMode()
   const date = sp.get('date')
   const playerId = sp.get('player')
   const dateLimited = !!playerId && !!playerDates && kind === 'all'
@@ -206,6 +208,15 @@ export default function HighlightsFeedChips({ leagueId, days: allDays, knownPlay
             {label}
           </Chip>
         ))}
+
+        {/* 숏폼 모음 — 운영진이 「숏폼에 담기」로 모은 장면(2026-12-05 운영진). 운영진에게만 보인다 */}
+        {isEditMode && (
+          <Chip as="button" size="md" icon={Star} selected={kind === 'shortform'}
+            onClick={() => go({ f: kind === 'shortform' ? 'all' : 'shortform', date: null, player: null })}
+            ariaLabel={kind === 'shortform' ? '숏폼 모음 — 해제' : '숏폼 모음'}>
+            숏폼 모음
+          </Chip>
+        )}
       </div>
 
       {/* 날짜 — 클립이 있는 날만. 고르면 클립 보기로(베스트샷·명경기·마일스톤에서 빠져나온다) */}

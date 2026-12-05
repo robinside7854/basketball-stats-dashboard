@@ -32,6 +32,7 @@ import HighlightsFeedChips, { type FeedKind, type FeedPlayerLabel } from '@/comp
 import { formatFeedDate } from '@/components/league/highlights/feedFormat'
 import FeedKeyed from '@/components/league/highlights/FeedKeyed'
 import WeekReel from '@/components/league/highlights/WeekReel'
+import ShortformFeed from '@/components/league/highlights/ShortformFeed'
 import { pickReel } from '@/lib/highlights/reel'
 import MyClipsCard, { MarkMyClipsSeen } from '@/components/league/highlights/MyClipsCard'
 import ClassicGameCard from '@/components/league/highlights/ClassicGameCard'
@@ -195,6 +196,7 @@ function one(v: string | string[] | undefined): string | null {
 }
 
 const GATE_COPY: Record<Exclude<FeedKind, 'best'>, { title: string; description: string }> = {
+  shortform:  { title: '하이라이트는 회원 전용', description: '클러치샷·경기 클립은 회원 전용.' },
   all:        { title: '하이라이트는 회원 전용', description: '클러치샷·경기 클립은 회원 전용.' },
   classics:   { title: '명경기는 회원 전용',     description: '월별 명경기·선정 이유는 회원 전용.' },
 }
@@ -213,7 +215,7 @@ export default async function HighlightsFeedPage({
   if (await isLeaguePrivateGated(leagueId)) return null
 
   const fRaw = one(sp.f)
-  const kind: FeedKind = fRaw === 'best' || fRaw === 'classics' ? fRaw : 'all'
+  const kind: FeedKind = fRaw === 'best' || fRaw === 'classics' || fRaw === 'shortform' ? fRaw : 'all'
   const dateRaw = one(sp.date)
   const date = kind === 'all' && dateRaw && /^\d{4}-\d{2}-\d{2}$/.test(dateRaw) ? dateRaw : null
   const playerRaw = one(sp.player)
@@ -228,7 +230,10 @@ export default async function HighlightsFeedPage({
   // 날짜 시트 — 클립이 있는 날만. 비회원에게는 날짜 목록도 싣지 않는다(옛 랜딩과 같은 문).
   // 비회원은 베스트샷만 본다 — 그 밖의 화면은 아무것도 읽지 않는다(아래 StatGate)
   const view = approved || kind === 'best'
-    ? await getViewCached(leagueId, { kind, date, playerId, meId: kind === 'all' && !date && !playerId ? meId : null })
+    // 숏폼 모음은 본문을 브라우저가 따로 읽는다(운영진 확인이 필요해 캐시에 못 싣는다) — 날짜 목록만 쓰므로 첫 화면 묶음을 같이 쓴다
+    ? await getViewCached(leagueId, kind === 'shortform'
+        ? { kind: 'all', date: null, playerId: null, meId }
+        : { kind, date, playerId, meId: kind === 'all' && !date && !playerId ? meId : null })
     : null
   const landing = approved ? view?.landing ?? null : null
   const days = (landing?.rounds ?? []).filter(r => r.status === 'ready').map(r => ({ date: r.date, clips: r.clips_count }))
@@ -305,6 +310,8 @@ export default async function HighlightsFeedPage({
         </>
       )
     }
+  } else if (kind === 'shortform') {
+    body = <FeedKeyed><ShortformFeed leagueId={leagueId} /></FeedKeyed>
   } else if (kind === 'classics') {
     const games = view?.classics ?? await getClassicsCached(leagueId)()
     body = (

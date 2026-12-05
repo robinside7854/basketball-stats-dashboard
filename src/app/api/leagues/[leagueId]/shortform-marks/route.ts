@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/admin'
 import { NextResponse } from 'next/server'
 import { canEditLeague } from '@/lib/auth/leagueAdmin'
+import { loadClipsByEventIds } from '@/lib/highlights/loader'
 
 type Ctx = { params: Promise<{ leagueId: string }> }
 
@@ -14,6 +15,18 @@ export async function GET(req: Request, { params }: Ctx) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   // 담긴 장면마다 경기 날짜를 같이 준다 — 화면은 그 날짜 것만 센다(2026-11-28 운영진)
   const rows = (data ?? []) as unknown as Array<{ league_game_event_id: string; league_games: { date: string | null } | null }>
+  // ?clips=1 — 「숏폼 모음」 화면용(2026-12-05 운영진): 담은 장면을 재생할 수 있는 클립으로 풀어 준다.
+  //   순서 = 최근 경기일 → 경기 번호 → 영상 시각. 영상이 없어 재생 못 하는 장면 수는 missing.
+  if (new URL(req.url).searchParams.get('clips') === '1') {
+    const sb = createClient()
+    const ids = rows.map(r => r.league_game_event_id)
+    const clips = (await loadClipsByEventIds(sb, leagueId, ids)).map(c => ({ ...c, game_date: c.game_day ?? undefined }))
+    clips.sort((a, b) =>
+      (b.game_day ?? '').localeCompare(a.game_day ?? '')
+      || (a.game_slot ?? 0) - (b.game_slot ?? 0)
+      || a.video_timestamp - b.video_timestamp)
+    return NextResponse.json({ clips, total: ids.length, missing: Math.max(0, ids.length - clips.length) })
+  }
   return NextResponse.json({
     event_ids: rows.map(r => r.league_game_event_id),
     marks: rows.map(r => ({ event_id: r.league_game_event_id, date: r.league_games?.date ?? null })),
