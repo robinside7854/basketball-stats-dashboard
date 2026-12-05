@@ -8,7 +8,7 @@
 import { Fragment, useState, useEffect, useRef, useCallback, useMemo, type MouseEvent } from 'react'
 import { say } from '@/lib/draftVoice'
 import { Loader2, Play } from 'lucide-react'
-import { playDrumroll, playLotteryHorn, playBeep, primeAudio } from '@/lib/draftSounds'
+import { playDrumroll, playBeep, primeAudio } from '@/lib/draftSounds'
 import BgmVolumeControl from './BgmVolumeControl'
 import { HostTag, Sprite, usePreload, pingpong, leaderArt, ART, PLAYER_ART } from './draftShowArt'
 
@@ -114,7 +114,7 @@ export default function DraftLotteryShow({
     doneRef.current = true
     setPhase('list')
     if (!lateRef.current) {
-      try { playLotteryHorn() } catch { /* ignore */ }
+      // 끝 팡파레(horn)는 뺐다(2026-12-05 운영진 — 엔딩음 하나만, onResult 쪽 ending)
       try { onResultRef.current?.() } catch { /* ignore */ }
     }
     // 화면이 먼저 닫히면 이 시계도 끈다(2026-12-04 점검 — 옛 추첨 화면의 시계가 새로 연 추첨 화면을 닫았다)
@@ -171,7 +171,8 @@ export default function DraftLotteryShow({
     soundRef.current = key
     try {
       if (key.startsWith('drum')) playDrumroll()
-      else if (key.startsWith('land')) playLotteryHorn()
+      // 공이 떨어질 때 「쨍」 팡파레는 뺐다(2026-12-05 운영진 — 추첨은 두구두구만)
+      else if (key.startsWith('land')) { /* 소리 없음 */ }
       else playBeep()
     } catch { /* ignore */ }
   }, [phase, dark, landed, inRound, k, rounds, rt, extra])
