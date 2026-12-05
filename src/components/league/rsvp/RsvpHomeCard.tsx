@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useState, useRef } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
+import { track } from '@vercel/analytics'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { Check, X, ChevronRight, UserPlus } from 'lucide-react'
 import SectionCard from '@/components/league/ui/SectionCard'
@@ -124,7 +125,7 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
   if (closedThisWeek || (allPlaced && answered && !showVote)) {
     return wrap(
       <SectionCard variant="standalone" emphasized>
-        <Link href={`${base}/rsvp`} className="mm-press flex items-center gap-3 -m-1 p-1">
+        <Link href={`${base}/rsvp`} onClick={() => track('home_click', { what: 'rsvp_upcoming' })} className="mm-press flex items-center gap-3 -m-1 p-1">
           <span className="flex-1 min-w-0">
             <span className="block text-xs font-black tracking-[0.14em]" style={{ color: 'var(--mm-muted)' }}>UPCOMING EVENT</span>
             <span className="block font-black text-xl leading-tight mt-0.5" style={{ color: 'var(--mm-ink)' }}>{dateLabel(win.gameDate)} 참가 명단</span>
@@ -135,7 +136,7 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
           <ChevronRight size={22} aria-hidden style={{ color: 'var(--mm-ink)' }} />
         </Link>
         {me && !closedThisWeek && (
-          <button type="button" onClick={() => setShowVote(true)} className="mm-press mt-2 min-h-9 text-xs font-bold underline underline-offset-4" style={{ color: 'var(--mm-muted)' }}>
+          <button type="button" onClick={() => { track('home_click', { what: 'rsvp_change' }); setShowVote(true) }} className="mm-press mt-2 min-h-9 text-xs font-bold underline underline-offset-4" style={{ color: 'var(--mm-muted)' }}>
             참·불 바꾸기
           </button>
         )}
@@ -180,13 +181,13 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
       {me && (
         <>
           <div className="grid grid-cols-2 gap-2 mt-3">
-            <button ref={yesBtnRef} type="button" disabled={busy || !open || locked} onClick={() => answer('yes')}
+            <button ref={yesBtnRef} type="button" disabled={busy || !open || locked} onClick={() => { track('home_click', { what: 'rsvp_yes' }); answer('yes') }}
               className="mm-press min-h-14 text-lg font-black inline-flex items-center justify-center gap-1.5 disabled:opacity-60" style={btn('yes')}>
               <Check size={20} aria-hidden />참
             </button>
             {/* 정규권이 없는 사람(비정규)은 「불」을 누를 일이 없다 — 나올 때만 「참」(2026-11-15 운영진).
                 「참」을 눌러 둔 뒤 취소할 때만 「불」이 살아난다. */}
-            <button type="button" disabled={busy || !open || (me.kind !== 'regular' && me.answer !== 'yes')} onClick={() => answer('no')}
+            <button type="button" disabled={busy || !open || (me.kind !== 'regular' && me.answer !== 'yes')} onClick={() => { track('home_click', { what: 'rsvp_no' }); answer('no') }}
               title={me.kind !== 'regular' && me.answer !== 'yes' ? '비정규는 나올 때만 「참」을 눌러요' : undefined}
               className="mm-press min-h-14 text-lg font-black inline-flex items-center justify-center gap-1.5 disabled:opacity-60" style={btn('no')}>
               <X size={20} aria-hidden />불
@@ -244,14 +245,14 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
 
       <div className="mt-2 flex items-center justify-between gap-2 flex-wrap">
         {me && open && (
-          <button type="button" onClick={() => setGuestOpen(true)}
+          <button type="button" onClick={() => { track('home_click', { what: 'rsvp_guest' }); setGuestOpen(true) }}
             className="mm-press inline-flex items-center gap-1.5 min-h-11 px-3 text-sm font-bold border border-[color:var(--mm-rule)]" style={{ color: 'var(--mm-ink)' }}>
             <UserPlus size={16} aria-hidden />게스트 신청
           </button>
         )}
         {over && <span className="text-xs font-bold" style={{ color: 'var(--mm-live-bg)' }}>정원 초과 · 팀장·총무 협의</span>}
         {/* 홈은 내 신청만 — 팀별 현황은 「신청 현황」 화면(회원 보기 전용 · 어드민만 배치·수정, 2026-11-09 운영진) */}
-        <Link href={`${base}/rsvp`} className="mm-press ml-auto inline-flex items-center gap-1 min-h-11 text-sm font-black" style={{ color: 'var(--mm-ink)' }}>
+        <Link href={`${base}/rsvp`} onClick={() => track('home_click', { what: 'rsvp_board' })} className="mm-press ml-auto inline-flex items-center gap-1 min-h-11 text-sm font-black" style={{ color: 'var(--mm-ink)' }}>
           {data.isAdmin && !memberPreview ? '신청 현황 · 팀 배치' : '신청 현황 보기'} <ChevronRight size={16} aria-hidden />
         </Link>
       </div>
@@ -282,7 +283,7 @@ function PassSaleBanner({ sale, base, admin = false }: { sale: SaleNow; base: st
   return (
     <div className="mb-3 px-4 py-3 break-keep"
       style={{ background: dark ? '#1d2738' : 'var(--mm-panel)', color: dark ? '#fff' : 'var(--mm-ink)', border: '2px solid #c9a227', borderRadius: 'var(--mm-radius-card)' }}>
-      <Link href={`${base}/wallet`} className="mm-press flex items-center gap-3">
+      <Link href={`${base}/wallet`} onClick={() => track('home_click', { what: 'pass_banner' })} className="mm-press flex items-center gap-3">
         <span className="flex-1 min-w-0">
           <span className="block text-xs font-black tracking-[0.12em]" style={{ color: '#c9a227' }}>정규권 {open ? (soldOut ? '매진' : '판매 중') : '판매 예정'}</span>
           <span className="block font-black text-base leading-tight mt-0.5">
@@ -299,7 +300,7 @@ function PassSaleBanner({ sale, base, admin = false }: { sale: SaleNow; base: st
         <div className="mt-2 pt-2 flex items-center justify-between gap-2 flex-wrap text-sm"
           style={{ borderTop: dark ? '1px solid rgba(255,255,255,0.18)' : '1px solid var(--mm-rule)' }}>
           <span className="font-bold whitespace-nowrap">운영진 · 판매 {sale.sold}/{sale.capacity}명</span>
-          <Link href={`${base}/wallet?tab=admin#pass`} className="mm-press inline-flex items-center gap-0.5 min-h-11 px-3 font-black whitespace-nowrap"
+          <Link href={`${base}/wallet?tab=admin#pass`} onClick={() => track('home_click', { what: 'pass_banner_admin' })} className="mm-press inline-flex items-center gap-0.5 min-h-11 px-3 font-black whitespace-nowrap"
             style={{ border: '1px solid #c9a227', borderRadius: 'var(--mm-radius-ctl)' }}>
             신청 현황<ChevronRight size={15} aria-hidden />
           </Link>

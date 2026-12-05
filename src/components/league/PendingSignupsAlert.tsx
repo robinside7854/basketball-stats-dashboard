@@ -10,6 +10,7 @@
 // 조회는 usePendingSignups 가 맡는다 — 상단 톱니바퀴 배지와 **같은 값**을 봐야 하기 때문이다.
 //   따로 부르면 승인 직후 카드는 사라졌는데 점만 남는 식으로 어긋난다.
 import Link from 'next/link'
+import { track } from '@vercel/analytics'
 import { usePathname } from 'next/navigation'
 import { UserPlus, ChevronRight } from 'lucide-react'
 import { usePendingSignups } from '@/lib/hooks/usePendingSignups'
@@ -39,6 +40,7 @@ export default function PendingSignupsAlert({ leagueId }: { leagueId: string }) 
   return (
     <Link
       href={`${pathname.replace(/\/$/, '')}/settings`}
+      onClick={() => track('home_click', { what: 'signup_alert' })}
       className="flex items-center gap-3 px-4 py-3 md:px-5 cursor-pointer transition-colors hover:brightness-[0.98]"
       style={{
         background: 'var(--mm-yellow-soft)',
