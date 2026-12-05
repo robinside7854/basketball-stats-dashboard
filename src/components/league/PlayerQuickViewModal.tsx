@@ -19,6 +19,7 @@ import { LEAGUE_BASELINE } from '@/lib/stats/shootingBaseline'
 type LeagueZone = { post: number; layup: number; mid: number; three: number }
 import PlayerMiniTabs, { PLAYER_TABS, type PlayerTabKey } from '@/components/league/player/PlayerMiniTabs'
 import { useOptionalCurrentUser } from '@/contexts/LeagueAuthContext'
+import { useClub } from '@/contexts/ClubContext'
 import { useLeagueQuarter } from '@/contexts/LeagueQuarterContext'
 import DynamicDuoPanel from '@/components/league/player/DynamicDuoPanel'
 import LastPlayedLine from '@/components/league/ui/LastPlayedLine'
@@ -108,6 +109,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
   // 「나와 비교」 — 로그인 회원이 남의 카드를 볼 때만 (프로바이더 밖이면 null)
   const me = useOptionalCurrentUser()?.user ?? null
   const isMine = !!me?.player_id && me.player_id === playerId
+  const { features: clubFeatures } = useClub()
   // 분기 칩 — 리그 레이아웃이 이미 받아 둔 분기 목록(LeagueQuarterContext). 종전엔 카드가 `/quarters` 를 또 받았다.
   const { quarters: ctxQuarters, currentQuarter } = useLeagueQuarter()
   const quarters: Quarter[] = ctxQuarters
@@ -766,6 +768,17 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                     aria-label={`${displayName} 하이라이트 보기`}
                   >
                     <Film size={16} aria-hidden /> 하이라이트 보기
+                  </Link>
+                )}
+                {/* AI 분석 바로 묻기(2026-12-05 운영진) — 남의 카드에서만 「막는 법」. 내 강점·약점은 프로필의 「AI 분석」·분석 첫 화면 카드가 맡는다(겹치지 않게) */}
+                {orgSlug && me && !isMine && clubFeatures.ai && (
+                  <Link
+                    href={`/league/${orgSlug}/${leagueId}/analysis?q=${encodeURIComponent(`${displayName} 막는 법`)}&from=card`}
+                    onClick={() => { track('ai_click', { what: 'card_stop' }); onClose() }}
+                    className="inline-flex items-center gap-1.5 text-sm font-bold px-3.5 py-1 rounded-[var(--mm-radius-ctl)] cursor-pointer min-h-11 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+                    style={{ background: 'var(--mm-panel)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)' }}
+                  >
+                    <Sparkles size={16} aria-hidden style={{ color: 'var(--mm-yellow-strong)' }} /> AI 막는 법
                   </Link>
                 )}
                 {/* 「나와 비교」 단추는 2026-11-15 뺐다 — 선수 비교는 11-02 운영진 결정으로 없앤 기능 */}

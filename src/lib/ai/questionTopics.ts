@@ -17,6 +17,12 @@ export const TOPICS: Topic[] = [
  *  직접 쓴 순위 질문의 「이어서 물어보기」에만 쓴다. 서버 순위 조회(rankStatOf)는 그대로. */
 export const RANK_QS = ['이번 분기 득점 순위', '이번 분기 3점 성공률 순위', '이번 분기 리바운드 순위']
 
+/** 첫 화면 큰 카드(2026-12-05 운영진) — 7일 동안 가장 많이 물은 셋. 대화가 없을 땐 주제 단추에서 이 셋을 뺀다 */
+export const FEATURED_QS: { q: string; hint: string }[] = [
+  { q: '내 강점 살리는 법', hint: '내 기록에서 잘하는 것' },
+  { q: '내 약점과 개선점', hint: '리그 평균과 비교' },
+  { q: '우리 팀 약점 3가지', hint: '지금 분기 우리 팀' },
+]
 export const ALL_TOPIC_QS = TOPICS.flatMap(t => t.qs)
 export const needsPlayer = (q: TopicQ) => q.includes('{p}')
 /** 받침 있으면 「과」, 없으면 「와」 — 「김영준과」·「김로빈과」·「유승원과」·「이대원과」 */

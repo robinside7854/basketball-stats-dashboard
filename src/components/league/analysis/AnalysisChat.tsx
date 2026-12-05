@@ -5,7 +5,7 @@ import { track } from '@vercel/analytics'
 import AnswerView, { answerToText } from './AnswerView'
 import { toast } from 'sonner'
 import { Sparkles, Send, LogIn, Copy, CornerDownRight, X, UserRound } from 'lucide-react'
-import { TOPICS, ALL_TOPIC_QS, needsPlayer, fillPlayer, incompleteQuestion } from '@/lib/ai/questionTopics'
+import { TOPICS, ALL_TOPIC_QS, FEATURED_QS, needsPlayer, fillPlayer, incompleteQuestion } from '@/lib/ai/questionTopics'
 import { useCurrentUser } from '@/contexts/LeagueAuthContext'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 
@@ -30,6 +30,9 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
   const [picking, setPicking] = useState<string | null>(null) // 빈칸 질문 — 선수 고르는 중
   const [find, setFind] = useState('')
   const endRef = useRef<HTMLDivElement>(null)
+  // 다른 화면에서 질문을 들고 온 경우(?q= · 선수 카드 「AI 막는 법」, 2026-12-05) — 한 번만 묻는다
+  const linkedQ = useRef<{ q: string; from: string } | null>(null)
+  const [historyLoaded, setHistoryLoaded] = useState(false)
 
   useEffect(() => {
     if (!user) return
@@ -38,17 +41,37 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
       setItems([...(d.history as Item[])].reverse())
       setReady(!!d.ready)
       setPlayers(Array.isArray(d.players) ? d.players : [])
-    }).catch(() => {})
+    }).catch(() => {}).finally(() => setHistoryLoaded(true))
   }, [leagueId, user])
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const sp = new URLSearchParams(window.location.search)
+    const lq = sp.get('q')?.trim()
+    if (lq) {
+      linkedQ.current = { q: lq.slice(0, 200), from: sp.get('from') ?? 'link' }
+      sp.delete('q'); sp.delete('from')
+      const rest = sp.toString()
+      window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : ''))
+    }
+  }, [])
+
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }) }, [items.length])
+
+  // 들고 온 질문은 기록을 받은 뒤 한 번 묻는다(기록이 나중에 와서 방금 답을 덮지 않게)
+  useEffect(() => {
+    if (!historyLoaded || !ready || !linkedQ.current || busy) return
+    const { q: lq } = linkedQ.current
+    void ask(lq).finally(() => { linkedQ.current = null })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [historyLoaded, ready])
 
   async function ask(text: string) {
     const question = text.trim()
     if (busy) return
     const short = incompleteQuestion(question)
     if (short) { setErr(short); return }
-    const via = ALL_TOPIC_QS.includes(question) ? 'topic' : (followOf(items[items.length - 1]?.answer ?? '').includes(question) ? 'follow' : (picking ? 'player' : 'typed'))
+    const via = linkedQ.current?.q === question ? linkedQ.current.from : ALL_TOPIC_QS.includes(question) ? 'topic' : (followOf(items[items.length - 1]?.answer ?? '').includes(question) ? 'follow' : (picking ? 'player' : 'typed'))
     setBusy(true); setErr(null); setQ(''); setPicking(null); setFind('')
     const tmp: Item = { id: 'tmp', question, answer: '', created_at: new Date().toISOString(), pending: true }
     setItems(prev => [...prev, tmp].slice(-10))
@@ -106,8 +129,23 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
       )}
 
       <div className="flex flex-col gap-3 min-h-[40dvh]">
+        {/* 첫 화면 = 가장 많이 물은 질문 셋을 큰 카드로(2026-12-05 운영진 — 7일 60개 중 18개가 이 셋). 아래 주제 단추에서는 같은 질문을 빼 겹치지 않게 */}
         {items.length === 0 && (
-          <p className="text-sm py-6 text-center" style={{ color: 'var(--mm-muted)' }}>아래 주제를 골라 눌러 보세요.</p>
+          <div className="grid gap-2 sm:grid-cols-3 py-2">
+            {FEATURED_QS.map(f => (
+              <button key={f.q} type="button" disabled={busy || !ready}
+                onClick={() => { track('ai_click', { what: 'featured' }); void ask(f.q) }}
+                className="mm-press flex items-center gap-3 min-h-[64px] px-4 py-3 text-left cursor-pointer disabled:opacity-50"
+                style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)', boxShadow: 'var(--mm-shadow-sm)' }}>
+                <Sparkles size={18} aria-hidden className="shrink-0" style={{ color: 'var(--mm-yellow-strong)' }} />
+                <span className="min-w-0">
+                  <span className="block text-base font-black" style={{ color: 'var(--mm-ink)' }}>{f.q}</span>
+                  <span className="block text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>{f.hint}</span>
+                </span>
+              </button>
+            ))}
+            <p className="sm:col-span-3 pt-1 text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>다른 질문은 아래 주제에서.</p>
+          </div>
         )}
         {items.map((it, idx) => (
           <div key={it.id} className="flex flex-col gap-2">
@@ -180,7 +218,7 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
           </div>
         ) : (
           <div className="flex flex-wrap gap-1.5">
-            {(TOPICS.find(t => t.key === topic)?.qs ?? []).map(x => (
+            {(TOPICS.find(t => t.key === topic)?.qs ?? []).filter(x => items.length > 0 || !FEATURED_QS.some(f => f.q === x)).map(x => (
               <button key={x} type="button" disabled={busy || !ready}
                 onClick={() => (needsPlayer(x) ? (players.length ? setPicking(x) : setQ(fillPlayer(x, ''))) : ask(x))}
                 className="inline-flex items-center gap-1 min-h-11 px-3 text-sm font-bold cursor-pointer disabled:opacity-50" style={chipStyle}>

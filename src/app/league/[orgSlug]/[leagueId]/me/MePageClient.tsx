@@ -16,7 +16,7 @@ import { track } from '@vercel/analytics'
 import { usePathname } from 'next/navigation'
 import type { LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { ClipboardList, Wallet } from 'lucide-react'
+import { ClipboardList, Sparkles, Wallet } from 'lucide-react'
 import { useCurrentUser } from '@/contexts/LeagueAuthContext'
 import { useActiveDraft } from '@/lib/hooks/useActiveDraft'
 import { deriveLeagueBase } from '../_components/LeagueLayoutClient'
@@ -62,6 +62,8 @@ export default function MePageClient({ orgSlug, leagueId }: Props) {
   //   프로필 카드가 맨 위에 오도록 프로필 머리 오른쪽에 둔다.
   const items: MenuItem[] = [
     ...(user && wallet ? [{ track: 'wallet', href: `${base}/wallet`, Icon: Wallet, label: wallet.name, right: wallet.balance != null ? `${wallet.balance.toLocaleString()}P` : undefined }] : []),
+    // AI 분석(2026-12-05 운영진) — 「내 얘기」를 보러 오는 곳. 이 화면에선 폰 떠 있는 AI 단추를 숨긴다(겹침)
+    ...(user && clubFeatures.ai ? [{ track: 'ai', href: `${base}/analysis`, Icon: Sparkles, label: 'AI 분석', short: 'AI 분석' }] : []),
     ...(showDraft && clubFeatures.draft ? [{ track: 'draft', href: `${base}/draft`, Icon: ClipboardList, label: '드래프트', short: '드래프트' }] : []),
     ...(instagram ? [{ track: 'instagram', href: instagram, Icon: InstaLucide, label: '인스타그램', short: '인스타', external: true }] : []),
   ]
