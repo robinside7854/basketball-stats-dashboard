@@ -22,7 +22,6 @@ import { useSlotCore } from './_hooks/useSlotCore'
 import { useDeepLink } from './_hooks/useDeepLink'
 import { useDateTeams } from './_hooks/useDateTeams'
 import { useQuarterVideos } from './_hooks/useQuarterVideos'
-import { useFoulCounts } from './_hooks/useFoulCounts'
 import { useResumeSession } from './_hooks/useResumeSession'
 import { useQuarterRestore } from './_hooks/useQuarterRestore'
 import { usePrepActions } from './_hooks/usePrepActions'
@@ -34,9 +33,7 @@ import RecordLanding from './_components/RecordLanding'
 import DateHeader from './_components/DateHeader'
 import SlotGrid from './_components/SlotGrid'
 import PrepCard from './_components/PrepCard'
-import VideoPanel from './_components/VideoPanel'
 import AdvancedPanel from './_components/AdvancedPanel'
-import AdhocTeamsPanel from './_components/AdhocTeamsPanel'
 import VideoColumn from './_components/VideoColumn'
 import CompletedBanner from './_components/CompletedBanner'
 import ScoreStrip from './_components/ScoreStrip'
@@ -103,23 +100,21 @@ function RecordInner({ orgSlug, leagueId, leagueHeaders }: { orgSlug: string; le
     initializingSlots, ytSyncing, minutes, setMinutes, statsRefresh, setStatsRefresh,
     homeRoster, setHomeRoster, awayRoster, setAwayRoster, irregularRoster, rosterLoading,
     pendingIrregular, setPendingIrregular, addingIrregular,
-    addingSlot, deletingSlot, ytInput, setYtInput, ytSaving, ytPickerOpen,
-    setYtPickerOpen, ytList, ytListLoading, adhocTeams, newTeamName, setNewTeamName, newTeamColor,
-    setNewTeamColor, creatingTeam, deletingTeamId, pendingHome, setPendingHome, pendingAway,
-    setPendingAway, savingTeam, videoPanelOpen, setVideoPanelOpen, advancedOpen, setAdvancedOpen,
+    addingSlot, deletingSlot, pendingHome, setPendingHome, pendingAway,
+    setPendingAway, savingTeam, advancedOpen, setAdvancedOpen,
     swappingId, gameStarted, startingGame, showComplete, setShowComplete, completing, reopening,
     liveScore, setLiveScore, currentQuarter, setCurrentQuarter, showGameLog, setShowGameLog,
     showSubModal, setShowSubModal, showBoxscoreModal, setShowBoxscoreModal, selectedStarters,
     dragOverSide, setDragOverSide, draggingPlayerId, setDraggingPlayerId, showPlusOneModal,
     setShowPlusOneModal, plusOneConflict, setPlusOneConflict, activePlusOneIds, isTournament,
-    quarterVideos, ytTargetQuarter, setYtTargetQuarter, quarterSplitOpen, setQuarterSplitOpen,
+    quarterVideos,
     oppFinalScore, setOppFinalScore, savingOppScore, applyingPrevStarters,
   } = st
 
   // 쿼터 태그된 영상이 하나라도 있으면 "쿼터가 있는 경기". 없으면 쿼터를 화면에 꺼내지 않는다.
   //   기록 데이터의 quarter 값은 그대로다 — 표시만 감춘다.
   const hasQuarterVideos = Object.keys(quarterVideos).length > 0
-  const showQuarterUi = hasQuarterVideos || quarterSplitOpen
+  const showQuarterUi = hasQuarterVideos
 
   const selectedSlot = slots.find(s => s.id === selectedSlotId) ?? null
 
@@ -154,11 +149,6 @@ function RecordInner({ orgSlug, leagueId, leagueHeaders }: { orgSlug: string; le
   // 지금 화면에서 재생해야 할 영상 — 판정 규칙과 사연은 _lib/video.ts 의 computeActiveVideo 참고.
   const activeVideo: ActiveVideo | null = computeActiveVideo(selectedSlot, quarterVideos, currentQuarter)
 
-  /** 지금 **실제로 재생 중인 영상**의 쿼터. 없으면 null. 쿼터 카드 배지는 이것만 본다. */
-  const playingQuarter: number | null = activeVideo == null
-    ? null
-    : activeVideo.source === 'quarter' ? currentQuarter : activeVideo.representativeQuarter
-
   // ── 쿼터별 코트 좌우 ───────────────────────────────────────────────
   //   같은 경기라도 쿼터마다 두 팀의 코트 좌우가 바뀐다. 영상과 화면 배치가 반대면
   //   기록원이 매번 머리로 뒤집어 눌러야 한다.
@@ -184,31 +174,30 @@ function RecordInner({ orgSlug, leagueId, leagueHeaders }: { orgSlug: string; le
     ...st, leagueId, leagueHeaders, setCurrentGame, resetLineup, setLineup,
   })
   useDeepLink({ ...st, leagueId, selectDate, selectSlot }) // ⑤
-  const { loadAdhocTeams } = useDateTeams({ ...st, leagueId }) // ⑥⑦
-  const { loadQuarterVideos } = useQuarterVideos({ ...st, leagueId }) // ⑧~⑫
-  const { setFoulEvents, foulReqRef, refreshFoulEvents, foulCounts, teamFoulsOf } = useFoulCounts({ ...st, leagueId })
+  useDateTeams({ ...st, leagueId }) // ⑥⑦
+  useQuarterVideos({ ...st, leagueId }) // ⑧~⑫
   const { resumeSnapRef, completedIdsRef, confirmLeave } = useResumeSession({ // ⑬~⑯
     ...st, leagueId, selectedSlot, activeVideo, ytPlayer,
   })
-  useQuarterRestore({ ...st, leagueId, foulReqRef, setFoulEvents }) // ⑰
+  useQuarterRestore({ ...st, leagueId }) // ⑰
 
   // ── 동작 묶음 (effect 없음) ─────────────────────────────────────────
   const {
-    toggleQuarterSides, teamOptions, teamNameById, createAdhocTeam, deleteAdhocTeam, saveTeams, swapSides,
+    toggleQuarterSides, teamOptions, teamNameById, saveTeams, swapSides,
     addSlot, deleteSlot,
   } = usePrepActions({
     ...st, leagueId, leagueHeaders, selectedSlot, sidesFlipped, swappedQuarters, resetLineup,
-    refreshSlots, autoFillRotation, loadRoster, loadAdhocTeams,
+    refreshSlots, autoFillRotation, loadRoster,
   })
-  const { attachVideo, clearQuarterVideo, loadYoutubeList, clearYoutubeUrl, syncYoutube } = useVideoActions({
-    ...st, leagueId, leagueHeaders, selectedSlot, refreshSlots, autoFillRotation, loadQuarterVideos,
+  const { syncYoutube } = useVideoActions({
+    ...st, leagueId, leagueHeaders, refreshSlots, autoFillRotation,
   })
   const {
     startGame, handlePlusOneSelect, completeGame, reopenGame, openCompleteModal, fetchLiveScore,
     handleEventSaved, addIrregularToTeam,
   } = useGameSession({
     ...st, leagueId, leagueHeaders, selectedSlot, setLineup, refreshSlots, selectSlot, loadRoster,
-    refreshFoulEvents, resumeSnapRef, completedIdsRef, autoFillRotation,
+    resumeSnapRef, completedIdsRef, autoFillRotation,
   })
   const { toggleStarter, selectAllTeam, prevStarterSources, applyPrevStarters, handleDrop } = useStarterActions({
     ...st, leagueId, selectedSlot, addIrregularToTeam,
@@ -312,7 +301,7 @@ function RecordInner({ orgSlug, leagueId, leagueHeaders }: { orgSlug: string; le
       {/* 선택된 슬롯 기록 UI */}
       {selectedSlot && (
         <div className="mm-rec-flat pt-4" style={{ borderTop: '1px solid var(--mm-rule)' }}>
-          {/* ── 기록 준비 ── 경기 종류 · 팀 · 영상(접힘) · 고급(접힘) · 임시팀(친선전) */}
+          {/* ── 기록 준비 ── 경기 종류 · 팀 · 화면 좌우 반전 · 고급(접힘) */}
           <div className="mm-rec-hide">
           <PrepCard
             selectedSlot={selectedSlot}
@@ -327,60 +316,19 @@ function RecordInner({ orgSlug, leagueId, leagueHeaders }: { orgSlug: string; le
             savingTeam={savingTeam}
             swapSides={swapSides}
             swappingId={swappingId}
-            videoPanel={
-              <VideoPanel
-                selectedSlot={selectedSlot}
-                slots={slots}
-                isTournament={isTournament}
-                currentQuarter={currentQuarter}
-                setCurrentQuarter={setCurrentQuarter}
-                playingQuarter={playingQuarter}
-                quarterVideos={quarterVideos}
-                showQuarterUi={showQuarterUi}
-                sidesFlipped={sidesFlipped}
-                toggleQuarterSides={toggleQuarterSides}
-                setQuarterSplitOpen={setQuarterSplitOpen}
-                videoPanelOpen={videoPanelOpen}
-                setVideoPanelOpen={setVideoPanelOpen}
-                ytInput={ytInput}
-                setYtInput={setYtInput}
-                ytSaving={ytSaving}
-                ytList={ytList}
-                ytListLoading={ytListLoading}
-                ytPickerOpen={ytPickerOpen}
-                setYtPickerOpen={setYtPickerOpen}
-                ytTargetQuarter={ytTargetQuarter}
-                setYtTargetQuarter={setYtTargetQuarter}
-                attachVideo={attachVideo}
-                clearQuarterVideo={clearQuarterVideo}
-                loadYoutubeList={loadYoutubeList}
-              />
-            }
+            sidesFlipped={sidesFlipped}
+            toggleQuarterSides={toggleQuarterSides}
+            currentQuarter={currentQuarter}
+            showQuarterUi={showQuarterUi}
             advancedPanel={
               <AdvancedPanel
                 selectedSlot={selectedSlot}
-                quarterVideos={quarterVideos}
                 advancedOpen={advancedOpen}
                 setAdvancedOpen={setAdvancedOpen}
-                clearYoutubeUrl={clearYoutubeUrl}
                 deleteSlot={deleteSlot}
                 deletingSlot={deletingSlot}
               />
             }
-            adhocPanel={selectedSlot.is_exhibition && (
-              <AdhocTeamsPanel
-                selectedDate={selectedDate}
-                adhocTeams={adhocTeams}
-                newTeamName={newTeamName}
-                setNewTeamName={setNewTeamName}
-                newTeamColor={newTeamColor}
-                setNewTeamColor={setNewTeamColor}
-                creatingTeam={creatingTeam}
-                createAdhocTeam={createAdhocTeam}
-                deletingTeamId={deletingTeamId}
-                deleteAdhocTeam={deleteAdhocTeam}
-              />
-            )}
           />
           </div>
 
@@ -423,7 +371,6 @@ function RecordInner({ orgSlug, leagueId, leagueHeaders }: { orgSlug: string; le
 
               {/* ── 좌측: 비디오 + 경기 제어 (sticky) ── */}
               <VideoColumn
-                selectedSlot={selectedSlot}
                 gameStarted={gameStarted}
                 activeVideo={activeVideo}
                 showQuarterUi={showQuarterUi}
@@ -434,7 +381,6 @@ function RecordInner({ orgSlug, leagueId, leagueHeaders }: { orgSlug: string; le
                 ytPlayer={ytPlayer}
                 seekRelative={seekRelative}
                 togglePlay={togglePlay}
-                openCompleteModal={openCompleteModal}
               />
 
               {/* ── 우측: 기록 패널 ── */}
@@ -462,13 +408,15 @@ function RecordInner({ orgSlug, leagueId, leagueHeaders }: { orgSlug: string; le
                         leftSide={leftSide}
                         rightSide={rightSide}
                         sideView={sideView}
-                        teamFoulsOf={teamFoulsOf}
                         setShowGameLog={setShowGameLog}
                         setPlusOneConflict={setPlusOneConflict}
                         setShowPlusOneModal={setShowPlusOneModal}
                         setShowSubModal={setShowSubModal}
                         setShowBoxscoreModal={setShowBoxscoreModal}
                         openCompleteModal={openCompleteModal}
+                        sidesFlipped={sidesFlipped}
+                        toggleQuarterSides={toggleQuarterSides}
+                        canFlipSides={!isTournament}
                       />
 
                       {/* 쿼터 선택 — 2026-12-05 운영진 「쿼터 삭제」: 보통 경기(영상 한 편 = 한 경기)에서는 안 보인다.
@@ -491,7 +439,6 @@ function RecordInner({ orgSlug, leagueId, leagueHeaders }: { orgSlug: string; le
                         rightSide={rightSide}
                         sideView={sideView}
                         onCourt={onCourt}
-                        foulCounts={foulCounts}
                         activePlusOneIds={activePlusOneIds}
                         oppTeam={oppTeam}
                         handleEventSaved={handleEventSaved}
@@ -633,7 +580,6 @@ function RecordInner({ orgSlug, leagueId, leagueHeaders }: { orgSlug: string; le
           onChanged={() => {
             fetchLiveScore()
             setStatsRefresh(k => k + 1)
-            refreshFoulEvents()
           }}
           homeTeam={selectedSlot?.home_team ?? undefined}
           awayTeam={selectedSlot?.away_team ?? undefined}

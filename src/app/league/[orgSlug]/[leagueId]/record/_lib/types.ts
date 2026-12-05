@@ -48,7 +48,6 @@ export type MinRow = {
   in_time?: number | null; quarter?: number | null; created_at?: string | null
 }
 /** 파울 집계용 — /events 응답 중 쓰는 필드만 */
-export type FoulRow = { type: string; league_player_id: string | null; team_id: string | null; quarter?: number | null }
 export type RosterPlayer = LeaguePlayer & { team_id?: string; is_regular?: boolean }
 export type IrregularPlayer = LeaguePlayer & { team_id: string | null; is_regular: boolean | null }
 

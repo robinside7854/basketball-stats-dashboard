@@ -1,20 +1,19 @@
 import type React from 'react'
-import { AlertTriangle, CheckCircle2, Play, PlayCircle, Square } from 'lucide-react'
+import { AlertTriangle, PlayCircle } from 'lucide-react'
 import YouTubePlayer from '@/components/record/YouTubePlayer'
 import type { SideView } from '../_lib/sides'
-import type { ActiveVideo, GameSlot } from '../_lib/types'
+import type { ActiveVideo } from '../_lib/types'
 
-// ── 좌측: 비디오 + 경기 제어 (sticky, 뷰포트 높이 고정) ──
+// ── 좌측: 비디오 (sticky, 뷰포트 높이 고정) ──
 //   모바일: display:contents → 비디오 sticky 기준이 그리드 전체가 되어 기록 중에도 항상 보임
 //   --record-header-offset: 모바일/데스크탑 상단 TabNav 아래 stick 위치 통일
 //   스티키 컨테이너에 뷰포트 높이 캡 · 내부 스크롤로 마감/마감데이터 등 모든 버튼 접근 가능 (2026-07-18)
 //     · 이전: 컨테이너 높이가 뷰포트보다 크면 아래 버튼이 뷰포트 밖으로 밀림
 //     · 신규: max-h + overflow-y-auto 로 컨테이너 내부에서 스크롤 가능
 export default function VideoColumn({
-  selectedSlot, gameStarted, activeVideo, showQuarterUi, currentQuarter,
-  leftSide, rightSide, sideView, ytPlayer, seekRelative, togglePlay, openCompleteModal,
+  gameStarted, activeVideo, showQuarterUi, currentQuarter,
+  leftSide, rightSide, sideView, ytPlayer, seekRelative, togglePlay,
 }: {
-  selectedSlot: GameSlot
   gameStarted: boolean
   activeVideo: ActiveVideo | null
   showQuarterUi: boolean
@@ -25,7 +24,6 @@ export default function VideoColumn({
   ytPlayer: YT.Player | null
   seekRelative: (delta: number) => void
   togglePlay: () => void
-  openCompleteModal: () => Promise<void>
 }) {
   return (
     <div
@@ -33,44 +31,7 @@ export default function VideoColumn({
       style={{ ['--record-header-offset' as string]: '56px', top: 'var(--record-header-offset)' } as React.CSSProperties}
     >
 
-      {/* 경기 시작/마감 (2026-07-18 · 비디오 위로 이동 · 항상 노출 · 스크롤 필요 없음) */}
-      <div
-        className="mm-rec-hide mb-2 lg:mb-0 p-3"
-        style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: '4px' }}
-      >
-        {selectedSlot?.is_complete ? (
-          <div
-            className="flex items-center justify-center gap-2 py-1.5 text-xs font-medium min-h-[44px]"
-            style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', color: 'var(--mm-muted)', borderRadius: '4px' }}
-          >
-            <CheckCircle2 size={14} style={{ color: 'var(--mm-muted)' }} />경기 마감 완료
-          </div>
-        ) : !gameStarted ? (
-          <div
-            className="flex items-center justify-center gap-2 py-1.5 text-xs min-h-[44px]"
-            style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', color: 'var(--mm-muted)', borderRadius: '4px' }}
-          >
-            <Play size={14} />우측에서 선발 선수 선택 후 시작
-          </div>
-        ) : (
-          <div className="flex gap-2">
-            <div
-              className="flex-1 py-1.5 text-xs text-center font-bold min-h-[44px] flex items-center justify-center"
-              style={{ background: 'var(--mm-positive-bg)', border: '1px solid var(--mm-positive)', color: 'var(--mm-positive-fg)', borderRadius: '4px' }}
-            >
-              경기 진행 중
-            </div>
-            <button
-              onClick={openCompleteModal}
-              className="flex items-center gap-1 px-4 py-1.5 text-xs font-bold cursor-pointer transition-colors btn-press min-h-[44px]"
-              style={{ background: 'var(--mm-live-bg)', color: '#FFFFFF', borderRadius: '4px' }}
-            >
-              <Square size={14} />마감
-            </button>
-          </div>
-        )}
-      </div>
-
+      {/* 「경기 진행 중 | 마감」 상자는 2026-12-05 운영진 결정으로 뺐다 — 마감은 점수줄 「⋯ → 경기 마감」 한 곳. */}
       {activeVideo ? (
         <div
           data-rec-sticky
@@ -186,7 +147,7 @@ export default function VideoColumn({
           className="mb-2 lg:mb-0 flex items-center justify-center h-40 text-sm"
           style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', color: 'var(--mm-muted)', borderRadius: '4px' }}
         >
-          영상 미연동
+          <span className="text-center break-keep px-3">영상 미연동 · 일정 탭 날짜 카드 「영상 연동」에서 붙여요</span>
         </div>
       )}
 

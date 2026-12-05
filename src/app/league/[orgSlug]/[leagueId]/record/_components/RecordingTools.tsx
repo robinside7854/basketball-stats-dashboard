@@ -6,7 +6,7 @@ import type { GameSlot } from '../_lib/types'
 export default function RecordingTools({
   leagueId, leagueHeaders, selectedSlot, selectedSlotId, currentQuarter, isTournament,
   leftSide, rightSide, sideView, onCourt,
-  foulCounts, activePlusOneIds, oppTeam,
+  activePlusOneIds, oppTeam,
   handleEventSaved, fetchLiveScore, loadRoster,
 }: {
   leagueId: string
@@ -19,7 +19,6 @@ export default function RecordingTools({
   rightSide: 'home' | 'away'
   sideView: (side: 'home' | 'away') => SideView
   onCourt: string[]
-  foulCounts: Record<string, number>
   activePlusOneIds: string[]
   oppTeam: GameSlot['home_team']
   handleEventSaved: (eventType?: string) => void
@@ -43,7 +42,6 @@ export default function RecordingTools({
         homeTeam={sideView(leftSide).team ?? undefined}
         awayTeam={sideView(rightSide).team ?? undefined}
         onEventSaved={(eventType) => { handleEventSaved(eventType); fetchLiveScore() }}
-        foulCounts={foulCounts}
         activePlusOneIds={activePlusOneIds.length > 0 ? activePlusOneIds : undefined}
         onOpponentRegistered={() => { if (selectedSlot) loadRoster(selectedSlot) }}
         // 대회는 상대 선수를 기록하지 않는다 — 점수만 위 「상대 득점」 으로 남긴다

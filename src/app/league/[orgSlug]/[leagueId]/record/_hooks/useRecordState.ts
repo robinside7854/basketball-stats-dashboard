@@ -37,21 +37,9 @@ export function useRecordState() {
   const [addingSlot, setAddingSlot] = useState(false)
   const [deletingSlot, setDeletingSlot] = useState(false)
 
-  // 영상 수동 연동 — 자동 매핑은 제목 규칙에 기대므로 규칙이 깨지는 날이 있다(쿼터별로 쪼갠
-  //   영상 등). 그때 손으로 붙일 수단이 없으면 그 날짜 기록 전체가 영상 없이 진행된다.
-  const [ytInput, setYtInput] = useState('')
-  const [ytSaving, setYtSaving] = useState(false)
-  const [ytPickerOpen, setYtPickerOpen] = useState(false)
-  const [ytList, setYtList] = useState<{ video_id: string; title: string; url: string; thumbnail: string | null }[]>([])
-  const [ytListLoading, setYtListLoading] = useState(false)
-
   // 친선전 전용 임시팀 — 선택한 날짜에만 유효하다(109). 상시 3팀과 별도로 들고 있는 이유는
   //   둘의 수명이 다르기 때문이다. teams 는 분기 override 로 이름이 갈리고, 이쪽은 그날로 끝난다.
   const [adhocTeams, setAdhocTeams] = useState<LeagueTeam[]>([])
-  const [newTeamName, setNewTeamName] = useState('')
-  const [newTeamColor, setNewTeamColor] = useState('#3b82f6')
-  const [creatingTeam, setCreatingTeam] = useState(false)
-  const [deletingTeamId, setDeletingTeamId] = useState<string | null>(null)
 
   // 팀 선택 (슬롯별)
   const [pendingHome, setPendingHome] = useState('')
@@ -59,7 +47,6 @@ export function useRecordState() {
   const [savingTeam, setSavingTeam] = useState(false)
   // 기록 준비 카드의 접힘 상태. 영상·고급 설정은 대부분의 경기에서 손대지 않으므로 접어 둔다
   //   (실측 2026-09-07: 리그 282경기 중 +1 조정 4% · 쿼터별 +1 0% · 영상은 100% 자동 연결).
-  const [videoPanelOpen, setVideoPanelOpen] = useState(false)
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [swappingId, setSwappingId] = useState<string | null>(null)
 
@@ -93,19 +80,12 @@ export function useRecordState() {
   //   전적 판정이 경기 행을 세므로 4쿼터짜리 2경기가 "4승 4패" 로 읽힌다.
   const [isTournament, setIsTournament] = useState(false)
   const [quarterVideos, setQuarterVideos] = useState<Record<number, { url: string; start_offset: number }>>({})
-  // 링크 입력·목록 고르기가 어느 쿼터를 채우는지. 기본은 지금 기록 중인 쿼터.
-  const [ytTargetQuarter, setYtTargetQuarter] = useState(1)
   // quarterVideos 가 **어느 경기 것인지**. setQuarterVideos 와 항상 같은 배치로 바꾼다 —
   //   따로 두면 "앞 경기 영상 표 + 지금 경기 id" 조합이 생겨, 아래 시작 쿼터 보정이
   //   남의 경기 영상을 근거로 기록 쿼터를 정하게 된다.
   const [videosLoadedFor, setVideosLoadedFor] = useState<string | null>(null)
   // 이 슬롯에 저장된 기록이 있는지. 쿼터 복원(이벤트 최대 쿼터)이 끝났다는 신호도 겸한다.
   const [quarterRestore, setQuarterRestore] = useState<{ slotId: string; hasEvents: boolean } | null>(null)
-  // 쿼터 영상이 하나도 없는 경기(옛 `260919 경기3` 번호형)에서 쿼터 UI 를 손으로 펼친 상태.
-  //   왜: 그런 날은 쿼터 개념 자체가 없어 화면에서 감추지만, 나중에 쿼터별로 쪼갠 영상을
-  //   붙이려면 되돌아올 길이 있어야 한다.
-  const [quarterSplitOpen, setQuarterSplitOpen] = useState(false)
-
   // 마감 모달에서 넣는 상대 최종 점수(112). 우리 점수는 기록에서 나오므로 여기 없다.
   const [oppFinalScore, setOppFinalScore] = useState('')
   const [savingOppScore, setSavingOppScore] = useState(false)
@@ -132,13 +112,9 @@ export function useRecordState() {
     pendingIrregular, setPendingIrregular, addingIrregular, setAddingIrregular,
     savingExtraP1, setSavingExtraP1, extraP1AllSlots, setExtraP1AllSlots,
     addingSlot, setAddingSlot, deletingSlot, setDeletingSlot,
-    ytInput, setYtInput, ytSaving, setYtSaving,
-    ytPickerOpen, setYtPickerOpen, ytList, setYtList,
-    ytListLoading, setYtListLoading, adhocTeams, setAdhocTeams,
-    newTeamName, setNewTeamName, newTeamColor, setNewTeamColor,
-    creatingTeam, setCreatingTeam, deletingTeamId, setDeletingTeamId,
+    adhocTeams, setAdhocTeams,
     pendingHome, setPendingHome, pendingAway, setPendingAway,
-    savingTeam, setSavingTeam, videoPanelOpen, setVideoPanelOpen,
+    savingTeam, setSavingTeam,
     advancedOpen, setAdvancedOpen, swappingId, setSwappingId,
     gameStarted, setGameStarted, startingGame, setStartingGame,
     showComplete, setShowComplete, completing, setCompleting,
@@ -149,8 +125,8 @@ export function useRecordState() {
     draggingPlayerId, setDraggingPlayerId, showPlusOneModal, setShowPlusOneModal,
     plusOneConflict, setPlusOneConflict, activePlusOneIds, setActivePlusOneIds,
     isTournament, setIsTournament, quarterVideos, setQuarterVideos,
-    ytTargetQuarter, setYtTargetQuarter, videosLoadedFor, setVideosLoadedFor,
-    quarterRestore, setQuarterRestore, quarterSplitOpen, setQuarterSplitOpen,
+    videosLoadedFor, setVideosLoadedFor,
+    quarterRestore, setQuarterRestore,
     oppFinalScore, setOppFinalScore, savingOppScore, setSavingOppScore,
     applyingPrevStarters, setApplyingPrevStarters, resumeTarget, setResumeTarget,
   }

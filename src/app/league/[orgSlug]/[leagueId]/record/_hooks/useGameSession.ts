@@ -14,7 +14,6 @@ export type UseGameSessionCtx = Pick<RecordState,
   leagueHeaders: Record<string, string>
   leagueId: string
   loadRoster: (slot: GameSlot) => Promise<void>
-  refreshFoulEvents: () => void
   refreshSlots: (targetId?: string) => Promise<GameSlot[] | null>
   autoFillRotation: (fresh: GameSlot[], opts?: { onlyEmpty?: boolean; afterComplete?: boolean }) => Promise<void>
   resumeSnapRef: React.MutableRefObject<ResumeSnap>
@@ -29,7 +28,7 @@ export function useGameSession(ctx: UseGameSessionCtx) {
     setCompleting, setGameStarted, setLiveScore, setMinutes, setPendingIrregular,
     setPlusOneConflict, setReopening, setSavingOppScore, setShowComplete, setShowPlusOneModal,
     setStartingGame, setStatsRefresh, slots, completedIdsRef, leagueHeaders, leagueId, loadRoster,
-    refreshFoulEvents, refreshSlots, autoFillRotation, resumeSnapRef, selectSlot, selectedSlot, setLineup } = ctx
+    refreshSlots, autoFillRotation, resumeSnapRef, selectSlot, selectedSlot, setLineup } = ctx
   // 선발 체크된 선수만 onCourt + minutes INSERT (실제 로직)
   async function doStartGame(starterIds: string[]) {
     setStartingGame(true)
@@ -261,15 +260,12 @@ export function useGameSession(ctx: UseGameSessionCtx) {
     }
   }
 
-  function handleEventSaved(eventType?: string) {
+  function handleEventSaved() {
     setStatsRefresh(k => k + 1)
     if (selectedSlotId) {
       fetch(`/api/leagues/${leagueId}/minutes?gameId=${selectedSlotId}`)
         .then(r => r.json()).then(setMinutes)
     }
-    // 파울 수는 파울이 저장·취소됐을 때만 다시 센다(종류를 모르면 안전하게 다시 센다) —
-    //   매 기록마다 이벤트 전체를 다시 받지 않기 위해서다.
-    if (eventType === undefined || eventType === 'foul') refreshFoulEvents()
   }
 
   // 비정규 선수를 홈/어웨이 팀에 추가 (이 경기 하나에만 유효 — 다른 경기에 뛰면 그 경기에서 따로 지정)

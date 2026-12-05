@@ -3,15 +3,14 @@ import type { GameSlot } from '../_lib/types'
 import type { RecordState } from './useRecordState'
 
 // ── 기록 준비 카드의 동작 ─────────────────────────────────────────────
-//   화면 좌우 반전 · 팀 후보/저장/홈↔원정 · 임시팀 · 정규/친선 · 슬롯 추가/삭제 · 이 경기 +1 · 쿼터별 +1.
+//   화면 좌우 반전 · 팀 후보/저장/홈↔원정 · 정규/친선 · 슬롯 추가/삭제 · 이 경기 +1 · 쿼터별 +1.
 //   훅을 쓰지 않는다 — 분리 전처럼 매 렌더 새로 만들어지는 함수다.
 export type UsePrepActionsCtx = Pick<RecordState,
-  'adhocTeams' | 'currentQuarter' | 'extraP1AllSlots' | 'newTeamColor' | 'newTeamName' | 'pendingAway' | 'pendingHome' | 'savingExtraP1' | 'selectedDate' | 'selectedSlotId' | 'setAddingSlot' | 'setCreatingTeam' | 'setDeletingSlot' | 'setDeletingTeamId' | 'setLiveScore' | 'setNewTeamName' | 'setPendingAway' | 'setPendingHome' | 'setSavingExtraP1' | 'setSavingTeam' | 'setSelectedSlotId' | 'setSlots' | 'setStatsRefresh' | 'setSwappingId' | 'slots' | 'teams'
+  'adhocTeams' | 'currentQuarter' | 'extraP1AllSlots' | 'pendingAway' | 'pendingHome' | 'savingExtraP1' | 'selectedDate' | 'selectedSlotId' | 'setAddingSlot' | 'setDeletingSlot' | 'setLiveScore' | 'setPendingAway' | 'setPendingHome' | 'setSavingExtraP1' | 'setSavingTeam' | 'setSelectedSlotId' | 'setSlots' | 'setStatsRefresh' | 'setSwappingId' | 'slots' | 'teams'
 > & {
   autoFillRotation: (fresh: GameSlot[], opts?: { onlyEmpty?: boolean }) => Promise<void>
   leagueHeaders: Record<string, string>
   leagueId: string
-  loadAdhocTeams: (date: string) => Promise<void>
   loadRoster: (slot: GameSlot) => Promise<void>
   refreshSlots: () => Promise<GameSlot[] | null>
   resetLineup: () => void
@@ -21,11 +20,11 @@ export type UsePrepActionsCtx = Pick<RecordState,
 }
 
 export function usePrepActions(ctx: UsePrepActionsCtx) {
-  const { adhocTeams, currentQuarter, extraP1AllSlots, newTeamColor, newTeamName, pendingAway,
-    pendingHome, selectedDate, selectedSlotId, setAddingSlot, setCreatingTeam,
-    setDeletingSlot, setDeletingTeamId, setLiveScore, setNewTeamName, setPendingAway,
+  const { adhocTeams, currentQuarter, extraP1AllSlots, pendingAway,
+    pendingHome, selectedDate, selectedSlotId, setAddingSlot,
+    setDeletingSlot, setLiveScore, setPendingAway,
     setPendingHome, setSavingExtraP1, setSavingTeam, setSelectedSlotId, setSlots, setStatsRefresh,
-    setSwappingId, slots, teams, autoFillRotation, leagueHeaders, leagueId, loadAdhocTeams,
+    setSwappingId, slots, teams, autoFillRotation, leagueHeaders, leagueId,
     loadRoster, refreshSlots, resetLineup, selectedSlot, sidesFlipped, swappedQuarters } = ctx
   /** 지금 쿼터의 좌우를 뒤집는다(그 쿼터에만 적용, 즉시 저장). */
   async function toggleQuarterSides() {
@@ -68,53 +67,6 @@ export function usePrepActions(ctx: UsePrepActionsCtx) {
   function teamNameById(id: string | null | undefined): string | null {
     if (!id) return null
     return teams.find(t => t.id === id)?.name ?? adhocTeams.find(t => t.id === id)?.name ?? null
-  }
-
-  // 이 날짜 전용 임시팀 만들기. 만든 즉시 비어 있는 쪽(홈 → 어웨이)에 꽂아 준다 —
-  //   현장에서 만들고 다시 드롭다운을 여는 동작을 없애기 위해서다.
-  async function createAdhocTeam() {
-    const name = newTeamName.trim()
-    if (!name) { toast.error('팀 이름을 입력하세요'); return }
-    if (!selectedDate) { toast.error('날짜를 먼저 선택하세요'); return }
-    setCreatingTeam(true)
-    try {
-      const res = await fetch(`/api/leagues/${leagueId}/teams`, {
-        method: 'POST',
-        headers: leagueHeaders,
-        body: JSON.stringify({ name, color: newTeamColor, exhibition_date: selectedDate }),
-      })
-      const body = await res.json().catch(() => ({}))
-      if (!res.ok) { toast.error(body.error ?? `팀 생성 실패 (${res.status})`); return }
-      setNewTeamName('')
-      await loadAdhocTeams(selectedDate)
-      if (!pendingHome) setPendingHome(body.id)
-      else if (!pendingAway && body.id !== pendingHome) setPendingAway(body.id)
-      toast.success(`임시팀 "${name}" 생성 — ${selectedDate} 친선전에서만 쓰입니다`)
-    } catch (e) {
-      toast.error(`팀 생성 실패: ${e instanceof Error ? e.message : '알 수 없는 오류'}`)
-    } finally {
-      setCreatingTeam(false)
-    }
-  }
-
-  // 잘못 만든 임시팀 정리. 경기에 물려 있으면 서버가 409 로 막는다(기록이 끊기므로).
-  async function deleteAdhocTeam(teamId: string, name: string) {
-    if (!confirm(`임시팀 "${name}" 을 삭제하시겠습니까?\n\n· 이 팀이 배정된 경기가 있으면 삭제되지 않습니다`)) return
-    setDeletingTeamId(teamId)
-    try {
-      const res = await fetch(`/api/leagues/${leagueId}/teams/${teamId}`, {
-        method: 'DELETE',
-        headers: leagueHeaders,
-      })
-      const body = await res.json().catch(() => ({}))
-      if (!res.ok) { toast.error(body.error ?? `삭제 실패 (${res.status})`, { duration: 6000 }); return }
-      if (pendingHome === teamId) setPendingHome('')
-      if (pendingAway === teamId) setPendingAway('')
-      await loadAdhocTeams(selectedDate)
-      toast.success('임시팀 삭제됨')
-    } finally {
-      setDeletingTeamId(null)
-    }
   }
 
   async function saveTeams() {
@@ -338,5 +290,5 @@ export function usePrepActions(ctx: UsePrepActionsCtx) {
     }
   }
 
-  return { toggleQuarterSides, teamOptions, teamNameById, createAdhocTeam, deleteAdhocTeam, saveTeams, swapSides, toggleExhibition, addSlot, deleteSlot, toggleExtraPlusOne }
+  return { toggleQuarterSides, teamOptions, teamNameById, saveTeams, swapSides, toggleExhibition, addSlot, deleteSlot, toggleExtraPlusOne }
 }

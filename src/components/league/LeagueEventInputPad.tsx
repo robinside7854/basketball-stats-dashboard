@@ -21,11 +21,6 @@ interface Props {
    * 부모가 파울 수처럼 특정 종류만 다시 셀 때 쓴다(모르면 undefined).
    */
   onEventSaved: (eventType?: string) => void
-  /**
-   * 선수별 개인 파울 수(이 경기 전체). 부모가 이 경기 기록에서 센다.
-   * 4개부터 주의, 5개(퇴장 기준)부터 경고로 선수 버튼에 표시한다.
-   */
-  foulCounts?: Record<string, number>
   activePlusOneIds?: string[]  // per-game override; if set, only these player IDs get +1
   /**
    * 기록 중인 경기 쿼터(1~4, 연장 5~6). league_game_events.quarter 에 그대로 저장된다.

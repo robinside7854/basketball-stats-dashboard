@@ -8,13 +8,13 @@ import type { GameSlot, Setter } from '../_lib/types'
 //   +1 설정이 **항상 펼쳐진 채** 513줄을 차지했다. 실측(리그 282경기): 영상은 100%
 //   자동으로 붙고, 경기한정 +1 은 4%, 쿼터별 +1 은 0% 에서만 쓰였다.
 //   → 매 경기 정하는 것(종류·팀)만 펼쳐 두고 나머지는 접는다. 기능은 그대로 있다.
-//   ①경기 종류 ②팀 은 여기서 그리고, ③영상 ④고급 ⑤임시팀(친선전) 은 각각의 패널 컴포넌트를
-//   받아 같은 자리에 꽂는다 — 화면 구조는 분리 전(2026-10-12 리뉴얼 6단계)과 같다.
+//   ①경기 종류 ②팀 ③화면 좌우 반전 ④고급(접힘). 「영상」 칸·친선 임시팀 칸은 2026-12-05 운영진 결정으로 지웠다.
 export default function PrepCard({
   selectedSlot, isTournament, gameStarted, teamOptions,
   pendingHome, pendingAway, setPendingHome, setPendingAway,
   saveTeams, savingTeam, swapSides, swappingId,
-  videoPanel, advancedPanel, adhocPanel,
+  sidesFlipped, toggleQuarterSides, currentQuarter, showQuarterUi,
+  advancedPanel,
 }: {
   selectedSlot: GameSlot
   isTournament: boolean
@@ -28,9 +28,11 @@ export default function PrepCard({
   savingTeam: boolean
   swapSides: (slotId: string) => Promise<void>
   swappingId: string | null
-  videoPanel: React.ReactNode
+  sidesFlipped: boolean
+  toggleQuarterSides: () => Promise<void>
+  currentQuarter: number
+  showQuarterUi: boolean
   advancedPanel: React.ReactNode
-  adhocPanel: React.ReactNode
 }) {
   return (
     <div
@@ -121,7 +123,26 @@ export default function PrepCard({
         </button>
       </div>
 
-      {videoPanel}
+      {/* 화면 좌우 반전 — 영상 속 코트 방향이 화면과 반대일 때 화면 배치만 뒤집는다(홈·원정 저장값·점수는 그대로).
+          예전엔 「영상」 칸 안에 있었다. 그 칸은 2026-12-05 운영진 결정으로 지웠다(쿼터별 영상 붙이기·영상 바꾸기 —
+          영상 연동은 일정 탭 날짜 카드 「영상 연동」 하나). 기록 중에는 점수줄 「⋯」 메뉴에도 같은 단추가 있다. */}
+      {selectedSlot.home_team_id && selectedSlot.away_team_id && !isTournament && (
+        <button
+          type="button"
+          onClick={toggleQuarterSides}
+          aria-pressed={sidesFlipped}
+          title="화면의 왼쪽·오른쪽 팀 배치만 뒤집습니다 — 영상 속 코트 방향에 맞추는 용도입니다. 홈·원정과 기록·점수는 그대로입니다"
+          className="inline-flex items-center gap-1.5 px-3 min-h-11 text-xs font-bold cursor-pointer break-keep rounded-[var(--mm-radius-ctl)]"
+          style={{
+            background: sidesFlipped ? 'var(--mm-yellow)' : 'var(--mm-panel-alt)',
+            color: sidesFlipped ? 'var(--mm-black)' : 'var(--mm-ink-soft)',
+            border: `1px solid ${sidesFlipped ? 'var(--mm-yellow)' : 'var(--mm-rule)'}`,
+          }}
+        >
+          <ArrowLeftRight size={14} strokeWidth={2.5} aria-hidden />
+          {showQuarterUi ? `${currentQuarter}쿼터 화면만 좌우 반전` : '화면 좌우 반전'}{sidesFlipped ? ' · 켜짐' : ''}
+        </button>
+      )}
 
       {advancedPanel}
 
@@ -138,9 +159,6 @@ export default function PrepCard({
         </p>
       )}
 
-      {/* 이 날짜 전용 임시팀 관리 — 친선전은 상시 3팀이 아니라 그날 짠 팀으로 한다.
-          만든 팀은 이 날짜의 친선 슬롯에서만 보이고, 순위·명단·드래프트·일정에는 등장하지 않는다. */}
-      {adhocPanel}
     </div>
   )
 }

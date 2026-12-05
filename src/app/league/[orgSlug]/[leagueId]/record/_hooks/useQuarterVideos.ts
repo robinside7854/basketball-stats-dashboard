@@ -1,24 +1,18 @@
 import { useCallback, useEffect, useRef } from 'react'
 import type { RecordState } from './useRecordState'
 
-// ── 쿼터별 영상 표와 영상 패널 상태 ──────────────────────────────────
-//   ⚠ effect 순서(목록 캐시 비우기 → 영상 표 읽기 → 패널 열기 → 링크 대상 쿼터 → 시작 쿼터 보정)는
-//     분리 전과 같다. 패널 열기 effect 의 의존성에 quarterVideos 를 넣지 말 것(CLAUDE.md).
+// ── 쿼터별 영상 표 ──────────────────────────────────────────────────
+//   effect 순서: 영상 표 읽기 → 고급 칸 접기 → 시작 쿼터 보정.
 export type UseQuarterVideosCtx = Pick<RecordState,
-  'currentQuarter' | 'quarterRestore' | 'quarterVideos' | 'selectedDate' | 'selectedSlotId' | 'setAdvancedOpen' | 'setCurrentQuarter' | 'setQuarterSplitOpen' | 'setQuarterVideos' | 'setVideoPanelOpen' | 'setVideosLoadedFor' | 'setYtInput' | 'setYtList' | 'setYtPickerOpen' | 'setYtTargetQuarter' | 'slots' | 'videosLoadedFor'
+  'quarterRestore' | 'quarterVideos' | 'selectedSlotId' | 'setAdvancedOpen' | 'setCurrentQuarter' | 'setQuarterVideos' | 'setVideosLoadedFor' | 'slots' | 'videosLoadedFor'
 > & {
   leagueId: string
 }
 
 export function useQuarterVideos(ctx: UseQuarterVideosCtx) {
-  const { currentQuarter, quarterRestore, quarterVideos, selectedDate, selectedSlotId,
-    setAdvancedOpen, setCurrentQuarter, setQuarterSplitOpen, setQuarterVideos, setVideoPanelOpen,
-    setVideosLoadedFor, setYtInput, setYtList, setYtPickerOpen, setYtTargetQuarter, slots,
-    videosLoadedFor, leagueId } = ctx
-  // 날짜가 바뀌면 영상 목록 캐시를 버린다 — 안 버리면 다른 날짜 영상이 그대로 뜬다
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- 세터는 useRecordState·훅에서 넘겨받은 것(안정). 의존성 배열은 분리 전 그대로 둔다.
-  useEffect(() => { setYtList([]); setYtPickerOpen(false); setYtInput('') }, [selectedDate, selectedSlotId])
-
+  const { quarterRestore, quarterVideos, selectedSlotId,
+    setAdvancedOpen, setCurrentQuarter, setQuarterVideos,
+    setVideosLoadedFor, slots, videosLoadedFor, leagueId } = ctx
   // ── 쿼터별 영상 ────────────────────────────────────────────────────
   // ⚠ 늦게 도착한 앞 경기 응답이 지금 경기 표를 덮지 않도록 요청 토큰으로 막는다.
   //   슬롯을 빠르게 넘기면 실제로 일어나고, 아래 시작 쿼터 보정이 그 표를 근거로 삼으면
@@ -52,20 +46,12 @@ export function useQuarterVideos(ctx: UseQuarterVideosCtx) {
     loadQuarterVideos(selectedSlotId)
   }, [selectedSlotId, loadQuarterVideos])
 
-  // 영상 패널은 **항상 펼친 채로** 연다 (2026-09-18).
-  //   접어 둔 것은 "자동 매핑이 다 붙이니 열 일이 없다"는 전제였는데, 쿼터 카드가 곧
-  //   재생 쿼터를 고르는 자리가 되면서 전제가 깨졌다. 기록할 때마다 펼쳐야 해서
-  //   "쿼터를 바꿀 수 없다"로 읽혔다.
+  // 슬롯이 바뀌면 고급 칸을 접는다. (기록기 안 「영상」 칸은 2026-12-05 운영진 결정으로 지웠다 —
+  //   영상 연동은 일정 탭 날짜 카드 「영상 연동」 하나다.)
   useEffect(() => {
-    setVideoPanelOpen(!!selectedSlotId)
     setAdvancedOpen(false)
-    setQuarterSplitOpen(false)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 세터는 useRecordState·훅에서 넘겨받은 것(안정). 의존성 배열은 분리 전 그대로 둔다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 세터는 useRecordState 에서 넘겨받은 것(안정).
   }, [selectedSlotId])
-
-  // 쿼터가 넘어가면 링크 입력 대상도 따라간다(기록 중 4번 중 3번은 지금 쿼터를 채운다).
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- 세터는 useRecordState·훅에서 넘겨받은 것(안정). 의존성 배열은 분리 전 그대로 둔다.
-  useEffect(() => { setYtTargetQuarter(currentQuarter) }, [currentQuarter])
 
   // 슬롯을 처음 열 때 **영상이 연결된 첫 쿼터**에서 시작한다.
   //

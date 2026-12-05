@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { BarChart3, ClipboardList, Flag, Maximize2, MoreHorizontal, RefreshCw, Zap } from 'lucide-react'
+import { ArrowLeftRight, BarChart3, ClipboardList, Flag, Maximize2, MoreHorizontal, RefreshCw, Zap } from 'lucide-react'
 import { swatchEdge } from '@/lib/util/contrastColor'
 import type { SideView } from '../_lib/sides'
 import type { GameSlot, RosterPlayer, Setter } from '../_lib/types'
@@ -14,10 +14,11 @@ function UniformBar({ color }: { color: string | null | undefined }) {
 // 컴팩트 스코어 스트립 (기록 중) — 점수 · 교체 · 「⋯」 메뉴
 //   2026-12-05 운영진(기록기 검토): 글자 없는 아이콘 넷(기록 내역·+1·교체·스탯 — 기록 내역과 스탯이 같은 그림이었다)을
 //   「교체」 하나 + 「⋯」 메뉴로. 패드 아래에 있던 「가로 전체화면」·「경기 마감」도 이 메뉴로 옮겼다.
+//   (2단계) 마감은 이 메뉴 한 곳 · 「화면 좌우 반전」도 여기(기록 중 폰에서 닿게).
 export default function ScoreStrip({
   selectedSlot, homeRoster, awayRoster, leftSide, rightSide, sideView,
   setShowGameLog, setPlusOneConflict, setShowPlusOneModal, setShowSubModal, setShowBoxscoreModal,
-  openCompleteModal,
+  openCompleteModal, sidesFlipped, toggleQuarterSides, canFlipSides,
 }: {
   selectedSlot: GameSlot
   homeRoster: RosterPlayer[]
@@ -28,13 +29,15 @@ export default function ScoreStrip({
   leftSide: 'home' | 'away'
   rightSide: 'home' | 'away'
   sideView: (side: 'home' | 'away') => SideView
-  teamFoulsOf: (teamId: string | null | undefined) => number
   setShowGameLog: Setter<boolean>
   setPlusOneConflict: Setter<{ teamName: string; players: RosterPlayer[] } | null>
   setShowPlusOneModal: Setter<boolean>
   setShowSubModal: Setter<boolean>
   setShowBoxscoreModal: Setter<boolean>
   openCompleteModal: () => Promise<void>
+  sidesFlipped: boolean
+  toggleQuarterSides: () => Promise<void>
+  canFlipSides: boolean
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -118,6 +121,7 @@ export default function ScoreStrip({
         <button type="button" role="menuitem" className={item} onClick={run(() => setShowGameLog(true))}><ClipboardList size={16} aria-hidden />기록 내역</button>
         <button type="button" role="menuitem" className={item} onClick={run(() => setShowBoxscoreModal(true))}><BarChart3 size={16} aria-hidden />이 경기 스탯</button>
         {hasPlusOne && <button type="button" role="menuitem" className={item} onClick={run(openPlusOne)}><Zap size={16} aria-hidden />+1 선수 설정</button>}
+        {canFlipSides && <button type="button" role="menuitem" className={item} onClick={run(() => { void toggleQuarterSides() })}><ArrowLeftRight size={16} aria-hidden />화면 좌우 반전{sidesFlipped ? ' · 켜짐' : ''}</button>}
         <button type="button" role="menuitem" className={`${item} lg:hidden`} onClick={run(() => { void toggleLandscape() })}><Maximize2 size={16} aria-hidden />가로 전체화면</button>
         <div className="my-1 border-t border-[color:var(--mm-rule)]" />
         <button type="button" role="menuitem" className={item} style={{ color: 'var(--mm-live-bg)' }} onClick={run(() => { void openCompleteModal() })}><Flag size={16} aria-hidden />경기 마감</button>
