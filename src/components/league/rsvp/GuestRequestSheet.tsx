@@ -3,6 +3,7 @@
 //   제출하면 이번 주 「참」으로 대기명단에 들어가고, 팀 배치는 어드민이 한다. 게스트비는 같은 통장으로.
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { track } from '@vercel/analytics'
 import Sheet from '@/components/league/ui/Sheet'
 import { guestLine, type RsvpRes } from './rsvpTypes'
 import { POSITION_GROUPS } from '@/lib/league/positionGroup'
@@ -23,6 +24,7 @@ export default function GuestRequestSheet({ leagueId, open, onClose, onDone, poo
 
   // 지난 게스트 다시 부르기 — 한 번 팀에 배치된 내 게스트(2026-11-09 운영진)
   async function again(id: string, nm: string) {
+    track('rsvp_click', { what: 'guest_again_self' })
     setBusy(true)
     try {
       const res = await fetch(`/api/leagues/${leagueId}/rsvp`, {
@@ -37,6 +39,7 @@ export default function GuestRequestSheet({ leagueId, open, onClose, onDone, poo
   }
 
   async function submit() {
+    track('rsvp_click', { what: 'guest_submit' })
     if (!name.trim()) { toast.error('이름을 적어 주세요'); return }
     if (!age) { toast.error('나이를 적어 주세요'); return }
     if (pos.length === 0) { toast.error('포지션을 하나 이상 골라 주세요'); return }

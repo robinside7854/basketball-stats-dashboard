@@ -6,6 +6,7 @@
 //   정원은 안내만 — 넘쳐도 막지 않는다(팀장·총무 회의).
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react'
 import { toast } from 'sonner'
+import { track } from '@vercel/analytics'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { ChevronLeft, ChevronRight, Loader2, Wand2 } from 'lucide-react'
 import SectionCard from '@/components/league/ui/SectionCard'
@@ -64,6 +65,7 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
   async function act(body: Record<string, unknown>, tag: string, ok?: string) {
     if (actInFlight.current) { toast('앞의 변경을 저장하는 중이에요. 잠시 뒤 다시 해 주세요.'); return }   // 끌어 놓기·버튼을 빠르게 연달아 해도 요청이 겹치지 않게(2026-11-10)
     actInFlight.current = true
+    track('rsvp_click', { what: tag })
     setBusy(tag)
     try {
       const res = await fetch(`${api}/admin`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ date: gameDate, ...body }) })
@@ -94,8 +96,8 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
         </h2>
         {admin && gameDate && (
           <div className="inline-flex gap-1">
-            <button type="button" onClick={() => setDate(shift(gameDate, -7))} className="mm-press inline-flex items-center min-h-11 px-2 text-sm font-bold border border-[color:var(--mm-rule)]" style={{ color: 'var(--mm-ink)' }}><ChevronLeft size={16} />지난 주</button>
-            <button type="button" onClick={() => setDate(shift(gameDate, 7))} className="mm-press inline-flex items-center min-h-11 px-2 text-sm font-bold border border-[color:var(--mm-rule)]" style={{ color: 'var(--mm-ink)' }}>다음 주<ChevronRight size={16} /></button>
+            <button type="button" onClick={() => { track('rsvp_click', { what: 'week_prev' }); setDate(shift(gameDate, -7)) }} className="mm-press inline-flex items-center min-h-11 px-2 text-sm font-bold border border-[color:var(--mm-rule)]" style={{ color: 'var(--mm-ink)' }}><ChevronLeft size={16} />지난 주</button>
+            <button type="button" onClick={() => { track('rsvp_click', { what: 'week_next' }); setDate(shift(gameDate, 7)) }} className="mm-press inline-flex items-center min-h-11 px-2 text-sm font-bold border border-[color:var(--mm-rule)]" style={{ color: 'var(--mm-ink)' }}>다음 주<ChevronRight size={16} /></button>
           </div>
         )}
       </div>}
@@ -104,6 +106,15 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
         <EmptyState title="지금은 열린 참가신청이 없어요" description="매주 월요일 0시 신청 오픈." framed />
       ) : (
         <>
+
+          {/* 회원은 「참가 인원」 상자 대신 한 줄(2026-12-05 「핵심만」 — 홈 카드 공 그림과 같은 숫자를 상자로 또 보였다) */}
+          {!admin && (
+            <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm tabular-nums" style={{ color: 'var(--mm-ink-soft)' }}>
+              <span className="whitespace-nowrap font-black text-base" style={{ color: over ? 'var(--mm-live-bg)' : 'var(--mm-ink)' }}>참 {yes.length} / 정원 {data.capacity}</span>
+              <span className="whitespace-nowrap">정규 {counts.regular} · 비정규 {counts.non_regular} · 게스트 {counts.guest}</span>
+              <span className="whitespace-nowrap">{closed ? '신청 끝' : waiting ? '정규권 판매 후 오픈' : '신청 중'}</span>
+            </p>
+          )}
 
           {/* 팀별 현황 — 단톡방 공지 캡처와 같은 모양(색 점 · 팀명 · 인원 · 이름 · 포지션). 어드민은 색 점으로 유니폼 색을 고른다. */}
           <RsvpTeamBoard leagueId={leagueId} gameDate={gameDate} teams={data.teams ?? []} yes={yes} entries={entries} admin={admin && !locked} onChanged={load}
@@ -114,7 +125,7 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
 
           {/* 아래 한 줄 — 참가 인원 | 대신 「참」 넣기(어드민) 병렬(2026-11-09 운영진). 두 칸은 같은 틀(머리 한 줄 + 내용).
               종전의 「참 · 정규/비정규/게스트」 세로 목록과 불참·미응답 목록은 뺐다 — 팀 카드의 ✓ / ? / ✕ 와 대기명단이 같은 일을 한다. */}
-          <div className={`grid gap-3 lg:gap-4 ${admin && !locked ? '@[40rem]:grid-cols-2' : ''} items-stretch`}>
+          {admin && <div className={`grid gap-3 lg:gap-4 ${!locked ? '@[40rem]:grid-cols-2' : ''} items-stretch`}>
             <SectionCard variant="standalone">
               <BoxHead title="참가 인원" note={closed ? '신청 끝' : waiting ? '정규권 판매 후 오픈' : '신청 중'} tone={closed ? 'muted' : 'live'} />
               <div className="mt-2 flex items-baseline gap-1.5 tabular-nums">
@@ -168,7 +179,7 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
                 <p className="text-xs mt-2 break-keep" style={{ color: 'var(--mm-muted)' }}>처음 오는 게스트는 부르는 회원이 홈 카드의 <span className="whitespace-nowrap">「게스트 신청」으로</span> 넣어요.</p>
               </SectionCard>
             )}
-          </div>
+          </div>}
         </>
       )}
     </div>

@@ -9,6 +9,7 @@
 //     ✓ 참(맨 위) · ? 아직 답 안 함 · ✕ 불참. 게스트는 「이름(나이) / 포지션 / 신장」.
 import { useState, type DragEvent } from 'react'
 import { toast } from 'sonner'
+import { track } from '@vercel/analytics'
 import { GripVertical, Check, X, HelpCircle, Crown, Ticket, CheckCircle2, ArrowLeftRight, Coins, Banknote } from 'lucide-react'
 import { positionShortOf } from '@/lib/league/positionGroup'
 import Sheet from '@/components/league/ui/Sheet'
@@ -55,6 +56,7 @@ export default function RsvpTeamBoard({
   const waiting = yes.filter(e => !e.placed_team_id)
 
   async function setUniform(teamId: string, uniform: Uni | null) {
+    track('rsvp_click', { what: 'uniform' })
     setPicking(null)
     const res = await fetch(`/api/leagues/${leagueId}/month-uniforms`, {
       method: 'PUT', headers: { 'Content-Type': 'application/json' },
@@ -67,6 +69,7 @@ export default function RsvpTeamBoard({
   }
 
   async function move(e: RsvpEntryView, target: string | null) {
+    track('rsvp_click', { what: target ? 'place' : 'unplace' })
     if ((e.placed_team_id ?? null) === target) return
     let returnTicket = false
     if (!target && e.ticket_used) {
@@ -89,6 +92,7 @@ export default function RsvpTeamBoard({
   }
 
   async function cancelGuest(e: RsvpEntryView) {
+    track('rsvp_click', { what: 'guest_cancel' })
     if (!confirm(`${e.name} 님 게스트 신청을 취소할까요?`)) return
     setBusy(true)
     try {
@@ -103,6 +107,7 @@ export default function RsvpTeamBoard({
   // 어드민 「취소」 — 비정규·게스트의 이번 주 참가를 뺀다(2026-11-09 운영진).
   //   비정규 = 「불」로 바꿈(티켓을 쓴 배치면 먼저 배치를 풀고 티켓 돌려줄지 묻는다) · 게스트 = 그 주 신청을 지움(다음에 「다시 넣기」로 부를 수 있다).
   async function adminCancel(e: RsvpEntryView) {
+    track('rsvp_click', { what: 'admin_cancel' })
     if (!confirm(`${e.name} 님의 이번 주 참가를 취소할까요?`)) return
     setBusy(true)
     try {
@@ -125,6 +130,7 @@ export default function RsvpTeamBoard({
   const answerOf = new Map(entries.map(x => [x.player_id, x.answer]))
 
   async function vote(pid: string, name: string, answer: 'yes' | 'no') {
+    track('rsvp_click', { what: answer === 'yes' ? 'vote_v' : 'vote_x' })
     if (answerOf.get(pid) === answer) return
     setBusy(true)
     try {
@@ -140,6 +146,7 @@ export default function RsvpTeamBoard({
   }
 
   async function toggleGuestPaid(m: RsvpEntryView) {
+    track('rsvp_click', { what: 'guest_paid' })
     setBusy(true)
     try {
       const res = await fetch(`/api/leagues/${leagueId}/rsvp/admin`, {

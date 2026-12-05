@@ -246,8 +246,8 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
       <div className="mt-2 flex items-center justify-between gap-2 flex-wrap">
         {me && open && (
           <button type="button" onClick={() => { track('home_click', { what: 'rsvp_guest' }); setGuestOpen(true) }}
-            className="mm-press inline-flex items-center gap-1.5 min-h-11 px-3 text-sm font-bold border border-[color:var(--mm-rule)]" style={{ color: 'var(--mm-ink)' }}>
-            <UserPlus size={16} aria-hidden />게스트 신청
+            className="mm-press inline-flex items-center gap-1 min-h-11 text-sm font-bold underline underline-offset-4 whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
+            <UserPlus size={15} aria-hidden />게스트 신청
           </button>
         )}
         {over && <span className="text-xs font-bold" style={{ color: 'var(--mm-live-bg)' }}>정원 초과 · 팀장·총무 협의</span>}

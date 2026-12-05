@@ -6,6 +6,7 @@
 //   · 그림은 테마와 무관하게 밝은 고정 색으로 그린다(어두운 화면에서 저장해도 단톡방에서 같은 모양).
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { track } from '@vercel/analytics'
 import { Image as ImageIcon, Loader2 } from 'lucide-react'
 import { positionShortOf } from '@/lib/league/positionGroup'
 import { Jersey } from '@/components/league/ui/Jersey'
@@ -85,7 +86,7 @@ export default function RsvpShareCard({ gameDate, teams, entries, standings }: {
   // 누를 수 있는 단추임이 한눈에 보이게 노란 바탕 + 진한 테두리 · 옆 「단톡방 공유」 글자는 단추로 오해받아 단추 안으로 넣었다(2026-12-01 운영진)
   return (
     <div className="break-keep">
-      <button type="button" onClick={copyImage} disabled={busy || total === 0}
+      <button type="button" onClick={() => { track('rsvp_click', { what: 'share_image' }); void copyImage() }} disabled={busy || total === 0}
         className="mm-press inline-flex items-center justify-center gap-1.5 min-h-11 px-4 text-sm font-black whitespace-nowrap disabled:opacity-50"
         style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1.5px solid var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}>
         {busy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <ImageIcon size={16} aria-hidden />}단톡방용 이미지 복사
