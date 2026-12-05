@@ -10,7 +10,7 @@ import { useOpenPlayerCard } from '@/contexts/PlayerCardContext'
 //   · 팀별 비교 · 어시스트(네트워크). 공격 유형 탭은 2026-10-31 운영진 결정으로 뺐다(팀 탭 인사이트에는 남음). 경기별 박스스코어는 경기 카드를 펼친 안에서 팀별로 나눠 본다.
 import { useState, useEffect, useCallback, useRef, Fragment } from 'react'
 import { useOptionalCurrentUser } from '@/contexts/LeagueAuthContext'
-import { ChevronDown, ChevronUp, Youtube, Trophy, Flame, FastForward, Hand, Handshake, Shield, Zap, Target, Sparkles, ExternalLink, CalendarX, AlertTriangle, CloudOff, UserX, Swords } from 'lucide-react'
+import { ChevronDown, Youtube, Flame, Hand, Handshake, Shield, Zap, ExternalLink, CalendarX, AlertTriangle, CloudOff, UserX, Swords } from 'lucide-react'
 import Avatar from '@/components/league/ui/Avatar'
 import EmptyState from '@/components/league/ui/EmptyState'
 import SegmentedTabs from '@/components/league/ui/SegmentedTabs'
@@ -19,6 +19,7 @@ import SegmentedTabs from '@/components/league/ui/SegmentedTabs'
 import HeadToHeadBars from '@/components/league/HeadToHeadBars'
 import DayHighlightsLauncher, { type HighlightScope } from '@/components/league/boxscore/DayHighlightsLauncher'
 import Link from 'next/link'
+import { track } from '@vercel/analytics'
 import { useParams } from 'next/navigation'
 import { PenLine } from 'lucide-react'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
@@ -81,40 +82,33 @@ function getYoutubeWatchUrl(url: string, offset: number): string {
 //   sm 이상: 종전처럼 격자.
 function DailyLeaders({ stats, onPlayerPick }: { stats: DailyStat[]; onPlayerPick?: PlayerPick }) {
   if (stats.length === 0) return null
-  const MIN_FGA = 3, MIN_FG3A = 2
   const top = (f: (r: DailyStat) => number) => [...stats].sort((a, b) => f(b) - f(a))[0]
   const byPts = top(r => r.pts)
   const byReb = top(r => r.reb)
   const byAst = top(r => r.ast)
   const byBlk = top(r => r.blk)
   const byStl = top(r => r.stl)
-  const byFgPct = [...stats].filter(p => p.fga >= MIN_FGA).sort((a, b) => (b.fg_pct ?? 0) - (a.fg_pct ?? 0))[0]
-  const byFg3 = [...stats].filter(p => p.fg3a >= MIN_FG3A).sort((a, b) => b.fg3m - a.fg3m)[0]
-  // 8번째 칸(2026-11-08 운영진 — 7칸이면 폰 2열·PC 4열에서 한 칸이 비었다) = 속공 득점(fastBreak.ts 판정 그대로). 0점이면 비운다
-  const byFb = (() => { const r = top(x => x.fb_pts ?? 0); return r && (r.fb_pts ?? 0) > 0 ? r : undefined })()
   const gpSub = (r?: DailyStat) => r ? `${r.gp}경기` : ''
 
   // 아이콘은 lucide 단일 패밀리 — 이모지는 OS 마다 모양이 다르고 아이콘 자리에 쓰지 않는다(CLAUDE.md)
   const leaders = [
     // 득점 아래는 경기 수 대신 야투 성공/시도(야투율) — 2026-11-04 운영진
-    { Icon: Flame,     label: '득점',     p: byPts,   val: byPts ? `${byPts.pts}점` : null,     sub: byPts ? `야투 ${byPts.fgm}/${byPts.fga}${byPts.fga > 0 ? ` (${Math.round((byPts.fgm / byPts.fga) * 1000) / 10}%)` : ''}` : '' },
-    { Icon: Hand,      label: '리바운드', p: byReb,   val: byReb ? `${byReb.reb}개` : null,     sub: byReb ? `공격 ${byReb.oreb} · 수비 ${byReb.dreb}` : '' },
+    { Icon: Flame,     label: '득점',     p: byPts,   val: byPts ? `${byPts.pts}점` : null,     sub: byPts ? `야투 ${byPts.fgm}/${byPts.fga}` : '', sub2: byPts && byPts.fga > 0 ? `(${Math.round((byPts.fgm / byPts.fga) * 1000) / 10}%)` : '' },
+    { Icon: Hand,      label: '리바운드', p: byReb,   val: byReb ? `${byReb.reb}개` : null,     sub: byReb ? `공 ${byReb.oreb} · 수 ${byReb.dreb}` : '' },
     { Icon: Handshake, label: '어시스트', p: byAst,   val: byAst ? `${byAst.ast}개` : null,     sub: gpSub(byAst) },
-    { Icon: Shield,    label: '블록',     p: byBlk,   val: byBlk ? `${byBlk.blk}개` : null,     sub: gpSub(byBlk) },
     { Icon: Zap,       label: '스틸',     p: byStl,   val: byStl ? `${byStl.stl}개` : null,     sub: gpSub(byStl) },
-    { Icon: Target,    label: '야투율',   p: byFgPct, val: byFgPct?.fg_pct != null ? `${byFgPct.fg_pct}%` : null, sub: byFgPct ? `${byFgPct.fgm}/${byFgPct.fga}` : '' },
-    { Icon: Sparkles,  label: '3점슛',    p: byFg3,   val: byFg3 ? `${byFg3.fg3m}개` : null,   sub: byFg3 && byFg3.fg3a > 0 ? `${byFg3.fg3_pct}%` : '' },
-    { Icon: FastForward, label: '속공 득점', p: byFb,  val: byFb ? `${byFb.fb_pts}점` : null,    sub: gpSub(byFb) },
+    { Icon: Shield,    label: '블록',     p: byBlk,   val: byBlk ? `${byBlk.blk}개` : null,     sub: gpSub(byBlk) },
   ]
 
   return (
     <section aria-labelledby="daily-leaders-title">
       <h2 id="daily-leaders-title" className="text-base lg:text-lg font-black mb-2.5" style={{ color: 'var(--mm-ink)', letterSpacing: '-0.005em' }}>당일 스탯 리더</h2>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {leaders.map(({ Icon, label, p, val, sub }) => (
+      {/* 폰 2칸 — 득점이 윗줄을 통째로 쓰고 아래 2×2(빈 칸 없음) · 태블릿 2칸+3칸 · PC 다섯 칸 한 줄 */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-6 lg:grid-cols-5">
+        {leaders.map(({ Icon, label, p, val, sub, sub2 }: { Icon: typeof Flame; label: string; p?: DailyStat; val: string | null; sub: string; sub2?: string }, i) => (
           <div
             key={label}
-            className="min-w-0 px-2.5 py-2 flex flex-col gap-0.5"
+            className={`min-w-0 px-2.5 py-2 flex flex-col gap-0.5 ${i === 0 ? 'col-span-2 sm:col-span-3' : i === 1 ? 'sm:col-span-3' : 'sm:col-span-2'} lg:col-span-1`}
             style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
           >
             {/* DD/TD 칩은 머리 줄 오른쪽 — 이름 줄에 두면 PC 7칸(칸당 ~140px)에서 이름이 「이...」로 잘렸다(2026-10-15) */}
@@ -134,7 +128,7 @@ function DailyLeaders({ stats, onPlayerPick }: { stats: DailyStat[]; onPlayerPic
                 </div>
                 <p className="t-num text-base font-black leading-tight" style={{ color: 'var(--mm-yellow-strong)' }}>
                   {val ?? ''}
-                  {sub && <span className="block text-xs font-semibold truncate" title={sub} style={{ color: 'var(--mm-muted)' }}>{sub}</span>}
+                  {sub && <span className="block text-xs font-semibold" style={{ color: 'var(--mm-muted)' }}><span className="whitespace-nowrap">{sub}</span>{sub2 && <>{' '}<span className="whitespace-nowrap">{sub2}</span></>}</span>}
                 </p>
               </div>
             </div>
@@ -218,7 +212,6 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
   // 초기값으로 넣는다 — 마운트 후 effect 로 펼치면 화면이 한 번 접힌 채 그려졌다 열린다.
   const [expandedGame, setExpandedGame] = useState<string | null>(initialGameId ?? null)
   // 「경기별 스코어」 접힘 — 특정 경기로 들어오면(?game=) 펼친 채로
-  const [scoresOpen, setScoresOpen] = useState<boolean>(!!initialGameId)
   // 탭 기억(2026-10-15) — ?tab= 이 우선, 없으면 sessionStorage. 첫 그림이 로딩 스피너라(탭은 데이터 뒤에 그린다)
   //   서버 렌더(늘 'result')와 달라도 하이드레이션 어긋남이 없다.
   const [activeTab, setActiveTabState] = useState<BoxTab>(() => {
@@ -236,6 +229,7 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
   //   Next 라우터를 거치지 않으므로 다시 그리거나 스크롤이 튀지 않는다.
   const setActiveTab = useCallback((t: BoxTab) => {
     setActiveTabState(t)
+    track('boxscore_tab', { tab: t })
     try { sessionStorage.setItem(BOX_TAB_KEY, t) } catch { /* 저장소가 막혀 있으면 기억만 안 한다 */ }
     const url = new URL(window.location.href)
     if (t === 'result') url.searchParams.delete('tab')
@@ -403,7 +397,7 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
               aria-labelledby="daily-boxscore-tab-result"
               className="px-4 py-4 lg:px-6 lg:py-5 space-y-6"
             >
-              {/* 팀별 일일 전적 요약 */}
+              {/* 그날 전적 — 한 상자 세 줄(2026-12-05 운영진 「핵심만」 — 카드 3장이 폰에서 세로로 쌓였다). 분기 누적은 상자 아래 한 줄 */}
               {teamRecords.length > 0 && (
                 <div>
                   <h2
@@ -415,58 +409,37 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                   {!dayRecord.exhibitionOnly && dayRecord.exhibitionGames > 0 && (
                     <p className="text-xs -mt-1.5 mb-2" style={{ color: 'var(--mm-muted)' }}>친선전 {dayRecord.exhibitionGames}경기는 전적에서 뺐어요.</p>
                   )}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                    {withRanks(teamRecords).map(({ row: r, rank }) => {
+                  <ol className="overflow-hidden" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
+                    {withRanks(teamRecords).map(({ row: r, rank }, i) => {
                       const diff = r.PF - r.PA
                       return (
-                        <div
-                          key={r.id}
-                          className="p-3"
-                          style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
-                        >
-                          <div className="flex items-center gap-2 mb-2 min-w-0">
-                            <RankBadge rank={rank} />
-                            <span
-                              className="font-jersey font-bold text-sm truncate min-w-0"
-                              title={r.name ?? undefined}
-                              style={{ color: 'var(--mm-ink)', letterSpacing: '-0.005em' }}
-                            >{r.name}</span>
-                          </div>
-                          <div className="flex items-baseline gap-2 flex-wrap">
-                            <span className="text-xl font-jersey font-black tabular-nums leading-none">
-                              <span style={{ color: 'var(--mm-positive)' }}>{r.W}</span>
-                              <span style={{ color: 'var(--mm-muted)' }}> - </span>
-                              <span style={{ color: 'var(--mm-negative)' }}>{r.L}</span>
-                              {r.D > 0 && (<>
-                                <span style={{ color: 'var(--mm-muted)' }}> - </span>
-                                <span style={{ color: 'var(--mm-muted)' }}>{r.D}</span>
-                              </>)}
+                        <li key={r.id} className="flex items-center gap-2.5 px-3 py-2.5 min-w-0"
+                          style={{ background: 'var(--mm-panel-alt)', borderTop: i === 0 ? undefined : '1px solid var(--mm-rule)' }}>
+                          <RankBadge rank={rank} />
+                          <span className="font-bold text-sm min-w-0 flex-1 leading-snug break-keep" style={{ color: 'var(--mm-ink)' }}>{r.name}</span>
+                          <span className="flex flex-col items-end shrink-0 leading-tight">
+                            <span className="t-num text-base font-black whitespace-nowrap">
+                              <span style={{ color: 'var(--mm-positive)' }}>{r.W}승</span>{' '}
+                              <span style={{ color: 'var(--mm-negative)' }}>{r.L}패</span>
+                              {r.D > 0 && <span style={{ color: 'var(--mm-muted)' }}> {r.D}무</span>}
                             </span>
-                            <span className="text-xs tabular-nums" style={{ color: 'var(--mm-muted)' }}>
+                            <span className="t-num text-xs mt-0.5 whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>
                               {r.PF}득 · {r.PA}실 · <span style={{ color: diff > 0 ? 'var(--mm-positive)' : diff < 0 ? 'var(--mm-negative)' : 'var(--mm-muted)' }}>{diff >= 0 ? '+' : ''}{diff}</span>
                             </span>
-                          </div>
-                        </div>
+                          </span>
+                        </li>
                       )
                     })}
-                  </div>
-                </div>
-              )}
+                  </ol>
 
-              {/* 그 분기 누적 순위 — 그날까지(2026-11-04 운영진). 하루 전적과 같은 규칙(승률 → 득실, 친선 제외) */}
-              {quarterStandings && quarterStandings.teams.length > 0 && (
-                // 접어 두고 필요할 때 펼친다(2026-11-08 운영진)
-                <details className="group">
-                  <summary className="mm-press list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center gap-2 min-h-11 mb-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]">
-                    <h2 className="text-base lg:text-lg font-black flex items-baseline gap-2 flex-wrap" style={{ color: 'var(--mm-ink)', letterSpacing: '-0.005em' }}>
-                      {quarterStandings.label} 누적 순위
-                      <span className="text-xs font-semibold" style={{ color: 'var(--mm-muted)' }}>이날까지 {quarterStandings.days}일</span>
-                    </h2>
-                    <span className="ml-auto inline-flex items-center gap-1 text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
-                      <span className="group-open:hidden">펼치기</span><span className="hidden group-open:inline">접기</span>
-                      <ChevronDown size={16} aria-hidden className="transition-transform group-open:rotate-180" />
-                    </span>
-                  </summary>
+                  {/* 분기 누적 순위 — 그날까지. 하루 전적과 같은 규칙(승률 → 득실, 친선 제외) */}
+                  {quarterStandings && quarterStandings.teams.length > 0 && (
+                    <details className="group" onToggle={e => { if ((e.currentTarget as HTMLDetailsElement).open) track('boxscore_fold', { what: 'standings' }) }}>
+                      <summary className="mm-press list-none [&::-webkit-details-marker]:hidden cursor-pointer inline-flex items-center gap-1 min-h-11 text-xs font-bold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]" style={{ color: 'var(--mm-ink-soft)' }}>
+                        <span className="whitespace-nowrap">{quarterStandings.label} 누적 순위 보기</span>
+                        <ChevronDown size={14} aria-hidden className="transition-transform group-open:rotate-180" />
+                      </summary>
+                      <p className="text-xs mb-1.5" style={{ color: 'var(--mm-muted)' }}>이날까지 {quarterStandings.days}일</p>
                   <ol className="overflow-hidden" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
                     {withRanks(quarterStandings.teams).map(({ row: t, rank }, i) => {
                       const diff = t.PF - t.PA
@@ -491,26 +464,17 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                       )
                     })}
                   </ol>
-                </details>
+                    </details>
+                  )}
+                </div>
               )}
 
-              {/* 당일 스탯 리더 — 선수 기록 탭에서 옮겨 왔다(2026-10-12 「리더카드는 경기결과와 합치기」).
-                  휴대폰에선 7장을 2열로 쌓으면 경기 카드가 화면 밖으로 밀려나므로 가로 스크롤 한 줄로. */}
-              <DailyLeaders stats={dailyStats} onPlayerPick={pickPlayer} />
-
-              {/* 경기별 스코어 카드 — 클릭 시 확장(하이라이트 + 경기별 박스스코어) */}
-              {/* 접어 두고 필요할 때 펼친다(2026-11-08 운영진). 명경기 등에서 ?game= 으로 들어오면 펼친 채로 연다 */}
-              <details className="group space-y-3" open={scoresOpen} onToggle={e => setScoresOpen((e.currentTarget as HTMLDetailsElement).open)}>
-                <summary className="mm-press list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center gap-2 min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]">
-                  <h2
-                    className="text-base lg:text-lg font-black"
-                    style={{ color: 'var(--mm-ink)', letterSpacing: '-0.005em' }}
-                  >경기별 스코어 <span className="text-xs font-semibold" style={{ color: 'var(--mm-muted)' }}>{games.length}경기</span></h2>
-                  <span className="ml-auto inline-flex items-center gap-1 text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
-                    <span className="group-open:hidden">펼치기</span><span className="hidden group-open:inline">접기</span>
-                    <ChevronDown size={16} aria-hidden className="transition-transform group-open:rotate-180" />
-                  </span>
-                </summary>
+              {/* 경기별 스코어 — 늘 펼쳐 둔다(2026-12-05 운영진 「핵심만」 — 화면 이름이 박스스코어인데 접혀 있었다) */}
+              <div className="space-y-3">
+                <h2
+                  className="text-base lg:text-lg font-black"
+                  style={{ color: 'var(--mm-ink)', letterSpacing: '-0.005em' }}
+                >경기별 스코어 <span className="text-xs font-semibold" style={{ color: 'var(--mm-muted)' }}>{games.length}경기</span></h2>
 
                 {/* ⚠ "카드를 누르면 박스스코어가 열린다"는 안내가 rolledUp 일 때만 떴다.
                     정규전은 같은 대진이 연속될 수 없어(2연속 뛴 팀 강제 휴식) 롤업이 한 칸도
@@ -542,6 +506,7 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                         <button type="button"
                           onClick={() => {
                             setExpandedGame(on ? null : g.id)
+                            if (!on) track('boxscore_game_open')
                             if (!on) setTimeout(() => document.getElementById(`game-details-wrap`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
                           }}
                           aria-pressed={on}
@@ -571,102 +536,17 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                   const videoList = (g.videos && g.videos.length > 0)
                     ? g.videos
                     : g.youtube_url ? [{ slot_num: g.slot_num, quarter: null, url: g.youtube_url, start_offset: g.youtube_start_offset }] : []
-                  const homeWin = g.is_complete && g.home_score > g.away_score
-                  const awayWin = g.is_complete && g.away_score > g.home_score
-                  const draw = g.is_complete && g.home_score === g.away_score
 
                   return (
                     <div
                       key={g.id}
-                      className="mm-lift overflow-hidden relative"
+                      className="overflow-hidden relative"
                       style={{
-                        background: !g.is_complete && g.is_started ? 'var(--mm-yellow-soft)' : 'var(--mm-panel-alt)',
+                        background: 'var(--mm-panel-alt)',
                         border: '1px solid var(--mm-rule)',
                         borderRadius: 'var(--mm-radius-ctl)',
                       }}
                     >
-                      {/* 경기 헤더 — 클릭하면 확장 */}
-                      <button
-                        type="button"
-                        className="w-full text-left px-4 sm:px-5 py-3 sm:py-4 cursor-pointer transition-colors duration-200 min-h-11 hover:bg-[color:var(--mm-yellow-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-inset"
-                        onClick={() => setExpandedGame(isExpanded ? null : g.id)}
-                        aria-expanded={isExpanded}
-                        aria-controls={`game-details-${g.id}`}
-                      >
-                        {/* 상단 라인: 슬롯 · 상태 배지 · YT · 화살표 */}
-                        <div className="flex items-center gap-2 mb-2">
-                          {/* 묶인 경기는 슬롯 범위를 보여준다 — "#1" 만 뜨면 나머지 세 칸이 어디 갔는지 알 수 없다 */}
-                          <span className="text-xs font-bold shrink-0 tabular-nums" style={{ color: 'var(--mm-muted)' }}>
-                            {gameNumLabel(g)}
-                          </span>
-                          {g.is_complete && (
-                            <span
-                              className="text-xs font-bold shrink-0"
-                              style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', padding: '2px 8px', borderRadius: 'var(--mm-radius-chip)' }}
-                            >완료</span>
-                          )}
-                          {!g.is_complete && g.is_started && (
-                            <span
-                              className="text-xs font-bold shrink-0"
-                              style={{ background: 'var(--mm-panel)', color: 'var(--mm-live)', border: '1px solid var(--mm-live)', padding: '1px 8px', borderRadius: 'var(--mm-radius-chip)' }}
-                            >진행 중</span>
-                          )}
-                          {!g.is_started && (
-                            <span className="text-xs font-semibold shrink-0" style={{ color: 'var(--mm-muted)' }}>예정</span>
-                          )}
-                          <div className="ml-auto flex items-center gap-2 shrink-0">
-                            {videoList.length > 0 && <Youtube size={14} style={{ color: 'var(--mm-live)' }} aria-label="경기 영상 있음" />}
-                            {/* 아이콘만으로는 눌러서 열 수 있다는 게 안 읽힌다 — 글자로 적는다.
-                                모바일에서 숨기지 않는다(이 화면을 실제로 보는 곳이 휴대폰이다).
-                                좁은 폭에서는 팀명 쪽이 truncate 되므로 이 글자가 밀어내지 않는다. */}
-                            <span className="text-xs font-semibold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>
-                              {isExpanded ? '접기' : '박스스코어'}
-                            </span>
-                            {isExpanded
-                              ? <ChevronUp size={16} style={{ color: 'var(--mm-muted)' }} />
-                              : <ChevronDown size={16} style={{ color: 'var(--mm-muted)' }} />}
-                          </div>
-                        </div>
-
-                        {/* 하단 라인: 스코어 */}
-                        <div className="flex items-center gap-2 sm:gap-3">
-                          {/* HOME */}
-                          <div className="flex items-center gap-1.5 min-w-0 flex-1 justify-end">
-                            {homeWin && <Trophy size={14} className="shrink-0 mm-stamp-in" style={{ color: 'var(--mm-yellow-strong)' }} fill="currentColor" aria-label="승" />}
-                            <span
-                              className="font-jersey font-bold text-sm truncate min-w-0"
-                              title={g.home_team?.name ?? '미정'}
-                              style={{
-                                color: homeWin ? 'var(--mm-ink)' : g.is_complete ? (draw ? 'var(--mm-ink-soft)' : 'var(--mm-muted)') : 'var(--mm-ink-soft)',
-                                letterSpacing: '-0.005em',
-                              }}
-                            >{g.home_team?.name ?? '미정'}</span>
-                            <span
-                              className="text-xl sm:text-2xl font-jersey font-black tabular-nums shrink-0"
-                              style={{ color: homeWin ? 'var(--mm-ink)' : g.is_complete ? (draw ? 'var(--mm-ink-soft)' : 'var(--mm-muted)') : 'var(--mm-ink-soft)' }}
-                            >{g.home_score}</span>
-                          </div>
-
-                          <span className="text-sm font-bold shrink-0" style={{ color: 'var(--mm-muted)' }}>:</span>
-
-                          {/* AWAY */}
-                          <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                            <span
-                              className="text-xl sm:text-2xl font-jersey font-black tabular-nums shrink-0"
-                              style={{ color: awayWin ? 'var(--mm-ink)' : g.is_complete ? (draw ? 'var(--mm-ink-soft)' : 'var(--mm-muted)') : 'var(--mm-ink-soft)' }}
-                            >{g.away_score}</span>
-                            <span
-                              className="font-jersey font-bold text-sm truncate min-w-0"
-                              title={g.away_team?.name ?? '미정'}
-                              style={{
-                                color: awayWin ? 'var(--mm-ink)' : g.is_complete ? (draw ? 'var(--mm-ink-soft)' : 'var(--mm-muted)') : 'var(--mm-ink-soft)',
-                                letterSpacing: '-0.005em',
-                              }}
-                            >{g.away_team?.name ?? '미정'}</span>
-                            {awayWin && <Trophy size={14} className="shrink-0 mm-stamp-in" style={{ color: 'var(--mm-yellow-strong)' }} fill="currentColor" aria-label="승" />}
-                          </div>
-                        </div>
-                      </button>
 
                       {/* 쿼터별 스코어 — 1~4쿼터로 치른 정식 경기에만 나온다.
                           좁은 화면에서 쿼터가 늘어나면 이 줄만 가로로 스크롤한다(본문은 그대로). */}
@@ -713,7 +593,7 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
 
                       {/* 펼쳐진 상세 — 하이라이트 + 경기별 박스스코어 */}
                       {isExpanded && (
-                        <div id={`game-details-${g.id}`} className="space-y-4" style={{ borderTop: '1px solid var(--mm-rule)' }}>
+                        <div id={`game-details-${g.id}`} className="space-y-4">
                           {videoList.length > 0 && (
                             <div className="px-4 sm:px-5 pt-4">
                               <GameVideos
@@ -746,13 +626,22 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                   )
                 })}
                 </div>
-              </details>
+              </div>
 
-              {/* 리뉴얼 R1 (2026-10-31): 종전 3번 탭 팀 비교는 막대 그림으로 바로. 어시스트 연결 그림은 2026-11-02 뺐다(R6) */}
-              <section aria-label="팀 비교">
-                <h2 className="text-base font-black mb-2" style={{ color: 'var(--mm-ink)' }}>팀 비교</h2>
-                <TeamComparePanel games={games} />
-              </section>
+              {/* 당일 스탯 리더 — 다섯 칸(2026-12-05 운영진: 득점·리바운드·어시스트·스틸·블록) */}
+              <DailyLeaders stats={dailyStats} onPlayerPick={pickPlayer} />
+
+              {/* 팀 비교 — 맨 아래 접어 둔다(2026-12-05 운영진 「핵심만」). 누적 비교는 팀 탭에 있다 */}
+              <details className="group" onToggle={e => { if ((e.currentTarget as HTMLDetailsElement).open) track('boxscore_fold', { what: 'compare' }) }}>
+                <summary className="mm-press list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center gap-2 min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]">
+                  <h2 className="text-base lg:text-lg font-black" style={{ color: 'var(--mm-ink)', letterSpacing: '-0.005em' }}>팀 비교</h2>
+                  <span className="ml-auto inline-flex items-center gap-1 text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
+                    <span className="group-open:hidden">펼치기</span><span className="hidden group-open:inline">접기</span>
+                    <ChevronDown size={16} aria-hidden className="transition-transform group-open:rotate-180" />
+                  </span>
+                </summary>
+                <div className="mt-2"><TeamComparePanel games={games} /></div>
+              </details>
             </div>
           )}
 
