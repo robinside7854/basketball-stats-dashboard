@@ -57,6 +57,7 @@ import { statDef } from '@/lib/stats/glossary'
 import SortSelect from '@/components/league/ui/SortSelect'
 import Avatar from '@/components/league/ui/Avatar'
 import type { PlayerStat } from '@/types/league'
+import { startedQuarters } from '@/lib/league/currentQuarter'
 
 // 명단 편집기는 ?edit=1 에서만 쓰인다 — 첫 화면 내려받기에서 뺀다(2026-10-27)
 const RosterEditor = dynamic(() => import('./_components/RosterEditor'), { ssr: false })
@@ -1030,7 +1031,7 @@ function LeagueTeamsPageInner() {
           {editToggle}
         </div>
         <QuarterChips
-          quarters={quarters.map(q => ({ id: q.id, label: `${String(q.year).slice(2)}.${q.quarter}Q`, isCurrent: q.is_current }))}
+          quarters={startedQuarters(quarters, selectedQId).map(q => ({ id: q.id, label: `${String(q.year).slice(2)}.${q.quarter}Q`, isCurrent: q.is_current }))}
           value={selectedQId}
           onChange={setSelectedQId}
         />

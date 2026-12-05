@@ -39,6 +39,7 @@ import type { PlayerForm } from '@/lib/stats/playerForm'
 import type { QuarterTotal } from '@/components/league/player/QuarterTable'
 import type { Quarter } from '@/types/league'
 import { positionGroupOf, positionGroupLabel, POSITION_GROUPS, type PositionGroupCode } from '@/lib/league/positionGroup'
+import { startedQuarters } from '@/lib/league/currentQuarter'
 
 // 차트 4종 — 2026-10-12 리뉴얼 5단계에서 recharts 를 자체 인라인 SVG 로 바꿨다(수 KB).
 //   더 이상 따로 쪼개 늦게 받을 이유가 없어 바로 import 한다(모달 자체가 호출부에서 lazy 로드된다).
@@ -121,7 +122,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
   // 카드를 연 화면의 분기로 시작한다(2026-10-15) — 스탯 탭 4분기에서 열면 카드도 4분기
   const [selectedQuarterId, setSelectedQuarterId] = useState<string | null>(initialQuarterId)
   // 시즌(연도) 고르기 — 2026-12-03 운영진: 연도를 먼저 고르고 그 시즌 분기 칩. null = 통산(여러 해일 때만 보임)
-  const seasonQuarters = quarters.filter(q => q.kind !== 'tournament')
+  const seasonQuarters = startedQuarters(quarters.filter(q => q.kind !== 'tournament'), selectedQuarterId)
   const seasonYears = Array.from(new Set(seasonQuarters.map(q => q.year))).sort((a, b) => b - a)
   const [season, setSeason] = useState<number | null>(() => {
     const q0 = quarters.find(q => q.id === initialQuarterId) ?? currentQuarter

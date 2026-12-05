@@ -13,7 +13,7 @@ import SubTabLoadingSkeleton from '@/components/league/SubTabLoadingSkeleton'
 import TournamentSchedule from '@/components/league/TournamentSchedule'
 import { RecordBar } from '@/components/league/ui/viz'
 import Chip from '@/components/league/ui/Chip'
-import { pickCurrentQuarter } from '@/lib/league/currentQuarter'
+import { pickCurrentQuarter, startedQuarters } from '@/lib/league/currentQuarter'
 import { useLeagueQuarter } from '@/contexts/LeagueQuarterContext'
 import { tallyDayRecord, identityKeyOf, type DayRecord } from '@/lib/stats/dayRecord'
 import RsvpPageClient from '@/components/league/rsvp/RsvpPageClient'
@@ -429,9 +429,10 @@ function ScheduleContent({ venueDefaults }: { venueDefaults: VenueDefaults | nul
         </div>
         {/* 분기 필터 — 제목 카드 안으로 (배경 위에 칩만 떠 있지 않게, 2026-10-13) */}
         {/* 리뉴얼 R4 (2026-10-31): 분기 칩은 운영진에게만 → 2026-11-24 운영진: 회원도 분기로 본다 */}
+        {/* 아직 시작 안 한 분기(미리 만들어진 27.1Q 등)는 칩에서 뺀다 — 2026-12-05 운영진 */}
         {!loading && dates.length > 0 && quarters.length > 0 && (
           <div className="mm-seg-full gap-1.5 pt-3" style={{ borderTop: '1px solid var(--mm-rule)' }}>
-            {[{ id: 'all', label: '전체' }, ...quarters.map(q => ({ id: q.id, label: `${String(q.year).slice(2)}.${q.quarter}Q` }))].map(tab => {
+            {[{ id: 'all', label: '전체' }, ...startedQuarters(quarters, selectedQFilter, today).map(q => ({ id: q.id, label: `${String(q.year).slice(2)}.${q.quarter}Q` }))].map(tab => {
               return (
                 <Chip
                   key={tab.id}

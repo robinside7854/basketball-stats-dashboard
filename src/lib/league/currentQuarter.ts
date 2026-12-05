@@ -51,6 +51,17 @@ export function pickCurrentQuarter<T extends {
     ?? rows[0]
 }
 
+/**
+ * 이미 시작한 분기만 — 고르기 칩에 쓴다 (2026-12-05 운영진 「27년 1분기 칩은 아직 보이면 안 된다」).
+ * 올해 분기는 미리 자동으로 만들어지므로, 시작일이 오늘(KST) 뒤인 분기는 칩에서 뺀다.
+ * 기간이 비어 있는 분기·지금 분기 깃발이 선 분기·`keepId`(이미 고른 분기)는 남긴다.
+ */
+export function startedQuarters<T extends { id: string; start_date?: string | null; is_current?: boolean | null }>(
+  all: T[], keepId?: string | null, today: string = todayKst(),
+): T[] {
+  return all.filter(q => !q.start_date || q.start_date <= today || !!q.is_current || q.id === keepId)
+}
+
 export async function loadCurrentQuarter(
   supabase: SupabaseClient,
   leagueId: string,
