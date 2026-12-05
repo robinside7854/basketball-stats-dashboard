@@ -6,7 +6,7 @@ import { useParams, useSearchParams } from 'next/navigation'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
-import { CalendarDays, Trash2, Loader2, BarChart2, ChevronDown, Pencil, Clock, MapPin, Users, CalendarOff, PenLine, CheckCircle2, ClipboardList, Youtube } from 'lucide-react'
+import { CalendarDays, Trash2, Loader2, BarChart2, ChevronDown, Pencil, Clock, MapPin, Users, CalendarOff, PenLine, CheckCircle2, ClipboardList, Youtube, MoreHorizontal } from 'lucide-react'
 import { BasketballLoader } from '@/components/league/BasketballIcons'
 import EmptyState from '@/components/league/EmptyState'
 import SubTabLoadingSkeleton from '@/components/league/SubTabLoadingSkeleton'
@@ -220,6 +220,7 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
   const [rosterDate, setRosterDate] = useState<string | null>(null)
   // 「영상 연동」 창을 연 날짜(어드민) · 날짜별 기록·영상 진행(어드민만 — 전체 경기를 읽어 센다)
   const [videoDate, setVideoDate] = useState<string | null>(null)
+  const [moreDate, setMoreDate] = useState<string | null>(null)
   const [dayProgress, setDayProgress] = useState<Record<string, { videos: number; done: number; live: number }>>({})
   const searchParams = useSearchParams()
   // 구 /boxscore 목록에서 리다이렉트로 들어온 ?quarter= 보존 — 공유된 링크의 분기 필터가 이어지게 한다.
@@ -626,6 +627,22 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
                       참가 명단
                     </button>
                   )}
+                  {/* 가끔 쓰는 것(대관 없음 · 시간·장소 · 삭제)은 「⋯」 뒤로(2026-12-05 운영진 — 한 줄에 단추 여섯 개가 섞였다).
+                      떠 있는 메뉴가 아니라 카드 안에서 한 줄 펼친다(폰에서 화면 밖으로 나갈 일이 없다). */}
+                  <button
+                    type="button"
+                    onClick={() => setMoreDate(moreDate === sd.date ? null : sd.date)}
+                    aria-expanded={moreDate === sd.date}
+                    aria-label="더 보기"
+                    className="inline-flex items-center justify-center min-h-11 min-w-11 ml-auto cursor-pointer rounded-[var(--mm-radius-ctl)] hover:bg-[color:var(--mm-panel-alt)]"
+                    style={{ color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)' }}
+                  >
+                    <MoreHorizontal size={16} aria-hidden />
+                  </button>
+                </div>
+              )}
+              {isEditMode && moreDate === sd.date && (
+                <div className="flex flex-wrap items-center gap-2 pt-2" style={{ borderTop: '1px solid var(--mm-rule)' }}>
                   {/* 대관 없음 토글 — 지정하면 그 주는 모이지 않는 것으로 표시한다.
                       되돌릴 수 있어야 한다: 대관이 뒤늦게 잡히는 일이 흔하다. */}
                   {isFuture && (
@@ -653,13 +670,13 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
                   <button
                     onClick={() => removeDate(sd.date)}
                     disabled={deletingDate === sd.date}
-                    className="inline-flex items-center justify-center min-h-11 min-w-[44px] ml-auto transition-colors cursor-pointer disabled:opacity-40 hover:bg-[color:var(--mm-panel-alt)]"
-                    style={{ color: 'var(--mm-muted)' }}
-                    aria-label="일정 삭제"
+                    className="inline-flex items-center justify-center gap-1.5 text-sm font-bold whitespace-nowrap px-3 min-h-11 transition-colors cursor-pointer disabled:opacity-40 hover:bg-[color:var(--mm-panel-alt)]"
+                    style={{ border: '1px solid var(--mm-rule)', color: 'var(--mm-muted)' }}
                   >
                     {deletingDate === sd.date
                       ? <Loader2 size={14} className="animate-spin" />
                       : <Trash2 size={14} />}
+                    일정 삭제
                   </button>
                 </div>
               )}
