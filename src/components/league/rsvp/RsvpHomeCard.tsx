@@ -68,6 +68,9 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
   // 이번 주인데 신청 기간이 끝났으면(경기일) 참/불 대신 UPCOMING 만 — 종전엔 카드가 통째로 사라졌다(2026-11-26 운영진)
   const closedThisWeek = data.window.phase !== 'open' && !!data.window.opensAt
   if (data.window.phase !== 'open' && !closedThisWeek) return banner
+  // 경기일 오전 9시(KST)부터는 UPCOMING 카드를 내린다(2026-12-05 운영진 — 경기가 시작되면 「다가오는 경기」가 아니다).
+  //   다음 주 카드는 월요일 0시에 다시 열린다. 정규권 판매 띠(banner)는 그대로 둔다.
+  if (closedThisWeek && upcomingOver(data.window.gameDate)) return banner
   const win = data.window
   const open = win.phase === 'open'
   const yes = (data.entries ?? []).filter(e => e.answer === 'yes')
@@ -373,4 +376,13 @@ function Ball({ on, over = false }: { on: boolean; over?: boolean }) {
       </g>
     </svg>
   )
+}
+
+/** 경기일 오전 9시(KST)가 지났는가 — 지났으면 홈의 UPCOMING 카드를 내린다. */
+const UPCOMING_HIDE_HOUR = 9
+function upcomingOver(gameDate: string, now = new Date()): boolean {
+  const kst = new Date(now.getTime() + 9 * 3600_000)
+  const ymd = kst.toISOString().slice(0, 10)
+  if (ymd !== gameDate) return ymd > gameDate
+  return kst.getUTCHours() >= UPCOMING_HIDE_HOUR
 }
