@@ -6,7 +6,7 @@ import { useParams, useSearchParams } from 'next/navigation'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
-import { CalendarDays, Trash2, Loader2, BarChart2, ChevronDown, Pencil, Clock, MapPin, Users, CalendarOff, PenLine, CheckCircle2, ClipboardList } from 'lucide-react'
+import { CalendarDays, Trash2, Loader2, BarChart2, ChevronDown, Pencil, Clock, MapPin, Users, CalendarOff, PenLine, CheckCircle2, ClipboardList, Youtube } from 'lucide-react'
 import { BasketballLoader } from '@/components/league/BasketballIcons'
 import EmptyState from '@/components/league/EmptyState'
 import SubTabLoadingSkeleton from '@/components/league/SubTabLoadingSkeleton'
@@ -18,6 +18,7 @@ import { useLeagueQuarter } from '@/contexts/LeagueQuarterContext'
 import { tallyDayRecord, identityKeyOf, type DayRecord } from '@/lib/stats/dayRecord'
 import RsvpPageClient from '@/components/league/rsvp/RsvpPageClient'
 import Sheet from '@/components/league/ui/Sheet'
+import VideoSyncSheet from '@/components/league/schedule/VideoSyncSheet'
 
 // is_skipped = 휴관 등으로 안 모인 주. 지우는 대신 표시로 남긴다 —
 // 지우면 '일정 등록'을 누를 때마다 start_date 기준으로 다시 만들어져 되살아난다.
@@ -39,6 +40,7 @@ type CompleteGame = {
   id: string; slot_num?: number | null
   date: string; quarter_id?: string; is_exhibition?: boolean
   home_score: number | null; away_score: number | null
+  is_complete?: boolean | null; is_started?: boolean | null; youtube_url?: string | null
   home_team_id: string | null; away_team_id: string | null
   // /games 가 분기 이름(override)으로 이미 풀어 준다
   home_team?: { id: string; name: string; color: string | null } | null
@@ -197,7 +199,7 @@ type VenueDefaults = { start_time: string | null; place: string | null; capacity
 // 리그/대회 판정과 고정 대관 값은 서버(page.tsx)가 넘긴다 (2026-10-26 점검 MVP 3) —
 //   종전엔 판정 하나를 위해 `/api/leagues/{id}` 를 받고 나서야 일정 요청을 시작했고(2단 대기),
 //   일정 쪽에서 같은 주소를 또 받았다(요청 4 → 2).
-function GamesTab({ mode, venueDefaults }: { mode: 'league' | 'tournament'; venueDefaults: VenueDefaults | null }) {
+function GamesTab({ mode, venueDefaults, youtubeChannel }: { mode: 'league' | 'tournament'; venueDefaults: VenueDefaults | null; youtubeChannel: string | null }) {
   const { leagueId, orgSlug } = useParams<{ orgSlug: string; leagueId: string }>()
   if (mode === 'tournament') {
     return (
@@ -207,15 +209,18 @@ function GamesTab({ mode, venueDefaults }: { mode: 'league' | 'tournament'; venu
       </div>
     )
   }
-  return <ScheduleContent venueDefaults={venueDefaults} />
+  return <ScheduleContent venueDefaults={venueDefaults} youtubeChannel={youtubeChannel} />
 }
 
-function ScheduleContent({ venueDefaults }: { venueDefaults: VenueDefaults | null }) {
+function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: VenueDefaults | null; youtubeChannel: string | null }) {
   const params = useParams<{ orgSlug: string; leagueId: string }>()
   const { orgSlug, leagueId } = params
   const { isEditMode, leagueHeaders } = useLeagueEditMode()
   // 참가 명단 펼친 날짜(어드민) — 마감 뒤 명단 고치기는 여기서(2026-11-09 운영진). 기록이 시작되면 잠긴다.
   const [rosterDate, setRosterDate] = useState<string | null>(null)
+  // 「영상 연동」 창을 연 날짜(어드민) · 날짜별 기록·영상 진행(어드민만 — 전체 경기를 읽어 센다)
+  const [videoDate, setVideoDate] = useState<string | null>(null)
+  const [dayProgress, setDayProgress] = useState<Record<string, { videos: number; done: number; live: number }>>({})
   const searchParams = useSearchParams()
   // 구 /boxscore 목록에서 리다이렉트로 들어온 ?quarter= 보존 — 공유된 링크의 분기 필터가 이어지게 한다.
   const quarterFromRedirect = searchParams.get('quarter')
@@ -238,11 +243,23 @@ function ScheduleContent({ venueDefaults }: { venueDefaults: VenueDefaults | nul
     setLoading(true)
     const [dRes, gRes] = await Promise.all([
       fetch(`/api/leagues/${leagueId}/schedule-dates`),
-      fetch(`/api/leagues/${leagueId}/games?complete=true`),
+      // 어드민은 전체 경기를 읽어 날짜별 「영상 N개 · 기록 M/N」을 센다(2026-12-05). 회원은 마감 경기만.
+      fetch(`/api/leagues/${leagueId}/games${isEditMode ? '' : '?complete=true'}`),
     ])
     if (dRes.ok) setDates(await dRes.json())
     if (gRes.ok) {
-      const games: CompleteGame[] = await gRes.json()
+      const all: CompleteGame[] = await gRes.json()
+      const games = isEditMode ? all.filter(g => g.is_complete) : all
+      if (isEditMode) {
+        const prog: Record<string, { videos: number; done: number; live: number }> = {}
+        for (const g of all) {
+          const p = (prog[g.date] ??= { videos: 0, done: 0, live: 0 })
+          if (g.youtube_url) p.videos++
+          if (g.is_complete) p.done++
+          else if (g.is_started) p.live++
+        }
+        setDayProgress(prog)
+      }
       setDatesWithStats(new Set(games.map(g => g.date)))
       setDayResults(buildDayResults(games))
       const dqMap: Record<string, string> = {}
@@ -265,7 +282,7 @@ function ScheduleContent({ venueDefaults }: { venueDefaults: VenueDefaults | nul
     if (cur) setSelectedQFilter(cur.id)
   }, [quartersReady, quarters, quarterFromRedirect])
 
-  useEffect(() => { load() }, [leagueId])
+  useEffect(() => { load() }, [leagueId, isEditMode])
 
   // 리다이렉트로 들어온 quarter 파라미터가 실존하는 분기인지 로드 후 검증 — 없는 값이면
   // (오래된 링크·오타) 조용히 '전체' 로 폴백한다.
@@ -551,28 +568,51 @@ function ScheduleContent({ venueDefaults }: { venueDefaults: VenueDefaults | nul
               {!isEditMode && !upcoming && datesWithStats.has(sd.date) && <div className="shrink-0 hidden sm:block">{boxscoreEl}</div>}
               </div>
 
+              {/* 기록 · 영상 칸(어드민, 오늘·지난 날짜) — 「경기 기록」 탭을 여기로 합쳤다(2026-12-05 운영진).
+                  날짜 목록은 이 탭 하나 · 기록 화면은 「기록하기」로, 영상은 그 자리 창에서 붙인다. */}
+              {isEditMode && !sd.is_skipped && sd.date <= today && (() => {
+                const p = dayProgress[sd.date] ?? { videos: 0, done: 0, live: 0 }
+                // 그날 영상 수 = 그날 경기 수(영상 1편 = 1경기). 영상만큼 마감했으면 「기록 완료」
+                const allDone = p.done > 0 && p.live === 0 && p.done >= p.videos
+                return (
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
+                    <span className="inline-flex flex-wrap items-center gap-x-1.5 text-xs font-bold tabular-nums" style={{ color: 'var(--mm-ink-soft)' }}>
+                      <span className="whitespace-nowrap">{p.videos > 0 ? `영상 ${p.videos}개` : '영상 없음'}</span>
+                      <span aria-hidden>·</span>
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                        {allDone && <CheckCircle2 size={14} aria-hidden style={{ color: '#047857' }} />}
+                        {allDone ? '기록 완료' : p.videos > 0 ? `기록 ${p.done}/${p.videos}` : `기록 ${p.done}경기`}
+                      </span>
+                      {p.live > 0 && <span className="whitespace-nowrap">· 기록 중 {p.live}</span>}
+                    </span>
+                    <span className="mm-seg gap-2 ml-auto">
+                      <Link
+                        href={`/league/${orgSlug}/${leagueId}/record?date=${sd.date}`}
+                        className="inline-flex items-center gap-1.5 justify-center text-sm font-bold whitespace-nowrap px-3 min-h-11 cursor-pointer rounded-[var(--mm-radius-ctl)]"
+                        style={allDone
+                          ? { background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)' }
+                          : { background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-yellow)' }}
+                      >
+                        <PenLine size={14} aria-hidden />{allDone ? '다시 기록' : '기록하기'}
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setVideoDate(sd.date)}
+                        className="inline-flex items-center gap-1.5 justify-center text-sm font-bold whitespace-nowrap px-3 min-h-11 cursor-pointer rounded-[var(--mm-radius-ctl)]"
+                        style={{ background: 'var(--mm-panel)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)' }}
+                      >
+                        <Youtube size={14} aria-hidden />영상 연동
+                      </button>
+                    </span>
+                  </div>
+                )
+              })()}
+
               {/* 편집 액션 — 폭이 모자라면 줄바꿈된다. 날짜를 밀지 않는다. */}
               {isEditMode && (
                 <div className="flex flex-wrap items-center gap-2">
                   {/* 기록 진입점 — 날짜 목록은 여기 하나다 (2026-10-11). 기록 화면에 따로 있던
                       날짜 목록을 걷어냈다. 오늘·지난 날짜에만 둔다(앞날은 기록할 것이 없다). */}
-                  {!sd.is_skipped && sd.date <= today && (() => {
-                    // 마감된 경기가 있는 날 = 「기록 완료」 표시(2026-12-01 운영진). 눌러 들어가면 그대로 기록 화면 — 다시 기록하기 가능
-                    const done = datesWithStats.has(sd.date)
-                    return (
-                      <Link
-                        href={`/league/${orgSlug}/${leagueId}/record?date=${sd.date}`}
-                        title={done ? '눌러서 다시 기록하기' : undefined}
-                        className="inline-flex items-center gap-1.5 justify-center text-sm font-bold whitespace-nowrap px-3 py-2 min-h-11 transition-colors cursor-pointer"
-                        style={done
-                          ? { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)' }
-                          : { background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-yellow)' }}
-                      >
-                        {done ? <CheckCircle2 size={14} aria-hidden style={{ color: '#047857' }} /> : <PenLine size={14} aria-hidden />}
-                        {done ? '기록 완료' : '기록하기'}
-                      </Link>
-                    )
-                  })()}
                   {!upcoming && boxscoreEl}
                   {!sd.is_skipped && (
                     <button
@@ -723,6 +763,13 @@ function ScheduleContent({ venueDefaults }: { venueDefaults: VenueDefaults | nul
                   <RsvpPageClient leagueId={leagueId} base={`/league/${orgSlug}/${leagueId}`} initialDate={sd.date} embedded />
                 </Sheet>
               )}
+              {isEditMode && videoDate === sd.date && (
+                <VideoSyncSheet
+                  leagueId={leagueId} base={`/league/${orgSlug}/${leagueId}`} date={sd.date}
+                  channel={youtubeChannel} headers={leagueHeaders}
+                  onClose={() => setVideoDate(null)} onChanged={load}
+                />
+              )}
               {isEditMode && upcoming && editingDate === sd.date && (
                 <ScheduleDetailEditor
                   sd={sd}
@@ -761,10 +808,10 @@ function ScheduleContent({ venueDefaults }: { venueDefaults: VenueDefaults | nul
 // searchParams(useSearchParams)를 읽는 컴포넌트는 Suspense 경계 없이 페이지 최상단에 두면
 // 빌드가 실패한다 — 내부 컴포넌트를 분리하고 여기서 감싼다. 폴백은 다른 서브탭과 동일한
 // 스켈레톤(SubTabLoadingSkeleton) 재사용 — 검색 파라미터는 즉시 읽히므로 실제로는 거의 보이지 않는다.
-export default function ScheduleClient({ mode, venueDefaults }: { mode: 'league' | 'tournament'; venueDefaults: VenueDefaults | null }) {
+export default function ScheduleClient({ mode, venueDefaults, youtubeChannel }: { mode: 'league' | 'tournament'; venueDefaults: VenueDefaults | null; youtubeChannel: string | null }) {
   return (
     <Suspense fallback={<SubTabLoadingSkeleton />}>
-      <GamesTab mode={mode} venueDefaults={venueDefaults} />
+      <GamesTab mode={mode} venueDefaults={venueDefaults} youtubeChannel={youtubeChannel} />
     </Suspense>
   )
 }

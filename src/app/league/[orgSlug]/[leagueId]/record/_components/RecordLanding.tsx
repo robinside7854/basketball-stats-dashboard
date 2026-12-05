@@ -1,5 +1,8 @@
+import { useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { CalendarDays, Play } from 'lucide-react'
 import type { ScheduleDate } from '../_lib/types'
+import { readResume } from '../_lib/resume'
 
 // ── 날짜 미선택 ───────────────────────────────────────────
 //   날짜 목록은 「일정」 탭 하나로 합쳤다 (2026-10-11, 운영진 결정).
@@ -21,6 +24,14 @@ export default function RecordLanding({
   const sorted = [...scheduleDates].map(sd => sd.date).sort()
   const pick = [...sorted].reverse().find(d => d <= today) ?? sorted.find(d => d > today) ?? null
   const pd = pick ? new Date(pick + 'T00:00:00') : null
+  // 날짜 없이 들어온 옛 주소는 일정으로 보낸다(2026-12-05 운영진 — 「경기 기록」 탭을 일정·결과에 합침). 아래 화면은 넘어가는 동안만 보인다.
+  const router = useRouter()
+  //   ⚠ `?date=` 로 들어온 경우와 기록하다 나간 경기가 있는 경우는 보내지 않는다 — 이 화면은 날짜가 열리기 직전에도 한 번 그려진다(useDeepLink).
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('date')) return
+    if (readResume(leagueId)) return
+    router.replace(`/league/${orgSlug}/${leagueId}/schedule`)
+  }, [router, orgSlug, leagueId])
   return (
     <div className="mm-brand space-y-4">
       <h2 className="mm-page-title">

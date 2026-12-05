@@ -11,7 +11,8 @@ import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 const GROUPS: Record<string, { seg: string; label: string }[]> = {
   games: [
     { seg: 'schedule', label: '일정·결과' },
-    { seg: 'record', label: '경기 기록' },
+    // 「경기 기록」 탭은 2026-12-05 운영진 결정으로 없앴다 — 기록·영상 연동은 일정 날짜 카드에서 들어간다.
+    //   항목이 하나뿐이라 이 탭 줄은 그려지지 않는다(아래 length < 2).
   ],
 }
 
