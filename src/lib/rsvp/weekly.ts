@@ -537,3 +537,28 @@ async function claimAndRefundGuestFee(sb: SB, leagueId: string, teamId: string, 
   }
   return { ok: true, refunded: true }
 }
+
+/**
+ * 참가신청이 있는 경기일을 일정에 넣는다(2026-12-05).
+ *   「참가신청 마감」(closeWeek)이 날짜를 일정에 넣던 유일한 길이었는데 2026-11-30 마감을 없애면서
+ *   이번 주 경기일이 일정에 안 들어갔다 → 일정 탭에 그날 카드도 「기록 · 영상」 칸도 없었다.
+ *   이번 주 경기일 + 최근 2주 안 신청 기록이 있는 날을 넣는다. 이미 있으면 그대로(대관 없음 표시 보존).
+ *   일정 탭을 열 때 부른다 — 한 번의 upsert 라 가볍다.
+ */
+export async function ensureRsvpGameDates(sb: SB, leagueId: string, now = new Date()): Promise<void> {
+  const rules = await loadRsvpRules(sb, leagueId)
+  if (!rules) return
+  const { ymd } = kstToday(now)
+  const dates = new Set<string>()
+  const win = currentWindow(rules, now)
+  if (win) dates.add(win.gameDate)
+  const { data } = await sb.from('weekly_rsvp').select('game_date')
+    .eq('league_id', leagueId).gte('game_date', addDays(ymd, -14)).lte('game_date', addDays(ymd, 7))
+  for (const r of (data ?? []) as Array<{ game_date: string }>) dates.add(r.game_date)
+  if (dates.size === 0) return
+  const { error } = await sb.from('league_schedule_dates').upsert(
+    [...dates].map(date => ({ league_id: leagueId, date })),
+    { onConflict: 'league_id,date', ignoreDuplicates: true },
+  )
+  if (error) console.error('[schedule] 참가신청 경기일 등록 실패:', error.message)
+}

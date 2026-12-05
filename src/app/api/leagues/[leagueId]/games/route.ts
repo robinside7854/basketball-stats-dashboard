@@ -244,6 +244,11 @@ export async function POST(
     return NextResponse.json({ added_slot: nextSlot, is_exhibition: isExhibition, slots: after ?? [] })
   }
 
+  // 날짜를 여는 순간 일정에도 넣는다(2026-12-05 — 「마감」 폐지 뒤 이번 주 경기일이 일정에 안 들어가
+  //   일정 탭에 카드·「영상 연동」 단추가 없었다). 이미 있으면 그대로(대관 없음 표시도 안 건드림).
+  await supabase.from('league_schedule_dates')
+    .upsert({ league_id: leagueId, date }, { onConflict: 'league_id,date', ignoreDuplicates: true })
+
   // 시즌 초 일괄 생성된 「미리 짜 둔 대진」을 걷어낸다 (2026-10-10).
   await clearStalePrescheduledTeams(supabase, leagueId, date)
 
