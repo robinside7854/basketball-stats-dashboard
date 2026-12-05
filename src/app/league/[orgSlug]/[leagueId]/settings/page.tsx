@@ -8,7 +8,7 @@ import { usePendingCharges } from '@/lib/hooks/usePendingCharges'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
-import { Loader2, Lock, Youtube, Calendar, ChevronRight, Globe, MapPin, Users, Wallet, BookOpen, Shuffle } from 'lucide-react'
+import { Loader2, Lock, Youtube, Calendar, ChevronRight, Globe, MapPin, Users, Wallet, Shuffle } from 'lucide-react'
 import { BasketballLoader } from '@/components/league/BasketballIcons'
 import AccountApprovalPanel from '@/components/league/auth/AccountApprovalPanel'
 import InfoTip from '@/components/league/ui/InfoTip'
@@ -337,9 +337,9 @@ export default function LeagueSettingsPage() {
       <h2 className="mm-page-title">리그 설정</h2>
 
       {/* 바로가기 한 줄(2026-12-04 운영진 「세로로 너무 길다」) — 네 개를 아이콘 칸으로 나란히.
-          같은 곳으로 가는 입구가 다른 화면에도 있다(명단 탭 편집 · 「나」 월렛·가이드 · 드래프트 탭).
+          같은 곳으로 가는 입구가 다른 화면에도 있다(명단 탭 편집 · 「나」 월렛 · 드래프트 탭).
           아래 「기본·회원·일정·영상·분기」 바로가기 칩은 없앴다 — 화면이 짧아져 내리면 보인다. */}
-      <nav aria-label="운영 바로가기" className="grid grid-cols-4 gap-2">
+      <nav aria-label="운영 바로가기" className="grid grid-cols-3 gap-2">
         <Link href={`/league/${orgSlug}/${leagueId}/players?edit=1`} className="mm-press relative flex flex-col items-center justify-center gap-1 min-h-16 px-1 text-xs font-bold text-center border rounded-[var(--mm-radius-ctl)]" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderColor: 'var(--mm-black)' }}>
           <Users size={18} aria-hidden />명단
         </Link>
@@ -356,9 +356,6 @@ export default function LeagueSettingsPage() {
             <Shuffle size={18} aria-hidden />드래프트
           </Link>
         )}
-        <Link href={`/league/${orgSlug}/${leagueId}/guide/admin`} className="mm-press relative flex flex-col items-center justify-center gap-1 min-h-16 px-1 text-xs font-bold text-center border rounded-[var(--mm-radius-ctl)] border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-[color:var(--mm-ink)]">
-          <BookOpen size={18} aria-hidden />가이드
-        </Link>
       </nav>
 
       {/* 기본 — 공개 범위 · 리그 상태 · 플러스원 나이를 한 카드로(2026-11-09 운영진 「세로 스크롤 줄이기」).

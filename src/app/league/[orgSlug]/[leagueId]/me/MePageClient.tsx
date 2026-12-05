@@ -15,9 +15,8 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { BookOpen, ClipboardList, Wallet } from 'lucide-react'
+import { ClipboardList, Wallet } from 'lucide-react'
 import { useCurrentUser } from '@/contexts/LeagueAuthContext'
-import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { useActiveDraft } from '@/lib/hooks/useActiveDraft'
 import { deriveLeagueBase } from '../_components/LeagueLayoutClient'
 import PersonalDashboard, { LoginTeaser, AccountCard } from '@/components/league/auth/PersonalDashboard'
@@ -43,7 +42,6 @@ export default function MePageClient({ orgSlug, leagueId }: Props) {
   const club = useClub()
   const clubFeatures = club.features
   const instagram = club.settings.instagram_url ?? null
-  const { isEditMode } = useLeagueEditMode()
 
   // 미라클 월렛(2026-11-09) — 월렛을 켠 팀에서 로그인한 회원에게 잔액과 함께 바로가기를 보인다.
   const [wallet, setWallet] = useState<{ name: string; balance: number | null } | null>(null)
@@ -59,13 +57,12 @@ export default function MePageClient({ orgSlug, leagueId }: Props) {
     return () => { alive = false }
   }, [leagueId, user])
 
-  // 바로가기(월렛·드래프트·인스타그램·가이드) — 아이콘 하나씩 한 줄(2026-12-03 운영진).
+  // 바로가기(월렛·드래프트·인스타그램 — 어드민 가이드는 2026-12-05 삭제) — 아이콘 하나씩 한 줄(2026-12-03 운영진).
   //   프로필 카드가 맨 위에 오도록 프로필 머리 오른쪽에 둔다.
   const items: MenuItem[] = [
     ...(user && wallet ? [{ href: `${base}/wallet`, Icon: Wallet, label: wallet.name, right: wallet.balance != null ? `${wallet.balance.toLocaleString()}P` : undefined }] : []),
     ...(showDraft && clubFeatures.draft ? [{ href: `${base}/draft`, Icon: ClipboardList, label: '드래프트', short: '드래프트' }] : []),
     ...(instagram ? [{ href: instagram, Icon: InstaLucide, label: '인스타그램', short: '인스타', external: true }] : []),
-    ...(isEditMode ? [{ href: `${base}/guide/admin`, Icon: BookOpen, label: '어드민 가이드', short: '어드민' }] : []),
   ]
   const shortcuts = <ShortcutMenu items={items} />
   // PC 왼쪽 칸 아래에는 계정만 — 월렛·드래프트는 PC·폰 모두 제목 바로 아래(2026-11-09 운영진 — PC 에서도 안 보였다)
