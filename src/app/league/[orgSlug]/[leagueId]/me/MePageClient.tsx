@@ -12,6 +12,7 @@ import { useClub } from '@/contexts/ClubContext'
 import { InstagramIcon } from '@/components/league/InstagramLink'
 const InstaLucide = ({ size = 20 }: { size?: number }) => <InstagramIcon className="" size={size} />
 import Link from 'next/link'
+import { track } from '@vercel/analytics'
 import { usePathname } from 'next/navigation'
 import type { LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -60,9 +61,9 @@ export default function MePageClient({ orgSlug, leagueId }: Props) {
   // 바로가기(월렛·드래프트·인스타그램 — 어드민 가이드는 2026-12-05 삭제) — 아이콘 하나씩 한 줄(2026-12-03 운영진).
   //   프로필 카드가 맨 위에 오도록 프로필 머리 오른쪽에 둔다.
   const items: MenuItem[] = [
-    ...(user && wallet ? [{ href: `${base}/wallet`, Icon: Wallet, label: wallet.name, right: wallet.balance != null ? `${wallet.balance.toLocaleString()}P` : undefined }] : []),
-    ...(showDraft && clubFeatures.draft ? [{ href: `${base}/draft`, Icon: ClipboardList, label: '드래프트', short: '드래프트' }] : []),
-    ...(instagram ? [{ href: instagram, Icon: InstaLucide, label: '인스타그램', short: '인스타', external: true }] : []),
+    ...(user && wallet ? [{ track: 'wallet', href: `${base}/wallet`, Icon: Wallet, label: wallet.name, right: wallet.balance != null ? `${wallet.balance.toLocaleString()}P` : undefined }] : []),
+    ...(showDraft && clubFeatures.draft ? [{ track: 'draft', href: `${base}/draft`, Icon: ClipboardList, label: '드래프트', short: '드래프트' }] : []),
+    ...(instagram ? [{ track: 'instagram', href: instagram, Icon: InstaLucide, label: '인스타그램', short: '인스타', external: true }] : []),
   ]
   const shortcuts = <ShortcutMenu items={items} />
   // PC 왼쪽 칸 아래에는 계정만 — 월렛·드래프트는 PC·폰 모두 제목 바로 아래(2026-11-09 운영진 — PC 에서도 안 보였다)
@@ -70,7 +71,7 @@ export default function MePageClient({ orgSlug, leagueId }: Props) {
 
   return (
     <div className="space-y-3 lg:space-y-4">
-      <h2 className="mm-page-title">내 기록</h2>
+      <h2 className="mm-page-title">프로필</h2>
 
       {authLoading ? (
         <MePageSkeleton />
@@ -93,7 +94,7 @@ export default function MePageClient({ orgSlug, leagueId }: Props) {
   )
 }
 
-type MenuItem = { href: string; Icon: LucideIcon | ((p: { size?: number }) => React.ReactElement); label: string; external?: boolean; right?: string; short?: string }
+type MenuItem = { track: string; href: string; Icon: LucideIcon | ((p: { size?: number }) => React.ReactElement); label: string; external?: boolean; right?: string; short?: string }
 
 function ShortcutMenu({ items }: { items: MenuItem[] }) {
   // 바로가기마다 아이콘 하나씩 한 줄(2026-12-03 운영진 — 메뉴 안에 숨기면 찾기 힘들다)
@@ -104,6 +105,7 @@ function ShortcutMenu({ items }: { items: MenuItem[] }) {
           key={it.href + it.label}
           href={it.href}
           title={it.label}
+          onClick={() => track('profile_click', { what: it.track })}
           {...(it.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
           className="flex flex-col items-center justify-center gap-1 min-h-[56px] px-1 hover:bg-[color:var(--mm-panel-alt)]"
           style={{ color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}

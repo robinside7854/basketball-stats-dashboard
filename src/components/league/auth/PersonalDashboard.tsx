@@ -17,8 +17,9 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
+import { track } from '@vercel/analytics'
 import {
-  Film, User as UserIcon, ChevronRight, IdCard, Flame, X, KeyRound, AtSign,
+  PlayCircle, User as UserIcon, ChevronRight, IdCard, Flame, X, KeyRound, AtSign,
   CalendarCheck, Pin, Play, AlertCircle, LogOut, Eye,
 } from 'lucide-react'
 import { useCurrentUser } from '@/contexts/LeagueAuthContext'
@@ -153,10 +154,6 @@ export default function PersonalDashboard({ leagueId, orgSlug, base, side, top, 
   const leagueBase = base ?? `/league/${orgSlug}/${leagueId}`
   // 옛 주소(/highlights/player/{id})는 redirect 한 번을 더 거친다 — 지금 주소로 바로
   const myHighlightsHref = `${leagueBase}/highlights?player=${user.player_id}`
-  // 최근 하이라이트 = 내가 마지막으로 뛴 날의 박스스코어 — `?hl=mine` 이면 그 화면이 「내 기록」 하이라이트 재생기를 바로 연다
-  const highlightsHref = data?.weekly.available && data.weekly.date
-    ? `${leagueBase}/boxscore/${data.weekly.date}?hl=mine`
-    : null
   const ready = !loading && !!data
   const myName = user.name ?? user.login_id
   const openMyCard = () => openPlayerCard?.({ playerId: user.player_id, playerName: myName, quarterId: currentQuarter?.id ?? null })
@@ -212,7 +209,7 @@ export default function PersonalDashboard({ leagueId, orgSlug, base, side, top, 
             <div className="px-4 sm:px-5 py-3 sm:py-4">
               <button
                 type="button"
-                onClick={openMyCard}
+                onClick={() => { track('profile_click', { what: 'player_card' }); openMyCard() }}
                 disabled={!openPlayerCard}
                 className="mm-press w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-base font-black min-h-[52px] cursor-pointer transition-[filter] hover:brightness-95 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
                 style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)', borderRadius: 'var(--mm-radius-chip)' }}
@@ -255,8 +252,6 @@ export default function PersonalDashboard({ leagueId, orgSlug, base, side, top, 
               clips={data.pinned_clips ?? []}
               playerName={myName}
               allHref={myHighlightsHref}
-              weekly={data.weekly}
-              recentHref={highlightsHref}
             />
             {/* 마일스톤 체이서는 2026-11-02 운영진 결정으로 뺐다(R6) */}
           </div>
@@ -305,7 +300,7 @@ export function AccountCard({ leagueId, className = '' }: { leagueId: string; cl
         {user && (
           <button
             type="button"
-            onClick={() => setPwOpen(true)}
+            onClick={() => { track('profile_click', { what: 'password' }); setPwOpen(true) }}
             className={NEUTRAL_BTN}
             style={{ borderColor: 'var(--mm-rule)', color: 'var(--mm-ink)', background: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-ctl)' }}
           >
@@ -316,7 +311,7 @@ export function AccountCard({ leagueId, className = '' }: { leagueId: string; cl
         {user && (
           <button
             type="button"
-            onClick={() => setIdOpen(true)}
+            onClick={() => { track('profile_click', { what: 'login_id' }); setIdOpen(true) }}
             className={NEUTRAL_BTN}
             style={{ borderColor: 'var(--mm-rule)', color: 'var(--mm-ink)', background: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-ctl)' }}
           >
@@ -495,10 +490,27 @@ function AttendanceCard({ attendance }: {
 
 // ─── 내 베스트샷 ───────────────────────────────────────────────
 // 핀 고정한 클립(개수 제한 없음 — 2026-11-02, 종전 최대 3). 고르는 곳은 내 하이라이트 화면의 핀 버튼이다.
-function BestShotsCard({ clips, playerName, allHref, weekly, recentHref }: {
-  clips: HighlightClip[]; playerName: string; allHref: string; weekly: Weekly; recentHref: string | null
+function BestShotsCard({ clips, playerName, allHref }: {
+  clips: HighlightClip[]; playerName: string; allHref: string
 }) {
   const [openAt, setOpenAt] = useState<number | null>(null)
+  // 프로필 「핵심만」 1단계(2026-12-05 운영진): 베스트샷을 고른 적 없으면(40명 중 32명) 큰 빈 안내 대신 한 줄 바로가기만
+  if (clips.length === 0) {
+    return (
+      <SectionCard variant="standalone" pad="none">
+        <Link
+          href={allHref}
+          onClick={() => track('profile_click', { what: 'all_highlights' })}
+          className="mm-press flex items-center gap-3 px-4 lg:px-6 min-h-14 font-bold text-sm break-keep"
+          style={{ color: 'var(--mm-ink)' }}
+        >
+          <PlayCircle size={20} aria-hidden className="shrink-0" style={{ color: 'var(--mm-yellow-strong)' }} />
+          <span className="flex-1 min-w-0 whitespace-nowrap">내 하이라이트 전체 보기</span>
+          <ChevronRight size={18} aria-hidden className="shrink-0" style={{ color: 'var(--mm-ink-soft)' }} />
+        </Link>
+      </SectionCard>
+    )
+  }
   return (
     <SectionCard variant="standalone" pad="none">
       <div className="px-4 pt-4 lg:px-6 lg:pt-5">
@@ -509,6 +521,7 @@ function BestShotsCard({ clips, playerName, allHref, weekly, recentHref }: {
           right={
             <Link
               href={allHref}
+              onClick={() => track('profile_click', { what: 'all_highlights' })}
               className="mm-press inline-flex items-center gap-0.5 min-h-[36px] text-xs font-bold cursor-pointer hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
               style={{ color: 'var(--mm-ink-soft)', borderRadius: 'var(--mm-radius-ctl)' }}
             >
@@ -518,21 +531,13 @@ function BestShotsCard({ clips, playerName, allHref, weekly, recentHref }: {
         />
       </div>
       <div className="px-4 pb-4 lg:px-6 lg:pb-5">
-        {clips.length === 0 ? (
-          <EmptyState
-            variant="compact"
-            framed
-            icon={Pin}
-            title="아직 고른 베스트샷이 없어요"
-            description="내 하이라이트에서 핀한 슛이 모이는 곳"
-          />
-        ) : (
+        {(
           <ul className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
             {clips.map((c, i) => (
               <li key={c.event_id} className="min-w-0">
                 <button
                   type="button"
-                  onClick={() => setOpenAt(i)}
+                  onClick={() => { track('profile_click', { what: 'best_shot_play' }); setOpenAt(i) }}
                   className="group block w-full text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
                   style={{ borderRadius: 'var(--mm-radius-chip)' }}
                   aria-label={`베스트샷 ${i + 1} 재생 — ${SHOT_TYPE_LABEL[c.shot_type] ?? c.shot_type}${c.game_date ? ` · ${formatDate(c.game_date)}` : ''}`}
@@ -575,8 +580,6 @@ function BestShotsCard({ clips, playerName, allHref, weekly, recentHref }: {
           </ul>
         )}
       </div>
-      {/* 최근 하이라이트 — 내가 마지막으로 뛴 날 박스스코어 → 「내 기록」 하이라이트 재생기(?hl=mine) */}
-      <HighlightCTA available={weekly.available} href={recentHref} date={weekly.date} />
 
       {openAt != null && clips.length > 0 && (
         <HighlightsClipModal
@@ -628,34 +631,6 @@ export function LoginTeaser({ onDismiss }: { onDismiss?: () => void }) {
       </div>
     </SectionCard>
   )
-}
-
-function HighlightCTA({ available, href, date }: { available: boolean; href: string | null; date?: string }) {
-  const content = (
-    <div
-      className="flex items-center justify-between gap-3 px-4 md:px-5 py-3.5 md:py-4"
-      style={{
-        borderTop: '1px solid var(--mm-rule)',
-        background: available ? 'var(--mm-panel)' : 'var(--mm-panel-alt)',
-        color: available ? 'var(--mm-ink)' : 'var(--mm-muted)',
-      }}
-    >
-      <div className="flex items-center gap-2.5 md:gap-3 min-w-0">
-        <Film size={20} className="shrink-0" aria-hidden style={{ color: available ? 'var(--mm-yellow-strong)' : undefined }} />
-        <div className="min-w-0">
-          <div className="font-black text-base md:text-lg" style={{ letterSpacing: '-0.005em' }}>
-            나의 최근 하이라이트
-          </div>
-          <div className="text-xs md:text-sm font-medium mt-0.5" style={{ color: available ? 'var(--mm-muted)' : undefined, wordBreak: 'keep-all' }}>
-            {available ? `${formatDate(date)} 내 하이라이트` : '아직 참여 기록이 없어요'}
-          </div>
-        </div>
-      </div>
-      {available && <ChevronRight size={20} aria-hidden style={{ color: 'var(--mm-ink-soft)' }} />}
-    </div>
-  )
-  if (!available || !href) return content
-  return <Link href={href} className="mm-press block cursor-pointer transition-colors [&>div]:transition-colors hover:[&>div]:!bg-[color:var(--mm-panel-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--mm-yellow-strong)]">{content}</Link>
 }
 
 function formatDate(iso?: string): string {

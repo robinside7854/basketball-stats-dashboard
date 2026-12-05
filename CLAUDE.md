@@ -563,6 +563,11 @@ PIN은 단톡방을 떠도는 4자리 공유 비밀이라, 그걸로 **영구 �
 - 「지난 토요일」 카드 = 날짜 · 「나」 칸 · 팀별 승패 · [박스스코어][하이라이트]만. **접힌 「경기별 결과 N경기 보기」 타일 · 「전체 일정 보기」 · 머리의 작은 「내 하이라이트」 링크 삭제**(경기별 스코어는 박스스코어 첫 화면에 늘 펼침 · 일정은 아래 메뉴). 내가 뛴 날이면 노란 단추가 「내 하이라이트」(→ 박스스코어 `?hl=mine`). 되살리지 말 것.
 - 측정 이벤트 `home_click`(what = boxscore·highlights·my_highlights·rsvp_yes·rsvp_no·rsvp_guest·rsvp_board·rsvp_upcoming·rsvp_change·pass_banner·pass_banner_admin·signup_alert·admin_alert·pass_alert·pass_copy) — 2주 뒤(12-19 무렵) 숫자로 2단계(운영진 알림 한 장으로 합치기 · 로고·이름 줄 얇게 · 안 눌리는 단추 정리)를 정한다.
 
+### 프로필(/me) 「핵심만」 1단계 (2026-12-05 운영진 — 아래 옛 글보다 이것이 먼저)
+- 화면 제목 「내 기록」 → **「프로필」**(아래 메뉴 이름과 같게). 마지막 경기 칸 단추 = [내 하이라이트][박스스코어] 반반(옛 「그날 기록표에서 보기」).
+- 베스트샷 칸의 **「나의 최근 하이라이트」 줄 삭제**(위 「내 하이라이트」와 같은 곳) · 베스트샷을 고른 적 없으면 큰 빈 안내 대신 **「내 하이라이트 전체 보기」 한 줄**만. 되살리지 말 것.
+- 측정 이벤트 `profile_click`(what = player_card·my_highlights·boxscore·all_highlights·best_shot_play·wallet·draft·instagram·password·login_id) — 12-19 무렵 숫자로 2단계(선수 카드 요약을 첫 화면에 · 베스트샷 자리 · 계정 칸 접기)를 정한다.
+
 ### 「내 얘기 먼저」 개편 (2026-10-26 점검 MVP 0~3 — `docs/dashboard-review-2026-10-26.md`)
 
 운영진 결정: **비공개 유지 · 푸시 알림 안 함.** 회원이 앱을 열면 첫 화면에서 「내 숫자」가 보이게.

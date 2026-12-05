@@ -5,7 +5,8 @@
 //   (HomeMeContext — 요청 추가 없음). 개인 데이터라 브라우저에서만 그린다(홈 나머지는 사용자 공용 서버 캐시).
 //   막대 없이 숫자만(2026-10-25 운영진).
 import Link from 'next/link'
-import { ChevronRight, PlayCircle } from 'lucide-react'
+import { track } from '@vercel/analytics'
+import { ChevronRight, ClipboardList, PlayCircle } from 'lucide-react'
 import { useHomeMe } from './HomeMeContext'
 import { RecordBar } from '@/components/league/ui/viz'
 
@@ -43,7 +44,7 @@ export default function MyLastDay({ base, embedded = false }: { base: string; em
           {shortDate(day.date)}엔 내 기록이 없어요
         </p>
         <Link href={`${base}/me`} className="mm-press inline-flex items-center gap-1 min-h-11 text-xs font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>
-          내 기록 <ChevronRight size={14} aria-hidden />
+          프로필 <ChevronRight size={14} aria-hidden />
         </Link>
       </section>
     )
@@ -105,20 +106,23 @@ export default function MyLastDay({ base, embedded = false }: { base: string; em
         </div>
       )}
 
-      <div className="mt-2.5 flex flex-wrap gap-2">
+      {/* 프로필 「핵심만」 1단계(2026-12-05): 두 단추 반반 · 「그날 기록표에서 보기」 → 「박스스코어」(다른 화면과 같은 이름) */}
+      <div className="mt-2.5 grid grid-cols-2 gap-2">
         <Link
           href={`${base}/boxscore/${day.date}?hl=mine`}
-          className="mm-press inline-flex items-center gap-1.5 px-3 min-h-11 text-xs font-black"
+          onClick={() => track('profile_click', { what: 'my_highlights' })}
+          className="mm-press inline-flex items-center justify-center gap-1.5 px-3 min-h-11 text-sm font-bold whitespace-nowrap"
           style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}
         >
           <PlayCircle size={15} aria-hidden /> 내 하이라이트
         </Link>
         <Link
           href={`${base}/boxscore/${day.date}?me=1`}
-          className="mm-press inline-flex items-center gap-1 px-3 min-h-11 text-xs font-black"
+          onClick={() => track('profile_click', { what: 'boxscore' })}
+          className="mm-press inline-flex items-center justify-center gap-1.5 px-3 min-h-11 text-sm font-bold whitespace-nowrap"
           style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
         >
-          그날 기록표에서 보기 <ChevronRight size={14} aria-hidden />
+          <ClipboardList size={15} aria-hidden /> 박스스코어
         </Link>
       </div>
     </section>
