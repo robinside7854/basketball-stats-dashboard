@@ -514,6 +514,7 @@ PIN은 단톡방을 떠도는 4자리 공유 비밀이라, 그걸로 **영구 �
   (`leaderMinRounds`·`rankMinRounds`·`quarterMinRounds` 는 같은 함수를 부르는 옛 이름).
   성공률(야투·3점·자유투) 최소 시도도 한 벌 — `MIN_ATTEMPTS_PER_DAY` × 출전일(`meetsAttemptMin`·`rateIfQualified`).
   카드 순위·막대·레이더·스탯 탭이 같다. 동률은 공동 순위(1·2·2·4).
+  **자유투만 하루 평균 0.5개(이틀에 1개꼴, 2026-12-05 운영진)** — 「하루 1개」면 전체 시즌 순위 대상 23명 중 6명만 남았다(0.5 = 14명). 야투 5 · 3점 2 는 그대로.
 - 선수 카드는 **연 화면의 분기**로 열린다(`openPlayerCard({ quarterId })`) — 분기 표에서 열었는데 전체 기간이 나오던 어긋남.
 - 연속 기록(`lib/stats/dashboardBase.ts` — 캐시) · 마일스톤 눈금(`lib/stats/milestoneLadder.ts`) · 그날 팀 승패(`lib/stats/dayRecord.ts`,
   친선 제외 · 정체성 키로 묶음 · 승률→득실 순)도 각각 한 벌이다. 화면에서 다시 세지 말 것.

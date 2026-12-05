@@ -64,8 +64,9 @@ export const MIN_ATTEMPTS_PER_DAY = {
   fg2: 3,
   /** 3점 야투 — 3점 성공률 */
   fg3: 2,
-  /** 자유투 — 자유투 성공률 */
-  ft: 1,
+  /** 자유투 — 자유투 성공률. 2026-12-05 운영진: 1 → 0.5(이틀에 1개꼴).
+   *  자유투가 드문 리그라 「하루 1개」면 전체 시즌 순위 대상 23명 중 6명만 남았다(0.5 = 14명). */
+  ft: 0.5,
 } as const
 
 export type AttemptBucket = keyof typeof MIN_ATTEMPTS_PER_DAY

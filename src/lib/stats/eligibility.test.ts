@@ -18,6 +18,10 @@ test('성공률 최소 시도: 하루 평균 기준 × 출전일, 출전 0일은
   assert.equal(meetsAttemptMin({ gp: 3, fga: fg * 3 - 1, fg3a: 0, fta: 0 }, 'fg_pct'), false)
   assert.equal(meetsAttemptMin({ gp: 1, fga: 20, fg3a: 1, fta: 0 }, 'fg3_pct'), false)
   assert.equal(meetsAttemptMin({ gp: 0, fga: 20, fg3a: 20, fta: 20 }, 'ft_pct'), false)
+  // 자유투는 이틀에 1개꼴(0.5) — 10일이면 5개
+  assert.equal(minAttemptsFor('ft_pct', 10), 5)
+  assert.equal(meetsAttemptMin({ gp: 10, fga: 0, fg3a: 0, fta: 5 }, 'ft_pct'), true)
+  assert.equal(meetsAttemptMin({ gp: 10, fga: 0, fg3a: 0, fta: 4 }, 'ft_pct'), false)
 })
 
 test('통산 순위: 같은 값은 같은 순위(1,2,2,4)', async () => {
