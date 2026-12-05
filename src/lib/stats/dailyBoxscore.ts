@@ -19,7 +19,7 @@ import { computeQuarterStandings } from '@/lib/stats/quarterStandings'
 export function getCachedDailyBoxscore(leagueId: string, date: string) {
   return unstable_cache(
     () => computeDailyBoxscore(leagueId, date),
-    ['daily-boxscore', leagueId, date, 'v7'],
+    ['daily-boxscore', leagueId, date, 'v8'],
     { tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 3600 },
   )()
 }
@@ -145,6 +145,19 @@ async function computeDailyBoxscore(leagueId: string, date: string) {
   // per game → per player stats
   const gamePlayerStats: Record<string, Record<string, GS>> = {}
   for (const g of games) gamePlayerStats[g.id] = {}
+  // 코트에 나왔는데 기록이 0개인 선수도 그 경기에 줄을 만든다(2026-12-05 운영진 — 선발로 들어갔는데
+  //   기록이 없으면 「뛴 경기」에서 빠졌다). 근거 = 출전 시간 기록(선발·교체 때 생긴다).
+  //   시즌 출전일(computeLeagueStats)도 같은 표를 세므로 두 화면이 맞는다.
+  const minuteRows = await fetchAllPaged<{ league_game_id: string; league_player_id: string }>((from, to) => supabase
+    .from('league_player_minutes')
+    .select('league_game_id, league_player_id')
+    .in('league_game_id', gameIds)
+    .order('id', { ascending: true })
+    .range(from, to)).catch(() => [])
+  for (const m of minuteRows) {
+    const bucket = gamePlayerStats[m.league_game_id]
+    if (bucket && m.league_player_id && !bucket[m.league_player_id]) bucket[m.league_player_id] = emptyGS()
+  }
 
   // 쿼터별 스코어 — 1~4쿼터(+연장)로 치른 정식 경기에서만 의미가 있다.
   //   미라클의 짧은 슬롯 경기는 전부 quarter=1 이라 항목이 1개뿐이고, 화면이 그때는 줄을 그리지 않는다.
