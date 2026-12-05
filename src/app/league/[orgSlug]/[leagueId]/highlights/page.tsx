@@ -19,8 +19,7 @@
 //   「누가 보고 있나」는 캐시에 들어가지 않는다.
 import Link from 'next/link'
 import { unstable_cache } from 'next/cache'
-import type { SupabaseClient } from '@supabase/supabase-js'
-import { Film, PlayCircle, ChevronRight, Clock, VideoOff, Pin, Trophy, UserX } from 'lucide-react'
+import { Film, ChevronRight, Pin, Trophy, UserX } from 'lucide-react'
 import { createClient } from '@/lib/supabase/admin'
 import { Avatar } from '@/components/league/ui'
 import PlayerName from '@/components/league/ui/PlayerName'
@@ -31,62 +30,15 @@ import PlayerHighlightsBrowser from '@/components/highlights/PlayerHighlightsBro
 import HighlightsFeedChips, { type FeedKind, type FeedPlayerLabel } from '@/components/league/highlights/HighlightsFeedChips'
 import { formatFeedDate } from '@/components/league/highlights/feedFormat'
 import FeedKeyed from '@/components/league/highlights/FeedKeyed'
-import WeekReel from '@/components/league/highlights/WeekReel'
+import DayCardList from '@/components/league/highlights/DayCardList'
 import ShortformFeed from '@/components/league/highlights/ShortformFeed'
-import { pickReel } from '@/lib/highlights/reel'
 import MyClipsCard, { MarkMyClipsSeen } from '@/components/league/highlights/MyClipsCard'
 import ClassicGameCard from '@/components/league/highlights/ClassicGameCard'
 import { loadRecentRounds, loadRoundDetail, loadPlayerHighlights, loadLeagueBestShots } from '@/lib/highlights/loader'
-import { loadIdentityResolver } from '@/lib/stats/teamIdentity'
-import { tallyDayRecord, type DayRecord, type DayRecordGame } from '@/lib/stats/dayRecord'
 import { computeClassicGames } from '@/lib/stats/classicGames'
 import StatGate from '@/components/league/auth/StatGate'
 import { getApprovedSession, isLeaguePrivateGated } from '@/lib/auth/guard'
 import { resolveTeamId } from '@/lib/league/teamScope'
-
-// ── 날짜 카드 W-L 뱃지 ──────────────────────────────────────────
-// 규칙은 lib/stats/dayRecord.ts 한 벌 — 홈·일정·박스스코어와 같다(2026-10-15):
-//   친선전 제외(친선전뿐인 날은 친선전으로 세고 「친선」 표시) · 정체성 키로 묶음 · 승률 → 득실.
-//   (종전엔 친선 포함 · 승 순이라 같은 날 홈과 승패가 달랐다.) 날짜 카드 자체는 친선 날도 그대로 남는다.
-async function computeRoundRecords(
-  supabase: SupabaseClient,
-  leagueId: string,
-  dates: string[],
-): Promise<Record<string, DayRecord>> {
-  if (dates.length === 0) return {}
-  const [{ data: games }, resolver] = await Promise.all([
-    supabase
-      .from('league_games')
-      .select('date, home_team_id, away_team_id, home_score, away_score, quarter_id, is_exhibition')
-      .eq('league_id', leagueId)
-      .eq('is_complete', true)
-      .in('date', dates),
-    loadIdentityResolver(supabase, leagueId),
-  ])
-  const byDate: Record<string, DayRecordGame[]> = {}
-  const side = (teamId: string | null, quarterId: string | null) => {
-    const id = resolver(teamId, quarterId)
-    return id ? { key: id.key, name: id.display_name, color: id.color } : null
-  }
-  for (const g of (games ?? []) as Array<{
-    date: string
-    home_team_id: string | null
-    away_team_id: string | null
-    home_score: number | null
-    away_score: number | null
-    quarter_id: string | null
-    is_exhibition: boolean | null
-  }>) {
-    (byDate[g.date] ??= []).push({
-      home: side(g.home_team_id, g.quarter_id),
-      away: side(g.away_team_id, g.quarter_id),
-      home_score: g.home_score,
-      away_score: g.away_score,
-      is_exhibition: g.is_exhibition,
-    })
-  }
-  return Object.fromEntries(Object.entries(byDate).map(([date, gs]) => [date, tallyDayRecord(gs)]))
-}
 
 // ── 캐시 (옛 페이지들과 같은 키·태그) ──────────────────────────────
 const getLandingCached = (leagueId: string) =>
@@ -94,12 +46,12 @@ const getLandingCached = (leagueId: string) =>
     async () => {
       const sb = createClient()
       // 시즌 전체 날짜 (한 시즌 최대 ~50 · 여유롭게 60)
+      // 날짜 카드의 팀 승패 칩은 2026-12-05 뺐다(경기 탭에 있다) — 승패는 더 읽지 않는다
       const rounds = await loadRecentRounds(sb, leagueId, 60)
-      const records = await computeRoundRecords(sb, leagueId, rounds.map(r => r.date))
-      return { rounds, records }
+      return { rounds }
     },
     // v4: 카드 썸네일(thumb_video_id) 추가 · v5: 승패 = dayRecord(친선 제외)
-    ['highlights-landing-v5', leagueId],
+    ['highlights-landing-v6', leagueId],
     { tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 3600 },
   )
 
@@ -158,11 +110,10 @@ const getViewCached = (leagueId: string, v: HighlightsView) =>
         v.kind === 'classics' ? getClassicsCached(leagueId)() : Promise.resolve(null),
         home && v.meId ? getPlayerCached(leagueId, v.meId)().catch(() => null) : Promise.resolve(null),
       ])
-      const latest = home ? landing.rounds.find(r => r.status === 'ready') ?? null : null
-      const reel = latest ? pickReel((await getRoundCached(leagueId, latest.date)()).clips) : null
-      return { landing, playerData, roundDetail, best, classics, mine: summarizeMyClips(mineData), reel }
+      // 「바로 재생」 장면 고르기(reel)는 2026-12-05 그 칸을 지우며 뺐다
+      return { landing, playerData, roundDetail, best, classics, mine: summarizeMyClips(mineData) }
     },
-    ['highlights-view-v1', leagueId, v.kind, v.date ?? '', v.playerId ?? '', v.meId ?? ''],
+    ['highlights-view-v2', leagueId, v.kind, v.date ?? '', v.playerId ?? '', v.meId ?? ''],
     {
       tags: [
         `league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`, `league-${leagueId}-pins`,
@@ -420,13 +371,11 @@ export default async function HighlightsFeedPage({
         wide
       />
     ) : null
-    // 맨 위 「지난 경기 하이라이트」 — 누르면 바로 전체화면 연속 재생(2026-11-10 운영진)
-    const latest = (landing?.rounds ?? []).find(r => r.status === 'ready') ?? null
+    // 맨 위 = 최근 경기일 큰 카드 · 아래 = 지난 경기(10개씩) — 2026-12-05 「핵심만」 1단계
     body = (
       <>
         {lead}
-        {latest && <WeekReel leagueId={leagueId} date={latest.date} href={`${hl}?date=${latest.date}`} thumbVideoId={latest.thumb_video_id ?? null} initialReel={view?.reel ?? null} />}
-        <DayCards hl={hl} rounds={landing?.rounds ?? []} records={landing?.records ?? {}} />
+        <DayCardList hl={hl} rounds={landing?.rounds ?? []} />
       </>
     )
   }
@@ -479,163 +428,5 @@ function FeedLinks({ links }: { links: Array<{ href: string; label: string }> })
         </Link>
       ))}
     </div>
-  )
-}
-
-type LandingRound = Awaited<ReturnType<ReturnType<typeof getLandingCached>>>['rounds'][number]
-
-function DayCards({ hl, rounds, records, lead }: { hl: string; rounds: LandingRound[]; records: Record<string, DayRecord>; lead?: React.ReactNode }) {
-  if (rounds.length === 0 && !lead) {
-    return (
-      <EmptyState
-        icon={Film}
-        title="아직 경기한 날이 없어요"
-        description="경기가 열리면 날짜가 보여요"
-      />
-    )
-  }
-  return (
-    <>
-      <div className="grid gap-2 sm:gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {lead}
-        {rounds.map(r => {
-          const isReady = r.status === 'ready'
-          const isPendingRecord = r.status === 'pending_record'
-          const teamRecords = records[r.date]?.teams ?? []
-          const exhibitionOnly = records[r.date]?.exhibitionOnly ?? false
-          const StatusIcon = isReady ? PlayCircle : isPendingRecord ? Clock : VideoOff
-          const statusLabel = isReady ? null : isPendingRecord ? '기록 대기 중' : '영상 없음'
-          const statusHint = isReady ? null : isPendingRecord
-            ? '영상은 있지만 아직 장면 기록이 없어요'
-            : '아직 영상이 올라오지 않았어요'
-          const cardStyle: React.CSSProperties = {
-            background: 'var(--mm-panel)',
-            border: '1px solid var(--mm-rule)',
-            borderRadius: 'var(--mm-radius-card)',
-          }
-
-          const inner = (
-            <>
-              {/* 썸네일 — 그날 첫 경기 대표 영상. 없으면 상태 아이콘.
-                  폰은 왼쪽 작은 칸 + 오른쪽 글(2026-11-04) — 위에 큰 썸네일을 두면 한 화면에 카드가 1~2장뿐이었다 */}
-              <div className="relative aspect-video overflow-hidden w-28 shrink-0 self-start m-2 mr-0 sm:m-0 sm:w-full" style={{ background: 'var(--mm-panel-alt)', opacity: isReady ? 1 : 0.6 }}>
-                {r.thumb_video_id ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- YouTube 썸네일(외부 호스트)
-                  <img
-                    src={`https://i.ytimg.com/vi/${r.thumb_video_id}/mqdefault.jpg`}
-                    alt=""
-                    loading="lazy"
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
-                ) : null}
-                <span className="absolute inset-0 flex items-center justify-center" style={{ background: r.thumb_video_id ? 'rgba(0,0,0,0.25)' : undefined }} aria-hidden>
-                  <StatusIcon
-                    size={40}
-                    // 폰 작은 썸네일에서는 아이콘도 작게
-                    strokeWidth={1.75}
-                    style={{ color: isReady ? 'var(--mm-yellow)' : 'var(--mm-muted)' }}
-                    className={`w-8 h-8 sm:w-10 sm:h-10 ${isReady ? 'transition-transform group-hover:scale-110 drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]' : ''}`}
-                  />
-                </span>
-                {isReady && (
-                  <span
-                    className="absolute bottom-1 right-1 sm:bottom-2 sm:right-2 text-xs font-bold px-1.5 sm:px-2 py-0.5 tabular-nums"
-                    style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 'var(--mm-radius-chip)' }}
-                  >
-                    {r.clips_count}클립
-                  </span>
-                )}
-              </div>
-
-              <div className="p-3 space-y-1.5 sm:space-y-2 flex-1 min-w-0">
-                {/* 「기록 대기 중」 같은 표시가 붙으면 날짜가 「2026. / 10.10 (토)」로 꺾였다(2026-11-08) — 날짜는 한 줄, 표시가 아래로 */}
-                <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
-                  <div className="font-black text-base sm:text-lg leading-tight whitespace-nowrap" style={{ color: isReady ? 'var(--mm-ink)' : 'var(--mm-ink-soft)' }}>
-                    {formatFeedDate(r.date, true)}
-                  </div>
-                  {statusLabel && (
-                    <span
-                      className="shrink-0 text-xs font-semibold px-2 py-0.5"
-                      style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-muted)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}
-                    >
-                      {statusLabel}
-                    </span>
-                  )}
-                </div>
-                {statusHint && (
-                  <p className="hidden sm:block text-xs font-medium break-keep" style={{ color: 'var(--mm-muted)' }}>{statusHint}</p>
-                )}
-
-                {/* 막대는 뺐다(2026-11-04 — 숫자 옆 막대 금지 원칙). 숫자만 */}
-                {/* 폰은 영상이 빠진 경기가 있을 때만(모두 붙었으면 알릴 것이 없다) */}
-                <p className={`text-xs font-semibold ${r.games_with_video >= r.games_count ? 'hidden sm:block' : ''}`} style={{ color: 'var(--mm-muted)' }}>
-                  경기 영상 <b className="tabular-nums" style={{ color: 'var(--mm-ink)' }}>{r.games_with_video}</b>/{r.games_count}
-                </p>
-
-                {teamRecords.length > 0 ? (
-                  // 팀별 W-L — 이긴 팀 노랑
-                  <div className="flex items-center gap-1 flex-wrap">
-                    {exhibitionOnly && (
-                      <span className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>친선</span>
-                    )}
-                    {teamRecords.slice(0, 6).map(t => {
-                      const isWinner = t.wins > t.losses
-                      const rec = t.draws > 0 ? `${t.wins}-${t.losses}-${t.draws}` : `${t.wins}-${t.losses}`
-                      return (
-                        <span
-                          key={t.key}
-                          className="inline-flex items-center gap-1 text-xs font-semibold px-1.5 py-0.5"
-                          style={{
-                            background: isWinner ? 'var(--mm-yellow)' : 'var(--mm-panel-alt)',
-                            color: isWinner ? 'var(--mm-black)' : 'var(--mm-muted)',
-                            border: `1px solid ${isWinner ? 'var(--mm-yellow)' : 'var(--mm-rule)'}`,
-                            borderRadius: 'var(--mm-radius-chip)',
-                            lineHeight: 1.2,
-                          }}
-                          aria-label={`${t.name} ${rec}`}
-                        >
-                          <span className="max-w-[6em] truncate" title={t.name}>{t.name}</span>
-                          <span className="tabular-nums font-bold">{rec}</span>
-                        </span>
-                      )
-                    })}
-                    {teamRecords.length > 6 && (
-                      <span className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>+{teamRecords.length - 6}</span>
-                    )}
-                  </div>
-                ) : r.team_names.length > 0 ? (
-                  <div className="text-xs truncate" title={r.team_names.join(' · ')} style={{ color: 'var(--mm-muted)' }}>
-                    {r.team_names.slice(0, 4).join(' · ')}
-                    {r.team_names.length > 4 ? ` +${r.team_names.length - 4}` : ''}
-                  </div>
-                ) : null}
-              </div>
-            </>
-          )
-
-          return isReady ? (
-            <Link
-              key={r.date}
-              href={`${hl}?date=${r.date}`}
-              scroll
-              className="group flex sm:block overflow-hidden mm-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
-              style={cardStyle}
-              aria-label={`${formatFeedDate(r.date, true)} 하이라이트 재생 (${r.clips_count}개 클립)`}
-            >
-              {inner}
-            </Link>
-          ) : (
-            <div key={r.date} className="flex sm:block overflow-hidden" style={cardStyle}>
-              {inner}
-            </div>
-          )
-        })}
-      </div>
-      {rounds.some(r => r.status !== 'ready') && (
-        <p className="text-xs mt-2" style={{ color: 'var(--mm-muted)', lineHeight: 1.6 }}>
-          <span className="font-bold">클립</span>은 영상 속 시각이 함께 기록된 득점 장면만 세요. 영상이 없는 경기는 재생할 수 없어요.
-        </p>
-      )}
-    </>
   )
 }

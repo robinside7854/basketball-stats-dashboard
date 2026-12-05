@@ -8,6 +8,7 @@ import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import { Link2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { track } from '@vercel/analytics'
 import HighlightsPlayer, { type HighlightsPlayerHandle } from './HighlightsPlayer'
 import ImmersivePlayButton from './ImmersivePlayButton'
 import HighlightsPlaylist from './HighlightsPlaylist'
@@ -171,7 +172,15 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
         teams={detail.teams}
         quarters={quarterOptions}
         filter={filter}
-        onChange={setFilter}
+        onChange={next => {
+          // 리그 피드에서만 — 어느 필터가 쓰이는지 측정(2026-12-05). 값(선수·팀)은 싣지 않는다
+          if (feed) {
+            const what = next.category !== filter.category ? `type:${next.category ?? 'none'}`
+              : next.playerId !== filter.playerId ? 'player' : next.teamId !== filter.teamId ? 'team' : 'quarter'
+            try { track('highlight_filter', { what }) } catch { /* ignore */ }
+          }
+          setFilter(next)
+        }}
         totalClips={detail.clips.length}
         filteredCount={filteredClips.length}
         counts={counts}

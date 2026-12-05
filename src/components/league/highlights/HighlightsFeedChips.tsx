@@ -18,6 +18,7 @@
 //     받는 사람에게도 그 선수 클립으로 열려야 한다). 내 id 는 브라우저의 로그인 상태에서 푼다.
 //   · 최근 날짜 3개 — 날짜 시트를 열지 않고 한 번에. 나머지 날짜는 그대로 「날짜 ▾」 시트에 있다.
 import { useEffect, useMemo, useState } from 'react'
+import { track } from '@vercel/analytics'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import { CalendarDays, ChevronDown, Pin, Search, Star, Trophy, User, X, RotateCw } from 'lucide-react'
 import { Avatar, Chip, Sheet } from '@/components/league/ui'
@@ -124,6 +125,13 @@ export default function HighlightsFeedChips({ leagueId, days: allDays, knownPlay
   }, [players, query, playerLimited, datePlayerIds, playerId])
 
   function go(next: { f?: FeedKind; date?: string | null; player?: string | null }) {
+    // 어느 칩이 눌리는지 측정(2026-12-05 「핵심만」 1단계 — 2주 뒤 숫자로 칩을 정리한다). 선수·날짜 값은 싣지 않는다
+    try {
+      const what = next.f && next.f !== 'all' ? next.f
+        : next.player && next.player === myId ? 'mine'
+        : next.player ? 'player' : next.date ? 'date' : 'all'
+      track('highlight_chip', { what })
+    } catch { /* ignore */ }
     const p = new URLSearchParams()
     const f = next.f ?? kind
     if (f !== 'all') p.set('f', f)
