@@ -25,7 +25,8 @@ export function playBeep(urgent = false) { play(urgent ? 'tick_urgent' : 'tick1'
 /** 시간 끝 · 픽 확정 버저 */
 export function playBuzzer() { play('buzzer', 0.6) }
 /** 추첨 드럼롤 */
-export function playDrumroll() { play('drumroll', 0.55) }
+// 2026-12-05 운영진 「두구두구만」 — 원본 drumroll 끝의 심벌(쨍) 꼬리를 잘라내고 북소리 구간을 이어 4초로 만든 파일
+export function playDrumroll() { play('drumroll_only', 0.55) }
 /** 내 차례 알림 */
 export function playMyTurnBeep() { play('myturn', 0.7) }
 /** 채팅 새 메시지 */

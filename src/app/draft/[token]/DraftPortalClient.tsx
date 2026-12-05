@@ -1202,8 +1202,8 @@ export default function DraftPortalClient({
     return () => { window.clearTimeout(first); window.clearInterval(loop) }
   }, [voiceOn, waitingCurtain])
   // 배경음악(2026-12-04 운영진) — 커튼 대기 = 신나는 음악 · 추첨 중 = 긴장 음악 · 진행이 시작되면 끈다
+  // 2026-12-05 운영진: 커튼 대기도 추첨 음악 하나로(커튼이 걷힐 때 음악이 바뀌지 않게)
   const bgmScene = !voiceOn ? null
-    : waitingCurtain ? 'bgm_wait'
     : (draftRow?.status === 'lottery_waiting' || draftRow?.status === 'lottery_done') ? 'bgm_lottery'
     : draftRow?.status === 'in_progress' ? 'bgm_draft'   // 지명 중 배경음악(2026-12-04 운영진, ElevenLabs)
     : null
@@ -1763,7 +1763,7 @@ export default function DraftPortalClient({
           quarterLabel={year && quarter ? `${year}년 ${quarter}분기` : ''}
           // 같은 「다시 하기」 메뉴(z-200)를 무대 위에 띄운다 — 취소하면 무대가 그대로 남는다
           onRedo={canRedo ? () => setConfirmRepick(true) : undefined}
-          onResult={() => { if (state.draft?.status === 'lottery_done') { if (voiceOn) playSfx('cheer', 0.6); say('lottery_done') } }}
+          onResult={() => { if (state.draft?.status === 'lottery_done') { if (voiceOn) playSfx('ending', 0.4); say('lottery_done') } }}
           onClose={() => {
             setShowLottery(false)
             // 같은 추첨 결과(draft_order)는 새로고침 시 재노출 차단.
