@@ -1078,6 +1078,10 @@ export default function DraftPortalClient({
       .sort((a, b) => a.pick_number - b.pick_number),
     [state?.picks, myTeamId],
   )
+  const myCaptainPhoto = useMemo(
+    () => (state?.leaders ?? []).find(l => l.team_id === myTeamId)?.leader_photo_url ?? null,
+    [state?.leaders, myTeamId],
+  )
   const myCaptainName = useMemo(
     () => (state?.leaders ?? []).find(l => l.team_id === myTeamId)?.leader_player_name ?? null,
     [state?.leaders, myTeamId],
@@ -1683,6 +1687,7 @@ export default function DraftPortalClient({
           extending={extending}
           team={myTeam ?? null}
           captainName={myCaptainName}
+          captainPhoto={myCaptainPhoto}
           myPicks={myPicks}
           totalRounds={totalRounds}
         /></BodyPortal>
@@ -1713,6 +1718,7 @@ export default function DraftPortalClient({
           extending={false}
           team={myTeam ?? null}
           captainName={myCaptainName}
+          captainPhoto={myCaptainPhoto}
           myPicks={myPicks}
           totalRounds={totalRounds}
         /></BodyPortal>

@@ -484,12 +484,13 @@ export default function DraftLotteryShow({
               const walkX = -8 + (x + 8) * wp
               return (
                 <Fragment key={s.id}>
+                {/* 걷는·일어선 동안은 추첨기(z 25)보다 앞 — 뒤에 있으면 서 있는 머리가 추첨기 밑단에 가려 잘려 보였다(2026-12-06 운영진) */}
                 {walking && hasArrive && t >= aStart && (
-                  <div className="absolute bottom-[2%] h-[35%] aspect-square" style={{ left: `${walkX}%`, transform: 'translateX(-50%)', zIndex: 20 }}>
+                  <div className="absolute bottom-[2%] h-[35%] aspect-square" style={{ left: `${walkX}%`, transform: 'translateX(-50%)', zIndex: 26 }}>
                     <Sprite pick={n => Math.floor((t - aStart) / 150) % n} src={`p-${pid}-walk`} />
                   </div>
                 )}
-                <div className="absolute bottom-[2%] h-[35%] aspect-square" style={{ left: `${x}%`, transform: 'translateX(-50%)', zIndex: lit ? 30 : 10, transition: 'left 1.2s ease-in-out' }}>
+                <div className="absolute bottom-[2%] h-[35%] aspect-square" style={{ left: `${x}%`, transform: 'translateX(-50%)', zIndex: lit ? 30 : arriving ? 26 : 10, transition: 'left 1.2s ease-in-out' }}>
                   {lit && (
                     // 픽셀 조명 그림(PixelLab) — 검정 바탕을 밝기 기준 투명으로 바꿔 둠
                     // eslint-disable-next-line @next/next/no-img-element

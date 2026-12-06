@@ -21,6 +21,7 @@ interface Pick {
   player_name: string
   player_number: number | null
   player_position: string | null
+  player_photo_url?: string | null
   picked_at: string
 }
 
@@ -187,7 +188,7 @@ export default function DraftScoreboard({ title, teams, picks, draftOrder, metho
                       key={pickNumber}
                       className={`relative rounded-lg border-2 p-2 sm:p-5 lg:p-6 min-h-[80px] sm:min-h-[100px] lg:min-h-[120px] flex flex-col gap-1.5 sm:gap-2 min-w-0 transition-all duration-200 ${
                         isCurrent ? 'draft-current-cell motion-safe:animate-pulse' : ''
-                      } ${isCompleted ? '' : 'opacity-80'}`}
+                      } ${isCompleted ? 'sm:pr-20 lg:pr-28' : 'opacity-80'}`}
                       style={cellStyle}
                     >
                       {/* 러닝 보더 — 현재 픽 칸 테두리를 팀 컬러 조각이 시계방향으로 2초에 한 바퀴.
@@ -228,6 +229,13 @@ export default function DraftScoreboard({ title, teams, picks, draftOrder, metho
                           {team?.name ?? '?'}
                         </span>
                       </div>
+                      {/* 뽑힌 선수 사진 — 칸 오른쪽 아래 빈 자리(2026-12-06 운영진) · 폰은 칸이 좁아 sm 부터 */}
+                      {pick && (
+                        pick.player_photo_url
+                          // eslint-disable-next-line @next/next/no-img-element
+                          ? <img src={pick.player_photo_url} alt="" loading="lazy" className="hidden sm:block absolute right-2 bottom-2 lg:right-3 lg:bottom-3 w-14 h-14 lg:w-20 lg:h-20 rounded-full object-cover bg-[#1f2937] ring-2 ring-[#ffffff22]" />
+                          : <span aria-hidden className="hidden sm:flex absolute right-2 bottom-2 lg:right-3 lg:bottom-3 w-14 h-14 lg:w-20 lg:h-20 rounded-full bg-[#1f2937] text-[#9ca3af] font-black text-xl items-center justify-center">{pick.player_name.slice(0, 1)}</span>
+                      )}
                       {pick ? (
                         <>
                           <p className="text-base sm:text-2xl lg:text-3xl font-black text-[#ffffff] whitespace-nowrap leading-tight relative">

@@ -24,6 +24,7 @@ export interface PickModalMyPick {
   pick_number: number
   player_name: string
   player_position: string | null
+  player_photo_url?: string | null
 }
 
 // 포지션 색·아이콘·분류는 @/lib/draft/positions 단일 진실. 여기서 다시 정의하지 않는다.
@@ -46,6 +47,7 @@ export default function DraftPickModal({
   extending,
   team,
   captainName,
+  captainPhoto = null,
   myPicks,
   totalRounds,
   viewOnly = false,
@@ -80,6 +82,8 @@ export default function DraftPickModal({
   extending: boolean
   team: { id: string; name: string; color: string } | null
   captainName: string | null
+  /** 팀장 사진 — 내 팀 사진 줄 맨 앞 */
+  captainPhoto?: string | null
   myPicks: PickModalMyPick[]
   totalRounds: number
   /** 남은 선수 보기 전용(내 차례가 아닌 팀장) — 고르기·시계·연장 없음 */
@@ -174,46 +178,61 @@ export default function DraftPickModal({
         paddingRight: 'max(0.5rem, env(safe-area-inset-right))',
       }}
     >
-      {/* (a) 헤더 — 내 차례 / 남은 초 / 연장 / 닫기 */}
-      <div className="shrink-0 flex items-center gap-2 px-1 pb-2 border-b border-[var(--mm-rule)]">
-        <div className="min-w-fit flex-1">
-          <p className="text-sm sm:text-base font-black text-[var(--mm-ink)] whitespace-nowrap">
-            {viewOnly ? '남은 선수' : <>내 차례 · <span className="tabular-nums">{pickNumber}</span>순위</>}
-          </p>
-          {team && (
-            <p className="text-xs sm:text-sm text-[var(--mm-muted)] whitespace-nowrap">{team.name}</p>
-          )}
+      {/* (a) 전광판 — 팀·라운드·픽·남은 시간·연장을 한 덩어리로(2026-12-06 운영진 「요소가 너무 흩어져 있다」).
+          PC 에서 화면 양 끝으로 갈라지던 정보를 가운데 한 판에 모은다. 닫기만 오른쪽 끝. */}
+      <div className="shrink-0 flex items-start gap-2 px-1 pb-2 border-b border-[var(--mm-rule)]">
+        <div className="flex-1 min-w-0 flex justify-center">
+          <div className="w-full max-w-3xl rounded-xl border-2 border-[#3b3f4a] bg-[#0b0f17] text-[#ffffff] px-2 sm:px-4 py-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4"
+            style={{ boxShadow: 'inset 0 0 0 1px #000, 0 2px 0 #00000033' }}>
+            {/* 왼쪽 — 팀 */}
+            <div className="min-w-0">
+              <p className="hidden sm:block text-xs font-black tracking-[0.2em] text-[#fbbf24] whitespace-nowrap">{viewOnly ? 'POOL' : 'ON THE CLOCK'}</p>
+              <p className="text-sm sm:text-xl font-black whitespace-nowrap [overflow-wrap:normal] leading-tight">{viewOnly ? '남은 선수' : (team?.name ?? '내 팀')}</p>
+              {!viewOnly && <p className="text-xs sm:text-sm font-bold text-[#a3e635] whitespace-nowrap">내 차례</p>}
+            </div>
+            {/* 가운데 — 남은 시간(가장 크게) */}
+            <div className="flex flex-col items-center min-w-[4.5rem] sm:min-w-[9rem]">
+              {viewOnly ? (
+                <span className="text-sm font-bold text-[#9ca3af] whitespace-nowrap">보기 전용</span>
+              ) : clockPending ? (
+                <span className="text-sm sm:text-base font-bold text-[#9ca3af] whitespace-nowrap">곧 시작</span>
+              ) : inGrace ? (
+                <span className="inline-flex items-center gap-1 font-mono text-[#f87171]" aria-label={`시간 초과, ${Math.max(0, graceSeconds)}초 뒤 자동 픽`}>
+                  <AlertTriangle size={20} aria-hidden />
+                  <span className="text-4xl sm:text-5xl font-black tabular-nums leading-none">{Math.max(0, graceSeconds)}</span>
+                </span>
+              ) : remainingSeconds != null ? (
+                <span className={`font-mono text-4xl sm:text-6xl font-black tabular-nums leading-none ${remainingSeconds <= 10 ? 'text-[#f87171]' : 'text-[#fbbf24]'}`}
+                  style={{ textShadow: remainingSeconds <= 10 ? '0 0 12px #ef444488' : '0 0 12px #f59e0b66' }}
+                  aria-label={`${remainingSeconds}초 남음`}>
+                  {remainingSeconds}
+                </span>
+              ) : <span className="text-sm text-[#9ca3af]">—</span>}
+              {!viewOnly && <span className="text-[12px] font-bold text-[#9ca3af] whitespace-nowrap mt-0.5">{inGrace ? '곧 자동 픽' : '남은 초'}</span>}
+            </div>
+            {/* 오른쪽 — 라운드·픽 · 연장 */}
+            <div className="min-w-0 flex flex-col items-end gap-1">
+              <p className="text-right leading-tight">
+                <span className="block text-[12px] sm:text-xs font-black tracking-[0.2em] text-[#fbbf24]">PICK</span>
+                <span className="font-mono text-2xl sm:text-3xl font-black tabular-nums">#{pickNumber}</span>
+              </p>
+              {roundNumber != null && pickInRound != null && (
+                <p className="text-xs sm:text-sm font-bold text-[#d1d5db] whitespace-nowrap"><span className="sm:hidden">{roundNumber}R · {pickInRound}번째</span><span className="hidden sm:inline">{roundNumber}라운드 {pickInRound}번째</span></p>
+              )}
+              {!viewOnly && <button
+                type="button"
+                onClick={onExtend}
+                // 시계 시작 전 연장은 서버가 409 로 막는다 — 누를 수 있게 두면 실패 토스트만 뜬다
+                // 시간 초과 뒤 유예 10초에도 쓸 수 있다(2026-12-06 운영진) — 지금부터 15초가 붙는다
+                disabled={extLeft === 0 || extending || clockPending}
+                className="mm-press min-h-11 px-2.5 inline-flex items-center gap-1 rounded-[var(--mm-radius-ctl)] bg-[#1f2937] text-[#ffffff] border border-[#4b5563] text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)]"
+                aria-label={`픽 시간 ${EXTENSION_SECONDS}초 연장, ${extLeft}회 남음`}
+              >
+                <Clock size={14} aria-hidden />+{EXTENSION_SECONDS}초<span className="tabular-nums whitespace-nowrap font-normal">· {extLeft}회</span>
+              </button>}
+            </div>
+          </div>
         </div>
-        {viewOnly ? null : clockPending ? (
-          <span className="shrink-0 text-base sm:text-lg font-bold text-[var(--mm-muted)] break-keep leading-tight">
-            공개 중 · 곧 시작
-          </span>
-        ) : inGrace ? (
-          <span className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-md border-2 border-[var(--mm-negative)] bg-[var(--mm-negative-bg)] text-[var(--mm-negative-fg)] font-mono">
-            <AlertTriangle size={16} aria-hidden />
-            <span className="text-2xl sm:text-3xl font-black tabular-nums leading-none">{Math.max(0, graceSeconds)}초</span>
-          </span>
-        ) : remainingSeconds != null ? (
-          <span
-            className={`shrink-0 text-3xl sm:text-4xl font-black tabular-nums font-mono leading-none ${
-              remainingSeconds <= 10 ? 'text-[var(--mm-negative)]' : 'text-[var(--mm-ink)]'
-            }`}
-            aria-label={`${remainingSeconds}초 남음`}
-          >
-            {remainingSeconds}초
-          </span>
-        ) : null}
-        {!viewOnly && <button
-          type="button"
-          onClick={onExtend}
-          // 시계 시작 전 연장은 서버가 409 로 막는다 — 누를 수 있게 두면 실패 토스트만 뜬다
-          // 시간 초과 뒤 유예 10초에도 쓸 수 있다(2026-12-06 운영진) — 지금부터 15초가 붙는다
-          disabled={extLeft === 0 || extending || clockPending}
-          className="mm-press shrink-0 min-h-11 px-2.5 inline-flex items-center gap-1 rounded-[var(--mm-radius-ctl)] bg-[var(--mm-panel-alt)] hover:brightness-95 text-[var(--mm-ink)] border border-[var(--mm-rule)] text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
-          aria-label={`픽 시간 ${EXTENSION_SECONDS}초 연장, ${extLeft}회 남음`}
-        >
-          <Clock size={14} aria-hidden />+{EXTENSION_SECONDS}초<span className="tabular-nums whitespace-nowrap font-normal">· {extLeft}회</span>
-        </button>}
         <button
           type="button"
           onClick={onClose}
@@ -225,30 +244,13 @@ export default function DraftPickModal({
         </button>
       </div>
 
-      {/* (b) 내 팀 지금까지 — 같은 포지션을 또 뽑는 사고를 막는 유일한 근거라 항상 고정 노출 */}
-      <div className="shrink-0 flex items-center gap-2 flex-wrap px-1 py-2 border-b border-[var(--mm-rule)]">
-        {captainName && (
-          <span className="inline-flex items-center gap-1 text-xs sm:text-sm text-[var(--mm-yellow-strong)] font-bold shrink-0">
-            <Crown size={14} aria-hidden />{captainName}
-          </span>
-        )}
-        <span className="text-xs sm:text-sm text-[var(--mm-muted)] font-bold tabular-nums shrink-0">
-          내 픽 {myPicks.length}/{totalRounds}
-        </span>
-        {myPicks.length === 0 ? (
-          <span className="text-xs text-[var(--mm-muted)]">아직 없음</span>
-        ) : (
-          // 한 줄 목록(2026-12-03 운영진) — 「김로빈 가드 · 최강 포워드」
-          <span className="min-w-0 text-sm text-[var(--mm-ink)]">
-            {myPicks.map((p, i) => (
-              <span key={p.pick_number} className="whitespace-nowrap">
-                {i > 0 && <span className="text-[var(--mm-muted)] mx-1">·</span>}
-                <span className="font-bold">{p.player_name}</span>
-                {positionShortOf(p.player_position) && <span className="text-[var(--mm-muted)] ml-0.5">{positionShortOf(p.player_position)}</span>}
-              </span>
-            ))}
-          </span>
-        )}
+      {/* (b) 내 팀 지금까지 — 사진으로(2026-12-06 운영진 「글자만이라 안 보인다」). 팀장 → 뽑은 순서 → 남은 빈 자리.
+          폰·태블릿은 전광판 아래 한 줄, PC 는 아래쪽 빈 자리(왼쪽 아래)에 크게. */}
+      <div className="shrink-0 lg:hidden px-1 py-2 border-b border-[var(--mm-rule)]">
+        <MyTeamStrip captainName={captainName} captainPhoto={captainPhoto} myPicks={myPicks} totalRounds={totalRounds} size="sm" />
+      </div>
+      <div className="hidden lg:block pointer-events-none absolute left-3 bottom-3 z-[1] max-w-[calc(100%-22rem)] rounded-xl bg-[var(--mm-panel)]/95 border border-[var(--mm-rule)] px-3 py-2" style={{ marginBottom: 'env(safe-area-inset-bottom)', boxShadow: 'var(--mm-shadow-md)' }}>
+        <MyTeamStrip captainName={captainName} captainPhoto={captainPhoto} myPicks={myPicks} totalRounds={totalRounds} size="lg" />
       </div>
 
       {/* (c) 포지션 그룹별 선수 목록 — 1280 에서는 전체가 한 화면. 390 에서는 이 영역만 스크롤한다
@@ -452,6 +454,47 @@ export default function DraftPickModal({
           )
         })()}
       </ConfirmModal>
+    </div>
+  )
+}
+
+/** 내 팀 사진 줄 — 팀장(왕관) → 뽑은 순서대로 → 남은 빈 자리 */
+function MyTeamStrip({ captainName, captainPhoto, myPicks, totalRounds, size }: {
+  captainName: string | null; captainPhoto: string | null; myPicks: PickModalMyPick[]; totalRounds: number; size: 'sm' | 'lg'
+}) {
+  const ph = size === 'lg' ? 'w-16 h-16' : 'w-11 h-11'
+  const cell = size === 'lg' ? 'w-[4.75rem]' : 'w-14'
+  const empty = Math.max(0, totalRounds - myPicks.length)
+  return (
+    <div>
+      <p className="text-xs sm:text-sm font-black text-[var(--mm-ink)] mb-1.5">
+        내 팀 <span className="text-[var(--mm-muted)] tabular-nums font-bold">· 뽑은 선수 {myPicks.length}/{totalRounds}</span>
+      </p>
+      <div className="flex flex-wrap gap-x-1.5 gap-y-2">
+        {captainName && (
+          <div className={`${cell} flex flex-col items-center`}>
+            <div className="relative">
+              <PlayerPhoto url={captainPhoto} name={captainName} className={`${ph} ring-2 ring-[var(--mm-yellow-strong)]`} />
+              <Crown size={16} aria-hidden className="absolute -top-2 left-1/2 -translate-x-1/2 text-[var(--mm-yellow-strong)] fill-[var(--mm-yellow)]" />
+            </div>
+            <span className="mt-1 text-[12px] font-bold text-[var(--mm-ink)] whitespace-nowrap">{captainName}</span>
+            <span className="text-[12px] text-[var(--mm-muted)] whitespace-nowrap">팀장</span>
+          </div>
+        )}
+        {myPicks.map((p, i) => (
+          <div key={p.pick_number} className={`${cell} flex flex-col items-center`}>
+            <PlayerPhoto url={p.player_photo_url} name={p.player_name} className={ph} />
+            <span className="mt-1 text-[12px] font-bold text-[var(--mm-ink)] whitespace-nowrap">{p.player_name}</span>
+            <span className="text-[12px] text-[var(--mm-muted)] whitespace-nowrap tabular-nums">{i + 1}픽{positionShortOf(p.player_position) ? ` · ${positionShortOf(p.player_position)}` : ''}</span>
+          </div>
+        ))}
+        {Array.from({ length: empty }).map((_, i) => (
+          <div key={`e${i}`} aria-hidden className={`${cell} ${size === 'sm' ? 'hidden' : 'flex'} flex-col items-center`}>
+            <span className={`${ph} rounded-full border-2 border-dashed border-[var(--mm-rule)]`} />
+            <span className="mt-1 text-[12px] text-[var(--mm-muted)] whitespace-nowrap tabular-nums">{myPicks.length + i + 1}픽</span>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
