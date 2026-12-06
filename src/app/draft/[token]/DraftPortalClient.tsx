@@ -348,7 +348,6 @@ export default function DraftPortalClient({
       const picksDropped = prevTotal != null && totalPicks != null && prevTotal > 0 && totalPicks === 0
       const lotteryUndone = prevLottery === true && lotteryDone === false
       if (regressed || picksDropped || lotteryUndone) {
-        lastPickFiredRef.current = null
         // 발화 latch ref 도 리셋 — 새 사이클에서 다시 발화하도록
         initialPicksSnapshotRef.current = null
         lastPickNumberRef.current = 0
@@ -920,18 +919,6 @@ export default function DraftPortalClient({
     }
   }
 
-  // 마지막 픽 자동 등록 — useEffect 는 isMyTurn 정의 이후로 배치 (아래)
-  const lastPickFiredRef = useRef<string | null>(null)
-  // 예약 타이머를 ref 가 소유한다. key = `${draftId}:${남은 1명의 id}` — 이 키가 바뀌거나
-  // 픽이 확정될 때만 취소한다. 예전엔 effect cleanup 이 취소해서 1.5초 폴링에 매번 죽었다.
-  const lastPickTimerRef = useRef<{ key: string; timer: ReturnType<typeof setTimeout> } | null>(null)
-  const cancelLastPickTimer = useCallback(() => {
-    if (lastPickTimerRef.current) {
-      clearTimeout(lastPickTimerRef.current.timer)
-      lastPickTimerRef.current = null
-    }
-  }, [])
-  useEffect(() => () => cancelLastPickTimer(), [cancelLastPickTimer])
 
   const draft = state?.draft
   const teamsById = Object.fromEntries((state?.teams ?? []).map(t => [t.id, t]))
@@ -1009,36 +996,7 @@ export default function DraftPortalClient({
     if (graceInfo.inGrace && !st.vibratedExpiry) { st.vibratedExpiry = true; vibrate() }
   }, [isMyTurn, remainingSeconds, graceInfo.inGrace, draftRow?.pick_deadline, draftRow?.status])
 
-  // ────────────────── 마지막 픽 자동 등록 ──────────────────
-  // 본인 차례 + 풀에 1명 남음 + 픽 진행 가능 상태 → 사용자에게 선택지가 없으므로 자동 등록.
-  // 토스트 1.5초 빌드업 후 자동 makePick.
-  // deadlineKey(pick_deadline) 단위로 1회만 발화. 동시 클라가 있어도 서버 멱등성으로 안전.
-  const onlyAvailablePlayerId = state?.available_players?.length === 1 ? state.available_players[0].id : null
-  useEffect(() => {
-    // 조건을 벗어나면(픽이 들어와 후보가 바뀌었거나 내 차례가 끝났거나) 예약을 거둔다.
-    const eligible = !!auth && !!auth.teamId
-      && isMyTurn && draft?.status === 'in_progress' && !picking
-      && !!onlyAvailablePlayerId
-    if (!eligible) { cancelLastPickTimer(); return }
-    const onlyPlayer = state!.available_players[0]
-    const timerKey = `${draftId}:${onlyPlayer.id}`
-    // 이미 이 키로 예약돼 있으면 그대로 둔다 — 여기서 재예약하면 폴링마다 1.5초가 리셋된다.
-    if (lastPickTimerRef.current?.key === timerKey) return
-    cancelLastPickTimer()
-    const deadlineKey = draft?.pick_deadline ?? `nodl:${draft?.total_picks ?? 0}`
-    if (lastPickFiredRef.current !== deadlineKey) {
-      lastPickFiredRef.current = deadlineKey
-    }
-    lastPickTimerRef.current = {
-      key: timerKey,
-      timer: setTimeout(() => {
-        lastPickTimerRef.current = null
-        makePick(onlyPlayer.id).catch(() => {})
-      }, 1500),
-    }
-    // cleanup 없음 — 폴링 재실행이 예약을 죽이던 것이 원래 버그다. 정리는 위 조건 분기와 언마운트에서만.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isMyTurn, draft?.status, onlyAvailablePlayerId, auth, picking, draftId, cancelLastPickTimer])
+  // 마지막 픽 자동 등록은 없앴다(2026-12-06 운영진) — 한 명만 남아도 팀장이 직접 뽑는다.
 
   // 내 차례 — 외곽 래퍼가 살짝 밝아졌다 돌아온다(팀 색 틴트는 2026-12-04 팀 색 폐지로 뺐다)
   const myTurnOn = isMyTurn && !!myTeam
@@ -1820,7 +1778,7 @@ export default function DraftPortalClient({
             onClose={() => {
               setShowFinal(false)
               // 사용자가 명시적으로 닫음 — 이번 세션에서는 자동 재오픈 안 함.
-              // 아래 '결과 다시 보기' 플로팅 버튼으로 언제든 재오픈 가능.
+              // 다시 보려면 화면 안 「결과 보기」 단추(떠 있는 「결과 다시 보기」는 2026-12-06 운영진이 지웠다 — 두 개였다).
               setFinalDismissedThisSession(true)
             }}
             title={`${leagueName ? leagueName.toUpperCase() + ' ' : ''}DRAFT ${year ?? new Date().getFullYear()}.${quarter ?? Math.floor(new Date().getMonth() / 3) + 1}Q 완료!`}
@@ -1839,19 +1797,6 @@ export default function DraftPortalClient({
         )
       })()}
 
-      {/* 결과 다시 보기 — 사용자가 닫기 누른 뒤 노출되는 작은 플로팅 재오픈 버튼.
-          completed 상태이고 showFinal=false 이며 사용자가 명시적으로 닫은 경우만 표시. */}
-      {state?.draft?.status === 'completed' && !showFinal && finalDismissedThisSession && (
-        <button
-          type="button"
-          onClick={() => setShowFinal(true)}
-          aria-label="드래프트 결과 다시 보기"
-          className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[55] inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-full bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] text-sm sm:text-base font-bold shadow-2xl cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
-          style={{ bottom: 'max(5rem, calc(env(safe-area-inset-bottom) + 5rem))' }}
-        >
-          <Trophy size={16} /> 결과 다시 보기
-        </button>
-      )}
     </div>
   )
 }
