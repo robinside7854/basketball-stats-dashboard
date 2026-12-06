@@ -91,14 +91,6 @@ function rankTier(rank: number | null): { color: string; bg: string; border: str
   return { color: 'var(--mm-ink-soft)', bg: 'transparent', border: 'none' }
 }
 
-// 잘하는 칸에 노란 물감(2026-12-06 운영진 B안) — 그 종목 순위 안에서 1위 = 진한 노랑 · 상위 30% = 노랑 · 상위 55% = 옅은 노랑.
-//   숫자는 그대로, 바탕색만. 순위 대상(출전 자격·성공률 최소 시도)인 사람만 칠한다.
-type Tint = 1 | 2 | 3
-const TINT_BG: Record<Tint, string> = {
-  1: 'var(--mm-yellow)',
-  2: 'color-mix(in srgb, var(--mm-yellow) 62%, var(--mm-panel))',
-  3: 'var(--mm-yellow-soft)',
-}
 // 얼굴 — 그달 유니폼 색 테두리(2026-12-06 운영진 A안). 유니폼 색이 정해진 팀만(비정규·미지정은 테두리 없음).
 //   흰 유니폼은 바탕에 묻혀 바깥에 가는 선을 하나 더 두른다.
 const UNIFORM_SET = new Set(Object.values(UNIFORM_HEX).map(c => c.toLowerCase()))
@@ -122,12 +114,11 @@ function Face({ p, size }: { p: PlayerStat; size: 32 | 40 }) {
 // 카드 전체가 선수 상세(퀵뷰) 열기. 안에 용어 툴팁 버튼이 있어 <button> 대신 role="button" div.
 // 적을수록 좋은 지표 — 적은 순으로 줄 세운다
 const LOW_BETTER = new Set<string>(['tov_pct', 'topg', 'tov'])
-type CardItem = { key: string; label: string; value: string; active?: boolean; sub?: string; onTap?: () => void; tint?: Tint }
+type CardItem = { key: string; label: string; value: string; active?: boolean; sub?: string; onTap?: () => void }
 
 function MobileStatCard({
-  rank, p, ineligible, lowAttempts = false, bigLabel, bigValue, bigSub, bigTint, items, footer, onOpen, note,
+  rank, p, ineligible, lowAttempts = false, bigLabel, bigValue, bigSub, items, footer, onOpen, note,
 }: {
-  bigTint?: Tint
   /** 큰 숫자 아래 작은 줄(성공/시도 또는 성공률) */
   bigSub?: string
   /** null = 순위 없음(성공률 정렬에서 시도 부족 · 순위 기준 미달) */
@@ -163,7 +154,7 @@ function MobileStatCard({
           <div className="font-bold break-keep" style={{ color: 'var(--mm-ink)', fontSize: '16px', letterSpacing: '-0.005em', lineHeight: 1.2 }}>{p.name}</div>
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 mt-1">
             {p.team_name && (
-              <Chip size="sm"><span className="whitespace-nowrap">{p.team_name}</span></Chip>
+              <Chip size="sm"><span className="whitespace-nowrap">{p.team_name === '비정규' ? p.team_name : teamChipName(p.team_name)}</span></Chip>
             )}
             <span className="text-xs font-medium whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{p.gp}일 출전</span>
             {note ? <span className="text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>· {note}</span> : ineligible && <IneligibleTag />}
@@ -173,7 +164,7 @@ function MobileStatCard({
         {/* 고른 종목 = 크게(노란 물감은 숫자 뒤 둥근 칸) */}
         <div className="text-right shrink-0 pl-1">
           <div className="inline-block rounded-lg px-2 py-1 font-jersey font-black tabular-nums leading-none whitespace-nowrap"
-            style={{ color: lowAttempts ? 'var(--mm-muted)' : 'var(--mm-ink)', fontSize: '26px', letterSpacing: '-0.015em', background: bigTint ? TINT_BG[bigTint] : undefined }}>{bigValue}</div>
+            style={{ color: lowAttempts ? 'var(--mm-muted)' : 'var(--mm-ink)', fontSize: '26px', letterSpacing: '-0.015em'}}>{bigValue}</div>
           {bigSub && <div className="text-xs font-semibold tabular-nums whitespace-nowrap mt-1" style={{ color: 'var(--mm-muted)' }}>{bigSub}</div>}
           <div className="text-xs font-black mt-1 whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>{bigLabel}</div>
         </div>
@@ -183,9 +174,9 @@ function MobileStatCard({
         <div className="grid gap-x-2 gap-y-3 mt-3.5 pt-3" style={{ gridTemplateColumns: `repeat(${Math.min(items.length, 4)}, minmax(0, 1fr))`, borderTop: '1px solid var(--mm-rule)' }}>
           {items.map(it => {
             const numCls = 't-num text-[15px] font-black mt-1 inline-block self-start rounded-md px-1.5 py-0.5 whitespace-nowrap'
-            const numStyle: React.CSSProperties = { color: 'var(--mm-ink)', background: it.tint ? TINT_BG[it.tint] : undefined }
+            const numStyle: React.CSSProperties = { color: 'var(--mm-ink)' }
             return (
-              <div key={it.key} className="min-w-0 flex flex-col justify-end">
+              <div key={it.key} className="min-w-0 flex flex-col justify-start">
                 <div className="text-xs font-medium leading-tight whitespace-nowrap" style={{ color: it.active ? 'var(--mm-ink)' : 'var(--mm-muted)' }}>{it.label}</div>
                 {it.onTap ? (
                   <button type="button" onClick={e => { e.stopPropagation(); it.onTap!() }} data-no-press
@@ -456,36 +447,6 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   // 덜 보는 열(more)은 그 열로 정렬 중일 때만 표에 나온다
   const COLS = ALL_COLS.filter(c => !c.more || c.key === sortKey)
 
-  // 노란 물감 등급 — 열마다 순위 대상(eligible · 성공률은 최소 시도) 안에서 값으로 센다. 동점은 같은 등급.
-  //   출전 칸은 칠하지 않는다(순위 기준이라 모두 비슷하다). 0 은 칠하지 않는다(적을수록 좋은 턴오버 제외).
-  const numOf = (p: PlayerStat, key: SortKey): number | null => {
-    if (key === 'fbpg') return p.fbpg ?? (p.gp > 0 ? (p.fb_pts ?? 0) / p.gp : 0)
-    if (key === 'tov_pct') return p.tov_pct ?? null
-    const pk = pctKeyOf(key)
-    if (pk && !meetsAttemptMin(p, pk)) return null
-    const v = (p as unknown as Record<string, number | null | undefined>)[key]
-    return typeof v === 'number' && Number.isFinite(v) ? v : null
-  }
-  const tints = new Map<string, Map<string, Tint>>()
-  for (const c of ALL_COLS) {
-    if (c.key === 'gp') continue
-    const low = LOW_BETTER.has(c.key)
-    const vals = eligible.map(p => ({ id: p.player_id, v: numOf(p, c.key) })).filter((x): x is { id: string; v: number } => x.v != null)
-    const n = vals.length
-    if (n < 3) continue
-    const m = new Map<string, Tint>()
-    for (const x of vals) {
-      if (!low && x.v <= 0) continue
-      const better = vals.reduce((k, y) => k + ((low ? y.v < x.v : y.v > x.v) ? 1 : 0), 0)
-      const rank = better + 1
-      const t: Tint | null = rank === 1 ? 1 : rank <= Math.ceil(n * 0.3) ? 2 : rank <= Math.ceil(n * 0.55) ? 3 : null
-      if (t) m.set(x.id, t)
-    }
-    tints.set(c.key, m)
-  }
-  const tintOf = (p: PlayerStat, key: SortKey): Tint | undefined =>
-    isIneligible(p) ? undefined : tints.get(key)?.get(p.player_id)
-
   // 리바운드 = 하나로 보이고, 누르면 공격·수비(2026-11-15 운영진)
   function rebSplit(p: PlayerStat, key: SortKey): string {
     if (key !== 'rpg') return `공 ${p.oreb} · 수 ${p.dreb}`
@@ -545,11 +506,11 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
       .map(k => ALL_COLS.find(c => c.key === k))
       .filter((c): c is BasicCol => !!c)
       .map(c => (c.key === 'rpg' || c.key === 'reb')
-        ? { key: c.key, label: c.label, value: cellVal(p, c.key), tint: tintOf(p, c.key), onTap: () => setRebOpen(o => !o), sub: rebOpen ? rebSplit(p, c.key) : undefined }
+        ? { key: c.key, label: c.label, value: cellVal(p, c.key), onTap: () => setRebOpen(o => !o), sub: rebOpen ? rebSplit(p, c.key) : undefined }
         // 누적의 성공/시도(「103/333」)는 좁은 칸에서 넘쳐 성공 수만 크게, 시도는 아랫줄(2026-12-06)
         : (c.key === 'fgm' || c.key === 'fg3m' || c.key === 'ftm')
-          ? { key: c.key, label: c.label, value: String(p[c.key]), tint: tintOf(p, c.key), sub: `시도 ${c.key === 'fgm' ? p.fga : c.key === 'fg3m' ? p.fg3a : p.fta}` }
-          : { key: c.key, label: c.label, value: cellVal(p, c.key), tint: tintOf(p, c.key) })
+          ? { key: c.key, label: c.label, value: String(p[c.key]), sub: `시도 ${c.key === 'fgm' ? p.fga : c.key === 'fg3m' ? p.fg3a : p.fta}` }
+          : { key: c.key, label: c.label, value: cellVal(p, c.key) })
     const low = lowAttempts(p, basicPctKey)
     // 성공률로 정렬하면 큰 숫자 아래에 성공/시도, 누적의 성공/시도로 정렬하면 아래에 성공률(2026-11-09)
     const bigSub = (sortKey === 'fg_pct' || sortKey === 'fg3_pct' || sortKey === 'ft_pct') ? shotMadeAtt(p, sortKey)
@@ -559,7 +520,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
       : sortKey === 'efg_pct' ? `야투 ${p.fgm}/${p.fga}` : undefined
     return (
       <MobileStatCard key={opts.key ?? p.player_id} rank={low ? null : rank} p={p} ineligible={isIneligible(p)} lowAttempts={low}
-        bigLabel={sortCol?.label ?? ''} bigValue={cellVal(p, sortKey)} bigSub={bigSub} bigTint={low ? undefined : tintOf(p, sortKey)}
+        bigLabel={sortCol?.label ?? ''} bigValue={cellVal(p, sortKey)} bigSub={bigSub}
         items={items}
         onOpen={() => setQuickViewPlayer({ id: p.player_id, name: p.name })} />
     )
@@ -568,21 +529,22 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   function rankCell(rank: number | null) {
     const rt = rankTier(rank)
     return (
-      <td className="py-3 pl-2 pr-1 text-right">
-        <span className="t-num text-base font-black inline-flex items-center justify-center rounded-full size-8"
+      <td className="py-3 pl-2 pr-1 text-right" style={TOP}>
+        <span className="t-num text-base font-black inline-flex items-center justify-center rounded-full size-8 -my-0.5"
           style={{ color: rt.color, background: rt.bg, border: rt.border }}>{rank ?? '–'}</span>
       </td>
     )
   }
   // 소속 — 1280↑ 은 따로 열, 그 아래(1024~1279)는 이름 아래 줄에(숫자 칸을 넉넉히 두려고, 2026-12-06)
   function affLabel(p: PlayerStat) {
-    return !p.team_name || p.team_name === '비정규' ? '비정규' : p.team_name
+    // 좁은 칸이라 짧은 이름(「챗지피지기」→「챗지피」, lib/league/teamShortName.ts — 2026-12-06 운영진)
+    return !p.team_name || p.team_name === '비정규' ? '비정규' : teamChipName(p.team_name)
   }
   function affCell(p: PlayerStat) {
     const irr = affLabel(p) === '비정규'
     return (
-      <td className="hidden xl:table-cell px-1 py-3 text-left align-middle">
-        <span className="text-sm font-semibold whitespace-nowrap" style={{ color: irr ? 'var(--mm-muted)' : 'var(--mm-ink)' }}>
+      <td className="hidden xl:table-cell px-1 py-3 text-left" style={TOP}>
+        <span className="text-sm font-semibold whitespace-nowrap leading-7" style={{ color: irr ? 'var(--mm-muted)' : 'var(--mm-ink)' }}>
           {affLabel(p)}
         </span>
       </td>
@@ -591,11 +553,11 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   function nameCell(p: PlayerStat) {
     return (
       <th scope="row"
-        className="px-2 py-3 text-left font-normal align-middle transition-colors bg-[color:var(--mm-panel)] group-hover:bg-[color:var(--mm-panel-alt)]"
-        >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <Face p={p} size={32} />
-          <div className="min-w-0">
+        className="px-2 py-3 text-left font-normal transition-colors bg-[color:var(--mm-panel)] group-hover:bg-[color:var(--mm-panel-alt)]"
+        style={TOP}>
+        <div className="flex items-start gap-2.5 min-w-0">
+          <span className="-my-1"><Face p={p} size={32} /></span>
+          <div className="min-w-0 pt-1">
             <button type="button" onClick={() => setQuickViewPlayer({ id: p.player_id, name: p.name })}
               className="font-bold transition-colors cursor-pointer text-left hover:underline underline-offset-2 block whitespace-nowrap"
               style={{ color: 'var(--mm-ink)', fontSize: '16px', letterSpacing: '-0.005em', lineHeight: 1.2 }}>
@@ -628,6 +590,11 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     // 「시간」(추정 출전 분) 열은 2026-11-04 운영진 결정으로 뺐다 — 추정값이라 정확하지 않다
     return ''
   }
+  // 줄의 모든 칸을 위에 맞춘다 — 숫자 첫 줄·순위·이름이 한 높이(2026-12-06 운영진 「높이를 맞춰」).
+  //   ⚠ .mm-fit tbody td 의 vertical-align: middle 를 이기려고 인라인
+  const TOP: React.CSSProperties = { verticalAlign: 'top' }
+  // 표 숫자 칸 아랫줄 수 — 하루 평균 = 1(성공률 칸의 성공/시도), 누적 = 2(시도 · 성공률). 줄이 없는 칸도 같은 높이로 맞춘다
+  const subLines = viewMode === 'avg' ? 1 : 2
   function basicRow(p: PlayerStat, rank: number | null) {
     return (
       <tr key={p.player_id}
@@ -637,45 +604,38 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
         {nameCell(p)}
         {affCell(p)}
         {COLS.map(({ key }) => {
-          // 성공률 칸은 시도 기준 미달이면 흐린 글자(순위 대상 아님) — 정렬 중인 칸엔 「시도 부족」도 붙인다
+          // 성공률 칸은 시도 기준 미달이면 흐린 글자(순위 대상 아님)
           const low = lowAttempts(p, pctKeyOf(key))
           const on = sortKey === key
-          const tint = low ? undefined : tintOf(p, key)
-          // 숫자는 노란 물감 칸 안에 한 덩어리(줄바꿈 없음) · 고른 종목은 크게(A안)
-          const pill = `inline-block rounded-md px-1.5 py-0.5 whitespace-nowrap tabular-nums ${on ? 'text-base xl:text-lg font-black' : 'font-bold'}`
-          const pillStyle: React.CSSProperties = {
-            color: low ? 'var(--mm-muted)' : on || tint ? 'var(--mm-ink)' : 'var(--mm-ink-soft)',
-            background: tint ? TINT_BG[tint] : undefined,
+          // 숫자는 한 덩어리(줄바꿈 없음) · 고른 종목은 크게(A안). 칸 색칠(B안)은 2026-12-06 운영진 결정으로 취소 — 되살리지 말 것
+          const num = `inline-block whitespace-nowrap tabular-nums leading-7 ${on ? 'text-base xl:text-lg font-black' : 'font-bold'}`
+          const numStyle: React.CSSProperties = {
+            color: low ? 'var(--mm-muted)' : on ? 'var(--mm-ink)' : 'var(--mm-ink-soft)',
             whiteSpace: 'nowrap',  // ⚠ .mm-fit td > * 가 white-space 를 normal 로 덮는다 — 인라인으로 고정
           }
           // 누적의 야투·3점·자유투 = 성공 수만 크게, 시도·성공률은 아랫줄(2026-12-06 — 「365/729」가 칸을 넘쳤다)
           const shotTotal = viewMode === 'total' && (key === 'fgm' || key === 'fg3m' || key === 'ftm')
+          // 아랫줄 — 칸마다 같은 줄 수(subLines)를 늘 깔아 둔다. 성공률 칸만 아랫줄이 있으면 그 칸만 높아져
+          //   득점~블록 숫자와 높이가 어긋났다(2026-12-06 운영진). 빈 줄은 보이지 않는 자리.
+          const subs: string[] = []
+          if ((key === 'rpg' || key === 'reb') && rebOpen) subs.push(rebSplit(p, key))
+          if (viewMode === 'avg' && (key === 'fg_pct' || key === 'fg3_pct' || key === 'ft_pct')) subs.push(shotMadeAtt(p, key))
+          if (shotTotal) subs.push(`시도 ${key === 'fgm' ? p.fga : key === 'fg3m' ? p.fg3a : p.fta}`, shotPct(p, key))
+          if (key === 'gp' && isIneligible(p)) subs.push('자격 미달')
           return (
-            <td key={key} className={`py-3 text-center ${colHide(key)}`}>
+            <td key={key} className={`py-3 text-center ${colHide(key)}`} style={TOP}>
               {(key === 'rpg' || key === 'reb') ? (
                 // 리바운드 하나로 합치고, 누르면 모든 줄에 공격·수비가 펼쳐진다(2026-11-15 운영진)
                 <button type="button" onClick={() => setRebOpen(o => !o)} aria-expanded={rebOpen}
-                  className={`${pill} cursor-pointer underline decoration-dotted underline-offset-4`} style={pillStyle}>
+                  className={`${num} cursor-pointer underline decoration-dotted underline-offset-4`} style={numStyle}>
                   {cellVal(p, key)}
                 </button>
-              ) : <span className={pill} style={pillStyle}>{shotTotal ? String(p[key]) : cellVal(p, key)}</span>}
-              {(key === 'rpg' || key === 'reb') && rebOpen && (
-                <span className="block mt-1 text-[12px] font-semibold tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-muted)', whiteSpace: 'nowrap' }}>
-                  {rebSplit(p, key)}
-                </span>
-              )}
-              {/* 하루 평균 보기의 성공률 칸 아래에 성공/시도(누적 합) — 시도가 몇 번인지 늘 보이게(2026-11-09 운영진) */}
-              {viewMode === 'avg' && (key === 'fg_pct' || key === 'fg3_pct' || key === 'ft_pct') && (
-                <span className="block mt-1 text-[12px] font-semibold tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-muted)', whiteSpace: 'nowrap' }}>{shotMadeAtt(p, key)}</span>
-              )}
-              {/* 누적 보기의 야투·3점·자유투(성공/시도) 아래에 성공률 % (2026-11 운영진) */}
-              {shotTotal && (
-                <span className="block mt-1 text-[12px] font-semibold tabular-nums leading-tight" style={{ color: 'var(--mm-muted)', whiteSpace: 'nowrap' }}>
-                  시도 {key === 'fgm' ? p.fga : key === 'fg3m' ? p.fg3a : p.fta}<br />{shotPct(p, key)}
-                </span>
-              )}
-              {key === 'gp' && isIneligible(p) && <span className="block mt-1 text-[12px] font-medium whitespace-nowrap" style={{ color: 'var(--mm-muted)', whiteSpace: 'nowrap' }}>자격 미달</span>}
-              {on && low && <span className="block mt-1 text-[12px] font-medium whitespace-nowrap" style={{ color: 'var(--mm-muted)', whiteSpace: 'nowrap' }}>시도 부족</span>}
+              ) : <span className={num} style={numStyle}>{shotTotal ? String(p[key]) : cellVal(p, key)}</span>}
+              {Array.from({ length: subLines }, (_, i) => (
+                <span key={i} aria-hidden={subs[i] == null || undefined}
+                  className="block h-4 text-[12px] leading-4 font-semibold tabular-nums"
+                  style={{ color: 'var(--mm-muted)', whiteSpace: 'nowrap' }}>{subs[i] ?? '\u00a0'}</span>
+              ))}
             </td>
           )
         })}
@@ -929,15 +889,6 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
               ) : null
             })()}
 
-            {/* 노란 물감 범례(B안) — 폰·PC 같이 */}
-            <div className="px-4 py-2.5 lg:px-6 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-semibold" style={{ borderBottom: '1px solid var(--mm-rule)', color: 'var(--mm-ink-soft)' }}>
-              {([[1, '종목 1위'], [2, '상위 30%'], [3, '상위 55%']] as [Tint, string][]).map(([t, l]) => (
-                <span key={t} className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                  <span aria-hidden className="inline-block size-3.5 rounded" style={{ background: TINT_BG[t], border: '1px solid var(--mm-rule)' }} />{l}
-                </span>
-              ))}
-            </div>
-
             <>
             {/* Basic — 모바일 카드뷰 (정렬 지표 크게 + 보조 4칸). 맨 위는 「내 기록」 고정 */}
             <div className="lg:hidden p-2.5 space-y-2 md:space-y-0 md:grid md:grid-cols-2 md:gap-2">
@@ -950,8 +901,8 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
                 <thead>
                   <tr style={{ background: 'var(--mm-panel-alt)', borderBottom: '1px solid var(--mm-rule)' }}>
                     <th scope="col" className="t-th text-right pl-2 pr-1 w-12" style={{ color: 'var(--mm-ink)' }}>#</th>
-                    <th scope="col" className="t-th text-left px-2 w-[9.5rem] xl:w-[10.5rem]" style={{ color: 'var(--mm-ink)' }}>선수</th>
-                    <th scope="col" className="hidden xl:table-cell t-th text-left px-1 w-[6.5rem]" style={{ color: "var(--mm-ink)" }}>소속</th>
+                    <th scope="col" className="t-th text-left px-2 w-[9.5rem] xl:w-[10rem]" style={{ color: 'var(--mm-ink)' }}>선수</th>
+                    <th scope="col" className="hidden xl:table-cell t-th text-left px-1 w-[4.5rem]" style={{ color: "var(--mm-ink)" }}>소속</th>
                     {COLS.map(({ key, label }) => (
                       <th key={key} scope="col" aria-sort={ariaSort(sortKey === key, sortDir)}
                         // 누적 보기의 성공/시도 세 칸(「329/794」)은 다른 칸보다 넓게 — 똑같이 나누면 옆 칸과 겹쳤다(2026-11-04)
@@ -1029,9 +980,11 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
                         {COLS.map(({ key }) => (
                           <td key={key} className={`t-td-key tabular-nums ${colHide(key)}`} style={{ whiteSpace: 'nowrap' }}>
                             {fmtCell(key)}
-                            {viewMode === 'total' && (key === 'fgm' || key === 'fg3m' || key === 'ftm') && (
-                              <span className="block mt-1 text-[12px] font-semibold" style={{ color: 'var(--mm-muted)' }}>
-                                시도 {key === 'fgm' ? totalFga : key === 'fg3m' ? totalFg3a : totalFta}
+                            {/* 누적이면 모든 칸에 아랫줄 한 줄(야투·3점·자유투의 「시도 N」) — 칸 높이를 맞춘다 */}
+                            {viewMode === 'total' && (
+                              <span aria-hidden={!(key === 'fgm' || key === 'fg3m' || key === 'ftm') || undefined}
+                                className="block h-4 text-[12px] leading-4 font-semibold" style={{ color: 'var(--mm-muted)' }}>
+                                {key === 'fgm' || key === 'fg3m' || key === 'ftm' ? `시도 ${key === 'fgm' ? totalFga : key === 'fg3m' ? totalFg3a : totalFta}` : '\u00a0'}
                               </span>
                             )}
                           </td>
