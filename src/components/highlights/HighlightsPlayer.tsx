@@ -725,7 +725,7 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
           iframe 이 다시 마운트되면 재생이 끊긴다(클래스만 바꾼다). */}
       <div
         ref={stageRef}
-        className={immersive ? 'fixed inset-0 z-[1000] flex flex-col items-center justify-center overflow-hidden landscape:grid landscape:grid-cols-[1fr_164px] landscape:content-center landscape:justify-items-center' : undefined}
+        className={immersive ? 'fixed inset-0 z-[1000] flex flex-col items-center justify-center overflow-hidden landscape:grid landscape:grid-cols-[auto_164px] landscape:gap-x-4 landscape:content-center landscape:justify-center' : undefined}
         style={immersive ? { background: '#000', width: '100dvw', height: '100dvh' } : undefined}
         role={immersive ? 'dialog' : undefined}
         aria-modal={immersive ? true : undefined}

@@ -3,15 +3,18 @@
 //   · 맨 위 = 가장 최근 경기일 큰 카드 한 장(옛 「바로 재생」 칸 자리 — 한 달에 6번 눌렸다)
 //   · 그 아래 = 재생할 수 있는 날만, 10개씩 쪽 번호. 「영상 없음」·「기록 대기 중」 카드는 운영진에게만.
 //   · 카드에는 날짜와 클립 수만(경기 영상 n/n · 팀 승패 칩은 경기 탭에 있다).
+//   · 내 클립 합침(2026-12-06 운영진 「내 클립과 최근 경기가 같은 날이라 두 장」): 최근 경기일에 내 클립이 있으면
+//     큰 카드 아래에 [내 클립 N개][전체 N개] 두 단추 · 없으면 카드 통째로 그날 전체 클립.
 //   · 누름 측정 `highlight_day_card`(latest 1 = 맨 위 큰 카드).
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { track } from '@vercel/analytics'
 import { Film, PlayCircle, Clock, VideoOff, ChevronRight } from 'lucide-react'
 import { EmptyState } from '@/components/league/ui'
 import { Pager } from '@/components/league/wallet/walletParts'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { formatFeedDate } from './feedFormat'
+import { readSeen, writeSeen } from './MyClipsCard'
 import type { HighlightRound } from '@/lib/highlights/types'
 
 const PAGE = 10
@@ -40,11 +43,34 @@ function Thumb({ id, big, ready, clips, Icon }: { id: string | null; big?: boole
   )
 }
 
-export default function DayCardList({ hl, rounds }: { hl: string; rounds: HighlightRound[] }) {
+function LatestText({ date, clips }: { date: string; clips: number }) {
+  return (
+    <div className="p-3 space-y-1 flex-1 min-w-0 self-center">
+      <div className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>최근 경기</div>
+      <div className="font-black text-lg sm:text-xl leading-tight whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{formatFeedDate(date, true)}</div>
+      <p className="text-xs font-semibold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>
+        클립 <b className="tabular-nums" style={{ color: 'var(--mm-ink)' }}>{clips}개</b>
+      </p>
+    </div>
+  )
+}
+
+export type MyLatest = { leagueId: string; meId: string; date: string; count: number }
+
+export default function DayCardList({ hl, rounds, mine = null }: { hl: string; rounds: HighlightRound[]; mine?: MyLatest | null }) {
   const { isEditMode } = useLeagueEditMode()
   const [page, setPage] = useState(0)
   const ready = rounds.filter(r => r.status === 'ready')
   const latest = ready[0] ?? null
+  // 최근 경기일에 내 클립이 있을 때만 두 단추
+  const myHere = mine && latest && mine.date === latest.date && mine.count > 0 ? mine : null
+  const [isNew, setIsNew] = useState(false)
+  useEffect(() => {
+    if (!myHere) return
+    const seen = readSeen(myHere.leagueId)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 브라우저 저장소는 마운트 뒤에만 읽을 수 있다
+    setIsNew(seen !== undefined && (seen === null || seen < myHere.date))
+  }, [myHere])
   // 회원 = 재생할 수 있는 날만 · 운영진 = 영상 없음·기록 대기 중인 날도(할 일이 보이게)
   const rest = (isEditMode ? rounds : ready).filter(r => r !== latest)
 
@@ -55,21 +81,39 @@ export default function DayCardList({ hl, rounds }: { hl: string; rounds: Highli
 
   return (
     <div className="space-y-3 lg:space-y-4">
-      {latest && (
+      {latest && !myHere && (
         <Link href={`${hl}?date=${latest.date}`} scroll onClick={() => hit(true)}
           className="group flex items-stretch overflow-hidden mm-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
           style={cardStyle}
           aria-label={`최근 경기 ${formatFeedDate(latest.date, true)} 하이라이트 (${latest.clips_count}개 클립)`}>
           <Thumb id={latest.thumb_video_id ?? null} big ready clips={latest.clips_count} Icon={PlayCircle} />
-          <div className="p-3 space-y-1 flex-1 min-w-0 self-center">
-            <div className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>최근 경기</div>
-            <div className="font-black text-lg sm:text-xl leading-tight whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{formatFeedDate(latest.date, true)}</div>
-            <p className="text-xs font-semibold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>
-              클립 <b className="tabular-nums" style={{ color: 'var(--mm-ink)' }}>{latest.clips_count}개</b>
-            </p>
-          </div>
+          <LatestText date={latest.date} clips={latest.clips_count} />
           <ChevronRight size={20} aria-hidden className="self-center mr-2 shrink-0" style={{ color: 'var(--mm-muted)' }} />
         </Link>
+      )}
+      {latest && myHere && (
+        <div className="overflow-hidden" style={{ ...cardStyle, border: '2px solid var(--mm-yellow)' }}>
+          <div className="flex items-stretch">
+            <Thumb id={latest.thumb_video_id ?? null} big ready clips={latest.clips_count} Icon={PlayCircle} />
+            <LatestText date={latest.date} clips={latest.clips_count} />
+          </div>
+          <div className="mm-seg-full gap-2 p-2 pt-0">
+            <Link href={`${hl}?date=${latest.date}&player=${encodeURIComponent(myHere.meId)}`} scroll
+              onClick={() => { writeSeen(myHere.leagueId, myHere.date); try { track('highlight_day_card', { latest: 1, mine: 1 }) } catch { /* ignore */ } }}
+              className="mm-press relative min-h-11 px-2 inline-flex items-center justify-center gap-1 text-sm font-bold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+              style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}
+              aria-label={`내 클립 ${myHere.count}개 보기${isNew ? ', 새 클립' : ''}`}>
+              {isNew && <span className="w-2 h-2 rounded-full shrink-0" style={{ background: 'var(--mm-live-bg)' }} aria-hidden />}
+              내 클립 <span className="tabular-nums">{myHere.count}개</span>
+            </Link>
+            <Link href={`${hl}?date=${latest.date}`} scroll onClick={() => hit(true)}
+              className="mm-press min-h-11 px-2 inline-flex items-center justify-center gap-1 text-sm font-bold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+              style={{ background: 'var(--mm-panel)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
+              aria-label={`그날 전체 클립 ${latest.clips_count}개 보기`}>
+              전체 <span className="tabular-nums">{latest.clips_count}개</span>
+            </Link>
+          </div>
+        </div>
       )}
 
       {rest.length > 0 && (

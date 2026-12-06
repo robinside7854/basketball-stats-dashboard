@@ -20,14 +20,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { track } from '@vercel/analytics'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
-import { CalendarDays, ChevronDown, Pin, Search, Star, Trophy, User, X, RotateCw } from 'lucide-react'
+import { ChevronDown, Pin, Search, Star, Trophy, X, RotateCw } from 'lucide-react'
 import { Avatar, Chip, Sheet } from '@/components/league/ui'
 import { formatFeedDate } from './feedFormat'
 import { useOptionalCurrentUser } from '@/contexts/LeagueAuthContext'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 
-// 칩 줄에 바로 꺼내 둘 최근 날짜 수 — 360px 에서 가로 스크롤 한 번이면 닿는 만큼
-const QUICK_DAYS = 3
+/** '2026-12-05' → '12.5' — 「보기」 판의 좁은 칸용 */
+const shortDate = (iso: string) => `${Number(iso.slice(5, 7))}.${Number(iso.slice(8, 10))}`
 
 export type FeedKind = 'all' | 'best' | 'classics' | 'shortform'   // 'milestones' 는 2026-11-02 뺐다(R6) · 'shortform' = 운영진 숏폼 모음(2026-12-05)
 
@@ -77,15 +77,14 @@ export default function HighlightsFeedChips({ leagueId, days: allDays, knownPlay
   const myId = useOptionalCurrentUser()?.user?.player_id ?? null
   // 리뉴얼 R4 (2026-10-31): 칩 10 → 5. 최근 날짜 바로가기 칩 3개는 「날짜 ▾」 시트 안으로,
   //   베스트샷·명경기·마일스톤은 「더 보기 ▾」 시트 하나로 묶었다. 되돌리기: docs/renewal-rollback.md (R4).
-  const quickDays: typeof days = []
-  void QUICK_DAYS
-  const [moreOpen, setMoreOpen] = useState(false)
   const SPECIAL: { key: FeedKind; label: string; Icon: typeof Pin }[] = [
     { key: 'best', label: '베스트샷', Icon: Pin },
     { key: 'classics', label: '명경기', Icon: Trophy },
   ]
-  const special = SPECIAL.find(x => x.key === kind)
-  const isMine = !!myId && playerId === myId && kind === 'all' && !date
+  // 내 클립 = 선수가 나인 보기(날짜와 함께 골라도 켜진 채) — 그때 「선수」 칸은 비워 둔다
+  const isMine = !!myId && playerId === myId && kind === 'all'
+  const dateOn = !!date && kind === 'all'
+  const playerOn = !!playerId && !isMine && (kind === 'all' || kind === 'best')
 
   // 선수 목록 — 시트를 열 때, 또는 칩 이름을 서버가 모를 때(안쪽 필터에서 선수를 바꾼 경우)만 받는다
   const needPlayers = playerOpen || (!!playerId && knownPlayer?.id !== playerId)
@@ -144,87 +143,60 @@ export default function HighlightsFeedChips({ leagueId, days: allDays, knownPlay
   }
 
   const isAll = kind === 'all' && !date && !playerId
+  const cellCls = 'mm-press min-h-11 px-1 inline-flex items-center justify-center gap-0.5 text-sm font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--mm-yellow-strong)]'
+  const cellStyle = (on: boolean): React.CSSProperties => on
+    ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)' }
+    : { background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)' }
 
   return (
     <>
-      <div
-        className="flex flex-wrap items-center gap-2"
-        role="toolbar"
-        aria-label="하이라이트 필터"
-      >
-        <Chip as="button" size="md" selected={isAll} onClick={() => go({ f: 'all', date: null, player: null })}>
-          전체
-        </Chip>
+      {/* 상단 두 줄(2026-12-06 운영진 「버튼이 많아 뭘 눌러야 할지 모르겠다」)
+          ① 「보기」 = 붙은 판 한 줄 — 전체 · 내 클립 · 날짜 ▾ · 선수 ▾ (무엇을 볼지 거르는 것)
+          ② 「모아 보기」 = 작은 둥근 단추 — 베스트샷 · 명경기 (+ 운영진 숏폼 모음). 따로 모아 둔 목록이라 모양을 다르게 */}
+      <div className="space-y-2">
+        <div role="toolbar" aria-label="하이라이트 보기"
+          className={`grid ${myId ? 'grid-cols-4' : 'grid-cols-3'} gap-px overflow-hidden`}
+          style={{ background: 'var(--mm-rule)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
+          <button type="button" aria-pressed={isAll} onClick={() => go({ f: 'all', date: null, player: null })}
+            className={cellCls} style={cellStyle(isAll)}>전체</button>
+          {myId && (
+            <button type="button" aria-pressed={isMine}
+              onClick={() => go(isMine ? { f: 'all', player: null } : { f: 'all', player: myId })}
+              className={cellCls} style={cellStyle(isMine)}>내 클립</button>
+          )}
+          <button type="button" aria-pressed={dateOn} onClick={() => setDateOpen(true)}
+            aria-label={dateOn ? `날짜 ${formatFeedDate(date!)} — 바꾸기` : '날짜 고르기'}
+            className={cellCls} style={cellStyle(dateOn)}>
+            <span className="whitespace-nowrap">{dateOn ? shortDate(date!) : '날짜'}</span>
+            <ChevronDown size={14} aria-hidden className="shrink-0" />
+          </button>
+          <button type="button" aria-pressed={playerOn} onClick={() => setPlayerOpen(true)}
+            aria-label={playerOn && currentPlayer ? `선수 ${currentPlayer.name} — 바꾸기` : '선수 고르기'}
+            className={cellCls} style={cellStyle(playerOn)}>
+            <span className="whitespace-nowrap">{playerOn ? (currentPlayer?.name ?? '선수') : '선수'}</span>
+            <ChevronDown size={14} aria-hidden className="shrink-0" />
+          </button>
+        </div>
 
-        {myId && (
-          <Chip
-            as="button" size="md" icon={User}
-            selected={isMine}
-            onClick={() => go(isMine ? { f: 'all', date: null, player: null } : { f: 'all', date: null, player: myId })}
-          >
-            내 클립
-          </Chip>
-        )}
-
-        {/* 최근 날짜 바로가기 — 다시 누르면 해제 */}
-        {quickDays.map(d => {
-          const on = d.date === date && kind === 'all'
-          return (
-            <Chip
-              key={d.date}
-              as="button" size="md"
-              selected={on}
-              onClick={() => go({ f: 'all', date: on ? null : d.date })}
-              ariaLabel={`${formatFeedDate(d.date, true)} 클립 ${d.clips}개${on ? ' — 해제' : ''}`}
-            >
-              {formatFeedDate(d.date)}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1" role="toolbar" aria-label="모아 보기">
+          <span className="text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>모아 보기</span>
+          {/* 다시 누르면 해제 */}
+          {SPECIAL.map(({ key, label, Icon }) => (
+            <Chip key={key} as="button" size="xs" icon={Icon} selected={kind === key} className="!rounded-full"
+              onClick={() => go({ f: kind === key ? 'all' : key, date: null, ...(key === 'best' ? {} : { player: null }) })}
+              ariaLabel={kind === key ? `${label} — 해제` : label}>
+              {label}
             </Chip>
-          )
-        })}
-
-        <Chip
-          as="button" size="md" icon={CalendarDays}
-          // 바로가기 칩에 없는 날짜를 골랐을 때만 이 칩이 그 날짜를 보인다(같은 날짜가 두 칩에 켜지지 않게)
-          selected={!!date && kind === 'all' && !quickDays.some(d => d.date === date)}
-          onClick={() => setDateOpen(true)}
-          ariaLabel={date ? `날짜 ${formatFeedDate(date)} — 바꾸기` : '날짜 고르기'}
-        >
-          {date && kind === 'all' && !quickDays.some(d => d.date === date) ? formatFeedDate(date) : quickDays.length > 0 ? '다른 날짜' : '날짜'}
-          <ChevronDown size={14} aria-hidden />
-        </Chip>
-
-        <Chip
-          as="button" size="md"
-          icon={currentPlayer
-            ? <Avatar src={currentPlayer.photo_url} name={currentPlayer.name} size={24} decorative />
-            : User}
-          selected={!!playerId && (kind === 'all' || kind === 'best')}
-          onClick={() => setPlayerOpen(true)}
-          ariaLabel={currentPlayer ? `선수 ${currentPlayer.name} — 바꾸기` : '선수 고르기'}
-        >
-          {playerId && (kind === 'all' || kind === 'best')
-            ? <span className="max-w-[7em] truncate">{currentPlayer?.name ?? '선수'}</span>
-            : '선수'}
-          <ChevronDown size={14} aria-hidden />
-        </Chip>
-
-        {/* 베스트샷·명경기는 「더 보기」 시트 안에 숨어 아무도 안 눌렀다(2026-11-27 운영진) — 칩으로 꺼냄 · 다시 누르면 해제 */}
-        {SPECIAL.map(({ key, label, Icon }) => (
-          <Chip key={key} as="button" size="md" icon={Icon} selected={kind === key}
-            onClick={() => go({ f: kind === key ? 'all' : key, date: null, ...(key === 'best' ? {} : { player: null }) })}
-            ariaLabel={kind === key ? `${label} — 해제` : label}>
-            {label}
-          </Chip>
-        ))}
-
-        {/* 숏폼 모음 — 운영진이 「숏폼에 담기」로 모은 장면(2026-12-05 운영진). 운영진에게만 보인다 */}
-        {isEditMode && (
-          <Chip as="button" size="md" icon={Star} selected={kind === 'shortform'}
-            onClick={() => go({ f: kind === 'shortform' ? 'all' : 'shortform', date: null, player: null })}
-            ariaLabel={kind === 'shortform' ? '숏폼 모음 — 해제' : '숏폼 모음'}>
-            숏폼 모음
-          </Chip>
-        )}
+          ))}
+          {/* 숏폼 모음 — 릴스 제작용(운영진이 「숏폼에 담기」로 모은 장면). 운영진에게만 · 「회원 화면으로 보기」에서도 숨는다 */}
+          {isEditMode && (
+            <Chip as="button" size="xs" icon={Star} selected={kind === 'shortform'} className="!rounded-full"
+              onClick={() => go({ f: kind === 'shortform' ? 'all' : 'shortform', date: null, player: null })}
+              ariaLabel={kind === 'shortform' ? '숏폼 모음 — 해제' : '숏폼 모음 (운영진)'}>
+              숏폼 모음
+            </Chip>
+          )}
+        </div>
       </div>
 
       {/* 날짜 — 클립이 있는 날만. 고르면 클립 보기로(베스트샷·명경기·마일스톤에서 빠져나온다) */}
@@ -353,22 +325,6 @@ export default function HighlightsFeedChips({ leagueId, days: allDays, knownPlay
             </ul>
           )}
         </div>
-      </Sheet>
-      <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title="더 보기" width="sm">
-        <ul className="grid gap-2 pb-2">
-          {SPECIAL.map(({ key, label, Icon }) => (
-            <li key={key}>
-              <button type="button"
-                onClick={() => { setMoreOpen(false); go({ f: kind === key ? 'all' : key, date: null, ...(key === 'best' ? {} : { player: null }) }) }}
-                className="mm-press w-full flex items-center gap-3 min-h-12 px-3 text-base font-black cursor-pointer"
-                style={kind === key
-                  ? { background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }
-                  : { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
-                <Icon size={18} aria-hidden />{label}
-              </button>
-            </li>
-          ))}
-        </ul>
       </Sheet>
     </>
   )

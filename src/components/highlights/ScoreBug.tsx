@@ -39,7 +39,7 @@ function fmtDay(d?: string | null) {
 function Team({ side }: { side: ScoreBugSide }) {
   const bg = side.color || FALLBACK
   return (
-    <div className="flex-1 sm:flex-none sm:min-w-[168px] min-w-0 flex items-center justify-center text-center px-1.5 sm:px-6"
+    <div className="min-w-0 lg:min-w-[168px] flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-6"
       style={{ background: bg, color: textOnBg(bg) }}>
       <span className="font-black text-sm min-[400px]:text-base sm:text-lg leading-tight break-keep">{side.name}</span>
     </div>
@@ -65,7 +65,9 @@ export default function ScoreBug(p: ScoreBugProps) {
     <div className="w-full sm:w-fit sm:max-w-full sm:mx-auto rounded-md overflow-hidden" style={{ background: FRAME, color: '#fff', boxShadow: '0 0 0 1px rgba(255,255,255,0.22), 0 6px 18px rgba(0,0,0,0.35)' }}
       role="img"
       aria-label={`스코어보드: ${p.left.name} ${p.left.score} 대 ${p.right.score} ${p.right.name}${p.slot ? `, ${p.slot}경기` : ''}`}>
-      <div className="flex items-stretch h-12 sm:h-14">
+      {/* 양 팀 칸은 늘 같은 폭(2026-12-06 운영진 — 「챗지피지기」 쪽만 넓고 반대쪽 이름이 잘렸다).
+          격자 1fr 두 칸 = 긴 이름에 맞춰 둘 다 같은 폭 */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto_minmax(0,1fr)] items-stretch h-12 sm:h-14">
         <Team side={p.left} />
         <Score side={p.left} dark points={p.points} />
         <Score side={p.right} dark={false} points={p.points} />

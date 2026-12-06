@@ -13,10 +13,10 @@ import { formatFeedDate } from './feedFormat'
 
 const seenKey = (leagueId: string) => `hl:${leagueId}:lastSeenMine`
 
-function readSeen(leagueId: string): string | null | undefined {
+export function readSeen(leagueId: string): string | null | undefined {
   try { return localStorage.getItem(seenKey(leagueId)) } catch { return undefined }
 }
-function writeSeen(leagueId: string, date: string) {
+export function writeSeen(leagueId: string, date: string) {
   try {
     const prev = localStorage.getItem(seenKey(leagueId))
     if (!prev || prev < date) localStorage.setItem(seenKey(leagueId), date)

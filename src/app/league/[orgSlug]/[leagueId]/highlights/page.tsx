@@ -32,7 +32,7 @@ import { formatFeedDate } from '@/components/league/highlights/feedFormat'
 import FeedKeyed from '@/components/league/highlights/FeedKeyed'
 import DayCardList from '@/components/league/highlights/DayCardList'
 import ShortformFeed from '@/components/league/highlights/ShortformFeed'
-import MyClipsCard, { MarkMyClipsSeen } from '@/components/league/highlights/MyClipsCard'
+import { MarkMyClipsSeen } from '@/components/league/highlights/MyClipsCard'
 import ClassicGameCard from '@/components/league/highlights/ClassicGameCard'
 import { loadRecentRounds, loadRoundDetail, loadPlayerHighlights, loadLeagueBestShots } from '@/lib/highlights/loader'
 import { computeClassicGames } from '@/lib/stats/classicGames'
@@ -361,21 +361,12 @@ export default async function HighlightsFeedPage({
   } else {
     // 날짜 카드 격자 첫 칸 — 내 클립이 있는 가장 최근 경기일과 그날 클립 수 (선수 피드와 같은 클립 정의)
     const mine = view?.mine ?? null
-    const lead = mine ? (
-      <MyClipsCard
-        leagueId={leagueId}
-        href={`${hl}?player=${encodeURIComponent(meId!)}`}
-        date={mine.date}
-        count={mine.count}
-        thumbVideoId={mine.thumbVideoId}
-        wide
-      />
-    ) : null
-    // 맨 위 = 최근 경기일 큰 카드 · 아래 = 지난 경기(10개씩) — 2026-12-05 「핵심만」 1단계
+    // 최근 경기일과 내 클립 날짜가 같으면 한 카드로 합친다(2026-12-06 운영진) — 다르면(최근 경기에 안 뛰었으면)
+    // 내 클립 큰 카드는 그리지 않는다(위 「보기」 판의 「내 클립」이 같은 화면을 연다)
     body = (
       <>
-        {lead}
-        <DayCardList hl={hl} rounds={landing?.rounds ?? []} />
+        <DayCardList hl={hl} rounds={landing?.rounds ?? []}
+          mine={mine && meId ? { leagueId, meId, date: mine.date, count: mine.count } : null} />
       </>
     )
   }
