@@ -28,7 +28,7 @@ export type Rankings = {
   ppg: number; rpg: number; apg: number; spg: number; bpg: number
   total: number; win_rate_rank?: number
   // { rank, total } — 출전일은 전원(gp>=1), 성공률은 순위 자격 + 스탯 탭과 같은 최소 시도(2026-10-15)
-  gp?: RankTotal; fg_pct?: RankTotal; fg3_pct?: RankTotal; ft_pct?: RankTotal
+  gp?: RankTotal; att?: RankTotal; fg_pct?: RankTotal; fg3_pct?: RankTotal; ft_pct?: RankTotal
   /** 턴오버율 순위 — 낮은 쪽이 1위(2026-11-08) */
   tov_pct?: RankTotal
   topg?: number
@@ -84,6 +84,8 @@ export type Detail = {
     fb_pts?: number; fbpg?: number
     /** 더블더블·트리플더블 날 수(하루 합계 기준) */
     dd2?: number; td3?: number
+    /** 출석 분모 — 처음 뛴 날부터 이 기간에 열린 날 수(2026-12-06). 옛 응답엔 없다 */
+    att_rounds?: number
   } | null
   /** 월별 — 하루 평균. 성공률은 최소 시도 미달이면 null. best = 「최고의 달」(하루 평균 득점) */
   monthly_stats?: MonthRow[]

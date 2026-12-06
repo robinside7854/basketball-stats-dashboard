@@ -628,6 +628,11 @@ export async function GET(
       win_rate_rank: competitionRank(winRateEligible, playerId, w => w.rate),
       // 출전일 순위 — 자격 없이 모집단 전원(gp>=1). 「얼마나 자주 나왔나」 자체가 순위라 출전 자격을 걸 수 없다.
       gp:      { rank: competitionRank(gpSel, playerId, p => p.gp), total: gpSel.length },
+      // 출석률 순위(2026-12-06 운영진 — 출전도 주요 지표) — 처음 뛴 날부터 열린 날 중 나온 비율(명단 탭 출석과 같은 분모).
+      att: (() => {
+        const sel = gpSel.filter(p => (p.rounds_since_join ?? 0) > 0)
+        return { rank: competitionRank(sel, playerId, p => p.gp / (p.rounds_since_join as number)), total: sel.length }
+      })(),
       fg_pct:  pctRank('fg_pct'),
       fg3_pct: pctRank('fg3_pct'),
       ft_pct:  pctRank('ft_pct'),
@@ -722,6 +727,8 @@ export async function GET(
     fb_pts: myRow.fb_pts ?? 0, fbpg: myRow.fbpg ?? 0,
     // 더블더블·트리플더블 날 수(2026-11-04, 하루 합계 기준 — leagueStats.ts)
     dd2: myRow.dd2 ?? 0, td3: myRow.td3 ?? 0,
+    // 출석 분모 — 처음 뛴 날부터 이 기간에 열린 날 수(2026-12-06)
+    att_rounds: myRow.rounds_since_join ?? 0,
   } : null
 
   // ── Monthly stats — aggregateMap 기반 단위별 → 월별 그룹 ──────────────

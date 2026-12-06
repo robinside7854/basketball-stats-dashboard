@@ -67,7 +67,13 @@ export default function HexRadar({
         </p>
       )}
 
-      {/* 축 고르기 — 그림을 누르기 어려운 경우·키보드 사용자를 위한 같은 동작 */}
+      {/* 축 고르기 — 그림을 누르기 어려운 경우·키보드 사용자를 위한 같은 동작.
+          (2026-12-06 운영진) 눌러야 세부 지표가 나온다는 걸 몰라 작은 안내 한 줄 — 하나를 고르면 숨긴다 */}
+      {sel === null && !allEmpty && (
+        <p className="mt-2 text-xs text-center font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>
+          아래 항목을 누르면 세부 지표가 보여요
+        </p>
+      )}
       <div role="group" aria-label="축 고르기" className="mt-2 grid grid-cols-3 gap-1 sm:grid-cols-6">
         {first.axes.map((a, i) => {
           const on = sel === i

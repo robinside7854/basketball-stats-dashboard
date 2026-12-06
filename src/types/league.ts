@@ -154,6 +154,8 @@ export type PlayerStat = {
   fb_pts?: number; fb_fgm?: number; fbpg?: number
   /** 더블더블·트리플더블 「하루」 수(하루 합계 기준, 트리플더블인 날은 더블더블에 안 셈) — leagueStats.ts */
   dd2?: number; td3?: number
+  /** 출석 분모 — 처음 뛴 날부터 이 기간에 열린 날 수(leagueStats.ts · 2026-11-27) */
+  rounds_since_join?: number
   /** 그 날들의 두 자릿수 조합별 날 수 — 키 = 'pts+reb' 처럼 DD_CATEGORIES 순서로 이음(2026-12-01) */
   dd_combo?: Record<string, number>; td_combo?: Record<string, number>
   // 슛 분포 (존별 made/attempted)
