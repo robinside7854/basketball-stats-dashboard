@@ -45,7 +45,7 @@ import { startedQuarters } from '@/lib/league/currentQuarter'
 //   더 이상 따로 쪼개 늦게 받을 이유가 없어 바로 import 한다(모달 자체가 호출부에서 lazy 로드된다).
 import InfoTip from '@/components/league/ui/InfoTip'
 import { Ring } from '@/components/league/ui/viz'
-import { GameTrendChart, PlayerHexRadar, PlayerShotDonut } from '@/components/league/charts/PlayerQuickViewCharts'
+import { PlayerHexRadar, PlayerShotDonut } from '@/components/league/charts/PlayerQuickViewCharts'
 
 import { type PlayerInfo, type Rankings, type Detail, type CardMeta, mergeMeta, type CareerSummary, MM_POSITION_STYLE, ACCENT_DEFAULT, pctColor, CareerBlock, DetailSkeleton, DetailRetry, pickStrengths } from '@/components/league/player/quickViewParts'
 interface Props {
@@ -597,17 +597,17 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
           </div>
 
           {/* 우측 액션 (기본 상태에서는 flex-1 로 밀림) */}
-          <div className={`flex items-center gap-2 shrink-0 ${heroOutOfView ? '' : 'ml-auto'}`}>
+          <div className={`flex items-center gap-1 shrink-0 ${heroOutOfView ? '' : 'ml-auto'}`}>
           {isEditMode && (
+            // 편집 = 닫기(X)와 같은 모양의 연필 아이콘만(2026-12-06 운영진 — 상자·글자가 어색했다). 켜지면 노란 글씨
             <button
               onClick={() => setShowEditPanel(v => !v)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-[var(--mm-radius-ctl)] text-xs font-bold cursor-pointer min-h-11 whitespace-nowrap transition-colors duration-200 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
-              style={showEditPanel
-                ? { background: 'var(--mm-yellow)', borderColor: 'var(--mm-black)', color: 'var(--mm-black)' }
-                : { background: 'var(--mm-panel-alt)', borderColor: 'var(--mm-rule)', color: 'var(--mm-ink-soft)' }
-              }
+              aria-label={showEditPanel ? '편집 닫기' : '선수 정보 편집'}
+              aria-pressed={showEditPanel}
+              className="rounded-[var(--mm-radius-ctl)] cursor-pointer transition-colors duration-200 inline-flex items-center justify-center min-h-11 min-w-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1 hover:bg-[color:var(--mm-panel-alt)]"
+              style={{ color: showEditPanel ? 'var(--mm-yellow-strong)' : 'var(--mm-muted)' }}
             >
-              <Pencil size={14} aria-hidden /> 편집
+              <Pencil size={18} aria-hidden />
             </button>
           )}
           <button
@@ -1422,8 +1422,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                   )}
                   {view === 'daily' && (
                     <>
-                      {/* 하루 기록 추세 — 최소 3일 이상일 때만 */}
-                      {log.length >= 3 && <GameTrendChart log={log} />}
+                      {/* 하루 기록 추세 꺾은선은 2026-12-06 운영진 결정으로 뺐다 — 일별 표만 */}
                       {/* 일별 기록 (하루 한 줄, 같은 날 여러 경기는 합산) — 최근 → 과거, 5일씩 쪽 넘김 */}
                       {log.length > 0 && <DailyLogTable rows={[...log].reverse()} hrefOf={d => `/league/${orgSlug}/${leagueId}/boxscore/${d}`} onNavigate={onClose} />}
                     </>
