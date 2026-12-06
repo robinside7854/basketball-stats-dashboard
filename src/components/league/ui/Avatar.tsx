@@ -8,6 +8,7 @@
 //   · 사진은 next/image(fill) — next.config 의 Supabase 호스트만 옵티마이저를 탄다.
 //     ⚠ 허용되지 않은 호스트를 next/image 에 넘기면 렌더 자체가 터지므로, 그 경우엔 <img> 로 내린다.
 //   · 강조 테두리(ringColor)는 「나」 표시 같은 강조에만 쓴다 — 팀 색 테두리는 2026-12-04 폐지(팀 색 = 유니폼 색, 차트에만).
+//     예외: 리더보드 얼굴의 그달 유니폼 색 테두리(2026-12-06 운영진 A안) — StatsPageClient 의 Face 가 바깥에 두른다.
 
 import Image from 'next/image'
 
