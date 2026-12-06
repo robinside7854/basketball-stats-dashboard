@@ -1,6 +1,5 @@
 import { createClient } from '@/lib/supabase/admin'
 import { loadTeamColors } from '@/lib/league/teamColor'
-import { computeZoneBaseline } from '@/lib/stats/zoneBaseline'
 import { NextResponse } from 'next/server'
 import { canViewStats } from '@/lib/auth/guard'
 import { scorePoints, fetchScoringRules, isPlusOneFor, type GamePlusOne } from '@/lib/stats/scoring'
@@ -16,9 +15,9 @@ import {
   loadPeriodStats, loadPeriodStatsMany, quarterPeriod, gameInPeriod, pickPlayerRow, type StatsPeriod,
 } from '@/lib/stats/playerTotals'
 import { leagueMinRounds, competitionRank, meetsAttemptMin, type PctStatKey } from '@/lib/stats/eligibility'
-import { getCachedDashboardBase, ongoingStreaksFor, type OngoingStreak } from '@/lib/stats/dashboardBase'
-import { getCachedLeagueEventPacked, unpackLeagueEventIndex } from '@/lib/stats/leagueEventIndex'
-import { unstable_cache } from 'next/cache'
+import { ongoingStreaksFor, type OngoingStreak } from '@/lib/stats/dashboardBase'
+import { unpackLeagueEventIndex } from '@/lib/stats/leagueEventIndex'
+import { getPlayerCardBundle, type CardQuarter } from '@/lib/stats/playerCardBundle'
 import { makeIdentityResolver, type TeamBase, type QuarterOverride } from '@/lib/stats/teamIdentity'
 import { pickCurrentQuarter } from '@/lib/league/currentQuarter'
 import { courtGroupOf as positionGroupOf, courtGroupLabel as positionGroupLabel, type CourtGroupCode as PositionGroupCode } from '@/lib/league/positionGroup'
@@ -90,33 +89,9 @@ export async function GET(
   // ── 선수 카드 묶음 캐시(2026-11-30 성능 점검) ── 종전엔 카드 한 번에 캐시 4번(이벤트 색인 · 연속 기록 · 기간 스탯 · 분기 비교).
   //   넷 다 리그 단위 값이라 한 항목에 담는다(선수 수만큼 늘지 않는다 · 안쪽 캐시는 묶음이 비었을 때만 읽힌다).
   //   기간·분기는 분기 목록만 있으면 정해지므로 큰 조회를 기다리지 않고 분기 목록 뒤에 바로 출발한다.
-  type CardQuarter = { id: string; year: number; quarter: number; is_current: boolean | null; start_date: string | null; end_date: string | null; kind: string | null }
-  const bundleP = quartersP.then(({ data }) => {
-    const qs = (data ?? []) as CardQuarter[]
-    let per: StatsPeriod = seasonPeriod ?? 'all'
-    if (quarterId) {
-      const qRow = qs.find(q => q.id === quarterId)
-      per = qRow ? quarterPeriod(qRow) : { quarterId }
-    }
-    const lq = qs.filter(q => q.kind !== 'tournament').sort((a, b) => a.year - b.year || a.quarter - b.quarter)
-    const target = lite ? null : (quarterId ? lq.find(q => q.id === quarterId) : pickCurrentQuarter(season ? lq.filter(q => q.year === season) : lq)) ?? null
-    const ti = target ? lq.findIndex(q => q.id === target.id) : -1
-    const prev = ti > 0 ? lq[ti - 1] : null
-    return unstable_cache(
-      async () => {
-        const [packed, base, stats, pair, zoneAvg] = await Promise.all([
-          getCachedLeagueEventPacked(leagueId),
-          withTimeless ? getCachedDashboardBase(leagueId) : Promise.resolve(null),
-          loadPeriodStats(leagueId, per),
-          target && prev ? loadPeriodStatsMany(leagueId, [quarterPeriod(target), quarterPeriod(prev)]) : Promise.resolve(null),
-          computeZoneBaseline(leagueId, per).catch(() => null),
-        ])
-        return { packed, base, stats, pair, zoneAvg }
-      },
-      ['player-card-bundle-v2', leagueId, JSON.stringify(per), target?.id ?? '', prev?.id ?? '', withTimeless ? 't' : ''],
-      { tags: [`league-${leagueId}`, `league-${leagueId}-games`], revalidate: 3600 },
-    )()
-  })
+  const bundleP = quartersP.then(({ data }) => getPlayerCardBundle(leagueId, (data ?? []) as CardQuarter[], {
+    quarterId, season, lite, withTimeless,
+  }))
   const eventIndexP = bundleP.then(b => unpackLeagueEventIndex(b.packed))
   // (2026-10-14) 마지막 출전일 + 그 뒤 결장 경기일 — 분기와 무관한 값이라 분기 없는 요청에서만 계산한다
   //   (선수 카드는 분기 없는 첫 응답에서 읽는다). ⚠ 이 값만 친선일 포함 — computeLastPlayed 머리 주석. 실패하면 null.

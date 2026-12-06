@@ -1115,43 +1115,35 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                   return (
                     <>
                       <p className="text-xs font-bold mb-1" style={{ color: 'var(--mm-muted)' }}>하루 평균</p>
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {big.map(({ label, value, sum, rank }) => {
-                          const isChamp = rank === 1
-                          return (
-                            <div key={label} className="rounded-sm px-1.5 py-2.5 text-center"
-                              style={isChamp
-                                ? { background: 'var(--mm-yellow)', border: '1px solid var(--mm-black)', color: 'var(--mm-black)' }
-                                : { background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
-                              <p className="text-xs font-bold mb-1 whitespace-nowrap" style={{ color: isChamp ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>{label}</p>
-                              <p className="font-jersey font-black text-4xl sm:text-5xl leading-none tabular-nums" style={{ color: isChamp ? 'var(--mm-black)' : 'var(--mm-ink)' }}>
-                                <CountUp value={value} decimals={1} />
-                              </p>
-                              {rank > 0 && (
-                                <p className="text-xs font-black mt-1.5 flex items-center justify-center gap-1 whitespace-nowrap tabular-nums"
-                                  style={{ color: isChamp ? 'var(--mm-black)' : rank <= 3 ? 'var(--mm-yellow-strong)' : 'var(--mm-muted)' }}>
-                                  {isChamp && <Crown size={14} aria-hidden strokeWidth={2.5} />}
-                                  {(rank === 2 || rank === 3) && <Medal size={14} aria-hidden strokeWidth={2.5} />}
-                                  {rank}위{total > 0 && <span className="opacity-60"> · {total}명</span>}
+                      {/* 칸 하나 = 이름 · 숫자 · 순위(아랫줄) · 누적. 1위 = 노란 칸 + 왕관 · 2~3위 = 메달 + 진한 노랑 글씨.
+                          (2026-12-06 운영진) 스틸·블록·턴오버도 같은 모양 — 숫자 옆에 붙던 순위가 덜 읽혔다. 숫자만 한 단계 작게 */}
+                      {[big, small].map((row, ri) => (
+                        <div key={ri} className={`grid grid-cols-3 gap-1.5 ${ri ? 'mt-1.5' : ''}`}>
+                          {row.map(({ label, value, sum, rank }) => {
+                            const isChamp = rank === 1
+                            return (
+                              <div key={label} className={`rounded-sm px-1.5 text-center ${ri ? 'py-2' : 'py-2.5'}`}
+                                style={isChamp
+                                  ? { background: 'var(--mm-yellow)', border: '1px solid var(--mm-black)', color: 'var(--mm-black)' }
+                                  : { background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
+                                <p className="text-xs font-bold mb-1 whitespace-nowrap" style={{ color: isChamp ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>{label}</p>
+                                <p className={`font-jersey font-black leading-none tabular-nums ${ri ? 'text-2xl sm:text-3xl' : 'text-4xl sm:text-5xl'}`} style={{ color: isChamp ? 'var(--mm-black)' : 'var(--mm-ink)' }}>
+                                  {ri ? value.toFixed(1) : <CountUp value={value} decimals={1} />}
                                 </p>
-                              )}
-                              <p className="text-xs font-bold mt-1 whitespace-nowrap tabular-nums" style={{ color: isChamp ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>누적 {sum}</p>
-                            </div>
-                          )
-                        })}
-                      </div>
-                      <div className="mt-1.5 grid grid-cols-3 rounded-sm" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
-                        {small.map(({ label, value, sum, rank }, i) => (
-                          <div key={label} className="px-1.5 py-2 text-center" style={i > 0 ? { borderLeft: '1px solid var(--mm-rule)' } : undefined}>
-                            <p className="text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{label}</p>
-                            <p className="mt-0.5 whitespace-nowrap tabular-nums">
-                              <span className="font-jersey font-black text-xl leading-none" style={{ color: 'var(--mm-ink)' }}>{value.toFixed(1)}</span>
-                              {rank > 0 && <span className="ml-1 text-xs font-black" style={{ color: rank <= 3 ? 'var(--mm-yellow-strong)' : 'var(--mm-muted)' }}>{rank}위</span>}
-                            </p>
-                            <p className="text-xs font-bold whitespace-nowrap tabular-nums" style={{ color: 'var(--mm-muted)' }}>누적 {sum}</p>
-                          </div>
-                        ))}
-                      </div>
+                                {rank > 0 && (
+                                  <p className="text-xs font-black mt-1.5 flex items-center justify-center gap-1 whitespace-nowrap tabular-nums"
+                                    style={{ color: isChamp ? 'var(--mm-black)' : rank <= 3 ? 'var(--mm-yellow-strong)' : 'var(--mm-muted)' }}>
+                                    {isChamp && <Crown size={14} aria-hidden strokeWidth={2.5} />}
+                                    {(rank === 2 || rank === 3) && <Medal size={14} aria-hidden strokeWidth={2.5} />}
+                                    {rank}위{!ri && total > 0 && <span className="opacity-60"> · {total}명</span>}
+                                  </p>
+                                )}
+                                <p className="text-xs font-bold mt-1 whitespace-nowrap tabular-nums" style={{ color: isChamp ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>누적 {sum}</p>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      ))}
                     </>
                   )
                 })()}

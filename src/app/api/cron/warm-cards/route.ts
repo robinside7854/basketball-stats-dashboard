@@ -1,0 +1,54 @@
+// GET /api/cron/warm-cards — Vercel Cron, 5분마다 (2026-12-06 운영진 「선수 카드 대기가 길다」).
+//
+// 선수 카드는 리그 단위 묶음 캐시(lib/stats/playerCardBundle.ts)를 읽는다. 기록·설정을 바꾸면 그 캐시가 비워지고,
+// 그 뒤 처음 카드를 연 사람이 리그 전체 경기 기록을 다시 계산하느라 10~14초를 기다렸다(실측 — 평소 0.4~1초).
+// 이 cron 이 카드가 가장 많이 여는 기간(전체 · 지금 분기 · 여러 해면 올해 시즌)의 묶음을 미리 채워 둔다.
+// 캐시가 차 있으면 읽기 한 번으로 끝난다(리그마다 ISR 읽기 2~3회 · 하루 약 600~900회).
+//
+// 인증: Authorization: Bearer ${CRON_SECRET} (Vercel Cron 자동 주입)
+
+import { createClient } from '@/lib/supabase/admin'
+import { NextResponse } from 'next/server'
+import { getPlayerCardBundle, type CardQuarter } from '@/lib/stats/playerCardBundle'
+import { pickCurrentQuarter } from '@/lib/league/currentQuarter'
+
+export const maxDuration = 120
+
+export async function GET(req: Request) {
+  const expected = `Bearer ${process.env.CRON_SECRET ?? ''}`
+  if (!process.env.CRON_SECRET || (req.headers.get('authorization') ?? '') !== expected) {
+    return NextResponse.json({ ok: false, error: 'unauthorized' }, { status: 401 })
+  }
+  const supabase = createClient()
+  // 최근 60일 안에 기록이 시작된 경기가 있는 리그만 — 쉬는 리그까지 데우지 않는다
+  const since = new Date(Date.now() - 60 * 86_400_000).toISOString().slice(0, 10)
+  const { data: recent, error } = await supabase
+    .from('league_games').select('league_id').eq('is_started', true).gte('date', since)
+  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 })
+  const leagueIds = [...new Set((recent ?? []).map(r => r.league_id as string))]
+  const { data: leagues } = await supabase.from('leagues').select('id, mode').in('id', leagueIds.length ? leagueIds : ['00000000-0000-0000-0000-000000000000'])
+
+  const results: Array<{ leagueId: string; ms: number; warmed: number; error?: string }> = []
+  for (const lg of (leagues ?? []) as Array<{ id: string; mode: string | null }>) {
+    if (lg.mode === 'tournament') continue
+    const t0 = Date.now()
+    try {
+      const { data: qrows } = await supabase.from('league_quarters')
+        .select('id, year, quarter, is_current, start_date, end_date, kind').eq('league_id', lg.id)
+      const qs = (qrows ?? []) as CardQuarter[]
+      const lq = qs.filter(q => q.kind !== 'tournament')
+      const cur = pickCurrentQuarter(lq)
+      const years = new Set(lq.map(q => q.year))
+      // 카드 첫 요청(profile=1)과 같은 조건 — withTimeless true
+      const jobs: Array<Parameters<typeof getPlayerCardBundle>[2]> = [{ withTimeless: true }]
+      if (cur) jobs.push({ quarterId: cur.id, withTimeless: true })
+      if (years.size > 1 && cur) jobs.push({ season: cur.year, withTimeless: true })
+      // 같은 안쪽 캐시(리그 이벤트 등)를 나눠 쓰므로 하나씩 — 동시에 돌리면 빈 캐시를 세 번 계산한다
+      for (const o of jobs) await getPlayerCardBundle(lg.id, qs, o)
+      results.push({ leagueId: lg.id, ms: Date.now() - t0, warmed: jobs.length })
+    } catch (e) {
+      results.push({ leagueId: lg.id, ms: Date.now() - t0, warmed: 0, error: e instanceof Error ? e.message : String(e) })
+    }
+  }
+  return NextResponse.json({ ok: true, results })
+}
