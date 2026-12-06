@@ -626,6 +626,7 @@ export async function GET(
       /** 순위 자격 최소 출전일 — 카드가 「N일 이상 출전하면 순위」를 안내한다 */
       min_rounds: effectiveMinGp,
       win_rate_rank: competitionRank(winRateEligible, playerId, w => w.rate),
+      win_rate_total: winRateEligible.length,
       // 출전일 순위 — 자격 없이 모집단 전원(gp>=1). 「얼마나 자주 나왔나」 자체가 순위라 출전 자격을 걸 수 없다.
       gp:      { rank: competitionRank(gpSel, playerId, p => p.gp), total: gpSel.length },
       // 출석률 순위(2026-12-06 운영진 — 출전도 주요 지표) — 처음 뛴 날부터 열린 날 중 나온 비율(명단 탭 출석과 같은 분모).

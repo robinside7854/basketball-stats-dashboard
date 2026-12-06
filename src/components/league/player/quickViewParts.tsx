@@ -26,7 +26,7 @@ export type PlayerInfo = {
 export type RankTotal = { rank: number; total: number }
 export type Rankings = {
   ppg: number; rpg: number; apg: number; spg: number; bpg: number
-  total: number; win_rate_rank?: number
+  total: number; win_rate_rank?: number; win_rate_total?: number
   // { rank, total } — 출전일은 전원(gp>=1), 성공률은 순위 자격 + 스탯 탭과 같은 최소 시도(2026-10-15)
   gp?: RankTotal; att?: RankTotal; fg_pct?: RankTotal; fg3_pct?: RankTotal; ft_pct?: RankTotal
   /** 턴오버율 순위 — 낮은 쪽이 1위(2026-11-08) */

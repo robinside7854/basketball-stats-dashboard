@@ -1067,22 +1067,6 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                   )
                 })()}
 
-                {/* 한 줄 요약 — 전적·승률(2026-12-04 운영진 「핵심만」 · 출전은 2026-12-06 출석률 칸으로 옮김) */}
-                {(() => {
-                  const wl = viewDetail.win_loss
-                  const wrRank = rk?.win_rate_rank ?? 0
-                  const has = wl && wl.wins + wl.losses + (wl.draws ?? 0) > 0
-                  if (!has) return null
-                  return (
-                    <p className="mb-2 flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 text-sm font-bold tabular-nums" style={{ color: 'var(--mm-ink-soft)' }}>
-                      {has && <>
-                        <span className="whitespace-nowrap"><b style={{ color: 'var(--mm-positive)' }}>{wl!.wins}승</b> <b style={{ color: 'var(--mm-live)' }}>{wl!.losses}패</b>{(wl!.draws ?? 0) > 0 && <> <b>{wl!.draws}무</b></>}</span>
-                        <span aria-hidden style={{ color: 'var(--mm-rule)' }}>·</span>
-                        <span className="whitespace-nowrap">승률 <b style={{ color: 'var(--mm-ink)' }}>{wl!.win_rate}%</b>{wrRank > 0 && <span style={{ color: 'var(--mm-muted)' }}> ({wrRank}위)</span>}</span>
-                      </>}
-                    </p>
-                  )
-                })()}
 
                 {/* 하루 평균 — 득점·리바·어시 크게 + 누적 작게 · 스틸·블록·턴오버는 작은 한 줄(2026-12-04 운영진).
                     [기록|슛]·[평균|누적] 스위치는 없앴다 — 슛 성공률은 플레이스타일 탭, 누적은 칸 아래 작게. 남은 스위치는 순위 범위 하나 */}
@@ -1101,35 +1085,49 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                   ]
                   return (
                     <>
-                      {/* 출석(2026-12-06 운영진 — 출전도 주요 지표라 숫자 칸과 같은 모양 · 같은 강조) */}
+                      {/* 출석률 | 승률 두 칸(2026-12-06 운영진 — 「얼마나 나왔고, 나오면 이겼나」 한 묶음).
+                          하루 평균 칸과 같은 모양 · 같은 강조(1위 노란 칸+왕관 · 2~3위 메달). 한 줄 요약 글은 없앴다 */}
                       {(() => {
                         const den = ps.att_rounds ?? 0
-                        if (den <= 0) return null
-                        const rate = Math.round(Math.min(1, ps.gp / den) * 100)
-                        const ar = rk?.att?.rank ?? 0, at = rk?.att?.total ?? 0
-                        const champ = ar === 1
+                        const wl = viewDetail.win_loss
+                        const hasWl = !!wl && wl.wins + wl.losses + (wl.draws ?? 0) > 0
+                        const cells: { label: string; value: number; decimals: number; rank: number; total: number; sub: React.ReactNode }[] = []
+                        if (den > 0) cells.push({
+                          label: '출석률', value: Math.round(Math.min(1, ps.gp / den) * 100), decimals: 0,
+                          rank: rk?.att?.rank ?? 0, total: rk?.att?.total ?? 0, sub: <>{ps.gp} / {den}일 출전</>,
+                        })
+                        if (hasWl) cells.push({
+                          label: '승률', value: wl!.win_rate, decimals: Number.isInteger(wl!.win_rate) ? 0 : 1,
+                          rank: rk?.win_rate_rank ?? 0, total: rk?.win_rate_total ?? 0,
+                          sub: <>{wl!.wins}승 {wl!.losses}패{(wl!.draws ?? 0) > 0 && <> {wl!.draws}무</>}</>,
+                        })
+                        if (cells.length === 0) return null
                         return (
-                          <div className="mb-2 rounded-sm px-3 py-2.5 flex items-center justify-between gap-3"
-                            style={champ
-                              ? { background: 'var(--mm-yellow)', border: '1px solid var(--mm-black)', color: 'var(--mm-black)' }
-                              : { background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
-                            <div className="min-w-0">
-                              <p className="text-xs font-bold mb-1 whitespace-nowrap" style={{ color: champ ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>출석률</p>
-                              <p className="font-jersey font-black leading-none tabular-nums text-4xl sm:text-5xl" style={{ color: champ ? 'var(--mm-black)' : 'var(--mm-ink)' }}>
-                                <CountUp value={rate} decimals={0} />%
-                              </p>
-                            </div>
-                            <div className="text-right shrink-0">
-                              {ar > 0 && (
-                                <p className="text-xs font-black flex items-center justify-end gap-1 whitespace-nowrap tabular-nums"
-                                  style={{ color: champ ? 'var(--mm-black)' : ar <= 3 ? 'var(--mm-yellow-strong)' : 'var(--mm-muted)' }}>
-                                  {champ && <Crown size={14} aria-hidden strokeWidth={2.5} />}
-                                  {(ar === 2 || ar === 3) && <Medal size={14} aria-hidden strokeWidth={2.5} />}
-                                  {ar}위{at > 0 && <span className="opacity-60"> · {at}명</span>}
-                                </p>
-                              )}
-                              <p className="text-xs font-bold mt-1 whitespace-nowrap tabular-nums" style={{ color: champ ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>{ps.gp} / {den}일 출전</p>
-                            </div>
+                          <div className={`mb-3 grid gap-1.5 ${cells.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                            {cells.map(c => {
+                              const champ = c.rank === 1
+                              const soft = champ ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)'
+                              return (
+                                <div key={c.label} className="rounded-sm px-1.5 py-2.5 text-center"
+                                  style={champ
+                                    ? { background: 'var(--mm-yellow)', border: '1px solid var(--mm-black)', color: 'var(--mm-black)' }
+                                    : { background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
+                                  <p className="text-xs font-bold mb-1 whitespace-nowrap" style={{ color: soft }}>{c.label}</p>
+                                  <p className="font-jersey font-black leading-none tabular-nums text-4xl sm:text-5xl whitespace-nowrap" style={{ color: champ ? 'var(--mm-black)' : 'var(--mm-ink)' }}>
+                                    <CountUp value={c.value} decimals={c.decimals} />%
+                                  </p>
+                                  {c.rank > 0 && (
+                                    <p className="text-xs font-black mt-1.5 flex items-center justify-center gap-1 whitespace-nowrap tabular-nums"
+                                      style={{ color: champ ? 'var(--mm-black)' : c.rank <= 3 ? 'var(--mm-yellow-strong)' : 'var(--mm-muted)' }}>
+                                      {champ && <Crown size={14} aria-hidden strokeWidth={2.5} />}
+                                      {(c.rank === 2 || c.rank === 3) && <Medal size={14} aria-hidden strokeWidth={2.5} />}
+                                      {c.rank}위{c.total > 0 && <span className="opacity-60"> · {c.total}명</span>}
+                                    </p>
+                                  )}
+                                  <p className="text-xs font-bold mt-1 whitespace-nowrap tabular-nums" style={{ color: soft }}>{c.sub}</p>
+                                </div>
+                              )
+                            })}
                           </div>
                         )
                       })()}
