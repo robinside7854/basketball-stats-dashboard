@@ -13,7 +13,7 @@
     },
     {
       "path": "/api/cron/warm-cards",
-      "schedule": "*/5 * * * *"
+      "schedule": "*/2 * * * *"
     }
   ]
 }

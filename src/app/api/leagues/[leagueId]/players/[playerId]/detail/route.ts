@@ -90,7 +90,7 @@ export async function GET(
   //   넷 다 리그 단위 값이라 한 항목에 담는다(선수 수만큼 늘지 않는다 · 안쪽 캐시는 묶음이 비었을 때만 읽힌다).
   //   기간·분기는 분기 목록만 있으면 정해지므로 큰 조회를 기다리지 않고 분기 목록 뒤에 바로 출발한다.
   const bundleP = quartersP.then(({ data }) => getPlayerCardBundle(leagueId, (data ?? []) as CardQuarter[], {
-    quarterId, season, lite, withTimeless,
+    quarterId, season, lite,
   }))
   const eventIndexP = bundleP.then(b => unpackLeagueEventIndex(b.packed))
   // (2026-10-14) 마지막 출전일 + 그 뒤 결장 경기일 — 분기와 무관한 값이라 분기 없는 요청에서만 계산한다

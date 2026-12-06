@@ -9,6 +9,7 @@
  *   - team_id 이벤트 다수결로 그날 선수의 소속팀 결정 (W/L 판정용)
  */
 
+import { loadLeagueEventsFor } from '@/lib/stats/leagueEventsShared'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { scorePoints, fetchScoringRules, isPlusOneFor, type ScoringRules, type GamePlusOne } from './scoring'
 import { fetchExternalTeamIds } from '@/lib/league/externalPlayers'
@@ -102,7 +103,6 @@ export async function computePerDayStats(
   const externalTeamIds = await fetchExternalTeamIds(supabase, leagueId)
 
   // 2) 이벤트 페이지네이션 조회
-  const PAGE = 1000
   type EvRow = {
     league_game_id: string
     quarter: number | null
@@ -113,23 +113,9 @@ export async function computePerDayStats(
     result: string | null
     points: number | null
   }
-  const events: EvRow[] = []
-  for (let p = 0; ; p++) {
-    const { data: chunk, error: evErr } = await supabase
-      .from('league_game_events')
-      .select('league_game_id, league_player_id, related_player_id, team_id, type, result, points, quarter')
-      .in('league_game_id', gameIds)
-      .order('id', { ascending: true })
-      .range(p * PAGE, (p + 1) * PAGE - 1)
-    // 페이지 중간 실패를 "더 이상 없음"과 같은 걸로 취급하면 뒷부분 경기일이 통째로 빠진다.
-    if (evErr) throw new Error(`computePerDayStats: leagueId=${leagueId} league_game_events 페이지네이션(p=${p}) 실패 — ${evErr.message}`)
-    if (!chunk || chunk.length === 0) break
-    for (const e of chunk as EvRow[]) {
-      if (e.team_id && externalTeamIds.has(e.team_id)) continue
-      events.push(e)
-    }
-    if (chunk.length < PAGE) break
-  }
+  // (2026-12-06) 리그 기록 한 번 읽기를 같이 쓴다(leagueEventsShared.ts) — 종전엔 한 쪽씩 차례로 왕복 25번
+  const events: EvRow[] = (await loadLeagueEventsFor(leagueId, gameIds))
+    .filter(e => !(e.team_id && externalTeamIds.has(e.team_id)))
 
   // 3) 이벤트 → (player, date) 별 스탯 누적 + 팀 결정용 카운트
   const dayStats = new Map<string, Map<string, PerDayStats>>()

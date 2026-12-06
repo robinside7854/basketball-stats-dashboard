@@ -14,9 +14,11 @@ export type CardQuarter = { id: string; year: number; quarter: number; is_curren
 export function getPlayerCardBundle(
   leagueId: string,
   qs: CardQuarter[],
-  opts: { quarterId?: string; season?: number | null; lite?: boolean; withTimeless: boolean },
+  opts: { quarterId?: string; season?: number | null; lite?: boolean },
 ) {
-  const { quarterId, season = null, lite = false, withTimeless } = opts
+  const { quarterId, season = null, lite = false } = opts
+  // (2026-12-06) 연속 기록(base)은 늘 담는다 — 종전엔 분기를 바꿔 연 카드(withTimeless 없음)가 데우기와 다른 칸이라
+  //   데워 둔 묶음을 못 쓰고 빈 캐시를 다시 계산했다(「미리 데우기가 안 느껴진다」).
   let per: StatsPeriod = season ? { from: `${season}-01-01`, to: `${season}-12-31` } : 'all'
   if (quarterId) {
     const qRow = qs.find(q => q.id === quarterId)
@@ -30,14 +32,14 @@ export function getPlayerCardBundle(
     async () => {
       const [packed, base, stats, pair, zoneAvg] = await Promise.all([
         getCachedLeagueEventPacked(leagueId),
-        withTimeless ? getCachedDashboardBase(leagueId) : Promise.resolve(null),
+        getCachedDashboardBase(leagueId),
         loadPeriodStats(leagueId, per),
         target && prev ? loadPeriodStatsMany(leagueId, [quarterPeriod(target), quarterPeriod(prev)]) : Promise.resolve(null),
         computeZoneBaseline(leagueId, per).catch(() => null),
       ])
       return { packed, base, stats, pair, zoneAvg }
     },
-    ['player-card-bundle-v2', leagueId, JSON.stringify(per), target?.id ?? '', prev?.id ?? '', withTimeless ? 't' : ''],
+    ['player-card-bundle-v3', leagueId, JSON.stringify(per), target?.id ?? '', prev?.id ?? ''],
     { tags: [`league-${leagueId}`, `league-${leagueId}-games`], revalidate: 3600 },
   )()
 }

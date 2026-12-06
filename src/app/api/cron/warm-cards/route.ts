@@ -1,9 +1,10 @@
-// GET /api/cron/warm-cards — Vercel Cron, 5분마다 (2026-12-06 운영진 「선수 카드 대기가 길다」).
+// GET /api/cron/warm-cards — Vercel Cron, 2분마다(2026-12-06 2차 — 5분이면 배포·기록 수정 뒤 빈 시간이 길었다) (2026-12-06 운영진 「선수 카드 대기가 길다」).
 //
 // 선수 카드는 리그 단위 묶음 캐시(lib/stats/playerCardBundle.ts)를 읽는다. 기록·설정을 바꾸면 그 캐시가 비워지고,
 // 그 뒤 처음 카드를 연 사람이 리그 전체 경기 기록을 다시 계산하느라 10~14초를 기다렸다(실측 — 평소 0.4~1초).
-// 이 cron 이 카드가 가장 많이 여는 기간(전체 · 지금 분기 · 여러 해면 올해 시즌)의 묶음을 미리 채워 둔다.
-// 캐시가 차 있으면 읽기 한 번으로 끝난다(리그마다 ISR 읽기 2~3회 · 하루 약 600~900회).
+// 이 cron 이 카드가 여는 기간(전체 · 올해 시작한 분기 전부 · 여러 해면 올해 시즌)의 묶음을 미리 채워 둔다.
+// 캐시가 차 있으면 읽기 한 번으로 끝난다(리그마다 ISR 읽기 약 5~6회 · 하루 약 4천 회 = 한도의 1% 남짓).
+// 빈 캐시 계산은 리그 기록을 한 번만 읽는다(lib/stats/leagueEventsShared.ts).
 //
 // 인증: Authorization: Bearer ${CRON_SECRET} (Vercel Cron 자동 주입)
 
@@ -39,10 +40,17 @@ export async function GET(req: Request) {
       const lq = qs.filter(q => q.kind !== 'tournament')
       const cur = pickCurrentQuarter(lq)
       const years = new Set(lq.map(q => q.year))
-      // 카드 첫 요청(profile=1)과 같은 조건 — withTimeless true
-      const jobs: Array<Parameters<typeof getPlayerCardBundle>[2]> = [{ withTimeless: true }]
-      if (cur) jobs.push({ quarterId: cur.id, withTimeless: true })
-      if (years.size > 1 && cur) jobs.push({ season: cur.year, withTimeless: true })
+      // 카드가 여는 기간 — 전체 · 올해 시작한 분기 전부(분기를 바꿔 열어도 바로) · 여러 해면 올해 시즌
+      //   (2026-12-06) 종전엔 지금 분기 하나만 데워, 지난 분기로 바꿔 연 카드는 빈 캐시를 다시 계산했다.
+      const todayKst = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10)
+      const jobs: Array<Parameters<typeof getPlayerCardBundle>[2]> = [{}]
+      if (cur) {
+        for (const q of lq) {
+          if (q.year !== cur.year || !q.start_date || q.start_date > todayKst) continue
+          jobs.push({ quarterId: q.id })
+        }
+        if (years.size > 1) jobs.push({ season: cur.year })
+      }
       // 같은 안쪽 캐시(리그 이벤트 등)를 나눠 쓰므로 하나씩 — 동시에 돌리면 빈 캐시를 세 번 계산한다
       for (const o of jobs) await getPlayerCardBundle(lg.id, qs, o)
       results.push({ leagueId: lg.id, ms: Date.now() - t0, warmed: jobs.length })
