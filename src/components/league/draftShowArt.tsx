@@ -56,9 +56,19 @@ export function Sprite({ src, pick }: { src: string; pick: (n: number) => number
       const n = Math.max(1, Math.round(im.naturalWidth / im.naturalHeight))
       const f = Math.max(0, Math.min(n - 1, Math.floor(pick(n))))
       const w = im.naturalWidth / n
+      // 144칸 그림(2026-12-06 운영진) = 128칸 그림 둘레에 여백(위 16 · 좌우 8)을 둔 것 —
+      // 걷기·입장 그림의 머리 윗부분이 칸 밖으로 잘려 있어 머리를 이어 그렸다. 같은 크기·자리로 보이게 캔버스를 키워 위로 내민다.
+      const big = Math.round(im.naturalHeight) === 144
+      const size = big ? 144 : 128
+      if (c.width !== size) { c.width = size; c.height = size }
+      c.style.width = big ? '112.5%' : ''
+      c.style.height = big ? '112.5%' : ''
+      c.style.marginLeft = big ? '-6.25%' : ''
+      c.style.marginTop = big ? '-12.5%' : ''
+      c.style.maxWidth = big ? 'none' : ''
       ctx.imageSmoothingEnabled = false
-      ctx.clearRect(0, 0, 128, 128)
-      ctx.drawImage(im, f * w, 0, w, im.naturalHeight, 0, 0, 128, 128)
+      ctx.clearRect(0, 0, size, size)
+      ctx.drawImage(im, f * w, 0, w, im.naturalHeight, 0, 0, size, size)
     }
     if (im.complete) draw(); else im.addEventListener('load', draw, { once: true })
   })
