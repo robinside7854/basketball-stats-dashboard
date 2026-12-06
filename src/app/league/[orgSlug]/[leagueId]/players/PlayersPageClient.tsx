@@ -9,12 +9,12 @@
 import { teamChipName } from '@/lib/league/teamShortName'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
-import { BadgeCheck, ChevronRight, Filter, Loader2, Pencil, Plus, Search, UserX, Users } from 'lucide-react'
+import { BadgeCheck, Filter, Loader2, Pencil, Plus, Search, UserX, Users } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import Link from 'next/link'
 import Avatar from '@/components/league/ui/Avatar'
 import { toast } from 'sonner'
+import { track } from '@vercel/analytics'
 import { Chip, EmptyState, SectionCard, Sheet } from '@/components/league/ui'
 import SortSelect from '@/components/league/ui/SortSelect'
 import StatsGroupTabs from '@/components/league/StatsGroupTabs'
@@ -68,7 +68,7 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
   const [teamSel, setTeamSel] = useState<Set<string>>(new Set())
   const [posSel, setPosSel] = useState<Set<PositionGroupCode>>(new Set())
   const toggleIn = <T,>(set: Set<T>, v: T) => { const n = new Set(set); if (n.has(v)) n.delete(v); else n.add(v); return n }
-  const resetFilters = () => { setTeamSel(new Set()); setPosSel(new Set()) }
+  const resetFilters = () => { track('roster_click', { what: 'filter_reset' }); setTeamSel(new Set()); setPosSel(new Set()) }
   const { orgSlug } = useParams<{ orgSlug: string }>()
   const [addOpen, setAddOpen] = useState(false)
   const searchParams = useSearchParams()
@@ -85,6 +85,7 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
     return () => { cancelled = true }
   }, [leagueId, editQId, editing])
   function toggleEditing() {
+    track('roster_click', { what: editing ? 'edit_close' : 'edit' })
     const qs = new URLSearchParams(searchParams.toString())
     if (editing) { qs.delete('edit'); void reloadQuarters(); refetchRef.current?.() } else qs.set('edit', '1')
     const q = qs.toString()
@@ -156,7 +157,7 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
             <div className="min-w-0">
               <h1 className="mm-page-title">명단</h1>
               <p className="text-sm mt-1 tabular-nums" style={{ color: 'var(--mm-muted)' }}>
-                {data ? <>선수 {total}명 · 가입 {members}명</> : ' '}
+                {data ? <>선수 {total}명{isEditMode && <> · 가입 {members}명</>}</> : ' '}
               </p>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -172,6 +173,7 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
                       : data.quarter ? [{ key: data.quarter.id, label: data.quarter.label }] : []),
                   ]}
                   onChange={k => {
+                    track('roster_click', { what: 'period' })
                     if (k === 'all') { setPeriod('all'); return }
                     setPeriod('quarter')
                     if (k !== data.quarter?.id) setAskedQ(k)
@@ -180,7 +182,7 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
               )}
               {data && (
                 // 정렬도 고르기 상자 하나로 — 필터 칩과 같은 모양이라 헷갈렸다(2026-11-30 운영진)
-                <SortSelect label="정렬" value={order} options={ORDERS} onChange={k => setOrder(k as Order)} />
+                <SortSelect label="정렬" value={order} options={ORDERS} onChange={k => { track('roster_click', { what: `sort_${k}` }); setOrder(k as Order) }} />
               )}
               {isEditMode && (
                 <button
@@ -198,7 +200,7 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
               {isEditMode && (
                 <button
                   type="button"
-                  onClick={() => setAddOpen(true)}
+                  onClick={() => { track('roster_click', { what: 'add' }); setAddOpen(true) }}
                   className="mm-press inline-flex items-center gap-1 px-3 min-h-11 text-sm font-black whitespace-nowrap cursor-pointer transition-[filter] duration-200 hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
                   style={{ background: 'var(--mm-ink)', color: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-chip)' }}
                 >
@@ -215,7 +217,7 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
                 <div role="group" aria-label="팀" className="flex flex-wrap items-center gap-1.5">
                   {data.teams.map(t => (
                     <Chip key={t.id} as="button" size="xs" selected={teamSel.has(t.id)}
-                      onClick={() => setTeamSel(prev => toggleIn(prev, t.id))}>
+                      onClick={() => { track('roster_click', { what: 'filter_team' }); setTeamSel(prev => toggleIn(prev, t.id)) }}>
                       {teamChipName(t.name)}
                     </Chip>
                   ))}
@@ -226,7 +228,7 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
               <div role="group" aria-label="포지션" className="mm-seg gap-1.5">
                 {POSITION_GROUPS.map(g => (
                   <Chip key={g.code} as="button" size="xs" selected={posSel.has(g.code)}
-                    onClick={() => setPosSel(prev => toggleIn(prev, g.code))}>
+                    onClick={() => { track('roster_click', { what: 'filter_pos' }); setPosSel(prev => toggleIn(prev, g.code)) }}>
                     {g.label}
                   </Chip>
                 ))}
@@ -238,10 +240,6 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
                   필터 풀기
                 </button>
               )}
-              <Link href={`/league/${orgSlug}/${leagueId}/stats`} className="hidden sm:inline-flex ml-auto items-center gap-0.5 min-h-9 text-xs font-bold underline underline-offset-4"
-                style={{ color: 'var(--mm-ink-soft)' }}>
-                기록 순위는 리더보드에서 <ChevronRight size={14} aria-hidden />
-              </Link>
             </div>
           )}
 
@@ -278,11 +276,11 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
             return (
               <li key={p.id} style={{ borderTop: i === 0 ? undefined : '1px solid var(--mm-rule)' }}>
                 <PlayerRow p={p} rank={rank} label="출석" main={main} sub={sub}
-                  onOpen={openCard ? () => openCard({
+                  onOpen={openCard ? () => { track('roster_click', { what: 'card' }); openCard({
                     playerId: p.id,
                     playerName: p.name,
                     quarterId: effPeriod === 'quarter' ? (data.quarter?.id ?? 'all') : 'all',
-                  }) : undefined} />
+                  }) } : undefined} />
               </li>
             )
           })}
@@ -299,11 +297,11 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
               total={attOf(p).total}
               totalRounds={totalRounds}
               priority={i < 4}
-              onOpen={openCard ? () => openCard({
+              onOpen={openCard ? () => { track('roster_click', { what: 'card' }); openCard({
                 playerId: p.id,
                 playerName: p.name,
                 quarterId: effPeriod === 'quarter' ? (data.quarter?.id ?? 'all') : 'all',
-              }) : undefined}
+              }) } : undefined}
             />
           ))}
         </CardGrid>

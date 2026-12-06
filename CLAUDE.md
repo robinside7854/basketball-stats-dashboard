@@ -301,6 +301,11 @@ PIN은 단톡방을 떠도는 4자리 공유 비밀이라, 그걸로 **영구 �
 - 순서 = 바로가기 → 회원 → 공개 범위 → 접힌 칸 셋(정기 일정·고정 대관 / 영상 연동 / 분기별 팀 이름 — `FoldCard`, 머리에 한 줄 요약).
 - 회원이 설정 주소로 오면 홈으로 보낸다(종전 그대로) · 측정 `settings_click`(what = nonadmin·go_roster·go_wallet·go_draft·open_schedule·open_video·open_quarters·save_schedule·save_youtube·alias_add·alias_remove·quarter_names·quarter_dates·public·private·admin_panel·approve·reject·disable·reset_password·role_admin·role_member) — 12-19 무렵 2단계.
 
+### 명단 탭 「핵심만」 1단계 (2026-12-05 운영진)
+- 실측(30일): 방문 156명(폰 103 · PC 53) · 운영진 편집(60일) 달별 정규 저장 7 · 선수 삭제 3 · 누르는 측정은 없었다.
+- 맨 위 「가입 N명」은 운영진에게만(회원은 「선수 N명」) · PC 「기록 순위는 리더보드에서」 링크 삭제(바로 위 서브탭과 겹침).
+- 측정 `roster_click`(what = card·filter_team·filter_pos·filter_reset·sort_attendance·sort_name·period·edit·edit_close·add) — 12-19 무렵 2단계(필터 접기·목록 단순화 등).
+
 ### 어드민 가이드는 삭제 (2026-12-05 운영진 「바로 삭제」 — 한 달 1명·3번) — 되살리지 말 것
 - `/guide/admin` 화면·본문(`lib/guide/*`)·그리기(`components/league/guide/*`)를 지웠다. 옛 주소 `/guide/admin` 은 리그 설정으로, `/guide` 는 리그 홈으로 보낸다. 설정 맨 위 바로가기는 명단·월렛·드래프트 세 칸, 「나」 바로가기에서도 뺐다.
 - 이제 기능을 바꿀 때 같이 고칠 가이드는 없다(아래 글의 「가이드도 고친다」는 지난 규칙).
