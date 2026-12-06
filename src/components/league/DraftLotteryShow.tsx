@@ -262,7 +262,7 @@ export default function DraftLotteryShow({
   useEffect(() => {
     if (phase !== 'show') return
     const once = (id: string, at: number, until: number) => { if (t >= at && t < until && !voiced.current.has(id)) { voiced.current.add(id); say(id) } }
-    once('lottery_seat', SEAT_CALL_AT, ARRIVE_AT + 1800)
+    // 「착석해 주세요」(lottery_seat)는 뺐다(2026-12-06 운영진 — 커튼이 걷힌 뒤라 늦다)
     if (paused) once('lottery_ready', PAUSE_AT, Infinity)
     // 2픽부터 — 「이어서 N픽 추첨…버튼을 눌러 주십시오」(파일이 없으면 조용히 건너뜀)
     if (roundPaused && !voiced.current.has(`gate${pauseGate}`)) { voiced.current.add(`gate${pauseGate}`); say(`lottery_pick_${pauseGate + 1}`) }
@@ -286,7 +286,7 @@ export default function DraftLotteryShow({
     : roundPaused ? [`이어서 ${pauseGate + 1}픽 추첨`, '버튼을 눌러 주십시오.']
     : intro ? (t < SEAT_CALL_AT ? null
       : paused ? ['준비되었다면 시작하겠습니다.', '모두 준비되셨다면', '추첨 시작 버튼을 눌러주십시오.']
-      : t < ARRIVE_AT + 1800 ? [`${quarterLabel ? `${quarterLabel} ` : ''}드래프트`, '추첨을 시작합니다.', '준비된 팀장님들은', '모두 착석해주세요.']
+      // 「착석해주세요」 말풍선·목소리는 뺐다(2026-12-06 운영진)
       : t < ODDS_AT ? null
       : t < PAUSE_AT ? oddsLines : ['드래프트 순서 추첨, 시작합니다!'])
     : inRound && !landed ? [`${k + 1}픽 주인공은?`]
@@ -315,6 +315,7 @@ export default function DraftLotteryShow({
       <style>{`
         @keyframes dlsShake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-1.5px)} 75%{transform:translateX(1.5px)} }
         @keyframes dlsJump { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-14%)} }
+        @keyframes dlsDrain { from{transform:scaleX(1)} to{transform:scaleX(0)} }
         @keyframes dlsPop { from{transform:scale(.6);opacity:0} to{transform:scale(1);opacity:1} }
         @keyframes dlsGlow { 0%,100%{box-shadow:0 0 0 0 #ef444499} 50%{box-shadow:0 0 18px 6px #ef4444cc} }
         .dls-nervous{animation:dlsShake .35s linear infinite}
@@ -556,14 +557,11 @@ export default function DraftLotteryShow({
                   </div>
                 )
               })}
-              <p className="col-span-3 text-center text-sm text-[#d1d5db] mt-1 break-keep">탭하여 닫기 · 10초 후 자동 닫힘</p>
-              {/* 총무만 — 결과가 나온 뒤에도 처음부터(2026-12-04 운영진, 실전 세션 포함) */}
-              {onRedo && (
-                <button type="button" onClick={e => { e.stopPropagation(); onRedo() }}
-                  className="col-span-3 justify-self-center min-h-11 px-4 rounded-[var(--mm-radius-ctl)] border border-[#ffffff66] text-[#ffffff] text-sm font-bold whitespace-nowrap cursor-pointer">
-                  ↺ 다시 하기
-                </button>
-              )}
+              {/* 남은 시간 막대 — 다 줄면 지명 화면으로 저절로 넘어간다 · 추첨 끝난 뒤 「다시 하기」는 뺐다(2026-12-06 운영진 — 헷갈린다) */}
+              <div className="col-span-3 mt-2 h-2 rounded-full bg-[#ffffff26] overflow-hidden" aria-hidden>
+                <div className="h-full w-full rounded-full bg-[#fbbf24] origin-left" style={{ animation: `dlsDrain ${AUTO_CLOSE_MS}ms linear forwards` }} />
+              </div>
+              <p className="col-span-3 text-center text-sm text-[#d1d5db] mt-1 break-keep">잠시 뒤 자동으로 넘어가요 · 탭하면 바로</p>
             </div>
           )}
         </div>

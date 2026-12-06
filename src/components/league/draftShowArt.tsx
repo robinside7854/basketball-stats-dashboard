@@ -23,9 +23,11 @@ export function leaderArt(playerId: string | null | undefined, seatIdx: number, 
 }
 
 const imgCache = new Map<string, HTMLImageElement>()
+// 그림을 고쳐 다시 올리면 숫자를 올린다 — 같은 이름이라 기기에 남은 옛 그림을 계속 쓰던 일(2026-12-06 팀장 머리 잘림)
+const ART_VER = '20261206b'
 export function loadImg(url: string) {
   let im = imgCache.get(url)
-  if (!im) { im = new Image(); im.src = url; imgCache.set(url, im) }
+  if (!im) { im = new Image(); im.src = url.includes('?') ? url : `${url}?v=${ART_VER}`; imgCache.set(url, im) }
   return im
 }
 

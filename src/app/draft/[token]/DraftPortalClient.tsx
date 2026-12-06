@@ -1175,15 +1175,7 @@ export default function DraftPortalClient({
     if (!voiceOn || slateShown == null || slateShown < 2 || slateShown > 5) return
     say(`round_${slateShown}`)
   }, [slateShown, voiceOn])
-  // 커튼 대기 화면 멘트(2026-12-04 운영진) — 추첨 전까지 10초 뒤 한 번, 그 뒤 45초마다 번갈아
-  const waitingCurtain = (draftRow?.status === 'lottery_waiting' || draftRow?.status === 'lottery_done') && !draftRow?.race_started_at
-  useEffect(() => {
-    if (!voiceOn || !waitingCurtain) return
-    let n = 0
-    const first = window.setTimeout(() => { say('lottery_wait_1'); n = 1 }, 10_000)
-    const loop = window.setInterval(() => { say(n % 2 ? 'lottery_wait_2' : 'lottery_wait_1'); n++ }, 45_000)
-    return () => { window.clearTimeout(first); window.clearInterval(loop) }
-  }, [voiceOn, waitingCurtain])
+  // 커튼 대기 멘트(lottery_wait_1·2)는 뺐다(2026-12-06 운영진 — 커튼 전 안내는 lottery_open 한 번이면 된다)
   // 배경음악(2026-12-04 운영진) — 커튼 대기 = 신나는 음악 · 추첨 중 = 긴장 음악 · 진행이 시작되면 끈다
   // 2026-12-05 운영진: 커튼 대기도 추첨 음악 하나로(커튼이 걷힐 때 음악이 바뀌지 않게)
   const bgmScene = !voiceOn ? null
