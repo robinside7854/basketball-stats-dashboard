@@ -30,8 +30,12 @@ interface Props {
   picks: Pick[]
   draftOrder: string[]
   method: 'snake' | 'linear'
+  /** 지금까지 지명한 수(league_drafts.total_picks) — 다음 픽 = totalPicks + 1 */
   totalPicks: number
-  currentPickIndex: number              // 0-based; 다음 픽 = currentPickIndex + 1
+  /** 라운드 안 몇 번째(0-based) — 화면 계산엔 쓰지 않는다(전체 순번이 아니다) */
+  currentPickIndex: number
+  /** 뽑을 선수 수 — 라운드·픽 칸을 미리 다 그리는 데 쓴다 */
+  poolSize?: number | null
   status: string
   /** pick_number → 그 픽에 걸린 초. 없으면 소요 시간 칩을 렌더하지 않는다. */
   pickDurations?: Record<number, number>
@@ -49,17 +53,21 @@ interface Props {
   hideOrder?: boolean
 }
 
-export default function DraftScoreboard({ title, teams, picks, draftOrder, method, totalPicks, currentPickIndex, status, pickDurations, autoPickNumbers, hideOrder = false }: Props) {
+export default function DraftScoreboard({ title, teams, picks, draftOrder, method, totalPicks, status, autoPickNumbers, poolSize, hideOrder = false }: Props) {
   const autoSet = new Set(autoPickNumbers ?? [])
   // 라운드 탭(2026-12-03 운영진 「세로로 무한정 쌓지 말고」) — 기본은 지금 라운드, 고르면 그 라운드에 머문다
   const [pickedRound, setPickedRound] = useState<number | null>(null)
   if (draftOrder.length === 0) return null
   const teamMap = Object.fromEntries(teams.map(t => [t.id, t]))
-  const rounds = Math.max(1, Math.ceil(totalPicks / draftOrder.length))
+  // 칸은 픽 순서가 정해지는 순간 끝까지 미리 그린다(2026-12-06 운영진) — 뽑기 전엔 이름 없는 빈칸
+  const done = Math.max(totalPicks, picks.length)
+  const slotCount = Math.max(done + (status === 'in_progress' ? 1 : 0), poolSize ?? 0)
+  const rounds = Math.max(1, Math.ceil(slotCount / draftOrder.length))
   const picksByNumber = new Map<number, Pick>()
   for (const p of picks) picksByNumber.set(p.pick_number, p)
-  const currentPickNumber = status === 'in_progress' ? currentPickIndex + 1 : -1
-  const liveRound = status === 'in_progress' ? Math.min(rounds, Math.floor(currentPickIndex / draftOrder.length) + 1) : 1
+  // ⚠ current_pick_index 는 「라운드 안 몇 번째」다 — 전체 순번은 지명 수 + 1(종전엔 1라운드 칸이 번쩍였다)
+  const currentPickNumber = status === 'in_progress' ? done + 1 : -1
+  const liveRound = status === 'in_progress' ? Math.min(rounds, Math.floor(done / draftOrder.length) + 1) : 1
   const shownRound = Math.min(rounds, pickedRound ?? liveRound)
 
   return (
@@ -134,7 +142,7 @@ export default function DraftScoreboard({ title, teams, picks, draftOrder, metho
                 <button key={r} type="button" role="tab" aria-selected={on}
                   onClick={() => setPickedRound(r === liveRound ? null : r)}
                   className={`min-h-11 min-w-11 px-2 rounded-lg border tabular-nums text-sm font-black whitespace-nowrap cursor-pointer ${on ? 'bg-amber-400 text-[#111] border-amber-300' : 'bg-[#111114] text-amber-100 border-amber-800/60'}`}>
-                  {r}{r === liveRound && status === 'in_progress' && <span className="ml-1 inline-block w-2 h-2 rounded-full bg-red-500 align-middle" aria-label="진행 중" />}
+                  {r}
                 </button>
               )
             })}
@@ -155,7 +163,7 @@ export default function DraftScoreboard({ title, teams, picks, draftOrder, metho
               >
                 {orderForRound.map((teamId, i) => {
                   const pickNumber = (round - 1) * draftOrder.length + i + 1
-                  if (pickNumber > totalPicks) return null
+                  if (pickNumber > slotCount) return null
                   const team = teamMap[teamId]
                   const pick = picksByNumber.get(pickNumber)
                   const isCurrent = pickNumber === currentPickNumber

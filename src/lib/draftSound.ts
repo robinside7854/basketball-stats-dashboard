@@ -3,7 +3,7 @@
 // 사회자 목소리와 같은 스위치(league_drafts.voice_on)로 켜고 끈다. 목소리보다 작게 튼다.
 
 type Bgm = 'bgm_wait' | 'bgm_lottery' | 'bgm_draft'
-export type Sfx = 'curtain' | 'drumroll' | 'cheer' | 'lottery_result' | 'pick' | 'buzzer'
+export type Sfx = 'curtain' | 'drumroll' | 'cheer' | 'lottery_result' | 'lottery_ball' | 'pick' | 'buzzer'
 
 let bgm: HTMLAudioElement | null = null
 let bgmId: Bgm | null = null

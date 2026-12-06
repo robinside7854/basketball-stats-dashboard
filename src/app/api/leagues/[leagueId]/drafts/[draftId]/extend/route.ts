@@ -8,7 +8,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/admin'
 import { verifyDraftCode } from '@/lib/leagueDraftAuth'
-import { EXTENSION_SECONDS, MAX_EXTENSIONS } from '@/lib/draftTimer'
+import { EXTENSION_SECONDS, MAX_EXTENSIONS, AUTOPICK_GRACE_SECONDS } from '@/lib/draftTimer'
 
 interface DraftRow {
   id: string
@@ -69,6 +69,10 @@ export async function POST(
   }
 
   const now = Date.now()
+  // 시간 초과 뒤 유예(자동 픽 전)에도 연장할 수 있다 — 유예가 끝나 자동 픽이 도는 중이면 막는다
+  if (now > new Date(d.pick_deadline).getTime() + AUTOPICK_GRACE_SECONDS * 1000) {
+    return NextResponse.json({ error: '시간이 지나 자동 픽 중입니다' }, { status: 409 })
+  }
   const base = d.pick_deadline ? Math.max(new Date(d.pick_deadline).getTime(), now) : now
   const nextDeadline = new Date(base + EXTENSION_SECONDS * 1000).toISOString()
   const nextExt = { ...(d.extensions_used ?? {}), [body.team_id]: used + 1 }

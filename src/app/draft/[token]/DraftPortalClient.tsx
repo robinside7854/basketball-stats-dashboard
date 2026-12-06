@@ -1436,6 +1436,7 @@ export default function DraftPortalClient({
               totalPicks={draft.total_picks}
               currentPickIndex={draft.current_pick_index}
               status={draft.status}
+              poolSize={state?.pool_size ?? null}
               pickDurations={pickDurations}
               autoPickNumbers={autoPickNumbers}
               // 완료된 드래프트를 코드 없이 보는 사람(대외 열람)에게는 픽 순서를 감춘다.
@@ -1447,7 +1448,7 @@ export default function DraftPortalClient({
               picks={state?.picks ?? []}
               draftOrder={draft.draft_order}
               poolSize={state?.pool_size ?? null}
-              pickDurations={pickDurations}
+              leaders={state?.leaders ?? []}
             />
                 )}
               </div>
@@ -2023,8 +2024,10 @@ function LotteryDoneScreen({ teams, draftOrder, odds, isSupervisor, onStartDraft
   )
 }
 
-function TeamPickRoster({ teams, picks, draftOrder, poolSize, pickDurations }: {
+export function TeamPickRoster({ teams, picks, draftOrder, poolSize, leaders }: {
   teams: Team[]
+  /** 팀장 — 팀마다 맨 위 자리에 미리 그린다(2026-12-06 운영진) */
+  leaders?: LeaderRow[]
   picks: Pick[]
   draftOrder: string[]
   /** 풀 인원 — 팀당 몇 칸을 미리 그릴지(라운드 수) 계산에 쓴다 */
@@ -2083,6 +2086,16 @@ function TeamPickRoster({ teams, picks, draftOrder, poolSize, pickDurations }: {
                   채워지는 칸은 key(pick_number)가 새로 생기며 마운트되므로 CSS 애니메이션이 1회만 돈다.
                   JS 타이머 없음. */}
               <div className="space-y-1">
+                {(() => {
+                  const ld = leaders?.find(l => l.team_id === t.id)
+                  return (
+                    <div className="flex items-center gap-1.5 min-w-0 rounded bg-[var(--mm-panel-alt)] border border-[var(--mm-rule)] px-2 py-1">
+                      <Crown size={14} aria-hidden className="w-9 shrink-0 text-[var(--mm-yellow-strong)]" />
+                      <span className="text-[var(--mm-ink)] font-bold flex-1 truncate text-sm sm:text-base min-w-0 break-keep">{ld?.leader_player_name ?? '팀장'}</span>
+                      <span className="text-sm text-[var(--mm-muted)] shrink-0 whitespace-nowrap">팀장</span>
+                    </div>
+                  )
+                })()}
                 {list.map(p => {
                   return (
                     <div key={p.pick_number} className="dp-slot-in flex items-center gap-1.5 min-w-0">

@@ -207,7 +207,8 @@ export default function DraftPickModal({
           type="button"
           onClick={onExtend}
           // 시계 시작 전 연장은 서버가 409 로 막는다 — 누를 수 있게 두면 실패 토스트만 뜬다
-          disabled={extLeft === 0 || extending || inGrace || clockPending}
+          // 시간 초과 뒤 유예 10초에도 쓸 수 있다(2026-12-06 운영진) — 지금부터 15초가 붙는다
+          disabled={extLeft === 0 || extending || clockPending}
           className="mm-press shrink-0 min-h-11 px-2.5 inline-flex items-center gap-1 rounded-[var(--mm-radius-ctl)] bg-[var(--mm-panel-alt)] hover:brightness-95 text-[var(--mm-ink)] border border-[var(--mm-rule)] text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
           aria-label={`픽 시간 ${EXTENSION_SECONDS}초 연장, ${extLeft}회 남음`}
         >
@@ -384,7 +385,7 @@ export default function DraftPickModal({
       {/* 총무 안내 — 오른쪽 아래 빈 자리에 김민수 총무 + 말풍선(2026-12-04 운영진). 누름은 통과
           10초 남으면 「+15초」 연장을 소개한다(남은 횟수가 있을 때) */}
       {roundNumber != null && pickInRound != null && (() => {
-        const hint = !viewOnly && !clockPending && !inGrace && remainingSeconds != null && remainingSeconds <= 10 && extLeft > 0
+        const hint = !viewOnly && !clockPending && (inGrace || (remainingSeconds != null && remainingSeconds <= 10)) && extLeft > 0
         return (
           <div aria-live="polite" className="pointer-events-none absolute right-2 bottom-2 flex flex-col items-end" style={{ marginBottom: 'env(safe-area-inset-bottom)' }}>
             <div key={hint ? 'hint' : 'pick'} className={`relative mr-10 rounded-xl px-3 py-1.5 text-sm font-black whitespace-nowrap ${hint ? 'bg-[var(--mm-yellow)] text-[var(--mm-black)]' : 'bg-[var(--mm-black)] text-[#ffffff]'}`}>

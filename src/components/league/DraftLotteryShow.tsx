@@ -11,6 +11,7 @@ import { Fragment, useState, useEffect, useRef, useCallback, useMemo, useSyncExt
 import { say, isSpeaking, subscribeSpeaking } from '@/lib/draftVoice'
 import { Loader2, Play } from 'lucide-react'
 import { playDrumroll, primeAudio } from '@/lib/draftSounds'
+import { playSfx } from '@/lib/draftSound'
 import BgmVolumeControl from './BgmVolumeControl'
 import { HostTag, Sprite, usePreload, pingpong, leaderArt, ART, PLAYER_ART } from './draftShowArt'
 
@@ -62,6 +63,8 @@ const BANNER_ORDER = ['락다운', '챗지피지기', '빅현욱']
 // 팀장 자리 가로 위치(%) — 2026-12-06 운영진 「조금 좁게」(종전 20~80% → 24~76%)
 const seatX = (slot: number, n: number) => n === 1 ? 50 : 24 + (52 / (n - 1)) * slot
 const BALL_SHOW_MS = 2900      // 뽑힌 공 — 관을 굴러 나와(ROLL_MS) 가운데 크게 보이는 시간(라운드 남은 3초 안)
+const FLY_AT_MS = 2000         // 가운데에서 잠깐 보인 뒤 팀장에게 날아가기 시작(2026-12-06 운영진)
+const FLY_MS = 700              // 팀장 자리까지 날아가는 시간
 const ROLL_MS = 700            // 공이 추첨기 관을 타고 굴러 나오는 시간(2026-12-04 5단계)
 // 1픽만 더 오래 섞는다(2026-12-04 5단계 「긴장감」) — 모든 기기가 같은 시각표를 쓰도록 상수로 둔다
 const FIRST_EXTRA_MS = 2500
@@ -204,6 +207,8 @@ export default function DraftLotteryShow({
     soundRef.current = key
     try {
       if (key.startsWith('drum')) playDrumroll()
+      // 추첨 공이 나올 때 「또르르 · 띠링」(ElevenLabs, 2026-12-06 운영진)
+      else if (key.startsWith('land')) playSfx('lottery_ball', 0.6)
       // 공이 떨어질 때 「쨍」 팡파레는 뺐다(2026-12-05 운영진 — 추첨은 두구두구만)
       // 공이 떨어질 때·끝 째깍도 없음 — 끝 소리는 결과 목록이 뜰 때 한 번(2026-12-06 운영진, onResult 쪽 lottery_result)
     } catch { /* ignore */ }
@@ -416,13 +421,21 @@ export default function DraftLotteryShow({
               // ② 관 끝에서 떠올라 가운데 크게
               const g = Math.min(1, (ballT - ROLL_MS) / 600)
               const e = 1 - (1 - g) ** 3
-              const fade = ballT > BALL_SHOW_MS - 400 ? (BALL_SHOW_MS - ballT) / 400 : 1
               const [sx, sy] = CHUTE[2]
+              // ③ 잠깐 보인 뒤 그 팀장 품으로 날아가 작아진다(2026-12-06 운영진)
+              const seatIdx = seats.findIndex(x => x.id === order[k])
+              const tx = seatIdx >= 0 ? seatX(seatIdx, seats.length) : 50
+              const f = Math.max(0, Math.min(1, (ballT - FLY_AT_MS) / FLY_MS))
+              const fe = f * f * (3 - 2 * f)
+              const fade = ballT > BALL_SHOW_MS - 200 ? (BALL_SHOW_MS - ballT) / 200 : 1
+              const cx = sx + (50 - sx) * e, cy = sy + (40 - sy) * e, size = 4.5 + 47.5 * e
+              const left = cx + (tx - cx) * fe, top = cy + (78 - cy) * fe
+              const sz = size + (5 - size) * fe
               return (
                 <div aria-live="polite" className="absolute z-[42] pointer-events-none flex items-center justify-center rounded-full aspect-square"
-                  style={{ left: `${sx + (50 - sx) * e}%`, top: `${sy + (40 - sy) * e}%`, height: `${4.5 + 47.5 * e}%`, transform: 'translate(-50%,-50%)', opacity: fade,
+                  style={{ left: `${left}%`, top: `${top}%`, height: `${sz}%`, transform: 'translate(-50%,-50%)', opacity: fade,
                     background: 'radial-gradient(circle at 35% 30%, #ffffffcc 0 12%, var(--mm-panel-alt) 40%)', border: '3px solid var(--mm-rule)', boxShadow: '0 0 40px 8px #fde68a88' }}>
-                  <span className="font-black text-center leading-tight whitespace-nowrap px-2" style={{ color: 'var(--mm-ink)', fontSize: `${0.6 + 1.6 * e}rem` }}>
+                  <span className="font-black text-center leading-tight whitespace-nowrap px-2" style={{ color: 'var(--mm-ink)', fontSize: `${(0.6 + 1.6 * e) * (1 - fe * 0.9)}rem`, opacity: 1 - fe }}>
                     <span className="block" style={{ fontSize: '0.6em' }}>{k + 1}픽</span>{ballTeam.name}
                   </span>
                 </div>

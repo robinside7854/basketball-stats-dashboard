@@ -259,7 +259,7 @@ export default function DraftFinalResult({ open, onClose, title, teams, picks, d
                     )}
                     <h3 className="text-base sm:text-lg lg:text-xl font-black text-[#ffffff] truncate break-keep min-w-0">{t.name}</h3>
                     <span className="ml-auto flex items-center gap-2 shrink-0">
-                      {typeof teamAvgSec[t.id] === 'number' && (
+                      {!hideOrder && typeof teamAvgSec[t.id] === 'number' && (
                         <span className="text-sm font-mono tabular-nums text-[#e5e7eb]">평균 {formatSec(teamAvgSec[t.id])}</span>
                       )}
                       <span className="text-xs sm:text-sm font-mono tabular-nums text-[#e5e7eb]">{totalMembers}명</span>
