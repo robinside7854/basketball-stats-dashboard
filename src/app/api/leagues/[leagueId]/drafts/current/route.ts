@@ -42,6 +42,8 @@ interface DraftRow {
   /** 추첨 레이스 출발 시각 — NULL 이면 아직 팁오프 대기 (migration 118) */
   race_started_at: string | null
   draw_started_at: string | null
+  /** 2픽부터 총무가 누른 시각들 (migration 150) */
+  draw_next_at: string[] | null
   pick_deadline: string | null
   extensions_used: Record<string, number>
   /** 리허설 세션 — 분기 소속·팀장을 리그에 반영하지 않는다 (migration 115) */
@@ -50,7 +52,7 @@ interface DraftRow {
   test_leaders: Record<string, string> | null
 }
 
-const DRAFT_COLS = 'id, quarter_id, status, draft_order, current_pick_index, current_round, total_picks, method, started_at, completed_at, pick_seconds, ready_state, lottery_odds, lottery_done, race_started_at, draw_started_at, pick_deadline, extensions_used, is_test, test_leaders, applied_at, voice_on'
+const DRAFT_COLS = 'id, quarter_id, status, draft_order, current_pick_index, current_round, total_picks, method, started_at, completed_at, pick_seconds, ready_state, lottery_odds, lottery_done, race_started_at, draw_started_at, draw_next_at, pick_deadline, extensions_used, is_test, test_leaders, applied_at, voice_on'
 /** 서버 자동 지명은 화면들의 자동 지명(유예 끝 +0~2초)보다 조금 늦게 — 화면이 먼저 하면 그걸로 끝난다 */
 const SERVER_AUTOPICK_EXTRA_MS = 3_000
 
@@ -82,7 +84,7 @@ function versionOf(d: DraftRow | null): string {
   const x = d as DraftRow & { applied_at?: string | null; voice_on?: boolean | null }
   return [
     d.id, d.status, d.total_picks, d.current_pick_index, d.current_round, d.pick_deadline ?? '',
-    JSON.stringify(d.ready_state ?? {}), d.lottery_done ? 1 : 0, d.race_started_at ?? '', d.draw_started_at ?? '',
+    JSON.stringify(d.ready_state ?? {}), d.lottery_done ? 1 : 0, d.race_started_at ?? '', d.draw_started_at ?? '', (d.draw_next_at ?? []).join(','),
     d.completed_at ?? '', x.applied_at ?? '', x.voice_on ? 1 : 0, d.pick_seconds,
     JSON.stringify(d.extensions_used ?? {}), JSON.stringify(d.lottery_odds ?? {}), JSON.stringify(d.test_leaders ?? {}),
     (d.draft_order ?? []).join(','),

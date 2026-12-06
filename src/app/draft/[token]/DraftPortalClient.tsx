@@ -69,6 +69,7 @@ interface DraftState {
     /** 추첨 레이스 출발 시각 — null 이면 팁오프 대기 (migration 118) */
     race_started_at?: string | null
     draw_started_at?: string | null
+    draw_next_at?: string[] | null
     pick_deadline: string | null
     extensions_used: Record<string, number>
     /** 리허설 세션 — 픽·팀장이 리그(분기 소속)에 반영되지 않는다 (migration 115) */
@@ -776,6 +777,24 @@ export default function DraftPortalClient({
     }
   }
 
+  /** 2픽부터 「N픽 추첨」(2026-12-06 운영진) — round = 1(2픽) · 2(3픽) … */
+  async function startDrawNext(round: number) {
+    if (!auth || auth.role !== 'supervisor') return
+    try {
+      const r = await fetch(`/api/leagues/${leagueId}/drafts/${draftId}/lottery/go`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Draft-Code': auth.plain },
+        body: JSON.stringify({ stage: 'next', round }),
+      })
+      const data = await r.json().catch(() => ({}))
+      if (!r.ok) toast.error((data as { error?: string }).error ?? '추첨 실패')
+    } catch {
+      toast.error('연결이 끊겼어요. 다시 눌러 주세요')
+    } finally {
+      fetchState()
+    }
+  }
+
   async function startRace() {
     if (!auth || auth.role !== 'supervisor') return
     try { primeAudio() } catch { /* ignore */ }
@@ -1148,11 +1167,11 @@ export default function DraftPortalClient({
     prefetchVoice([...(state?.teams ?? []).map(t => `team_${t.id}`), ...poolKey.split(',').filter(Boolean).map(id => `player_${id}`), 'auto_pick', 'pick_made'])
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [voiceOn, liveStatus, poolKey])
-  const voicePrevRef = useRef<{ id: string; status: string; race: string | null; draw: string | null; deadline: string | null; picks: number; round: number; clockKey: string | null } | null>(null)
+  const voicePrevRef = useRef<{ id: string; status: string; race: string | null; draw: string | null; next: number; deadline: string | null; picks: number; round: number; clockKey: string | null } | null>(null)
   useEffect(() => {
     const d = state?.draft
     if (!d) return
-    const cur = { id: d.id, status: d.status, race: d.race_started_at ?? null, draw: d.draw_started_at ?? null, deadline: d.pick_deadline ?? null, picks: d.total_picks, round: d.current_round, clockKey: voicePrevRef.current?.clockKey ?? null }
+    const cur = { id: d.id, status: d.status, race: d.race_started_at ?? null, draw: d.draw_started_at ?? null, next: (d.draw_next_at ?? []).length, deadline: d.pick_deadline ?? null, picks: d.total_picks, round: d.current_round, clockKey: voicePrevRef.current?.clockKey ?? null }
     const prev = voicePrevRef.current
     voicePrevRef.current = cur
     // 다른 세션(분기)으로 바뀐 첫 순간은 「바뀜」이 아니다 — 지난 분기를 열 때 완료 안내가 울렸다(2026-12-03)
@@ -1174,6 +1193,8 @@ export default function DraftPortalClient({
     // 커튼이 걷히고 총무가 들어선 뒤 첫 멘트(2026-12-04 운영진)
     if (!prev.race && cur.race && (cur.status === 'lottery_waiting' || cur.status === 'lottery_done')) playSfx('curtain')
     if (!prev.draw && cur.draw && (cur.status === 'lottery_waiting' || cur.status === 'lottery_done')) say('lottery_go')  // 두 번째 「추첨 시작」 — 총무가 버튼을 누르는 때
+    // 2픽부터 버튼을 누른 때(2026-12-06 운영진) — 「N픽 주인공은…」(녹음 파일이 있을 때만)
+    if (cur.next > prev.next && cur.status === 'lottery_done') say(`lottery_go_${cur.next + 1}`)
     // 추첨 완료 안내는 결과 목록이 화면에 뜬 순간에 한다(DraftLotteryReveal onResult, 2026-12-03 운영진)
     if (cur.picks > prev.picks) {
       const latest = [...(state?.picks ?? [])].sort((a, b) => b.pick_number - a.pick_number)[0]
@@ -1758,6 +1779,8 @@ export default function DraftPortalClient({
           drawStartedAt={state.draft.draw_started_at ?? null}
           clockOffsetMs={serverOffsetMsRef.current}
           onDraw={startDraw}
+          drawNextAt={state.draft.draw_next_at ?? []}
+          onDrawNext={startDrawNext}
           chatSide={!!auth}
           title={`${year ?? new Date().getFullYear()}${quarter ? ` Q${quarter}` : ''} DRAFT`}
           quarterLabel={year && quarter ? `${year}년 ${quarter}분기` : ''}

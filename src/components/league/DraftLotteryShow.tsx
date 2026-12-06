@@ -3,10 +3,12 @@
 //   ① 커튼이 열리며 총무(정장)가 등장 · 앞줄 의자에 정장 차림 팀장들이 긴장한 채 앉아 있다
 //   ② 총무가 단상의 버튼을 누른다 → 불이 꺼지고 조명이 팀장들을 번갈아 비춘다(두구두구)
 //   ③ 조명이 멈춘 팀장 = 이번 순위, 환호 · 다시 버튼 → 다음 순위 · 마지막 남은 팀장은 좌절로 끝
+//   (2026-12-06 운영진) 1픽 뒤 2픽도 총무가 버튼을 다시 눌러야 돈다 — 누른 시각은 drawNextAt[0]·[1]…
+//   나레이션이 나오는 동안은 단추를 잠근다(누르면 다음 멘트가 줄 서서 밀렸다)
 // 순서는 서버가 이미 정했다(order). 화면은 「출발」 시각(raceStartedAt)부터 흐른 시간만 보고
 // 그리므로 모든 기기에서 같은 장면이 같은 때 나온다.
-import { Fragment, useState, useEffect, useRef, useCallback, useMemo, type MouseEvent } from 'react'
-import { say } from '@/lib/draftVoice'
+import { Fragment, useState, useEffect, useRef, useCallback, useMemo, useSyncExternalStore, type MouseEvent } from 'react'
+import { say, isSpeaking, subscribeSpeaking } from '@/lib/draftVoice'
 import { Loader2, Play } from 'lucide-react'
 import { playDrumroll, playBeep, primeAudio } from '@/lib/draftSounds'
 import BgmVolumeControl from './BgmVolumeControl'
@@ -57,6 +59,8 @@ const AUTO_CLOSE_MS = 10_000
 /** 무대 그림 현수막 순서(왼쪽부터) — 그림을 바꾸면 같이 고친다 */
 const BANNER_ORDER = ['락다운', '챗지피지기', '빅현욱']
 
+// 팀장 자리 가로 위치(%) — 2026-12-06 운영진 「조금 좁게」(종전 20~80% → 24~76%)
+const seatX = (slot: number, n: number) => n === 1 ? 50 : 24 + (52 / (n - 1)) * slot
 const BALL_SHOW_MS = 2900      // 뽑힌 공 — 관을 굴러 나와(ROLL_MS) 가운데 크게 보이는 시간(라운드 남은 3초 안)
 const ROLL_MS = 700            // 공이 추첨기 관을 타고 굴러 나오는 시간(2026-12-04 5단계)
 // 1픽만 더 오래 섞는다(2026-12-04 5단계 「긴장감」) — 모든 기기가 같은 시각표를 쓰도록 상수로 둔다
@@ -72,7 +76,12 @@ type Phase = 'wait' | 'show' | 'list'
 
 export default function DraftLotteryShow({
   order, odds, teams, onClose, onResult, raceStartedAt, canStart = false, onStart, leaders = {}, onRedo, title, chatSide = false, drawStartedAt = null, onDraw, quarterLabel = '', clockOffsetMs = 0,
-}: Props & { clockOffsetMs?: number; quarterLabel?: string; onRedo?: () => void; title?: string; chatSide?: boolean; drawStartedAt?: string | null;  onDraw?: () => void | Promise<void> }) {
+  drawNextAt = [], onDrawNext,
+}: Props & { clockOffsetMs?: number; quarterLabel?: string; onRedo?: () => void; title?: string; chatSide?: boolean; drawStartedAt?: string | null;  onDraw?: () => void | Promise<void>
+  /** 2픽부터 총무가 누른 시각(라운드 1 = [0]) */
+  drawNextAt?: string[] | null
+  /** 다음 픽 추첨 누르기 — round = 1(2픽) · 2(3픽) … */
+  onDrawNext?: (round: number) => void | Promise<void> }) {
   const teamMap = useMemo(() => Object.fromEntries(teams.map(t => [t.id, t])), [teams])
   // 자리 순서 = 팀 목록 순서(추첨 순서로 앉히면 결과가 미리 보인다)
   // 처음 자리 = 무대 현수막 순서(그림 public/draft-show/studio.png 왼쪽부터, 2026-12-04 운영진) — 팀장이 자기 현수막 아래 앉는다.
@@ -97,10 +106,35 @@ export default function DraftLotteryShow({
   const drawMs = drawStartedAt ? Date.parse(drawStartedAt) : null
   // 서버 시계에 맞춘 지금(기기마다 시계가 달라 장면이 어긋나지 않게)
   const sNow = now + (clockOffsetMs ?? 0)
-  const rawT = startMs == null ? -1 : sNow - startMs
-  const t = startMs == null ? -1 : drawMs == null ? Math.min(rawT, PAUSE_AT) : PAUSE_AT + Math.max(0, sNow - drawMs)
-  const paused = startMs != null && drawMs == null && rawT >= PAUSE_AT
+  // 멈춤 자리(문) — ① 안내 끝(PAUSE_AT)에서 첫 「추첨 시작」 ② 라운드 i(2픽~) 시작 직전에서 「i+1픽 추첨」
+  //   문에 닿았는데 아직 안 눌렸으면 그 자리에 멈춘다. 눌렸으면 누른 순간부터 다시 흐른다.
+  const nextKey = (drawNextAt ?? []).join('|')
+  const gates = useMemo(() => {
+    const nextMs = nextKey ? nextKey.split('|').map(x => Date.parse(x)) : []
+    return [{ at: PAUSE_AT, press: drawMs },
+      ...Array.from({ length: Math.max(0, rounds - 1) }, (_, j) => ({ at: roundStart(j + 1) - 1, press: Number.isFinite(nextMs[j]) ? nextMs[j] : null }))]
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drawMs, nextKey, rounds, extra])
+  let t = -1
+  let pauseGate = -1
+  let pausedFor = 0
+  if (startMs != null) {
+    let base = startMs
+    t = sNow - base
+    for (let g = 0; g < gates.length; g++) {
+      const G = gates[g]
+      if (t < G.at) break
+      if (G.press == null) { pauseGate = g; pausedFor = t - G.at; t = G.at; break }
+      base = Math.max(G.press, base + G.at) - G.at
+      t = sNow - base
+    }
+  }
+  // 멈춘 동안에도 사람들의 반복 동작은 계속 움직이게 쓰는 시각
+  const animT = t + pausedFor
+  const paused = pauseGate === 0
+  const roundPaused = pauseGate >= 1
   const [drawing, setDrawing] = useState(false)
+  const speaking = useSyncExternalStore(subscribeSpeaking, isSpeaking, () => false)
 
   // 최신 함수를 부른다(처음 그린 때의 함수에 굳지 않게)
   const onResultRef = useRef(onResult)
@@ -119,7 +153,6 @@ export default function DraftLotteryShow({
     }
     // 화면이 먼저 닫히면 이 시계도 끈다(2026-12-04 점검 — 옛 추첨 화면의 시계가 새로 연 추첨 화면을 닫았다)
     closeTimerRef.current = window.setTimeout(() => onCloseRef.current(), AUTO_CLOSE_MS)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   useEffect(() => () => { if (closeTimerRef.current != null) window.clearTimeout(closeTimerRef.current) }, [])
 
@@ -138,9 +171,9 @@ export default function DraftLotteryShow({
     if (startMs == null) return
     if (lateRef.current === null && t >= 0) lateRef.current = t >= total
     // 동작 줄이기 기기도 총무가 「추첨 시작」을 누른 뒤에만 결과를 보인다
-    if (reduced) { if (drawMs == null) return; const id = setTimeout(finish, 800); return () => clearTimeout(id) }
+    if (reduced) { if (gates.some(g => g.press == null)) return; const id = setTimeout(finish, 800); return () => clearTimeout(id) }
     if (t >= total) finish()
-  }, [t, total, startMs, drawMs, reduced, finish])
+  }, [t, total, startMs, gates, reduced, finish])
 
   // ── 지금 장면 계산 ──
   const intro = t < INTRO_MS
@@ -186,7 +219,7 @@ export default function DraftLotteryShow({
 
   function handleStart(e: MouseEvent) {
     e.stopPropagation()
-    if (!onStart || starting) return
+    if (!onStart || starting || speaking) return
     setStarting(true)
     try { primeAudio() } catch { /* ignore */ }
     // 서버가 거절하거나 연결이 끊기면 단추를 다시 살린다(2026-12-04 점검 — 도는 표시만 남아 새로고침해야 했다)
@@ -201,17 +234,18 @@ export default function DraftLotteryShow({
   const walking = phase === 'show' && hostIn > 0 && hostIn < 1
   const endT = t - roundStart(rounds)
   // 총무 동작 — 입장(가만히) → 인사(말하기) → 라운드마다 버튼 → 두구두구 동안 말하기 → 당첨 발표 → 끝: 박수 → 결과 소개
-  const hostT = Math.max(0, t)
+  const hostT = Math.max(0, animT)
   const pressT = drawMs == null ? -1 : t - PAUSE_AT
   const pressing = intro && pressT >= 0 && pressT < PRESS_SHOW_MS
   const hostSrc = walking || phase === 'wait' ? 'host-idle'
-    : paused ? 'host-present'
+    : paused || roundPaused ? 'host-present'
     : pressing ? 'host-press'
     : intro ? 'host-talk'
     : inRound ? (rt < 1200 ? 'host-press' : landed ? 'host-announce' : 'host-talk')
     : endT < 2400 ? 'host-clap' : 'host-present'
   const hostPick = (n: number) => {
     if (walking || phase === 'wait') return 0
+    if (roundPaused) return pingpong(Math.floor(hostT / 70), 0, n - 1)
     if (pressing) return pressT / PRESS_SHOW_MS * n
     if (inRound && rt < 1200) return rt / 1200 * n
     if (inRound && landed) { const i = Math.floor((rt - PRESS_MS - drum) / 60); return i < n ? i : pingpong(i - n, Math.floor(n * 0.6), n - 1) }
@@ -226,7 +260,9 @@ export default function DraftLotteryShow({
     const once = (id: string, at: number, until: number) => { if (t >= at && t < until && !voiced.current.has(id)) { voiced.current.add(id); say(id) } }
     once('lottery_seat', SEAT_CALL_AT, ARRIVE_AT + 1800)
     if (paused) once('lottery_ready', PAUSE_AT, Infinity)
-  }, [t, paused, phase])
+    // 2픽부터 — 「이어서 N픽 추첨…버튼을 눌러 주십시오」(파일이 없으면 조용히 건너뜀)
+    if (roundPaused && !voiced.current.has(`gate${pauseGate}`)) { voiced.current.add(`gate${pauseGate}`); say(`lottery_pick_${pauseGate + 1}`) }
+  }, [t, paused, roundPaused, pauseGate, phase])
   usePreload(['studio-core', 'spotlight', 'chair', ...seats.flatMap(s => { const id = leaders[s.id]?.id; return id && PLAYER_ART.has(id) ? [`p-${id}-arrive`, `p-${id}-walk`] : [] }), 'host-idle', 'host-talk', 'host-press', 'host-announce', 'host-clap', 'host-present', 'lottery-machine',
     ...seats.flatMap((s, i) => ['nervous', 'think', 'fold', 'cheer', 'clap', 'slump', 'clutch'].map(m => leaderArt(leaders[s.id]?.id, i, m)))])
   const lastId = order[order.length - 1]
@@ -241,10 +277,9 @@ export default function DraftLotteryShow({
     ? ['추첨 확률은 모든 팀 같아요', `팀마다 ${pct(oddsVals[0] ?? 0)}`]
     : ['추첨 확률 안내', ...seats.map((s, i) => `${s.name} ${pct(oddsVals[i])}`)]
   // 총무 말풍선 순서(2026-12-04 운영진): 커튼 → 입장 → 확률 안내 → 시작 → 라운드마다 → 결과 → 스네이크 설명
-  const snake = order.map(id => teamMap[id]?.name ?? '')
-  const hostLines: string[] | null = phase === 'list'
-    ? ['픽 순서는 스네이크 방식', `1라운드 ${snake.join(' → ')}`, `2라운드 ${[...snake].reverse().join(' → ')}`]
-    : phase !== 'show' ? null
+  // 결과 화면의 스네이크 설명은 위 도식(SnakeBoard)이 맡는다(2026-12-06 운영진)
+  const hostLines: string[] | null = phase !== 'show' ? null
+    : roundPaused ? [`이어서 ${pauseGate + 1}픽 추첨`, '버튼을 눌러 주십시오.']
     : intro ? (t < SEAT_CALL_AT ? null
       : paused ? ['준비되었다면 시작하겠습니다.', '모두 준비되셨다면', '추첨 시작 버튼을 눌러주십시오.']
       : t < ARRIVE_AT + 1800 ? [`${quarterLabel ? `${quarterLabel} ` : ''}드래프트`, '추첨을 시작합니다.', '준비된 팀장님들은', '모두 착석해주세요.']
@@ -254,9 +289,12 @@ export default function DraftLotteryShow({
     : landed ? [`${k + 1}픽 · ${teamMap[order[k]]?.name ?? ''}!`]
     : ['추첨 끝! 순서 확정']
 
+  // 무대 아래 남길 높이 — 추첨 단추가 나오는 동안(첫 시작 대기부터 끝까지) 같은 크기로 둔다(라운드마다 무대가 들썩이지 않게)
+  const stageGap = phase === 'list' ? 330 : paused || (phase === 'show' && drawMs != null) ? 260 : 190
   let headline = '추첨 대기'
   if (phase === 'show') {
     if (intro) headline = t < ARRIVE_AT ? '총무 입장' : t < ODDS_AT ? '팀장 입장' : '추첨 준비'
+    else if (roundPaused) headline = `${pauseGate + 1}픽 추첨 대기`
     else if (inRound && !landed) headline = `${k + 1}픽 추첨 중`
     else if (landed) headline = `${k + 1}픽 · ${teamMap[order[k]]?.name ?? ''}`
     else headline = `${order.length}픽 · ${teamMap[lastId]?.name ?? ''}`
@@ -306,12 +344,16 @@ export default function DraftLotteryShow({
           {/* ── 한 장면 — 드래프트 스튜디오 배경 위에 총무 · 팀장 · 관중 ──
               배경 384×288(4:3) 기준 좌표: 무대 바닥 y≈0.66 · 단상 x≈0.50 · 앞쪽 빈 바닥 y≈0.95 */}
           <div className="relative w-full aspect-[4/3] mx-auto overflow-hidden rounded-2xl"
-            style={{ transform: shakeAmt > 0 ? `translate(${(Math.sin(t / 27) * 0.5 * shakeAmt).toFixed(3)}%, ${(Math.cos(t / 21) * 0.4 * shakeAmt).toFixed(3)}%)` : undefined, maxWidth: `calc((100dvh - ${phase === 'list' ? 330 : paused ? 260 : 190}px) * 4 / 3)` }}>
+            style={{ transform: shakeAmt > 0 ? `translate(${(Math.sin(t / 27) * 0.5 * shakeAmt).toFixed(3)}%, ${(Math.cos(t / 21) * 0.4 * shakeAmt).toFixed(3)}%)` : undefined, maxWidth: `calc((100dvh - ${stageGap}px) * 4 / 3)` }}>
             {/* 배경 — 살짝 흐리고 어둡게(인물 4명이 앞으로 나오게) */}
             {/* 그림 양옆의 흐린 띠는 잘라 냈다(studio-core = 가운데 4:3, 2026-12-04 운영진 「경계선이 불편」) · 가장자리는 검정으로 부드럽게 */}
             <div aria-hidden className="absolute inset-0"
               style={{ backgroundImage: `url(${ART}/studio-core.png)`, backgroundSize: '100% 100%' }} />
             <div aria-hidden className="absolute inset-0 pointer-events-none" style={{ boxShadow: 'inset 0 0 40px 18px #05060a' }} />
+            {/* 스네이크 순서 도식(2026-12-06 운영진) — 팀장 옆 「N픽」 표 대신 무대 위쪽에 2라운드까지 · 반투명이라 뒤 무대가 살짝 비친다 */}
+            {(phase === 'list' || (phase === 'show' && drawMs != null && !intro)) && order.length > 1 && (
+              <SnakeBoard order={order} names={teamMap} decided={decided} fresh={phase === 'show' && landed ? k : -1} />
+            )}
             {/* 총무 — 무대 왼쪽에서 걸어 들어와(제자리 걷기 + 이동) 단상 옆에 선다 · 끝나면 결과 발표 */}
             <div className="absolute aspect-square"
               style={{ height: `${HOST_H}%`, bottom: `${HOST_BOTTOM}%`, left: `${HOST_FROM + hostIn * (HOST_TO - HOST_FROM)}%`, transform: `translateX(-50%) translateY(${walking ? -Math.abs(Math.sin(t / 140)) * 3 : 0}%)`, opacity: hostIn > 0 ? 1 : 0, transition: 'opacity .3s' }}>
@@ -390,7 +432,7 @@ export default function DraftLotteryShow({
             {/* 팀장 — 앞줄 의자 */}
             {seats.map((s, seatIdx) => {
               const slot = phase === 'list' ? Math.max(0, order.indexOf(s.id)) : seatIdx
-              const x = seats.length === 1 ? 50 : 20 + (60 / (seats.length - 1)) * slot
+              const x = seatX(slot, seats.length)
               const lit = litId === s.id
               const rank = rankOf(s.id)
               const winner = rank != null && !(rank === order.length && order.length > 1)
@@ -407,9 +449,9 @@ export default function DraftLotteryShow({
               const step = 60 * pace
               const pick = (n: number) => {
                 if (mood === 'slump') return Math.floor((t - endAt) / (1600 / n))
-                if (mood === 'cheer') { const i = Math.floor((t - cheerAt(rank ?? 1)) / step); return i < n ? Math.max(0, i) : pingpong(i - n, Math.floor(n / 2), n - 1) }
+                if (mood === 'cheer') { const i = Math.floor((animT - cheerAt(rank ?? 1)) / step); return i < n ? Math.max(0, i) : pingpong(i - n, Math.floor(n / 2), n - 1) }
                 // 반복 동작 — 끊김 없이 앞뒤로 오간다
-                return pingpong(Math.floor((Math.max(0, paused ? rawT : t) + seatIdx * 900) / (step * (mood === 'nervous' ? 1.6 : 1.3))), 0, n - 1)
+                return pingpong(Math.floor((Math.max(0, animT) + seatIdx * 900) / (step * (mood === 'nervous' ? 1.6 : 1.3))), 0, n - 1)
               }
               // 입장(2026-12-04 운영진) — 빈 의자 → 걸어 들어와 앉기. 본인 그림이 없는 팀장은 앉은 채로 나타난다.
               // 왼쪽 밖에서 걸어 들어와 자기 의자에 앉는다 — 오른쪽 자리 사람이 먼저(2026-12-04 운영진)
@@ -443,12 +485,6 @@ export default function DraftLotteryShow({
                       className="pointer-events-none absolute -bottom-[6%] left-[-25%] w-[150%] h-[300%] max-w-none"
                       style={{ imageRendering: 'pixelated', opacity: 0.6 }} />
                   )}
-                  {rank != null && (
-                    <span className={`dls-pop absolute ${x > 60 ? 'left-[6%]' : 'right-[6%]'} top-[18%] z-40 rounded-full px-2 py-0.5 text-xs sm:text-base font-black whitespace-nowrap`}
-                      style={{ background: loser ? '#374151' : 'var(--mm-panel-alt)', color: loser ? '#d1d5db' : 'var(--mm-ink)', border: `2px solid ${loser ? '#4b5563' : 'var(--mm-rule)'}` }}>
-                      {rank}픽
-                    </span>
-                  )}
                   <div className="relative w-full h-full"><Sprite pick={drawPick} src={art} /></div>
                 </div>
                 </Fragment>
@@ -456,10 +492,10 @@ export default function DraftLotteryShow({
             })}
           </div>
           {/* 이름표 — 의자와 같은 가로 위치 */}
-          <div className="relative w-full h-14 mx-auto" style={{ maxWidth: `calc((100dvh - ${phase === 'list' ? 330 : paused ? 260 : 190}px) * 4 / 3)` }}>
+          <div className="relative w-full h-14 mx-auto" style={{ maxWidth: `calc((100dvh - ${stageGap}px) * 4 / 3)` }}>
             {seats.map((s, seatIdx) => {
               const slot = phase === 'list' ? Math.max(0, order.indexOf(s.id)) : seatIdx
-              const x = seats.length === 1 ? 50 : 20 + (60 / (seats.length - 1)) * slot
+              const x = seatX(slot, seats.length)
               return (
                 <div key={s.id} className="absolute top-1 -translate-x-1/2 text-center" style={{ left: `${x}%`, transition: 'left 1.2s ease-in-out' }}>
                   <p className="text-sm sm:text-base font-black whitespace-nowrap text-[#fff]">{s.name}</p>
@@ -468,19 +504,27 @@ export default function DraftLotteryShow({
               )
             })}
           </div>
-          {/* 두 번째 「추첨 시작」 — 총무만 누른다 · 다른 사람은 기다림 안내 */}
-          {paused && (
+          {/* 「추첨 시작」(안내 끝) · 「N픽 추첨」(2픽부터, 2026-12-06 운영진) — 총무만 누른다 · 다른 사람은 기다림 안내
+              나레이션이 나오는 동안은 잠근다(누르면 다음 멘트가 줄 서서 밀렸다) */}
+          {(paused || roundPaused) && (
             <div className="relative z-50 mt-1 flex justify-center px-4 pointer-events-none">
-              {canStart && onDraw ? (
-                <button type="button" disabled={drawing}
-                  onClick={e => { e.stopPropagation(); if (drawing) return; setDrawing(true); try { primeAudio() } catch { /* ignore */ } void Promise.resolve(onDraw()).finally(() => setDrawing(false)) }}
-                  className="dls-pop pointer-events-auto h-14 min-w-[200px] px-8 rounded-full bg-[#fbbf24] text-[#111827] text-lg font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 whitespace-nowrap"
+              {canStart && (paused ? onDraw : onDrawNext) ? (
+                <button type="button" disabled={drawing || speaking}
+                  onClick={e => {
+                    e.stopPropagation()
+                    if (drawing || speaking) return
+                    setDrawing(true)
+                    try { primeAudio() } catch { /* ignore */ }
+                    const run = paused ? onDraw?.() : onDrawNext?.(pauseGate)
+                    void Promise.resolve(run).finally(() => setDrawing(false))
+                  }}
+                  className="dls-pop pointer-events-auto h-14 min-w-[200px] px-8 rounded-full bg-[#fbbf24] text-[#111827] text-lg font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
                   style={{ boxShadow: '0 4px 0 #92400e, 0 0 24px #fbbf2499' }}>
-                  {drawing ? <Loader2 size={20} className="animate-spin" aria-hidden /> : <Play size={20} aria-hidden />}
-                  추첨 시작
+                  {drawing || speaking ? <Loader2 size={20} className="animate-spin" aria-hidden /> : <Play size={20} aria-hidden />}
+                  {speaking ? '안내 중' : paused ? '추첨 시작' : `${pauseGate + 1}픽 추첨`}
                 </button>
               ) : (
-                <p className="dls-pop rounded-full bg-[#000000b3] px-4 py-2 text-sm sm:text-base font-bold text-[#fef3c7] whitespace-nowrap">총무가 곧 추첨을 시작해요</p>
+                <p className="dls-pop rounded-full bg-[#000000b3] px-4 py-2 text-sm sm:text-base font-bold text-[#fef3c7] whitespace-nowrap">{paused ? '총무가 곧 추첨을 시작해요' : `총무가 곧 ${pauseGate + 1}픽을 추첨해요`}</p>
               )}
             </div>
           )}
@@ -525,11 +569,11 @@ export default function DraftLotteryShow({
             </div>
             {/* 시작 — 제목 바로 아래(2026-12-04 운영진: 아래 검은 띠가 커튼을 흐렸다) */}
             {phase === 'wait' && (canStart ? (
-              <button type="button" onClick={handleStart} disabled={starting}
+              <button type="button" onClick={handleStart} disabled={starting || speaking}
                 className="pointer-events-auto mt-8 h-14 min-w-[180px] px-10 rounded-full bg-[#fbbf24] text-[#111827] text-xl font-black tracking-[0.25em] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                 style={{ boxShadow: '0 4px 0 #92400e, 0 0 24px #00000080' }}>
-                {starting ? <Loader2 size={20} className="animate-spin" aria-hidden /> : <Play size={20} aria-hidden />}
-                {starting ? 'STARTING' : 'START'}
+                {starting || speaking ? <Loader2 size={20} className="animate-spin" aria-hidden /> : <Play size={20} aria-hidden />}
+                {starting ? 'STARTING' : speaking ? '안내 중' : 'START'}
               </button>
             ) : (
               <p className="mt-8 text-base sm:text-lg font-bold text-[#fef3c7] break-keep" style={{ textShadow: '0 2px 6px #000000' }}>
@@ -543,4 +587,40 @@ export default function DraftLotteryShow({
   )
 }
 
-
+/** 스네이크 순서 도식 — 1라운드는 왼쪽→오른쪽, 2라운드는 꺾여 오른쪽→왼쪽(같은 칸 = 같은 팀).
+ *  정해진 칸만 팀 이름이 보이고, 아직이면 「?」. 방금 뽑힌 칸은 노란 테. */
+function SnakeBoard({ order, names, decided, fresh }: { order: string[]; names: Record<string, Team>; decided: number; fresh: number }) {
+  const n = order.length
+  const cell = (pick: number, col: number) => {
+    const known = col < decided
+    const name = known ? names[order[col]]?.name ?? '' : '?'
+    return (
+      <div key={pick} className={`rounded-md px-0.5 py-0.5 sm:py-1 text-center leading-tight ${known && col === fresh ? 'dls-pop' : ''}`}
+        style={known
+          ? { background: 'rgba(255,255,255,0.86)', color: '#111827', boxShadow: col === fresh ? 'inset 0 0 0 2px #fbbf24' : undefined }
+          : { border: '1px dashed rgba(255,255,255,0.4)', color: '#e5e7eb' }}>
+        <p className="text-[12px] sm:text-sm font-black whitespace-nowrap">{pick}픽</p>
+        <p className="text-[12px] sm:text-sm font-bold whitespace-nowrap">{name}</p>
+      </div>
+    )
+  }
+  return (
+    <div className="absolute z-[41] top-[2%] left-1/2 -translate-x-1/2 w-[64%] sm:w-[54%] lg:w-[46%] rounded-xl p-1.5 sm:p-2 pointer-events-none"
+      style={{ background: 'rgba(5,6,10,0.6)', border: '1px solid rgba(255,255,255,0.22)' }}>
+      <p className="text-center text-[12px] sm:text-sm font-black text-[#fcd34d] whitespace-nowrap mb-1">스네이크 지명 순서</p>
+      <div className="flex items-stretch gap-1">
+        <div className="flex-1 grid gap-1 items-center" style={{ gridTemplateColumns: `auto repeat(${n}, minmax(0, 1fr))` }}>
+          <p className="text-[12px] sm:text-sm font-bold text-[#d1d5db] whitespace-nowrap pr-0.5">1라운드</p>
+          {order.map((_, col) => cell(col + 1, col))}
+          <p className="text-[12px] sm:text-sm font-bold text-[#d1d5db] whitespace-nowrap pr-0.5">2라운드</p>
+          {order.map((_, col) => cell(2 * n - col, col))}
+        </div>
+        {/* 꺾이는 화살표 — 1라운드 끝에서 2라운드로 */}
+        <svg aria-hidden viewBox="0 0 12 40" className="w-2.5 sm:w-3 shrink-0" preserveAspectRatio="none">
+          <path d="M1 9 H6 Q10 9 10 13 V27 Q10 31 6 31 H2" fill="none" stroke="#fcd34d" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+          <path d="M4.5 28.5 L1.5 31 L4.5 33.5" fill="none" stroke="#fcd34d" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+        </svg>
+      </div>
+    </div>
+  )
+}

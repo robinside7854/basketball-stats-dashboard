@@ -115,6 +115,7 @@ export async function POST(
       // 누를 때까지 팁오프 대기로 멈춰 있다. 재추첨이면 지난 출발 시각을 반드시 지운다.
       race_started_at: null,
       draw_started_at: null,
+      draw_next_at: [],
       current_pick_index: 0,
       current_round: 1,
       pick_deadline: null,

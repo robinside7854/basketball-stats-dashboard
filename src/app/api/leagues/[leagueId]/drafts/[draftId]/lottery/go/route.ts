@@ -23,12 +23,12 @@ export async function POST(
 
   const { data: draft } = await supabase
     .from('league_drafts')
-    .select('id, quarter_id, status, race_started_at, draw_started_at, is_test')
+    .select('id, quarter_id, status, race_started_at, draw_started_at, draw_next_at, draft_order, is_test')
     .eq('id', draftId)
     .eq('league_id', leagueId)
     .maybeSingle()
   if (!draft) return NextResponse.json({ error: '세션을 찾을 수 없습니다' }, { status: 404 })
-  const d = draft as { id: string; quarter_id: string; status: string; race_started_at: string | null; draw_started_at: string | null; is_test: boolean | null }
+  const d = draft as { id: string; quarter_id: string; status: string; race_started_at: string | null; draw_started_at: string | null; draw_next_at: string[] | null; draft_order: string[] | null; is_test: boolean | null }
 
   // 권한: /lottery 와 동일 — CEO 세션 OR 감독관 코드 OR 리그 어드민
   const session = await requireCeoSession()
@@ -43,7 +43,26 @@ export async function POST(
     return NextResponse.json({ error: `출발 불가 — 현재 상태: ${d.status} (lottery_done 단계 필요)` }, { status: 409 })
   }
   // 두 번째 누름(2026-12-04 운영진) — 커튼·안내 뒤 「추첨 시작」. 한 번만 찍힌다.
-  const body = await req.json().catch(() => ({})) as { stage?: string }
+  const body = await req.json().catch(() => ({})) as { stage?: string; round?: number }
+  // 2픽부터(2026-12-06 운영진) — 「N픽 추첨」. round = 1(2픽) · 2(3픽) … 차례대로 한 번씩만 찍힌다.
+  if (body.stage === 'next') {
+    const round = Number(body.round)
+    const rounds = Math.max(0, (d.draft_order ?? []).length - 1)
+    if (!Number.isInteger(round) || round < 1 || round >= rounds) return NextResponse.json({ error: '잘못된 픽 번호예요' }, { status: 400 })
+    if (!d.draw_started_at) return NextResponse.json({ error: '먼저 1픽 추첨을 시작해 주세요' }, { status: 409 })
+    const done = d.draw_next_at ?? []
+    if (done.length >= round) return NextResponse.json({ ok: true, already: true })
+    if (done.length !== round - 1) return NextResponse.json({ error: `${round}픽 추첨이 먼저예요` }, { status: 409 })
+    // 앞 픽 연출이 끝나 화면이 이 단추를 기다릴 때만 받는다(DraftLotteryShow 시각표 — 1픽 약 12.8초 · 그 뒤 7.5초, 시계 차이 1.5초 여유)
+    const prevAt = Date.parse(round === 1 ? d.draw_started_at : done[round - 2])
+    const minMs = round === 1 ? 11_300 : 6_000
+    if (Date.now() - prevAt < minMs) return NextResponse.json({ error: '앞 픽 발표 중이에요. 잠시 뒤 눌러 주세요' }, { status: 409 })
+    const { error: e3 } = await supabase.from('league_drafts')
+      .update({ draw_next_at: [...done, new Date().toISOString()] })
+      .eq('id', draftId)
+    if (e3) return NextResponse.json({ error: e3.message }, { status: 500 })
+    return NextResponse.json({ ok: true })
+  }
   if (body.stage === 'draw') {
     if (!d.race_started_at) return NextResponse.json({ error: '먼저 커튼을 열어 주세요' }, { status: 409 })
     if (d.draw_started_at) return NextResponse.json({ ok: true, already: true })

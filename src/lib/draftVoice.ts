@@ -13,6 +13,17 @@ const KEY = 'draft_voice_on'
 let on: boolean | null = null
 const queue: string[] = []
 let playing: HTMLAudioElement | null = null
+// 말하는 중인지 — 나레이션 중엔 추첨 단추를 잠근다(2026-12-06 운영진 「누르면 음성이 밀린다」)
+const speakSubs = new Set<() => void>()
+let speakingNow = false
+function emitSpeaking() {
+  const v = !!playing || queue.length > 0
+  if (v === speakingNow) return
+  speakingNow = v
+  for (const f of speakSubs) { try { f() } catch { /* ignore */ } }
+}
+export function isSpeaking() { return speakingNow }
+export function subscribeSpeaking(f: () => void) { speakSubs.add(f); return () => { speakSubs.delete(f) } }
 // 폰 브라우저는 「누른 순간」에 처음 재생한 소리 칸만 나중에도 재생을 허락한다(아이폰은 특히).
 // 그래서 켜기 단추를 누를 때 이 칸 하나를 열어 두고, 이후 모든 조각을 이 칸으로 튼다(2026-12-03 — 폰에서 하나도 안 났다).
 let shared: HTMLAudioElement | null = null
@@ -55,12 +66,13 @@ export function stopVoice() {
   duckBgm(false)
   queue.length = 0
   if (playing) { try { playing.pause() } catch { /* ignore */ } playing = null }
+  emitSpeaking()
 }
 
 function next() {
   if (playing) return
   const id = queue.shift()
-  if (!id) { duckBgm(false); return }
+  if (!id) { duckBgm(false); emitSpeaking(); return }
   duckBgm(true)
   const a = shared ?? new Audio()
   // 같은 소리 칸을 돌려 쓰므로 「이 조각의 차례」인지는 번호로 가린다(지난 조각의 늦은 실패 알림이 다음 조각을 끊지 않게)
@@ -74,14 +86,17 @@ function next() {
     playing = null
     // 재생 자체를 막힌 경우(NotAllowedError)는 알린다 — 파일 없음(새 선수)은 조용히 대체
     const name = (err as { name?: string } | undefined)?.name
-    if (name === 'AbortError') { if (!queue.length) duckBgm(false); return }
-    if (name === 'NotAllowedError') { onFail?.(id); queue.length = 0; duckBgm(false); return }
+    if (name === 'AbortError') { if (!queue.length) duckBgm(false); emitSpeaking(); return }
+    if (name === 'NotAllowedError') { onFail?.(id); queue.length = 0; duckBgm(false); emitSpeaking(); return }
     if (id.startsWith('player_')) queue.unshift('pick_made')
     next()
   }
   a.onended = done
   a.onerror = () => failed()
   a.play().catch(failed)
+  // 소리가 멈춰 끝 알림이 안 오면 단추가 영영 잠긴다 — 가장 긴 멘트(약 9초)의 두 배쯤에서 다음으로
+  window.setTimeout(() => { if (turn === my && playing === a) { try { a.pause() } catch { /* ignore */ } playing = null; next() } }, 20_000)
+  emitSpeaking()
 }
 
 /** 조각들을 차례로 말한다. 밀린 게 많으면(3개 넘게) 오래된 것은 버린다 — 늦은 안내는 헷갈린다. */
