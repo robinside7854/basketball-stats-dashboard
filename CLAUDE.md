@@ -306,6 +306,10 @@ PIN은 단톡방을 떠도는 4자리 공유 비밀이라, 그걸로 **영구 �
 - 맨 위 「가입 N명」은 운영진에게만(회원은 「선수 N명」) · PC 「기록 순위는 리더보드에서」 링크 삭제(바로 위 서브탭과 겹침).
 - 측정 `roster_click`(what = card·filter_team·filter_pos·filter_reset·sort_attendance·sort_name·period·edit·edit_close·add) — 12-19 무렵 2단계(필터 접기·목록 단순화 등).
 
+### 팀 탭 「핵심만」 1단계 (2026-12-05 운영진)
+- 화면은 그대로(12-04 에 이미 덜어냄) · **안 쓰던 옛 코드를 지웠다**: `teams/page.tsx` 의 선수 표(`StatsTable`)·팀 상세(`TeamDetailPanel`)·팀 특성 비교·명단 편집 자리(1,102→약 290줄) · 파일 `teams/_lib/teamTraits.ts`·`teamLeaders.ts`(+시험) · `components/league/TeamInsights.tsx`·`TeamRecordCalendar.tsx`. 위 글의 「함수는 파일에 남김」은 지난 일 — 되살리지 말 것.
+- 측정 `teams_click`(what = quarter·trend_team·more_attack·more_defense·team_records · 화면에 처음 들어올 때 한 번 seen_matchups·seen_metrics·seen_trophies — `TeamBoard.tsx` 의 `SeenMark`) — 12-19 무렵 2단계(어느 칸까지 내려 보는지로 순서·접기 결정).
+
 ### 어드민 가이드는 삭제 (2026-12-05 운영진 「바로 삭제」 — 한 달 1명·3번) — 되살리지 말 것
 - `/guide/admin` 화면·본문(`lib/guide/*`)·그리기(`components/league/guide/*`)를 지웠다. 옛 주소 `/guide/admin` 은 리그 설정으로, `/guide` 는 리그 홈으로 보낸다. 설정 맨 위 바로가기는 명단·월렛·드래프트 세 칸, 「나」 바로가기에서도 뺐다.
 - 이제 기능을 바꿀 때 같이 고칠 가이드는 없다(아래 글의 「가이드도 고친다」는 지난 규칙).

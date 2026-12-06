@@ -4,7 +4,8 @@
 //   ② 팀 지표 대시보드: 공격 · 슛 유형 · 수비 · 턴오버(볼 보호) — 지표마다 세 팀 막대 + 그 지표 순위
 // 순위 번호는 팀 색과 섞이지 않게 무채색(1위만 진한 칸). 팀 색(= 유니폼 색, 2026-12-04)은 차트 막대·선·범례에만.
 // 숫자는 teams/_lib/teamBoard.ts 한 벌, 연승·연패는 lib/stats/teamStreaks.ts.
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { track } from '@vercel/analytics'
 import { swatchEdge } from '@/lib/util/contrastColor'
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, PieChart, Pie, Cell } from 'recharts'
 import { teamMarks, summarizeStreaks } from '@/lib/stats/teamStreaks'
@@ -38,6 +39,22 @@ const SHOTS = [
   { type: 'shot_3p', label: '3점', color: 'var(--mm-dr)' },
 ]
 
+// 팀 탭 「핵심만」 1단계(2026-12-05 운영진) — 옛 선수 표(StatsTable)·팀 상세(TeamDetailPanel)·명단 편집 자리는 지웠다
+//   (선수 기록은 리더보드 팀 필터, 명단 편집은 명단 탭). 아래 칸이 화면에 처음 들어오면 한 번만 측정한다.
+export function SeenMark({ what, children }: { what: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(es => {
+      if (es.some(e => e.isIntersecting)) { track('teams_click', { what: `seen_${what}` }); io.disconnect() }
+    }, { threshold: 0.3 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [what])
+  return <div ref={ref}>{children}</div>
+}
+
 export default function TeamBoard({ teams, games, shots }: { teams: BoardTeam[]; games: BoardGame[]; shots: ShotMix | null }) {
   const metrics = useMemo(() => new Map(teams.map(t => [t.key, teamMetrics(t)])), [teams])
   if (teams.length === 0) return <p className="text-sm text-center py-10" style={{ color: 'var(--mm-muted)' }}>이 기간 팀 기록 없음.</p>
@@ -47,17 +64,17 @@ export default function TeamBoard({ teams, games, shots }: { teams: BoardTeam[];
       <Block title="팀 성적">
         <Standings teams={teams} metrics={metrics} games={games} />
         <WinTrend teams={teams} games={games} />
-        <Matchups teams={teams} games={games} />
+        <SeenMark what="matchups"><Matchups teams={teams} games={games} /></SeenMark>
       </Block>
 
-      <Block title="팀 지표" sub="지표마다 팀 순위 · 이 분기 팀끼리">
+      <SeenMark what="metrics"><Block title="팀 지표" sub="지표마다 팀 순위 · 이 분기 팀끼리">
         <div className="grid gap-3 lg:grid-cols-2">
           {/* 세 칸(2026-12-04 운영진) — 「턴오버 · 볼 보호」는 공격 칸 「더 보기」로 합쳤다 */}
-          <Group title="공격" keys={['ortg', 'ppg', 'efg', 'astRatio', 'fbpg', 'topg', 'orpg']} teams={teams} metrics={metrics} />
-          <Group title="수비" keys={['drtg', 'oppg', 'spg', 'bpg', 'drpg']} teams={teams} metrics={metrics} />
+          <Group what="attack" title="공격" keys={['ortg', 'ppg', 'efg', 'astRatio', 'fbpg', 'topg', 'orpg']} teams={teams} metrics={metrics} />
+          <Group what="defense" title="수비" keys={['drtg', 'oppg', 'spg', 'bpg', 'drpg']} teams={teams} metrics={metrics} />
           <div className="lg:col-span-2"><ShotGroup teams={teams} shots={shots} /></div>
         </div>
-      </Block>
+      </Block></SeenMark>
     </div>
   )
 }
@@ -159,7 +176,7 @@ function Matchups({ teams, games }: { teams: BoardTeam[]; games: BoardGame[] }) 
 }
 
 /** 첫 지표만 먼저, 나머지는 「더 보기」(2026-11-14 운영진) */
-function Group({ title, keys, teams, metrics }: { title: string; keys: MetricKey[]; teams: BoardTeam[]; metrics: Map<string, Partial<Record<MetricKey, number>>> }) {
+function Group({ what, title, keys, teams, metrics }: { what: string; title: string; keys: MetricKey[]; teams: BoardTeam[]; metrics: Map<string, Partial<Record<MetricKey, number>>> }) {
   const [open, setOpen] = useState(false)
   const shown = open ? keys : keys.slice(0, 1)
   return (
@@ -167,7 +184,7 @@ function Group({ title, keys, teams, metrics }: { title: string; keys: MetricKey
       <p className="text-base font-black" style={{ color: 'var(--mm-ink)' }}>{title}</p>
       {shown.map(k => <MetricBars key={k} m={METRIC[k]} teams={teams} metrics={metrics} />)}
       {keys.length > 1 && (
-        <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
+        <button type="button" onClick={() => { if (!open) track('teams_click', { what: `more_${what}` }); setOpen(o => !o) }} aria-expanded={open}
           className="mm-press w-full min-h-11 text-xs font-bold cursor-pointer break-keep"
           style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', color: 'var(--mm-ink-soft)' }}>
           {open ? '접기' : `더 보기 · 지표 ${keys.length - 1}개`}
@@ -350,7 +367,7 @@ function WinTrend({ teams, games }: { teams: BoardTeam[]; games: BoardGame[] }) 
       <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs font-bold" style={{ color: 'var(--mm-ink-soft)' }}>
         {teams.map(t => (
           <li key={t.key}>
-            <button type="button" onClick={() => setFocus(f => f === t.key ? null : t.key)} aria-pressed={focus === t.key}
+            <button type="button" onClick={() => { if (focus !== t.key) track('teams_click', { what: 'trend_team' }); setFocus(f => f === t.key ? null : t.key) }} aria-pressed={focus === t.key}
               className="mm-press inline-flex items-center gap-1.5 min-h-11 px-2 cursor-pointer"
               style={{ borderRadius: 'var(--mm-radius-chip)', border: `1px solid ${focus === t.key ? 'var(--mm-ink)' : 'transparent'}`, opacity: focus && focus !== t.key ? 0.45 : 1 }}>
               <Dot color={t.color} size={8} />{t.name}
