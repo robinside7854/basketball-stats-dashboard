@@ -6,36 +6,24 @@ import Link from 'next/link'
 
 export type LeagueGroupTab = { href: string; label: string; active: boolean }
 
+// (2026-12-06 운영진 「어느 탭인지 잘 안 보인다」) 밑줄 탭은 나무 바탕에서 고른 칸이 묻혔다 →
+//   리더보드 고르기와 같은 「붙은 판」 — 크림 칸이 맞붙고, 고른 칸은 남색 바탕 + 크림 글자.
 export default function LeagueGroupTabs({ tabs }: { tabs: LeagueGroupTab[] }) {
   return (
-    <div
-      className="mb-4 lg:mb-5 overflow-x-auto scrollbar-hide"
-      style={{ borderBottom: '1px solid var(--mm-rule)' }}
-      role="tablist"
-      aria-label="섹션 서브 메뉴"
-    >
-      <div className="flex items-center gap-1 whitespace-nowrap">
-        {tabs.map(t => {
-          const active = t.active
-          return (
-            <span key={t.href} className="flex items-center shrink-0">
-              <Link
-                href={t.href}
-                role="tab"
-                aria-selected={active}
-                aria-current={active ? 'page' : undefined}
-                className={`shrink-0 px-3.5 py-2.5 min-h-11 -mb-px border-b-2 font-bold text-sm lg:text-base flex items-center gap-1 transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-rule)] focus-visible:ring-offset-1 ${
-                  active
-                    ? 'border-[color:var(--mm-yellow-strong)] text-[color:var(--mm-ink)]'
-                    : 'border-transparent text-[color:var(--mm-muted)] hover:text-[color:var(--mm-ink)]'
-                }`}
-              >
-                {t.label}
-              </Link>
-            </span>
-          )
-        })}
+    <nav className="mb-4 lg:mb-5" aria-label="섹션 서브 메뉴">
+      <div className="inline-grid grid-flow-col auto-cols-fr gap-px overflow-hidden w-full sm:w-auto"
+        style={{ background: 'var(--mm-rule)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', boxShadow: 'var(--mm-shadow-sm)' }}>
+        {tabs.map(t => (
+          <Link key={t.href} href={t.href}
+            aria-current={t.active ? 'page' : undefined}
+            className="min-h-11 px-6 font-bold text-sm lg:text-base flex items-center justify-center whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--mm-yellow)]"
+            style={t.active
+              ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)' }
+              : { background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)' }}>
+            {t.label}
+          </Link>
+        ))}
       </div>
-    </div>
+    </nav>
   )
 }
