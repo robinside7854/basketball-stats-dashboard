@@ -2,14 +2,14 @@
 // 어드민 · 회원 가입 요청 승인 + 계정 관리
 //   2026-11-09 운영진 정리(세로 길이 줄이기):
 //   · 가입 신청은 맨 위에 따로 — 승인/반려
-//   · 회원 목록은 늘 「최근 접속 순」. 줄마다 가입일 · 최근 접속 · 비밀번호를 바꿨는지(초기 비밀번호면 표시)
+//   · 회원 목록은 늘 「최근 접속 순」. 줄마다 최근 접속만(가입일·초기 비밀번호 표시는 2026-12-06 운영진 결정으로 뺐다)
 //   · 아이디 줄은 뺐다 — 아이디가 실명이라 이름과 같은 말이 두 번 나왔다
 //   · 어드민 지정은 줄마다 붙이지 않고 머리의 「어드민 지정」 버튼 하나로(거의 안 쓰는 일)
 //   · 처음엔 10명만, 나머지는 「더 보기」 · PC 는 두 칸
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { track } from '@vercel/analytics'
-import { UserPlus, Check, X, RotateCcw, Ban, User as UserIcon, RefreshCw, Search, ShieldCheck, KeyRound } from 'lucide-react'
+import { UserPlus, Check, X, RotateCcw, Ban, User as UserIcon, RefreshCw, Search, ShieldCheck } from 'lucide-react'
 
 type Status = 'pending' | 'approved' | 'rejected' | 'disabled'
 
@@ -171,7 +171,6 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
   }, [rows])
   const approved = members.filter(r => r.status === 'approved')
   const activeWeek = approved.filter(r => (lastSeenOf(r) ?? 0) >= Date.now() - 7 * DAY).length
-  const defaultPw = approved.filter(r => !r.password_changed_at).length
   const admins = approved.filter(r => r.role === 'admin')
 
   const norm = (s: string) => s.replace(/\s+/g, '').toLowerCase()
@@ -197,7 +196,6 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
           {approved.length > 0 && (
             <p className="text-xs font-bold mt-0.5" style={{ color: 'var(--mm-ink-soft)' }}>
               승인 {approved.length}명 · 최근 7일 접속 <b style={{ color: 'var(--mm-ink)' }}>{activeWeek}명</b>
-              {defaultPw > 0 && <> · 초기 비밀번호 {defaultPw}명</>}
             </p>
           )}
         </div>
@@ -358,18 +356,9 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
                         {STATUS_LABEL[r.status]}
                       </span>
                     )}
-                    {isApproved && !r.password_changed_at && (
-                      <span
-                        className="inline-flex items-center gap-0.5 text-[12px] font-bold px-1 py-px"
-                        style={{ color: 'var(--mm-ink-soft)', border: '1px dashed var(--mm-ink-soft)', borderRadius: '2px' }}
-                        title="아직 비밀번호를 바꾸지 않았어요 — 가입 때 넣은 생년월일 6자리(초기화했다면 123456) 그대로예요"
-                      >
-                        <KeyRound size={12} aria-hidden />초기 비밀번호
-                      </span>
-                    )}
                   </div>
                   <div className="text-xs mt-0.5" style={{ color: 'var(--mm-muted)' }}>
-                    {shortDate(Date.parse(r.requested_at))} 가입 · {seenLabel(lastSeenOf(r))}
+                    {seenLabel(lastSeenOf(r))}
                   </div>
                 </div>
                 {isApproved && (
