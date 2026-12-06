@@ -16,6 +16,7 @@
 
 import { unstable_cache } from 'next/cache'
 import { createClient } from '@/lib/supabase/admin'
+import { loadLeagueEventsFor } from '@/lib/stats/leagueEventsShared'
 import { fetchAllPaged } from '@/lib/supabase/paged'
 import { fetchExternalTeamIds } from '@/lib/league/externalPlayers'
 import { isAssistEvent, FIELD_SHOT_TYPES } from './boxLine'
@@ -89,14 +90,9 @@ async function buildPacked(leagueId: string): Promise<Packed> {
   // (2026-11-30 성능 점검) 한 쪽씩 차례로 받던 것(이벤트 2만 5천 줄 = 왕복 26번)을 fetchAllPaged(6쪽씩 같이)로.
   //   ⚠ 순서가 결과를 바꾼다(「처음 본 팀」) — fetchAllPaged 는 쪽 순서대로 이어 붙여 id 순서가 그대로다.
   //   중간 실패를 「끝」으로 보면 뒷부분 경기가 통째로 빠진 채 캐시된다 — fetchAllPaged 는 실패를 던진다.
-  const rows = await fetchAllPaged<Row>((f, t) => sb
-    .from('league_game_events')
-    .select('league_player_id, league_game_id, related_player_id, type, result, team_id, quarter')
-    .in('league_game_id', gameIds)
-    .not('league_player_id', 'is', null)
-    // ⚠ 정렬 없이 나눠 읽으면 페이지 사이에서 줄이 빠지거나 겹친다
-    .order('id', { ascending: true })
-    .range(f, t))
+  // (2026-12-06) 리그 기록 한 번 읽기를 같이 쓴다(leagueEventsShared.ts — id 순서 그대로)
+  const rows: Row[] = await loadLeagueEventsFor(leagueId, gameIds)
+    .then(rs => rs.filter(e => e.league_player_id != null))
     .catch(e => { throw new Error(`leagueEventIndex: league_game_events 실패 — ${e instanceof Error ? e.message : String(e)}`) })
   {
     for (const e of rows) {

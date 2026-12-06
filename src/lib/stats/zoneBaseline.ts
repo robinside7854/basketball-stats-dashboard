@@ -4,7 +4,7 @@
  * 친선 제외 · 이 리그 경기만. 선수 카드 묶음 캐시 안에서만 부른다(캐시 읽기 추가 없음).
  */
 import { createClient } from '@/lib/supabase/admin'
-import { fetchAllPaged } from '@/lib/supabase/paged'
+import { loadLeagueEventsFor } from '@/lib/stats/leagueEventsShared'
 import { gameInPeriod, type StatsPeriod } from '@/lib/stats/playerPeriod'
 import { LEAGUE_BASELINE } from '@/lib/stats/shootingBaseline'
 
@@ -18,11 +18,8 @@ export async function computeZoneBaseline(leagueId: string, per: StatsPeriod): P
   const ids = new Set((games ?? []).filter(g => !g.is_exhibition && gameInPeriod(g, per)).map(g => g.id as string))
   if (ids.size === 0) return LEAGUE_BASELINE.zone
   type Row = { league_game_id: string; type: string; result: string | null }
-  const rows = await fetchAllPaged<Row>((from, to) => sb.from('league_game_events')
-    .select('league_game_id, type, result, league_games!inner(league_id)')
-    .eq('league_games.league_id', leagueId)
-    .in('type', Object.keys(TYPE_ZONE))
-    .order('id').range(from, to))
+  // (2026-12-06) 리그 기록 한 번 읽기를 같이 쓴다(leagueEventsShared.ts)
+  const rows: Row[] = await loadLeagueEventsFor(leagueId, ids)
   const m: ZoneAvg = { post: 0, layup: 0, mid: 0, three: 0 }
   const a: ZoneAvg = { post: 0, layup: 0, mid: 0, three: 0 }
   for (const r of rows) {

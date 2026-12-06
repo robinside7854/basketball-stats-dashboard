@@ -13,6 +13,7 @@
  *   - Supabase 서버 max-rows(1000) 제한을 피해 이벤트 페이지네이션
  */
 import { tovPct } from '@/lib/stats/advanced'
+import { loadLeagueEventsFor } from '@/lib/stats/leagueEventsShared'
 import { fetchAllPaged } from '@/lib/supabase/paged'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/admin'
@@ -199,7 +200,10 @@ export async function computeLeagueStats(
     .range(from, to))
   // 이벤트 조회가 먼저 실패해도 처리되지 않은 거절로 남지 않게
   minutesP.catch(() => {})
-  const events = await fetchAllPaged<EventRow>((from, to) => {
+  // (2026-12-06) 팀으로 거르지 않는 집계는 리그 기록을 한 번 읽어 같이 쓴다(leagueEventsShared.ts) — 선수 카드 빈 캐시 대기.
+  const events: EventRow[] = !teamId
+    ? (await loadLeagueEventsFor(leagueId, gameIds)).filter(e => e.league_player_id != null)
+    : await fetchAllPaged<EventRow>((from, to) => {
     let q = sb
       .from('league_game_events')
       .select('id, league_player_id, related_player_id, team_id, type, result, points, league_game_id, video_timestamp, quarter')

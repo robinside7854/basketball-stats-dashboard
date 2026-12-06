@@ -2,6 +2,7 @@
  * 리그 진행 중 연속 기록 (Streaks) 계산 유틸.
  * `/api/leagues/[id]/streaks` route 와 홈 SSR 프리페치가 공유.
  */
+import { loadLeagueEventsFor } from '@/lib/stats/leagueEventsShared'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/admin'
 import { computePerDayStats, isDoubleDouble, fetchPlayerMeta, type PerDayResult } from './perDayStats'
@@ -167,18 +168,9 @@ export async function computeAttendanceStreaks(
 
   // 2) 이벤트 페이지네이션 → 선수 × 참여일 집합
   //    (스탯 값 필요 없으므로 최소 컬럼만)
-  const PAGE = 1000
+  // (2026-12-06) 리그 기록 한 번 읽기를 같이 쓴다(leagueEventsShared.ts) — 종전엔 한 쪽씩 차례로 왕복 25번
   const attendedByPlayer = new Map<string, Set<string>>()
-  for (let p = 0; ; p++) {
-    const { data: chunk } = await sb
-      .from('league_game_events')
-      .select('league_player_id, league_game_id')
-      .in('league_game_id', gameIds)
-      .not('league_player_id', 'is', null)
-      .order('id', { ascending: true })
-      .range(p * PAGE, (p + 1) * PAGE - 1)
-    if (!chunk || chunk.length === 0) break
-    for (const e of chunk as Array<{ league_player_id: string | null; league_game_id: string }>) {
+  for (const e of await loadLeagueEventsFor(leagueId, gameIds)) {
       const pid = e.league_player_id
       if (!pid) continue
       const g = gameById.get(e.league_game_id)
@@ -186,8 +178,6 @@ export async function computeAttendanceStreaks(
       let set = attendedByPlayer.get(pid)
       if (!set) { set = new Set<string>(); attendedByPlayer.set(pid, set) }
       set.add(g.date)
-    }
-    if (chunk.length < PAGE) break
   }
 
   // 3) playerId → Map<quarter_id, team_id> (정규) / playerId → Map<game_id, team_id> (override)

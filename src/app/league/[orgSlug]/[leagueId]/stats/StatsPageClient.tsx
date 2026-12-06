@@ -4,7 +4,6 @@ import { useOpenPlayerCard } from '@/contexts/PlayerCardContext'
 import { Fragment, useState, useEffect, useMemo, useRef, Suspense } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
 import { Trophy, TrendingUp, ChevronUp, ChevronDown, RotateCw, SlidersHorizontal } from 'lucide-react'
-import { useOptionalCurrentUser } from '@/contexts/LeagueAuthContext'
 import StatsSkeleton from '@/components/league/stats/StatsSkeleton'
 
 // 선수 비교(PlayerCompareModal)·용어 시트(StatsGlossarySheet)·「슈팅」 모드는 2026-11-02 운영진 결정으로 뺐다
@@ -103,15 +102,8 @@ function rankTier(rank: number | null): { color: string; bg: string; accent: str
 const LOW_BETTER = new Set<string>(['tov_pct', 'topg', 'tov'])
 type CardItem = { key: string; label: string; value: string; active?: boolean; sub?: string; onTap?: () => void }
 
-// 「내 기록」 강조 — 2026-11-08 운영진: 바탕을 칠하지 않고 노란 테두리만. 목록 안 원래 자리와 맨 위 고정 줄이 같은 모양.
-const MINE_OUTLINE = '2px solid var(--mm-yellow-strong)'
-
-function MyRecordLabel() {
-  return <span className="text-xs font-black whitespace-nowrap" style={{ color: 'var(--mm-yellow-strong)' }}>내 기록</span>
-}
-
 function MobileStatCard({
-  rank, p, ineligible, lowAttempts = false, bigLabel, bigTerm, bigValue, bigSub, items, footer, onOpen, mine = false, pinned = false, note,
+  rank, p, ineligible, lowAttempts = false, bigLabel, bigTerm, bigValue, bigSub, items, footer, onOpen, note,
 }: {
   /** 큰 숫자 아래 작은 줄(성공/시도 또는 성공률) */
   bigSub?: string
@@ -126,10 +118,6 @@ function MobileStatCard({
   items: CardItem[]
   footer?: React.ReactNode
   onOpen: () => void
-  /** 로그인 회원 본인 줄 — 노란 계열로 강조 */
-  mine?: boolean
-  /** 목록 맨 위에 고정한 「내 기록」 줄 */
-  pinned?: boolean
   /** 「· 자격 미달」 대신 보일 문구(예: 순위 기준까지 2일) */
   note?: string
 }) {
@@ -138,14 +126,13 @@ function MobileStatCard({
     <div role="button" tabIndex={0}
       onClick={onOpen}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen() } }}
-      aria-label={`${pinned ? '내 기록 · ' : ''}${rank != null ? `${rank}위` : '순위 없음'} ${p.name} — 선수 상세 보기`}
+      aria-label={`${rank != null ? `${rank}위` : '순위 없음'} ${p.name} — 선수 상세 보기`}
       className="w-full text-left px-3 py-3 cursor-pointer transition-colors hover:bg-[color:var(--mm-panel-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
       style={{
         background: 'var(--mm-panel)',
-        border: mine ? MINE_OUTLINE : '1px solid var(--mm-rule)',
+        border: '1px solid var(--mm-rule)',
         borderRadius: 'var(--mm-radius-card)',
       }}>
-      {pinned && <div className="mb-1.5"><MyRecordLabel /></div>}
       <div className="flex items-center gap-2.5">
         <span className="t-num text-xs font-black w-6 h-6 shrink-0 inline-flex items-center justify-center rounded-full"
           style={{ color: rt.color, background: rt.bg, border: rt.border }}>{rank ?? '–'}</span>
@@ -287,7 +274,6 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   // 기본 모드의 덜 보는 열(공리·수리·턴오버)은 접어 둔다 — 데이터·정렬은 그대로(2026-10-26)
   const [rebOpen, setRebOpen] = useState(false)
   // 로그인 회원 본인 — 표·카드 맨 위에 「내 기록」으로 고정한다(프로바이더 밖이면 null → 아무것도 안 그림)
-  const myPlayerId = useOptionalCurrentUser()?.user?.player_id ?? null
   // 선수 카드는 레이아웃의 전역 카드 하나로 연다(2026-10-14, contexts/PlayerCardContext)
   const openPlayerCard = useOpenPlayerCard()
   const setQuickViewPlayer = (p: { id: string; name: string } | null) => { if (p) openPlayerCard?.({ playerId: p.id, playerName: p.name, quarterId: selectedQuarterId }) }
@@ -518,22 +504,9 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   // 배열은 공유 헬퍼(statsTabs.ts)에서 가져온다 — 페이지마다 배열이
   // 복제되면 한 곳이 빠질 때 그 화면만 탭이 달라지는 사고가 난다.
 
-  // ─── 「내 기록」 (2026-10-26) ───────────────────────────────────────────
-  // 로그인 회원 본인을 표·카드 맨 위에 고정하고, 목록 안 원래 자리도 노랗게 칠한다.
-  // 출전일이 순위 기준(leagueMinRounds)에 못 미쳐 기본 목록에서 빠진 경우에도 맨 위 줄은 보인다 —
-  //   이때는 순위 대신 「순위 기준까지 N일」. 같은 포지션 보기에서 다른 포지션이면 그리지 않는다.
-  const me = myPlayerId ? rankPlayers.find(p => p.player_id === myPlayerId && p.gp > 0) ?? null : null
-  const isMe = (p: PlayerStat) => me != null && p.player_id === me.player_id
-  const myNote = me && me.gp < effectiveMinGP ? `순위 기준까지 ${effectiveMinGP - me.gp}일` : undefined
-  const myBasicRank = (() => {
-    if (!me) return null
-    const i = filtered.indexOf(me)
-    return i >= 0 && !lowAttempts(me, basicPctKey) ? i + 1 : null
-  })()
-  // 맨 위 고정은 5위 밖일 때만 — 5위 안이면 목록 첫 화면에 이미 보여 같은 기록이 두 번 나왔다(2026-11-08 운영진)
-  const pinBasic = me != null && !(myBasicRank != null && myBasicRank <= 5)
+  // 「내 기록」 맨 위 고정·노란 테두리는 2026-12-06 운영진 결정으로 뺐다(1위로 오인 · 촌스럽다) — 되살리지 말 것.
   // 모바일 카드 — 세 모드가 목록·고정 줄에서 같은 모양을 쓴다
-  function basicCard(p: PlayerStat, rank: number | null, opts: { pinned?: boolean; key?: string } = {}) {
+  function basicCard(p: PlayerStat, rank: number | null, opts: { key?: string } = {}) {
     const sortCol = ALL_COLS.find(c => c.key === sortKey)
     // 보조 4칸은 고정 우선순위로 고른다 — 표 순서대로 앞 4칸을 쓰면 득점순일 때
     //   리바운드만 세 번 나오고 어시스트가 빠졌다(2026-10-11). 출전일은 이름 아래에 있다.
@@ -558,7 +531,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     return (
       <MobileStatCard key={opts.key ?? p.player_id} rank={low ? null : rank} p={p} ineligible={isIneligible(p)} lowAttempts={low}
         bigLabel={sortCol?.label ?? ''} bigTerm={sortCol?.term ?? ''} bigValue={cellVal(p, sortKey)} bigSub={bigSub}
-        items={items} mine={isMe(p)} pinned={opts.pinned} note={opts.pinned ? myNote : undefined}
+        items={items}
         onOpen={() => setQuickViewPlayer({ id: p.player_id, name: p.name })} />
     )
   }
@@ -583,13 +556,11 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
       </td>
     )
   }
-  function nameCell(p: PlayerStat, pinned = false) {
-    const mine = isMe(p)
+  function nameCell(p: PlayerStat) {
     return (
       <th scope="row"
         className="px-2 py-3 text-left font-normal align-middle transition-colors bg-[color:var(--mm-panel)] group-hover:bg-[color:var(--mm-panel-alt)]"
-        style={mine ? { boxShadow: 'inset 3px 0 0 var(--mm-yellow-strong)' } : undefined}>
-        {pinned && <MyRecordLabel />}
+        >
         <button type="button" onClick={() => setQuickViewPlayer({ id: p.player_id, name: p.name })}
           className="font-bold transition-colors cursor-pointer text-left hover:underline underline-offset-2 break-keep block"
           style={{ color: 'var(--mm-ink)', fontSize: '16px', letterSpacing: '-0.005em', maxWidth: '100%', lineHeight: 1.2, wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>
@@ -597,15 +568,11 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
         </button>
         <div className="text-sm font-medium mt-0.5" style={{ color: 'var(--mm-muted)' }}>
           {positionLabelOf(p.position)}{p.number ? ` #${p.number}` : ''}
-          {pinned && myNote && <span className="block text-xs font-bold" style={{ color: 'var(--mm-ink-soft)' }}>{myNote}</span>}
         </div>
       </th>
     )
   }
-  const rowStyle = (p: PlayerStat, pinned = false): React.CSSProperties => ({
-    borderBottom: pinned ? '2px solid var(--mm-yellow-strong)' : '1px solid var(--mm-rule)',
-    ...(isMe(p) ? { outline: MINE_OUTLINE, outlineOffset: -2 } : {}),
-  })
+  const rowStyle: React.CSSProperties = { borderBottom: '1px solid var(--mm-rule)' }
 
   // 누적 보기는 열이 14개라 좁은 PC 에서 숫자가 접히거나 겹쳤다(2026-11-04 운영진 캡처).
   //   덜 중요한 열을 폭에 따라 숨긴다 — 공리·수리(리바 합은 남음)는 1280↑, 추정 출전 시간은 1536↑.
@@ -631,13 +598,13 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     // 「시간」(추정 출전 분) 열은 2026-11-04 운영진 결정으로 뺐다 — 추정값이라 정확하지 않다
     return ''
   }
-  function basicRow(p: PlayerStat, rank: number | null, pinned = false) {
+  function basicRow(p: PlayerStat, rank: number | null) {
     return (
-      <tr key={pinned ? 'mine' : p.player_id}
+      <tr key={p.player_id}
         className="group transition-colors hover:bg-[color:var(--mm-panel-alt)]"
-        style={rowStyle(p, pinned)}>
+        style={rowStyle}>
         {rankCell(rank, lowAttempts(p, basicPctKey) ? '시도 부족 — 순위 없음' : undefined)}
-        {nameCell(p, pinned)}
+        {nameCell(p)}
         {affCell(p)}
         {COLS.map(({ key }) => {
           const leader = isLeader(p, key as string)
@@ -674,7 +641,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
                 const [m, a] = key === 'fgm' ? [p.fgm, p.fga] : key === 'fg3m' ? [p.fg3m, p.fg3a] : [p.ftm, p.fta]
                 return <span className="block text-[12px] font-semibold tabular-nums" style={{ color: 'var(--mm-muted)' }}>{a > 0 ? `${fmt1((m / a) * 100)}%` : '—'}</span>
               })()}
-              {key === 'gp' && isIneligible(p) && !pinned && <IneligibleTag />}
+              {key === 'gp' && isIneligible(p) && <IneligibleTag />}
               {key === sortKey && low && <LowAttemptTag />}
             </td>
           )
@@ -933,7 +900,6 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
             <>
             {/* Basic — 모바일 카드뷰 (정렬 지표 크게 + 보조 4칸). 맨 위는 「내 기록」 고정 */}
             <div className="lg:hidden p-2.5 space-y-2 md:space-y-0 md:grid md:grid-cols-2 md:gap-2">
-              {pinBasic && me && basicCard(me, myBasicRank, { pinned: true, key: 'mine' })}
               {visibleBasic.map((p, i) => basicCard(p, i + 1))}
             </div>
 
@@ -959,7 +925,6 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {pinBasic && me && basicRow(me, myBasicRank, true)}
                   {visibleBasic.map((p, i) => basicRow(p, lowAttempts(p, basicPctKey) ? null : i + 1))}
                 </tbody>
                 {/* Career Totals Footer — 자격자 대상 리그 총합/평균 */}
