@@ -1786,7 +1786,7 @@ export default function DraftPortalClient({
           quarterLabel={year && quarter ? `${year}년 ${quarter}분기` : ''}
           // 같은 「다시 하기」 메뉴(z-200)를 무대 위에 띄운다 — 취소하면 무대가 그대로 남는다
           onRedo={canRedo ? () => setConfirmRepick(true) : undefined}
-          onResult={() => { if (state.draft?.status === 'lottery_done') { if (voiceOn) playSfx('lottery_result', 0.5); say('lottery_done') } }}
+          onResult={() => { if (state.draft?.status === 'lottery_done') { if (voiceOn) playSfx('lottery_result', 0.3); say('lottery_done') } }}
           onClose={() => {
             setShowLottery(false)
             // 같은 추첨 결과(draft_order)는 새로고침 시 재노출 차단.
