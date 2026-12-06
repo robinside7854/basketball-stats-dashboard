@@ -10,7 +10,7 @@
 import { Fragment, useState, useEffect, useRef, useCallback, useMemo, useSyncExternalStore, type MouseEvent } from 'react'
 import { say, isSpeaking, subscribeSpeaking } from '@/lib/draftVoice'
 import { Loader2, Play } from 'lucide-react'
-import { playDrumroll, playBeep, primeAudio } from '@/lib/draftSounds'
+import { playDrumroll, primeAudio } from '@/lib/draftSounds'
 import BgmVolumeControl from './BgmVolumeControl'
 import { HostTag, Sprite, usePreload, pingpong, leaderArt, ART, PLAYER_ART } from './draftShowArt'
 
@@ -148,7 +148,7 @@ export default function DraftLotteryShow({
     doneRef.current = true
     setPhase('list')
     if (!lateRef.current) {
-      // 끝 팡파레(horn)는 뺐다(2026-12-05 운영진 — 엔딩음 하나만, onResult 쪽 ending)
+      // 끝 팡파레(horn)는 뺐다(2026-12-05 운영진 — 엔딩음 하나만, onResult 쪽 lottery_result)
       try { onResultRef.current?.() } catch { /* ignore */ }
     }
     // 화면이 먼저 닫히면 이 시계도 끈다(2026-12-04 점검 — 옛 추첨 화면의 시계가 새로 연 추첨 화면을 닫았다)
@@ -205,8 +205,7 @@ export default function DraftLotteryShow({
     try {
       if (key.startsWith('drum')) playDrumroll()
       // 공이 떨어질 때 「쨍」 팡파레는 뺐다(2026-12-05 운영진 — 추첨은 두구두구만)
-      else if (key.startsWith('land')) { /* 소리 없음 */ }
-      else playBeep()
+      // 공이 떨어질 때·끝 째깍도 없음 — 끝 소리는 결과 목록이 뜰 때 한 번(2026-12-06 운영진, onResult 쪽 lottery_result)
     } catch { /* ignore */ }
   }, [phase, dark, landed, inRound, k, rounds, rt, extra])
 
@@ -518,8 +517,9 @@ export default function DraftLotteryShow({
                     const run = paused ? onDraw?.() : onDrawNext?.(pauseGate)
                     void Promise.resolve(run).finally(() => setDrawing(false))
                   }}
-                  className="dls-pop pointer-events-auto h-14 min-w-[200px] px-8 rounded-full bg-[#fbbf24] text-[#111827] text-lg font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
-                  style={{ boxShadow: '0 4px 0 #92400e, 0 0 24px #fbbf2499' }}>
+                  className={`dls-pop pointer-events-auto h-14 min-w-[200px] px-8 rounded-full text-lg font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap ${speaking ? 'bg-[#9ca3af] text-[#374151]' : 'bg-[#fbbf24] text-[#111827] disabled:opacity-60'}`}
+                  // 사회자 멘트 중엔 못 누른다 — 회색으로(2026-12-06 운영진)
+                  style={{ boxShadow: speaking ? '0 4px 0 #4b5563' : '0 4px 0 #92400e, 0 0 24px #fbbf2499' }}>
                   {drawing || speaking ? <Loader2 size={20} className="animate-spin" aria-hidden /> : <Play size={20} aria-hidden />}
                   {speaking ? '안내 중' : paused ? '추첨 시작' : `${pauseGate + 1}픽 추첨`}
                 </button>
@@ -570,8 +570,8 @@ export default function DraftLotteryShow({
             {/* 시작 — 제목 바로 아래(2026-12-04 운영진: 아래 검은 띠가 커튼을 흐렸다) */}
             {phase === 'wait' && (canStart ? (
               <button type="button" onClick={handleStart} disabled={starting || speaking}
-                className="pointer-events-auto mt-8 h-14 min-w-[180px] px-10 rounded-full bg-[#fbbf24] text-[#111827] text-xl font-black tracking-[0.25em] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-                style={{ boxShadow: '0 4px 0 #92400e, 0 0 24px #00000080' }}>
+                className={`pointer-events-auto mt-8 h-14 min-w-[180px] px-10 rounded-full text-xl font-black tracking-[0.25em] inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed ${speaking ? 'bg-[#9ca3af] text-[#374151] tracking-normal' : 'bg-[#fbbf24] text-[#111827] disabled:opacity-60'}`}
+                style={{ boxShadow: speaking ? '0 4px 0 #4b5563, 0 0 24px #00000080' : '0 4px 0 #92400e, 0 0 24px #00000080' }}>
                 {starting || speaking ? <Loader2 size={20} className="animate-spin" aria-hidden /> : <Play size={20} aria-hidden />}
                 {starting ? 'STARTING' : speaking ? '안내 중' : 'START'}
               </button>

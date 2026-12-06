@@ -163,7 +163,7 @@ function PickPhotoFlipInner({
  * 탭(또는 Esc)으로 닫거나, 이름이 다 보인 뒤 5초에 자동으로 닫힌다.
  */
 const DURATION_MS = 5000
-/** 일반 공개 자동 닫기(2026-12-04 운영진) — 「그대로 보기」로 멈출 수 있다 */
+/** 일반 공개 자동 닫기(2026-12-04 운영진) — 「그대로 보기」(멈춤) 단추는 2026-12-06 운영진 결정으로 뺐다 */
 const AUTO_CLOSE_MS = 6000
 const CONFETTI_PIECES = 220
 
@@ -286,15 +286,13 @@ function StandardPickReveal({
   // 옛 타이머는 cleanup 으로 죽는다 → 새 카드가 자리를 갈아타며 5초를 새로 받는다.
   // 2026-12-03 운영진: 읽는 도중 사라졌다 → 자동 닫기를 뺐다.
   // 2026-12-04 운영진(점검 2단계): 닫는 사람이 없어 다음 픽 시계가 멈춰 있었다 → 6초 뒤 자동으로 닫되,
-  //   아래 막대로 남은 시간을 보이고 「그대로 보기」를 누르면 자동 닫기를 멈춘다(그 뒤엔 탭으로 닫음).
-  const [hold, setHold] = useState(false)
-  const [holdKey, setHoldKey] = useState<number | null>(null)
-  const held = hold && holdKey === pickKey
+  //   아래 막대로 남은 시간을 보인다. 탭하면 바로 닫힌다.
+  // 2026-12-06 운영진: 「그대로 보기」(자동 닫기 멈춤)는 뜻이 안 읽혀 뺐다 — 되살리지 말 것.
   useEffect(() => {
-    if (pickKey == null || held) return
+    if (pickKey == null) return
     const t = window.setTimeout(() => onCloseRef.current(), AUTO_CLOSE_MS)
     return () => window.clearTimeout(t)
-  }, [pickKey, held])
+  }, [pickKey])
 
   // 어떤 오버레이든 Esc 로 닫힌다 — 탭이 먹히지 않는 상황(빔 노트북, 포인터 없는 기기)의 탈출구.
   useEffect(() => {
@@ -513,20 +511,12 @@ function StandardPickReveal({
           </div>
         )}
 
-        {held ? (
-          <p className="pr-hint mt-6 text-sm text-[#e5e7eb] break-keep">탭하여 닫기</p>
-        ) : (
-          <div className="mt-6 flex flex-col items-center gap-2">
-            <div aria-hidden className="h-1 w-40 overflow-hidden rounded-full bg-[#ffffff33]">
-              <div key={pickKey ?? 0} className="pr-countdown h-full rounded-full bg-[#ffffff]" />
-            </div>
-            <button type="button"
-              onClick={e => { e.stopPropagation(); setHold(true); setHoldKey(pickKey) }}
-              className="min-h-11 px-4 rounded-full border border-[#ffffff66] text-sm font-bold text-[#fff] cursor-pointer whitespace-nowrap">
-              그대로 보기
-            </button>
+        <div className="mt-6 flex flex-col items-center gap-2">
+          <div aria-hidden className="h-1 w-40 overflow-hidden rounded-full bg-[#ffffff33]">
+            <div key={pickKey ?? 0} className="pr-countdown h-full rounded-full bg-[#ffffff]" />
           </div>
-        )}
+          <p className="text-sm text-[#e5e7eb] whitespace-nowrap">탭하여 닫기</p>
+        </div>
       </div>
 
       <style jsx>{`
