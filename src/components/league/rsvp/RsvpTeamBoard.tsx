@@ -10,7 +10,7 @@
 import { useState, type DragEvent } from 'react'
 import { toast } from 'sonner'
 import { track } from '@vercel/analytics'
-import { GripVertical, Check, X, HelpCircle, Crown, Ticket, CheckCircle2, ArrowLeftRight, Coins, Banknote } from 'lucide-react'
+import { GripVertical, Check, X, HelpCircle, Crown, Ticket, CheckCircle2, ArrowLeftRight, Coins, Banknote, CalendarCheck, Flame } from 'lucide-react'
 import { positionShortOf } from '@/lib/league/positionGroup'
 import Sheet from '@/components/league/ui/Sheet'
 import { UNIFORM_FILL, UNIFORM_NAME, KIND_LABEL, guestLine, type RsvpEntryView, type RsvpRes } from './rsvpTypes'
@@ -18,6 +18,26 @@ import { UNIFORM_FILL, UNIFORM_NAME, KIND_LABEL, guestLine, type RsvpEntryView, 
 type Team = NonNullable<RsvpRes['teams']>[number]
 type Uni = keyof typeof UNIFORM_FILL
 const WAIT = '__wait__'
+
+/** 회원 화면 줄 오른쪽 — 이번 분기 출석률(달력 아이콘) + 3주 이상이면 연속 참석(불꽃 아이콘). 단톡방 공유 그림에는 넣지 않는다(2026-12-06 운영진) */
+export type RsvpAttendance = { rate: number; gp: number; total: number; streak: number }
+function AttBadge({ a }: { a?: RsvpAttendance }) {
+  if (!a || a.total <= 0) return null
+  const pct = Math.round(a.rate * 100)
+  return (
+    <span className="ml-auto inline-flex items-center gap-2 self-center shrink-0 text-[12px] font-bold tabular-nums whitespace-nowrap"
+      aria-label={`이번 분기 출석 ${a.gp}/${a.total}일${a.streak >= 3 ? ` · ${a.streak}주 연속 참석` : ''}`}>
+      {a.streak >= 3 && (
+        <span aria-hidden className="inline-flex items-center gap-0.5" style={{ color: 'var(--mm-ink)' }}>
+          <Flame size={13} strokeWidth={2.5} style={{ color: 'var(--mm-yellow-strong)' }} />{a.streak}
+        </span>
+      )}
+      <span aria-hidden className="inline-flex items-center gap-0.5" style={{ color: 'var(--mm-muted)' }}>
+        <CalendarCheck size={13} strokeWidth={2.25} />{pct}%
+      </span>
+    </span>
+  )
+}
 
 function Dot({ uniform, size = 22 }: { uniform: Uni | null; size?: number }) {
   return (
@@ -27,8 +47,10 @@ function Dot({ uniform, size = 22 }: { uniform: Uni | null; size?: number }) {
 }
 
 export default function RsvpTeamBoard({
-  leagueId, gameDate, teams, yes, admin, onChanged, compact = false, entries = [], myGuestIds = [], canCancelGuests = false, adminVote = false, closed = false,
+  leagueId, gameDate, teams, yes, admin, onChanged, compact = false, entries = [], myGuestIds = [], canCancelGuests = false, adminVote = false, closed = false, attendance,
 }: {
+  /** 회원 화면에만 — 이번 분기 출석·연속 참석(선수 id → 값) */
+  attendance?: Map<string, RsvpAttendance>
   /** 신청 기간 끝(경기일) — 팀 카드에 「참」인 사람만(정규의 ? / ✕ 줄은 숨김, 2026-11-11 운영진 「누가 참여했는지가 중요」) */
   closed?: boolean
   leagueId: string
@@ -337,6 +359,7 @@ export default function RsvpTeamBoard({
           className="mm-press min-h-8 px-2 text-xs font-bold underline whitespace-nowrap" style={{ color: 'var(--mm-live-bg)' }}>취소</button>
       )}
       </span>
+      {!admin && m.kind !== 'guest' && <AttBadge a={attendance?.get(m.player_id)} />}
       {m.kind === 'regular' && <Vote pid={m.player_id} name={m.name} />}
       <MobilePlace m={m} />
       {admin && m.kind !== 'regular' && m.placed_team_id && (
@@ -423,6 +446,7 @@ export default function RsvpTeamBoard({
                     <span className="text-base" style={{ color: 'var(--mm-ink)', fontWeight: r.player_id === leaderId ? 800 : undefined, textDecoration: r.mark === 'no' ? 'line-through' : undefined }}>{r.name}</span>
                     {r.player_id === leaderId && <CrownMark />}
                     {positionShortOf(r.position) && <span className="text-sm" style={{ color: 'var(--mm-muted)' }}>{positionShortOf(r.position)}</span>}
+                    {!admin && <AttBadge a={attendance?.get(r.player_id)} />}
                     <Vote pid={r.player_id} name={r.name} />
                   </li>
                 )

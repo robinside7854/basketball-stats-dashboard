@@ -611,6 +611,7 @@ export async function computeLeagueStats(
   // 원래 있던 선수(기록 시스템 전 입단 — 운영진이 지정, teams.settings.veteran_player_ids)는 입단일 보정 없이 기간 전체가 분모(2026-11-30 운영진)
   const { data: clubRow } = await clubRowP
   const veterans = new Set(((clubRow?.settings as { veteran_player_ids?: string[] } | null)?.veteran_player_ids) ?? [])
+  const roundDatesDesc = [...allRoundDates].sort().reverse()
   const rows: PlayerStat[] = Object.values(statsMap)
     .filter(s => s.gp > 0 && (!playerId || s.player_id === playerId))
     .map(s => {
@@ -628,9 +629,13 @@ export async function computeLeagueStats(
       const myDates = [...(gpMap[s.player_id] ?? [])].sort()
       const first = firstEver?.[s.player_id] ?? myDates[0]
       const rounds_since_join = veterans.has(s.player_id) ? allRoundDates.length : first ? allRoundDates.filter(d => d >= first).length : 0
+      // 연속 참석 = 가장 최근 열린 날부터 거꾸로 이어서 뛴 날 수(2026-12-06 운영진 — 참가 현황에 3주 이상만 표시)
+      const played = gpMap[s.player_id] ?? new Set<string>()
+      let att_streak = 0
+      for (const d of roundDatesDesc) { if (!played.has(d)) break; att_streak++ }
       return {
         ...s,
-        dd2, td3, dd_combo, td_combo, rounds_since_join,
+        dd2, td3, dd_combo, td_combo, rounds_since_join, att_streak,
         tov_pct: tovPct(s),
         name:     ((meta as Record<string,unknown>).name as string) ?? '알 수 없음',
         number:   ((meta as Record<string,unknown>).number as number | null) ?? null,

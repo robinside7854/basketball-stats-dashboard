@@ -12,7 +12,7 @@ import { ChevronLeft, ChevronRight, Loader2, Wand2 } from 'lucide-react'
 import SectionCard from '@/components/league/ui/SectionCard'
 import EmptyState from '@/components/league/ui/EmptyState'
 import { LoginTeaser } from '@/components/league/auth/PersonalDashboard'
-import RsvpTeamBoard from './RsvpTeamBoard'
+import RsvpTeamBoard, { type RsvpAttendance } from './RsvpTeamBoard'
 import RsvpShareCard from './RsvpShareCard'
 import { countByKind, dateLabel, type RsvpRes } from './rsvpTypes'
 
@@ -48,6 +48,22 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
     else setData({ enabled: false, window: null, capacity: 0, me: null })
   }, [api, date])
   useEffect(() => { void load() }, [load])
+  // 이번 분기 출석·연속 참석 — 명단 탭과 같은 숫자(roster-cards · 같은 캐시 항목). 회원 화면 줄 오른쪽에만 쓴다.
+  const [attendance, setAttendance] = useState<Map<string, RsvpAttendance> | undefined>(undefined)
+  useEffect(() => {
+    let live = true
+    fetch(`/api/leagues/${leagueId}/roster-cards`).then(r => (r.ok ? r.json() : null)).then((j: { players?: { id: string; attendance?: { all?: { streak?: number }; quarter?: { gp: number; rate: number; total?: number } | null } }[] } | null) => {
+      if (!live || !j?.players) return
+      const m = new Map<string, RsvpAttendance>()
+      for (const p of j.players) {
+        const q = p.attendance?.quarter
+        if (!q) continue
+        m.set(p.id, { rate: q.rate, gp: q.gp, total: q.total ?? 0, streak: p.attendance?.all?.streak ?? 0 })
+      }
+      setAttendance(m)
+    }).catch(() => {})
+    return () => { live = false }
+  }, [leagueId])
 
   const gameDate = data?.window?.gameDate ?? date
   const entries = useMemo(() => data?.entries ?? [], [data])
@@ -118,7 +134,7 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
 
           {/* 팀별 현황 — 단톡방 공지 캡처와 같은 모양(색 점 · 팀명 · 인원 · 이름 · 포지션). 어드민은 색 점으로 유니폼 색을 고른다. */}
           <RsvpTeamBoard leagueId={leagueId} gameDate={gameDate} teams={data.teams ?? []} yes={yes} entries={entries} admin={admin && !locked} onChanged={load}
-            myGuestIds={data.me?.my_guest_ids ?? []} canCancelGuests={data.window?.phase === 'open'} adminVote closed={closed} />
+            myGuestIds={data.me?.my_guest_ids ?? []} canCancelGuests={data.window?.phase === 'open'} adminVote closed={closed} attendance={admin ? undefined : attendance} />
 
           {/* 단톡방 공유 — 팀은 분기 순위 순, 팀 이름 아래 분기 성적(2026-11-11 운영진). 어드민만. */}
           {admin && <RsvpShareCard gameDate={gameDate} teams={data.teams ?? []} entries={entries} standings={data.standings ?? null} />}

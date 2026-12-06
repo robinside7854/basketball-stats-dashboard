@@ -361,6 +361,7 @@ PIN은 단톡방을 떠도는 4자리 공유 비밀이라, 그걸로 **영구 �
 ### 참가신청 「핵심만」 1단계 (2026-12-05 운영진 — 위 글보다 이것이 먼저)
 - 실측(4주): 매주 「참」 18명(정원) · 회원 직접 17~18건 · 운영진 대신 2~5건 · 게스트 4주에 1명.
 - 홈 카드 「게스트 신청」 = 테두리 단추 → 작은 밑줄 글자(기능 그대로) · 신청 현황(/rsvp) 회원 화면 = 「참가 인원」 상자 대신 제목 아래 한 줄(참 N / 정원 · 정규·비정규·게스트 · 신청 상태). 운영진 화면은 상자 그대로(정규 한 번에 배치 단추).
+- **회원 화면 줄 오른쪽 = 출석 아이콘(2026-12-06 운영진)**: 달력 아이콘 + 이번 분기 출석률(명단 탭과 같은 숫자 — `roster-cards` 의 `attendance.quarter`) · 3주 이상 이어서 나왔으면 불꽃 아이콘 + 연속 참석 수(`computeLeagueStats` 행의 `att_streak` = 가장 최근 열린 날부터 거꾸로 이어서 뛴 날 수, 캐시 키 v12). 운영진 화면·단톡방 공유 그림에는 넣지 않는다(`RsvpTeamBoard` 의 `AttBadge`, 게스트 제외).
 - 측정 이벤트 `rsvp_click`(what = place·unplace·vote_v·vote_x·admin_cancel·guest_cancel·guest_paid·uniform·share_image·add·guest·bulk·week_prev·week_next·guest_submit·guest_again_self) — 12-19 무렵 2단계(대신 참·지난 게스트 다시 넣기 접기 · 지난 주/다음 주 단추)를 정한다.
 
 ### 리그 시스템 핵심 테이블
