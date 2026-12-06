@@ -295,6 +295,12 @@ PIN은 단톡방을 떠도는 4자리 공유 비밀이라, 그걸로 **영구 �
 - 어드민 탭 「충전·환불 확인」 = 대기 0건이면 한 줄 「기다리는 충전·환불 요청 없음」, 있으면 「충전·환불 확인 · N건」 상자.
 - 측정 이벤트 `wallet_click`(what = charge·refund·buy_open·pass_card·nonregular_card·history_*·other_name·charge_request·buy_pass·buy_nonregular·refund_request·copy_bank·admin_approve·admin_reject·admin_member·admin_buy_for·admin_use_ticket·admin_return_ticket·admin_adjust) — 12-19 무렵 2단계(내역 칩 · 티켓 사기 자리 · 어드민 상자 순서)를 정한다.
 
+### 설정 탭 「핵심만」 1단계 (2026-12-05 운영진)
+- 실측(30일 방문 28명 · 60일 변경: 회원 승인·비활성 5 · 어드민 지정 4 · 리그 수정 2 · 공개 범위 1 · 별칭·분기 팀 이름은 9/17 이후 0).
+- **설정 화면에서 뺀 칸 = 리그 상태 · 경기 요일 · 첫 정기 일정(시즌 시작일) · 시즌 구분** — 회원 화면·기능 어디에서도 읽지 않는 값이었다(DB 값·CEO 콘솔 표시는 그대로). 되살리지 말 것.
+- 순서 = 바로가기 → 회원 → 공개 범위 → 접힌 칸 셋(정기 일정·고정 대관 / 영상 연동 / 분기별 팀 이름 — `FoldCard`, 머리에 한 줄 요약).
+- 회원이 설정 주소로 오면 홈으로 보낸다(종전 그대로) · 측정 `settings_click`(what = nonadmin·go_roster·go_wallet·go_draft·open_schedule·open_video·open_quarters·save_schedule·save_youtube·alias_add·alias_remove·quarter_names·quarter_dates·public·private·admin_panel·approve·reject·disable·reset_password·role_admin·role_member) — 12-19 무렵 2단계.
+
 ### 어드민 가이드는 삭제 (2026-12-05 운영진 「바로 삭제」 — 한 달 1명·3번) — 되살리지 말 것
 - `/guide/admin` 화면·본문(`lib/guide/*`)·그리기(`components/league/guide/*`)를 지웠다. 옛 주소 `/guide/admin` 은 리그 설정으로, `/guide` 는 리그 홈으로 보낸다. 설정 맨 위 바로가기는 명단·월렛·드래프트 세 칸, 「나」 바로가기에서도 뺐다.
 - 이제 기능을 바꿀 때 같이 고칠 가이드는 없다(아래 글의 「가이드도 고친다」는 지난 규칙).

@@ -8,6 +8,7 @@ import { usePendingCharges } from '@/lib/hooks/usePendingCharges'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
+import { track } from '@vercel/analytics'
 import { Loader2, Lock, Youtube, Calendar, ChevronRight, Globe, MapPin, Users, Wallet, Shuffle } from 'lucide-react'
 import { BasketballLoader } from '@/components/league/BasketballIcons'
 import AccountApprovalPanel from '@/components/league/auth/AccountApprovalPanel'
@@ -16,21 +17,29 @@ import type { League } from '@/types/league'
 
 type Quarter = { id: string; year: number; quarter: number; is_current: boolean; start_date: string | null; end_date: string | null }
 
-const DOW_OPTIONS = [
-  { value: 'monday', label: '월요일' }, { value: 'tuesday', label: '화요일' },
-  { value: 'wednesday', label: '수요일' }, { value: 'thursday', label: '목요일' },
-  { value: 'friday', label: '금요일' }, { value: 'saturday', label: '토요일' },
-  { value: 'sunday', label: '일요일' },
-]
-const STATUS_OPTIONS = [
-  { value: 'upcoming', label: '예정', color: 'text-[color:var(--mm-yellow-strong)]' },
-  { value: 'active', label: '진행 중', color: 'text-[#047857]' },
-  { value: 'completed', label: '완료', color: 'text-[color:var(--mm-muted)]' },
-]
-
 const CARD = 'scroll-mt-24 bg-[color:var(--mm-panel)] border border-[color:var(--mm-rule)] p-4 sm:p-5 space-y-4'
 const FIELD = 'bg-[color:var(--mm-panel)] border-[color:var(--mm-rule)] text-[color:var(--mm-ink)] rounded-none min-h-11'
 const SAVE_BTN = 'mm-press bg-[color:var(--mm-yellow)] text-[color:var(--mm-black)] hover:brightness-95 hover:bg-[color:var(--mm-yellow)] cursor-pointer font-bold rounded-none min-h-11'
+// 접는 칸(2026-12-05 운영진 「핵심만」) — 석 달 넘게 안 바꾼 칸은 한 줄 요약만 보이고 눌러야 펼친다.
+function FoldCard({ id, icon, title, summary, what, children }: { id: string; icon: React.ReactNode; title: string; summary: string[]; what: string; children: React.ReactNode }) {
+  return (
+    <details id={id} className={`${CARD} group`} onToggle={e => { if ((e.currentTarget as HTMLDetailsElement).open) track('settings_click', { what: `open_${what}` }) }}>
+      <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer min-h-11 flex items-center gap-2">
+        {icon}
+        <span className="flex-1 min-w-0">
+          <span className="block font-black text-lg text-[color:var(--mm-ink)]">{title}</span>
+          <span className="block text-xs text-[color:var(--mm-muted)]">
+            {/* 값마다 한 덩어리 — 좁으면 「·」 사이에서만 넘어간다(장소 이름·시간이 가운데서 꺾이지 않게) */}
+            {summary.map((v, i) => <span key={i}>{i > 0 && ' · '}<span className="whitespace-nowrap">{v}</span></span>)}
+          </span>
+        </span>
+        <ChevronRight size={18} className="shrink-0 text-[color:var(--mm-muted)] transition-transform group-open:rotate-90" aria-hidden />
+      </summary>
+      {children}
+    </details>
+  )
+}
+
 function segClass(active: boolean) {
   return `min-h-11 py-2 px-3 whitespace-nowrap border text-sm font-bold transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--mm-ink)] ${
     active
@@ -52,6 +61,7 @@ export default function LeagueSettingsPage() {
   //   isInitialized=true 이후에만 판단 (초기 렌더 flash 방지).
   useEffect(() => {
     if (isInitialized && !isEditMode) {
+      track('settings_click', { what: 'nonadmin' })
       router.replace(`/league/${orgSlug}/${leagueId}`)
     }
   }, [isInitialized, isEditMode, orgSlug, leagueId, router])
@@ -60,10 +70,8 @@ export default function LeagueSettingsPage() {
   const [loading, setLoading] = useState(true)
 
   // editable fields
-  const [status, setStatus] = useState('')
-  const [matchDay, setMatchDay] = useState('saturday')
-  const [startDate, setStartDate] = useState('')
-  const [seasonType, setSeasonType] = useState<'annual' | 'quarterly'>('annual')
+  // 리그 상태·경기 요일·시즌 시작일·시즌 구분은 2026-12-05 운영진 결정으로 이 화면에서 뺐다 —
+  //   회원 화면·기능 어디에서도 읽지 않는 값이라 바꿔도 아무 변화가 없었다(DB 값·CEO 콘솔 표시는 그대로).
   const [gamesPerRound, setGamesPerRound] = useState(1)
   const [saving, setSaving] = useState<string | null>(null)
 
@@ -114,10 +122,6 @@ export default function LeagueSettingsPage() {
     if (res.ok) {
       const data: League = await res.json()
       setLeague(data)
-      setStatus(data.status)
-      setMatchDay(data.match_day)
-      setStartDate(data.start_date)
-      setSeasonType(data.season_type)
       setGamesPerRound(data.games_per_round)
       setYtChannel(data.youtube_channel ?? '')
       // time 은 DB 에서 초까지 온다('06:00:00') — input[type=time] 은 HH:MM 만 받는다.
@@ -145,6 +149,7 @@ export default function LeagueSettingsPage() {
   }
 
   async function addAlias() {
+    track('settings_click', { what: 'alias_add' })
     const alias = aliasText.normalize('NFC').trim()
     if (!alias || !aliasTeamId) return
     setAliasSaving(true)
@@ -165,6 +170,7 @@ export default function LeagueSettingsPage() {
   }
 
   async function removeAlias(id: string, alias: string) {
+    track('settings_click', { what: 'alias_remove' })
     const res = await fetch(`/api/leagues/${leagueId}/team-aliases?id=${id}`, {
       method: 'DELETE',
       headers: leagueHeaders,
@@ -197,6 +203,7 @@ export default function LeagueSettingsPage() {
     const current = qTeamNames[quarterId] ?? {}
     const changed = aliasTeams.filter(t => (qTeamDraft[t.id] ?? '').trim() !== (current[t.id] ?? ''))
     if (changed.length === 0) { setEditingQTeams(null); return }
+    track('settings_click', { what: 'quarter_names' })
 
     setSavingQTeams(true)
     try {
@@ -235,6 +242,7 @@ export default function LeagueSettingsPage() {
       )
       if (!ok) return
     }
+    track('settings_click', { what: next ? 'public' : 'private' })
     setSavingVisibility(true)
     const res = await fetch(`/api/leagues/${leagueId}/visibility`, {
       method: 'PATCH',
@@ -251,6 +259,7 @@ export default function LeagueSettingsPage() {
   }
 
   async function saveQuarterDates(quarterId: string) {
+    track('settings_click', { what: 'quarter_dates' })
     setSavingQuarter(quarterId)
     const res = await fetch(`/api/leagues/${leagueId}/quarters`, {
       method: 'PATCH',
@@ -277,6 +286,7 @@ export default function LeagueSettingsPage() {
   }, [leagueId, isInitialized, isEditMode])
 
   async function save(field: string, body: object) {
+    track('settings_click', { what: `save_${field}` })
     setSaving(field)
     const res = await fetch(`/api/leagues/${leagueId}`, {
       method: 'PATCH',
@@ -293,11 +303,12 @@ export default function LeagueSettingsPage() {
 
   // 정기 일정 + 고정 대관을 한 번에 저장 — 서버는 두 갈래라 차례로 보내고 결과는 한 번만 알린다.
   async function saveScheduleAndVenue() {
+    track('settings_click', { what: 'save_schedule' })
     setSaving('schedule')
     const put = (body: object) => fetch(`/api/leagues/${leagueId}`, {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     })
-    const a = await put({ match_day: matchDay, start_date: startDate, season_type: seasonType, games_per_round: gamesPerRound })
+    const a = await put({ games_per_round: gamesPerRound })
     const b = a.ok ? await put({
       default_start_time: defTime || null,
       default_place: defPlace.trim() || null,
@@ -310,6 +321,17 @@ export default function LeagueSettingsPage() {
     toast.error('저장 실패', { description: bad.status === 401 ? '어드민으로 로그인했는지 확인해 주세요' : err?.error })
   }
 
+  const scheduleSummary = [
+    defPlace.trim() || '장소 없음',
+    defTime ? defTime : null,
+    `하루 ${gamesPerRound}경기`,
+    defCapacity ? `정원 ${defCapacity}명` : null,
+  ].filter((v): v is string => !!v)
+  const curQ = quarters.find(q => q.is_current) ?? quarters[quarters.length - 1]
+  const quarterSummary = curQ
+    ? [`${String(curQ.year).slice(2)}.${curQ.quarter}Q`, ...aliasTeams.map(t => qTeamNames[curQ.id]?.[t.id] ?? t.name)]
+    : []
+
   if (loading) return <div className="flex justify-center py-12"><BasketballLoader size={24} /></div>
   if (!league) return null
 
@@ -318,15 +340,16 @@ export default function LeagueSettingsPage() {
       <div className="flex flex-col items-center justify-center min-h-[40vh] gap-4 text-center">
         <Lock size={24} className="text-[color:var(--mm-muted)]" />
         <div>
-          <div className="font-bold text-xl text-[color:var(--mm-ink)]">어드민만 설정할 수 있습니다</div>
-          <p className="text-[color:var(--mm-muted)] text-sm mt-1">어드민 계정으로 로그인하세요</p>
+          <div className="font-bold text-xl text-[color:var(--mm-ink)] break-keep">운영진 전용 화면</div>
+          <p className="text-[color:var(--mm-muted)] text-sm mt-1 break-keep">운영진 계정으로 로그인하면 열려요.</p>
         </div>
         <button
           onClick={openLogin}
           className="mm-press px-6 py-2.5 min-h-11 whitespace-nowrap bg-[color:var(--mm-yellow)] text-[color:var(--mm-black)] text-sm font-bold cursor-pointer transition-colors hover:brightness-95"
         >
-          어드민 로그인
+          운영진 로그인
         </button>
+        <Link href={`/league/${orgSlug}/${leagueId}`} className="min-h-11 inline-flex items-center text-sm font-bold underline underline-offset-2 text-[color:var(--mm-ink-soft)]">홈으로</Link>
       </div>
     )
   }
@@ -340,11 +363,11 @@ export default function LeagueSettingsPage() {
           같은 곳으로 가는 입구가 다른 화면에도 있다(명단 탭 편집 · 「나」 월렛 · 드래프트 탭).
           아래 「기본·회원·일정·영상·분기」 바로가기 칩은 없앴다 — 화면이 짧아져 내리면 보인다. */}
       <nav aria-label="운영 바로가기" className="grid grid-cols-3 gap-2">
-        <Link href={`/league/${orgSlug}/${leagueId}/players?edit=1`} className="mm-press relative flex flex-col items-center justify-center gap-1 min-h-16 px-1 text-xs font-bold text-center border rounded-[var(--mm-radius-ctl)]" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderColor: 'var(--mm-black)' }}>
+        <Link onClick={() => track('settings_click', { what: 'go_roster' })} href={`/league/${orgSlug}/${leagueId}/players?edit=1`} className="mm-press relative flex flex-col items-center justify-center gap-1 min-h-16 px-1 text-xs font-bold text-center border rounded-[var(--mm-radius-ctl)]" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderColor: 'var(--mm-black)' }}>
           <Users size={18} aria-hidden />명단
         </Link>
         {clubFeatures.wallet && (
-          <Link href={`/league/${orgSlug}/${leagueId}/wallet?tab=admin`} className="mm-press relative flex flex-col items-center justify-center gap-1 min-h-16 px-1 text-xs font-bold text-center border rounded-[var(--mm-radius-ctl)] border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-[color:var(--mm-ink)]">
+          <Link onClick={() => track('settings_click', { what: 'go_wallet' })} href={`/league/${orgSlug}/${leagueId}/wallet?tab=admin`} className="mm-press relative flex flex-col items-center justify-center gap-1 min-h-16 px-1 text-xs font-bold text-center border rounded-[var(--mm-radius-ctl)] border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-[color:var(--mm-ink)]">
             <Wallet size={18} aria-hidden />월렛
             {chargeCount > 0 && (
               <span className="absolute top-1 right-1 inline-flex items-center justify-center min-w-5 h-5 px-1 text-xs font-black" style={{ background: 'var(--mm-live-bg)', color: '#FFFFFF', borderRadius: 999 }} aria-label={`충전 요청 ${chargeCount}건`}>{chargeCount}</span>
@@ -352,17 +375,19 @@ export default function LeagueSettingsPage() {
           </Link>
         )}
         {clubFeatures.draft && (
-          <Link href={`/league/${orgSlug}/${leagueId}/draft`} className="mm-press relative flex flex-col items-center justify-center gap-1 min-h-16 px-1 text-xs font-bold text-center border rounded-[var(--mm-radius-ctl)] border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-[color:var(--mm-ink)]">
+          <Link onClick={() => track('settings_click', { what: 'go_draft' })} href={`/league/${orgSlug}/${leagueId}/draft`} className="mm-press relative flex flex-col items-center justify-center gap-1 min-h-16 px-1 text-xs font-bold text-center border rounded-[var(--mm-radius-ctl)] border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-[color:var(--mm-ink)]">
             <Shuffle size={18} aria-hidden />드래프트
           </Link>
         )}
       </nav>
 
-      {/* 기본 — 공개 범위 · 리그 상태 · 플러스원 나이를 한 카드로(2026-11-09 운영진 「세로 스크롤 줄이기」).
-          줄마다 「이름 | 고르기」 — 공개·상태는 누르면 바로 저장된다(저장 버튼을 따로 누르던 것을 없앴다). */}
-      <div id="settings-basic" className={CARD}>
-        <h3 className="font-black text-lg text-[color:var(--mm-ink)]">기본</h3>
+      {/* 회원 가입 · 계정 관리 */}
+      <div id="settings-members" className="scroll-mt-24">
+        <AccountApprovalPanel leagueId={leagueId} leagueHeaders={leagueHeaders} />
+      </div>
 
+      {/* 공개 범위 — 누르면 바로 저장. (리그 상태 칸은 2026-12-05 뺐다 — 읽는 곳이 없었다) */}
+      <div id="settings-basic" className={CARD}>
         <div className="grid gap-2 grid-cols-[5.5rem_minmax(0,1fr)] sm:grid-cols-[8rem_minmax(0,1fr)] items-center">
           <div className="flex items-center gap-1.5">
             {isPublic ? <Globe size={16} className="text-[color:var(--mm-muted)]" aria-hidden /> : <Lock size={16} className="text-[color:var(--mm-muted)]" aria-hidden />}
@@ -379,59 +404,27 @@ export default function LeagueSettingsPage() {
           </div>
         </div>
 
-        <div id="settings-status" className="scroll-mt-24 grid gap-2 grid-cols-[5.5rem_minmax(0,1fr)] sm:grid-cols-[8rem_minmax(0,1fr)] items-center">
-          <span className="text-sm font-bold text-[color:var(--mm-ink)]">리그 상태</span>
-          <div className="grid grid-cols-3 gap-2">
-            {STATUS_OPTIONS.map(opt => (
-              <button
-                key={opt.value}
-                onClick={() => { if (opt.value !== status && saving !== 'status') { setStatus(opt.value); save('status', { status: opt.value }) } }}
-                disabled={saving === 'status'}
-                className={segClass(status === opt.value)}
-              >
-                <span className={status === opt.value ? opt.color : ''}>{opt.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-      </div>
-
-      {/* 회원 가입 · 계정 관리 */}
-      <div id="settings-members" className="scroll-mt-24">
-        <AccountApprovalPanel leagueId={leagueId} leagueHeaders={leagueHeaders} />
       </div>
 
       {/* 정기 일정 · 고정 대관 — 두 카드·두 저장 버튼이던 것을 하나로(2026-11-09 운영진).
           저장은 두 곳(schedule-settings · default-venue)에 차례로 보낸다.
           ⚠ 고정 대관은 일정 행에 복사해 넣지 않는다 — 복사하면 체육관이 바뀌었을 때 이미 만들어진
              예정 일정이 옛 장소에 굳는다. 특정 주만 다르면 경기 > 일정에서 그 날짜만 덮는다. */}
-      <div id="settings-schedule" className={CARD}>
-        <div className="flex items-center gap-2">
-          <MapPin size={16} className="text-[color:var(--mm-yellow-strong)]" aria-hidden />
-          <h3 className="font-black text-lg text-[color:var(--mm-ink)]">정기 일정 · 고정 대관</h3>
-          <InfoTip text="매주 반복되는 요일·시간·장소예요. 일정에 자동으로 보여요. 특정 주만 다르면 경기 > 일정에서 그 날짜만 바꾸고, 아예 안 모이는 주는 「대관 없음」으로 지정하세요." />
-        </div>
+      <FoldCard id="settings-schedule" what="schedule" title="정기 일정 · 고정 대관"
+        icon={<MapPin size={16} className="text-[color:var(--mm-yellow-strong)] shrink-0" aria-hidden />}
+        summary={scheduleSummary}>
+        <p className="text-xs text-[color:var(--mm-muted)] break-keep">
+          매주 같은 시간·장소예요.<br />특정 주만 다르면 일정 탭에서 그 날짜만 바꿔요.
+        </p>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <div className="space-y-1.5">
-            <label htmlFor="set-matchday" className="t-label">요일</label>
-            <select
-              id="set-matchday"
-              value={matchDay}
-              onChange={e => setMatchDay(e.target.value)}
-              className="w-full min-h-11 bg-[color:var(--mm-panel)] border border-[color:var(--mm-rule)] text-[color:var(--mm-ink)] rounded-none px-3 py-2 text-sm cursor-pointer focus:outline-none focus:border-[color:var(--mm-ink)]"
-            >
-              {DOW_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="space-y-1.5 col-span-2 sm:col-span-4">
+            <label htmlFor="set-place" className="t-label">장소</label>
+            <Input id="set-place" value={defPlace} onChange={e => setDefPlace(e.target.value)} placeholder="예: 상암 체육관" className={FIELD} />
           </div>
           <div className="space-y-1.5">
             <label htmlFor="set-time" className="t-label">시작 시간</label>
             <Input id="set-time" type="time" value={defTime} onChange={e => setDefTime(e.target.value)} className={FIELD} />
-          </div>
-          <div className="space-y-1.5 col-span-2 sm:col-span-1">
-            <label htmlFor="set-place" className="t-label">장소</label>
-            <Input id="set-place" value={defPlace} onChange={e => setDefPlace(e.target.value)} placeholder="예: 상암 체육관" className={FIELD} />
           </div>
           <div className="space-y-1.5">
             <label htmlFor="set-capacity" className="t-label">정원</label>
@@ -441,40 +434,20 @@ export default function LeagueSettingsPage() {
             <label htmlFor="set-games" className="t-label">하루 경기 수</label>
             <Input id="set-games" type="number" min={1} max={10} value={gamesPerRound} onChange={e => setGamesPerRound(Number(e.target.value))} className={FIELD} />
           </div>
-          <div className="space-y-1.5 col-span-2 sm:col-span-1">
-            <label htmlFor="set-start" className="t-label">첫 정기 일정</label>
-            <Input id="set-start" type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className={FIELD} />
-          </div>
-        </div>
-
-        <div className="grid gap-2 grid-cols-[5.5rem_minmax(0,1fr)] sm:grid-cols-[8rem_minmax(0,1fr)] items-center">
-          <span className="t-label">시즌 구분</span>
-          <div className="grid grid-cols-2 gap-2">
-            {[
-              { value: 'annual', label: '연간 (1년)' },
-              { value: 'quarterly', label: '분기별 (3개월)' },
-            ].map(opt => (
-              <button key={opt.value} onClick={() => setSeasonType(opt.value as 'annual' | 'quarterly')} className={segClass(seasonType === opt.value)}>
-                {opt.label}
-              </button>
-            ))}
-          </div>
         </div>
 
         <Button onClick={saveScheduleAndVenue} disabled={saving === 'schedule'} className={`${SAVE_BTN} w-full`} size="sm">
           {saving === 'schedule' ? <Loader2 size={14} className="animate-spin mr-1" /> : null}저장
         </Button>
-      </div>
+      </FoldCard>
 
       {/* 영상 연동 — YouTube 채널 + 영상 제목의 팀 별칭을 한 카드로(2026-11-09).
           별칭: 업로더는 팀명을 줄여 쓴다(`챗지피지기` → `지피티`). 자동 매핑은 **여기 등록된 표기만**
           인정하고, 모르는 표기가 나오면 붙이지 않고 이유를 남긴다. 유사도로 추측해서 붙이면
           그럴듯하게 틀린 자리에 조용히 들어간다(2026-08-22 사고). */}
-      <div id="settings-video" className={CARD}>
-        <div className="flex items-center gap-2">
-          <Youtube size={16} className="text-[color:var(--mm-live)]" aria-hidden />
-          <h3 className="font-black text-lg text-[color:var(--mm-ink)]">영상 연동</h3>
-        </div>
+      <FoldCard id="settings-video" what="video" title="영상 연동"
+        icon={<Youtube size={16} className="text-[color:var(--mm-live)] shrink-0" aria-hidden />}
+        summary={[league.youtube_channel || '채널 없음', `팀 별칭 ${aliases.length}개`]}>
 
         <div className="space-y-1.5">
           <div className="flex items-center gap-1.5">
@@ -557,19 +530,19 @@ export default function LeagueSettingsPage() {
           </ul>
         )}
         </div>
-      </div>
+      </FoldCard>
 
       {/* 분기 — 팀 이름 + 날짜를 한 카드로(2026-11-09).
           분기별 팀 이름: 미라클은 분기마다 팀을 새로 짜고 이름도 바뀐다. 빈 칸은 에러가 아니라
           "기본 이름 사용"으로 조용히 떨어지므로(2026-09-17 3분기 사고) 여기서 눈에 보이게 둔다.
           날짜: 올해 1~4분기는 앱이 달력대로 알아서 만든다(2026-11-09 운영진) — 접어 둔다. */}
       {quarters.length > 0 && (
-        <div id="settings-quarters" className={CARD}>
-          <div className="flex items-center gap-2">
-            <Calendar size={16} className="text-[color:var(--mm-muted)]" aria-hidden />
-            <h3 className="font-black text-lg text-[color:var(--mm-ink)]">분기</h3>
-            <InfoTip text="해마다 1분기(1~3월) · 2분기(4~6월) · 3분기(7~9월) · 4분기(10~12월)가 자동으로 만들어져요. 분기마다 팀 이름이 바뀌면 아래에 적어 두세요 — 비워 두면 기본 이름을 쓰고, 과거 경기는 그때 이름 그대로 남아요. 선수 소속은 명단 화면에서 정해요." />
-          </div>
+        <FoldCard id="settings-quarters" what="quarters" title="분기별 팀 이름"
+          icon={<Calendar size={16} className="text-[color:var(--mm-muted)] shrink-0" aria-hidden />}
+          summary={quarterSummary}>
+          <p className="text-xs text-[color:var(--mm-muted)] break-keep">
+            분기는 해마다 저절로 만들어져요.<br />팀 이름이 바뀌면 그 분기에 적어요.
+          </p>
           {aliasTeams.length > 0 && (
             <div className="space-y-2">
               <span className="t-label">분기별 팀 이름</span>
@@ -700,7 +673,7 @@ export default function LeagueSettingsPage() {
             ))}
           </div>
           </details>
-        </div>
+        </FoldCard>
       )}
     </div>
   )

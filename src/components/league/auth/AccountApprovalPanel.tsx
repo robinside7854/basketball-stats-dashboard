@@ -8,6 +8,7 @@
 //   · 처음엔 10명만, 나머지는 「더 보기」 · PC 는 두 칸
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
+import { track } from '@vercel/analytics'
 import { UserPlus, Check, X, RotateCcw, Ban, User as UserIcon, RefreshCw, Search, ShieldCheck, KeyRound } from 'lucide-react'
 
 type Status = 'pending' | 'approved' | 'rejected' | 'disabled'
@@ -132,6 +133,7 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
     role?: 'member' | 'admin',
   ) {
     if (busyId) return
+    track('settings_click', { what: action === 'set_role' ? `role_${role}` : action })
     const name = r.player?.name ?? '이 회원'
     if (action === 'reset_password' && !window.confirm(`${name}의 비밀번호를 「123456」으로 되돌릴까요?`)) return
     if (action === 'disable' && !window.confirm(`${name} 계정을 비활성화할까요? 다시 로그인할 수 없게 돼요.`)) return
@@ -202,7 +204,7 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
         <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={() => setAdminOpen(o => !o)}
+            onClick={() => { if (!adminOpen) track('settings_click', { what: 'admin_panel' }); setAdminOpen(o => !o) }}
             aria-expanded={adminOpen}
             className="inline-flex items-center gap-1 px-3 min-h-11 text-xs font-black whitespace-nowrap cursor-pointer transition-colors duration-200"
             style={{
