@@ -245,8 +245,10 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   const [error, setError] = useState(false)  // 응답 실패·네트워크 오류 — 「데이터 없음」과 구분한다
   const [reloadKey, setReloadKey] = useState(0)  // 「다시 시도」 — 같은 조건으로 한 번 더 부른다
   const [sortKey, setSortKey] = useState<SortKey>('ppg')
-  // 정렬 방향은 늘 「좋은 순」(2026-12-04 운영진 — 내림차순 단추 삭제). 턴오버·턴오버율만 적은 순.
-  const sortDir: 'asc' | 'desc' = LOW_BETTER.has(sortKey) ? 'asc' : 'desc'
+  // 정렬 방향 — 종목을 고르면 「좋은 순」(턴오버·턴오버율만 적은 순)으로 시작하고,
+  //   PC 표 머리를 다시 누르면 오름·내림이 뒤집힌다(2026-12-06 운영진). 순위 숫자는 방향과 무관하게 좋은 순 그대로.
+  const goodDir = (k: SortKey): 'asc' | 'desc' => (LOW_BETTER.has(k) ? 'asc' : 'desc')
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
   // 「고급 지표」 표는 2026-12-04 운영진 결정으로 없앴다 — 속공 득점·더블더블·유효 야투율만 정렬 고르기에 합침(어시/턴오버·트리플더블 삭제).
   const [viewMode, setViewMode] = useState<ViewMode>('avg')
   // 「전체 순위 | 같은 포지션」 (2026-10-17) — 같은 포지션이면 그 그룹 선수만 모아 같은 규칙으로 순위를 다시 센다.
@@ -358,9 +360,10 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   }, [teamParam, teamOptions])
 
   function handleSort(key: SortKey) {
-    if (key === sortKey) return
-    // 턴오버율은 낮을수록 좋다 — 처음 누르면 낮은 순(TOP 5 와 같은 방향)
+    // 같은 머리를 다시 누르면 방향만 뒤집는다 · 다른 머리는 좋은 순으로 시작
+    if (key === sortKey) { setSortDir(d => (d === 'desc' ? 'asc' : 'desc')); return }
     setSortKey(key)
+    setSortDir(goodDir(key))
   }
 
   // 자동 임계값: 해당 기간 내 열린 라운드(경기일)의 30% 이상 참여.
@@ -397,6 +400,13 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
       const diff = ((a[sortKey] as number) ?? 0) - ((b[sortKey] as number) ?? 0)
       return sortDir === 'desc' ? -diff : diff
     })
+  // 순위 = 늘 좋은 순 기준(방향을 뒤집어 봐도 1위는 1위). 시도 부족은 순위 없음.
+  const rankOf = new Map<string, number>()
+  {
+    const good = filtered.filter(p => !lowAttempts(p, basicPctKey) && !(sortKey === 'tov_pct' && p.tov_pct == null))
+    const ordered = sortDir === goodDir(sortKey) ? good : [...good].reverse()
+    ordered.forEach((p, i) => rankOf.set(p.player_id, i + 1))
+  }
 
   // 평균 컬럼 — 정렬용 숫자값
   function avg(p: PlayerStat, key: keyof PlayerStat) {
@@ -556,7 +566,10 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
         className="px-2 py-3 text-left font-normal transition-colors bg-[color:var(--mm-panel)] group-hover:bg-[color:var(--mm-panel-alt)]"
         style={TOP}>
         <div className="flex items-start gap-2.5 min-w-0">
-          <span className="-my-1"><Face p={p} size={32} /></span>
+          <button type="button" onClick={() => setQuickViewPlayer({ id: p.player_id, name: p.name })}
+            aria-label={`${p.name} 선수 카드 보기`} className="-my-1 shrink-0 rounded-full cursor-pointer">
+            <Face p={p} size={32} />
+          </button>
           <div className="min-w-0 pt-1">
             <button type="button" onClick={() => setQuickViewPlayer({ id: p.player_id, name: p.name })}
               className="font-bold transition-colors cursor-pointer text-left hover:underline underline-offset-2 block whitespace-nowrap"
@@ -651,7 +664,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   const extraCols = sortCols.filter(c => EXTRA_KEYS.has(c.key))
   const [extraOpen, setExtraOpen] = useState(false)
   const extraShown = extraOpen || EXTRA_KEYS.has(sortKey)
-  const pickSort = (k: string) => { setSortKey(k as SortKey); scrollToList() }
+  const pickSort = (k: string) => { setSortKey(k as SortKey); setSortDir(goodDir(k as SortKey)); scrollToList() }
   // 종목 = 칸이 맞붙은 남색 판(2026-12-04 운영진 3차 — 기간·팀 필터의 노란 알약과 모양이 같아 반복돼 보였다).
   //   고른 칸 = 남색 바탕 · 칸 사이 가는 선 · 바깥 모서리 한 번. 평균/누적·순위 범위 스위치도 같은 판 모양.
   const panelBtn = (on: boolean): React.CSSProperties => on
@@ -676,7 +689,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
           onClick={() => {
             if (m !== viewMode) {
               const mapped = (m === 'total' ? AVG_TO_TOTAL : TOTAL_TO_AVG)[sortKey]
-              if (mapped) setSortKey(mapped)
+              if (mapped) { setSortKey(mapped); setSortDir(goodDir(mapped)) }
             }
             setViewMode(m)
           }}
@@ -892,7 +905,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
             <>
             {/* Basic — 모바일 카드뷰 (정렬 지표 크게 + 보조 4칸). 맨 위는 「내 기록」 고정 */}
             <div className="lg:hidden p-2.5 space-y-2 md:space-y-0 md:grid md:grid-cols-2 md:gap-2">
-              {visibleBasic.map((p, i) => basicCard(p, i + 1))}
+              {visibleBasic.map(p => basicCard(p, rankOf.get(p.player_id) ?? null))}
             </div>
 
             {/* Basic — 데스크탑 테이블 */}
@@ -917,7 +930,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {visibleBasic.map((p, i) => basicRow(p, lowAttempts(p, basicPctKey) ? null : i + 1))}
+                  {visibleBasic.map(p => basicRow(p, rankOf.get(p.player_id) ?? null))}
                 </tbody>
                 {/* Career Totals Footer — 자격자 대상 리그 총합/평균 */}
                 {/* 푸터는 토글과 무관하게 자격자 기준 — 「리그 평균」에 1경기 뛴 선수가 섞이면 기준선이 흔들린다 */}
