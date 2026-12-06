@@ -28,128 +28,37 @@ export interface PickRevealData {
   playerId?: string | null
 }
 
-/** 뒷면(팀 컬러 · PICK #n)이 먼저 보이고, 사진이 준비되면 뒤집혀 얼굴이 나오기까지의 최소 대기 */
-const FLIP_MIN_DELAY_MS = 550
-/** 사진 로드가 이보다 늦으면 기다리지 않고 뒤집는다(폴백 면이 나올 수 있다) */
-const FLIP_MAX_WAIT_MS = 1400
-
-/**
- * 픽 카드 플립 — 앞면은 팀 컬러 카드(PICK #n), 사진이 로드되면 rotateY 로 뒤집혀 얼굴이 나온다.
- * 미라클 명단은 등번호가 전부 비어 있어(2026-09-16 실측 47/47) 이 자리가 공백이었다. 사진은 37/47.
- * 관전 페이지의 인라인 히어로도 같은 컴포넌트를 쓴다.
- */
-export function PickPhotoFlip(props: {
-  photoUrl: string | null | undefined
-  playerName: string
-  pickNumber: number
-  teamColor: string
-  /** drama = 1라운드 연출 전용. 같은 카드 안에 기록 8칸이 함께 서므로 모바일에서만 한 치수 작다 */
-  size?: PhotoSize
-}) {
-  // 픽이 바뀌면 key 로 다시 마운트 — 상태 초기화를 effect 안 setState 로 하지 않는다
-  return <PickPhotoFlipInner key={`${props.pickNumber}:${props.photoUrl ?? ''}`} {...props} />
-}
-
 type PhotoSize = 'md' | 'lg' | 'drama'
 const PHOTO_BOX: Record<PhotoSize, string> = {
   md: 'w-36 h-36 sm:w-44 sm:h-44',
   lg: 'w-32 h-32 sm:w-60 sm:h-60',
-  // 390×844 에 기록 8칸 + 이름까지 들어가야 한다 — 모바일만 176→144 로 줄여 약 32px 을 돌려받는다.
   drama: 'w-28 h-28 sm:w-48 sm:h-48',
 }
 
-function PickPhotoFlipInner({
-  photoUrl,
-  playerName,
-  pickNumber,
-  teamColor,
-  size = 'lg',
-}: {
+/**
+ * 선수 사진 — 사진만 따로 뒤집던 연출(PickPhotoFlip)은 2026-12-06 운영진 결정으로 없앴다.
+ * 이제 **카드 전체**가 뒤집힌다(아래 StandardPickReveal). 사진이 없으면 팀 컬러 실루엣.
+ */
+function PlayerPhoto({ photoUrl, playerName, teamColor, size = 'lg' }: {
   photoUrl: string | null | undefined
   playerName: string
-  pickNumber: number
   teamColor: string
   size?: PhotoSize
 }) {
-  const [flipped, setFlipped] = useState(false)
-  const [loaded, setLoaded] = useState<boolean | null>(null) // null=대기, true=성공, false=실패/없음
-
-  // 사진 선로드 — 뒤집혔을 때 빈 면이 보이지 않게. 최소 대기 뒤 로드 완료 또는 최대 대기 초과 시 뒤집는다.
-  useEffect(() => {
-    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    let done = false
-    const finish = (ok: boolean) => { if (done) return; done = true; setLoaded(ok) }
-    if (photoUrl) {
-      const img = new Image()
-      img.onload = () => finish(true)
-      img.onerror = () => finish(false)
-      img.src = photoUrl
-    } else {
-      finish(false)
-    }
-    const started = Date.now()
-    const tick = window.setInterval(() => {
-      const elapsed = Date.now() - started
-      if ((done && elapsed >= (reduce ? 0 : FLIP_MIN_DELAY_MS)) || elapsed >= FLIP_MAX_WAIT_MS) {
-        window.clearInterval(tick)
-        setFlipped(true)
-      }
-    }, 50)
-    return () => window.clearInterval(tick)
-  }, [photoUrl])
-
-  const box = PHOTO_BOX[size]
-  const showPhoto = loaded === true && !!photoUrl
-  // 카드 앞면은 팀 컬러 **배경**이다 — 흰 팀(빅현욱)이면 text-[#000000], 빨강(챗지피지기)이면
-  // 흰색이 4.0:1 로 AA 미달이라 역시 검정. 고정색을 쓰면 둘 중 하나는 반드시 깨진다.
-  const front = teamInk(teamColor)
-
+  const [failed, setFailed] = useState(false)
   return (
-    <div className={`pick-flip mx-auto ${box}`} aria-live="off">
-      <div className={`pick-flip-inner ${flipped ? 'is-flipped' : ''}`}>
-        {/* 앞면 — 팀 컬러 카드 */}
-        <div
-          className="pick-flip-face rounded-3xl flex flex-col items-center justify-center gap-1"
-          style={{ background: front.bg, border: `4px solid ${front.border}`, boxShadow: `0 0 40px ${teamColor}88` }}
-          aria-hidden
-        >
-          <span className="text-sm sm:text-base font-black" style={{ color: front.fg, opacity: 0.75 }}>Pick</span>
-          <span className="text-6xl sm:text-8xl font-black leading-none tabular-nums" style={{ color: front.fg, fontFamily: 'var(--font-bebas, sans-serif)' }}>#{pickNumber}</span>
+    <div className={`pick-flip mx-auto ${PHOTO_BOX[size]} rounded-3xl overflow-hidden bg-neutral-900`}
+      style={{ border: `4px solid ${teamColor}`, boxShadow: `0 0 60px ${teamColor}aa` }}>
+      {photoUrl && !failed ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={photoUrl} alt={`${playerName} 사진`} className="w-full h-full object-cover object-top" draggable={false} onError={() => setFailed(true)} />
+      ) : (
+        <div className="w-full h-full flex flex-col items-center justify-center gap-2" style={{ background: `linear-gradient(160deg, ${teamColor}55, #111 80%)` }} role="img" aria-label={`${playerName} (사진 없음)`}>
+          <span className="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center" style={{ background: `${teamColor}33`, color: teamAccentOnDark(teamColor) }}>
+            <User size={24} aria-hidden />
+          </span>
         </div>
-        {/* 뒷면 — 사진 또는 실루엣 */}
-        <div
-          className="pick-flip-face pick-flip-back rounded-3xl overflow-hidden bg-neutral-900"
-          style={{ border: `4px solid ${teamColor}`, boxShadow: `0 0 60px ${teamColor}aa` }}
-        >
-          {showPhoto ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={photoUrl!} alt={`${playerName} 사진`} className="w-full h-full object-cover object-top" draggable={false} />
-          ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center gap-2" style={{ background: `linear-gradient(160deg, ${teamColor}55, #111 80%)` }} role="img" aria-label={`${playerName} (사진 없음)`}>
-              <span className="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center" style={{ background: `${teamColor}33`, color: teamAccentOnDark(teamColor) }}>
-                <User size={24} aria-hidden />
-              </span>
-            </div>
-          )}
-        </div>
-      </div>
-      <style jsx>{`
-        .pick-flip { perspective: 1200px; }
-        .pick-flip-inner {
-          position: relative; width: 100%; height: 100%;
-          transform-style: preserve-3d;
-          transition: transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
-        }
-        .pick-flip-inner.is-flipped { transform: rotateY(180deg); }
-        .pick-flip-face {
-          position: absolute; inset: 0;
-          backface-visibility: hidden; -webkit-backface-visibility: hidden;
-        }
-        .pick-flip-back { transform: rotateY(180deg); }
-        @media (prefers-reduced-motion: reduce) {
-          .pick-flip-inner { transition: none; }
-        }
-      `}</style>
+      )}
     </div>
   )
 }
@@ -166,6 +75,18 @@ const DURATION_MS = 5000
 /** 일반 공개 자동 닫기(2026-12-04 운영진) — 「그대로 보기」(멈춤) 단추는 2026-12-06 운영진 결정으로 뺐다 */
 const AUTO_CLOSE_MS = 6000
 const CONFETTI_PIECES = 220
+/**
+ * 카드 연출 순서(2026-12-06 운영진) — ① 카드가 위에서 떨어진다(뒷면 = 팀 이름 · 픽 번호)
+ * ② 잠깐 머문다 ③ 카드 전체가 뒤집혀 선수 면이 나온다. 폭죽·자동 닫기 시계는 뒤집힌 뒤부터.
+ */
+// ⚠ 아래 CSS(cardDrop 700ms · 뒤집기 900ms · 막대 6000ms 지연 2050ms)에 숫자를 직접 적었다 — styled-jsx 가 변수 시간을 「auto」로 바꿔 움직임이 안 돌았다. 바꾸면 둘 다 고친다.
+const DROP_MS = 700
+const HOLD_MS = 900
+const FLIP_MS = 900
+const FLIP_AT_MS = DROP_MS + HOLD_MS
+/** 뒤집기가 절반쯤 지나 선수 면이 보이기 시작하는 때 */
+const FACE_AT_MS = FLIP_AT_MS + FLIP_MS / 2
+const prefersReduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 /** 폭죽 1발 — 캔버스에 즉시 발사하고 정리 함수를 돌려준다. 일반 공개/드라마틱 공개가 함께 쓴다. */
 function runConfetti(canvas: HTMLCanvasElement, teamColor: string, durationMs: number): () => void {
@@ -288,11 +209,21 @@ function StandardPickReveal({
   // 2026-12-04 운영진(점검 2단계): 닫는 사람이 없어 다음 픽 시계가 멈춰 있었다 → 6초 뒤 자동으로 닫되,
   //   아래 막대로 남은 시간을 보인다. 탭하면 바로 닫힌다.
   // 2026-12-06 운영진: 「그대로 보기」(자동 닫기 멈춤)는 뜻이 안 읽혀 뺐다 — 되살리지 말 것.
+  // 2026-12-06 운영진: 카드가 떨어져 뒤집힌 뒤(선수 면이 보인 때)부터 6초를 센다.
   useEffect(() => {
     if (pickKey == null) return
-    const t = window.setTimeout(() => onCloseRef.current(), AUTO_CLOSE_MS)
+    const t = window.setTimeout(() => onCloseRef.current(), (prefersReduced() ? 0 : FACE_AT_MS) + AUTO_CLOSE_MS)
     return () => window.clearTimeout(t)
   }, [pickKey])
+
+  // 카드 뒤집기 — 픽마다 「떨어짐 → 머묾 → 뒤집힘」. 픽 번호로 기억해 새 픽이면 다시 뒷면부터.
+  const [flippedKey, setFlippedKey] = useState<number | null>(null)
+  useEffect(() => {
+    if (pickKey == null) return
+    const t = window.setTimeout(() => setFlippedKey(pickKey), prefersReduced() ? 0 : FLIP_AT_MS)
+    return () => window.clearTimeout(t)
+  }, [pickKey])
+  const flipped = pickKey != null && flippedKey === pickKey
 
   // 어떤 오버레이든 Esc 로 닫힌다 — 탭이 먹히지 않는 상황(빔 노트북, 포인터 없는 기기)의 탈출구.
   useEffect(() => {
@@ -307,7 +238,10 @@ function StandardPickReveal({
     if (!data) return
     const canvas = canvasRef.current
     if (!canvas) return
-    return runConfetti(canvas, data.teamColor, DURATION_MS)
+    // 폭죽은 선수 면이 보이는 순간에
+    let stop: (() => void) | null = null
+    const t = window.setTimeout(() => { stop = runConfetti(canvas, data.teamColor, DURATION_MS) }, prefersReduced() ? 0 : FACE_AT_MS)
+    return () => { window.clearTimeout(t); stop?.() }
   }, [data])
 
   // brief 가 없으면 빈 배열 → 요약 카드를 통째로 렌더하지 않는다(기존 화면 그대로).
@@ -385,16 +319,36 @@ function StandardPickReveal({
         </div>
       )}
 
-      {/* 메인 카드 */}
+      {/* 메인 카드 — 카드 전체가 위에서 떨어진 뒤 뒤집힌다(2026-12-06 운영진).
+          뒷면(먼저 보임) = 팀 이름 · 픽 번호 / 앞면(뒤집힌 뒤) = 선수 카드. */}
+      <div key={pickKey ?? 0} className="pr-stage relative shrink-0 w-[94vw] max-w-3xl" style={{ zIndex: 2 }}>
+      <div className={`pr-flip-inner relative ${flipped ? 'is-flipped' : ''}`}>
+        <div
+          className="pr-face pr-cover absolute inset-0 rounded-3xl overflow-hidden flex flex-col items-center justify-center gap-2 sm:gap-3 text-center px-4"
+          style={{
+            background: `linear-gradient(160deg, ${ink.bg}, ${blendHex(ink.bg, '#000000', 0.35)})`,
+            border: `4px solid ${ink.border}`,
+            boxShadow: `0 0 80px ${data.teamColor}88`,
+            color: ink.fg,
+          }}
+          aria-hidden={flipped}
+        >
+          <div className="absolute inset-3 sm:inset-5 rounded-2xl pointer-events-none" style={{ border: `2px solid ${ink.fg}33` }} />
+          <div className="absolute inset-0 pointer-events-none opacity-[0.08]"
+            style={{ background: `repeating-linear-gradient(45deg, transparent, transparent 20px, ${ink.fg} 20px, ${ink.fg} 21px)` }} />
+          <p className="relative text-sm sm:text-lg font-black tracking-[0.3em] pl-[0.3em] opacity-80 whitespace-nowrap">ROUND {data.roundNumber}</p>
+          <p className="relative text-lg sm:text-2xl font-black tracking-[0.25em] pl-[0.25em] opacity-90 whitespace-nowrap">PICK</p>
+          <p className="relative text-[7rem] sm:text-[11rem] font-black leading-[0.85] tabular-nums whitespace-nowrap" style={{ fontFamily: 'var(--font-bebas, sans-serif)' }}>#{data.pickNumber}</p>
+          <p className="relative mt-2 text-2xl sm:text-4xl font-black break-keep">{data.teamName}</p>
+        </div>
       <div
-        className="pick-reveal-card relative shrink-0 w-[94vw] max-w-3xl rounded-3xl p-6 sm:p-12 shadow-2xl text-center overflow-hidden"
+        className="pr-face pr-front pick-reveal-card relative rounded-3xl p-6 sm:p-12 shadow-2xl text-center overflow-hidden"
         style={{
           border: `4px solid ${data.teamColor}`,
           background: `linear-gradient(135deg, ${data.teamColor}33, ${data.teamColor}0a, #050505 70%)`,
           boxShadow: `0 0 80px ${data.teamColor}88, 0 0 30px ${data.teamColor}cc inset`,
-          animation: 'pickPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1)',
-          zIndex: 2,
         }}
+        aria-hidden={!flipped}
       >
         {/* 코트 라인 배경 패턴 */}
         <div className="absolute inset-0 pointer-events-none opacity-[0.06]"
@@ -437,8 +391,8 @@ function StandardPickReveal({
 
         {/* 메인 — 사진 카드 플립 + 이름 + 포지션 */}
         <div className="pr-main space-y-2 sm:space-y-3">
-          <div className="pick-reveal-number" style={{ animation: 'numberPop 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s both' }}>
-            <PickPhotoFlip photoUrl={data.playerPhotoUrl} playerName={data.playerName} pickNumber={data.pickNumber} teamColor={data.teamColor} />
+          <div className="pick-reveal-number">
+            <PlayerPhoto photoUrl={data.playerPhotoUrl} playerName={data.playerName} teamColor={data.teamColor} />
           </div>
           {data.playerNumber != null && (
             <p className="pr-num text-2xl sm:text-4xl font-black tabular-nums leading-none" style={{ color: accent, fontFamily: 'var(--font-bebas, sans-serif)' }}>
@@ -450,7 +404,6 @@ function StandardPickReveal({
             style={{
               fontFamily: 'var(--font-barlow-condensed, sans-serif)',
               textShadow: '0 4px 30px rgba(0,0,0,0.8)',
-              animation: 'nameSlide 0.6s ease-out 0.35s both',
             }}
           >
             {data.playerName.toUpperCase()}
@@ -518,9 +471,27 @@ function StandardPickReveal({
           <p className="text-sm text-[#e5e7eb] whitespace-nowrap">탭하여 닫기</p>
         </div>
       </div>
+      </div>
+      </div>
 
       <style jsx>{`
-        .pr-countdown { width: 100%; animation: prCountdown ${AUTO_CLOSE_MS}ms linear forwards; }
+        .pr-countdown { width: 100%; animation: prCountdown 6000ms linear 2050ms both; }
+        .pr-stage { perspective: 1800px; animation: cardDrop 700ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+        .pr-flip-inner { transform-style: preserve-3d; transition: transform 900ms cubic-bezier(0.45, 0, 0.2, 1); }
+        .pr-flip-inner.is-flipped { transform: rotateY(180deg); }
+        .pr-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .pr-cover { z-index: 1; }
+        .pr-front { transform: rotateY(180deg); }
+        @keyframes cardDrop {
+          0% { transform: translateY(-110vh) rotate(-6deg); }
+          70% { transform: translateY(12px) rotate(1deg); }
+          100% { transform: translateY(0) rotate(0deg); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .pr-stage { animation: none; }
+          .pr-flip-inner { transition: none; }
+          .pr-countdown { animation-delay: 0ms; }
+        }
         @keyframes prCountdown { from { width: 100%; } to { width: 0%; } }
         @media (prefers-reduced-motion: reduce) { .pr-countdown { animation: none; width: 50%; } }
         @keyframes pickFadeIn {
