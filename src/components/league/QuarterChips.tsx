@@ -21,7 +21,7 @@ export function QuarterChips({
         type="button"
         onClick={() => onChange(id)}
         aria-pressed={active}
-        className="min-w-0 px-1 sm:px-3 py-1.5 text-xs sm:text-sm font-bold transition-colors cursor-pointer mm-press min-h-11 whitespace-nowrap tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+        className="relative min-w-0 px-1 sm:px-3 py-1.5 text-xs sm:text-sm tracking-tight sm:tracking-normal font-bold transition-colors cursor-pointer mm-press min-h-11 whitespace-nowrap tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
         style={active
           ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)', border: '1px solid var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' }
           : { background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }
@@ -29,8 +29,9 @@ export function QuarterChips({
       >
         {label}
         {isCurrent && (
+          // 지금 분기 점 = 칸 오른쪽 위 모서리 안(2026-12-07 운영진 — 폰에서 글자 옆에 붙이면 칸 밖으로 나갔다)
           <span
-            className="ml-1 inline-block w-1.5 h-1.5 rounded-full align-middle"
+            className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full"
             style={{ background: active ? 'var(--mm-yellow)' : 'var(--mm-yellow-strong)' }}
             aria-hidden
           />

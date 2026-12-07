@@ -12,7 +12,6 @@ import Image from 'next/image'
 import { BadgeCheck, Filter, Loader2, Pencil, Plus, Search, UserX, Users } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import Avatar from '@/components/league/ui/Avatar'
 import { toast } from 'sonner'
 import { track } from '@vercel/analytics'
 import { Chip, EmptyState, SectionCard, Sheet } from '@/components/league/ui'
@@ -266,16 +265,15 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
           />
         </SectionCard>
       ) : isPhone ? (
-        // 폰: 한 줄 = 선수 한 명(순위 · 얼굴 · 이름 · 숫자). 사진 카드 두 줄로는 한 화면에 2~4명뿐이었다(2026-11-04)
-        <ol className="overflow-hidden" style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }}>
+        // 폰: 작은 사진 카드 3칸(넓은 폰 4칸) — 세로 목록은 길었다(2026-12-07 운영진)
+        <ol className="grid grid-cols-3 min-[480px]:grid-cols-4 gap-2" data-testid="roster-phone-grid">
           {list.map((p, i) => {
             const rank = order === 'attendance' ? (rankOf.get(p.id) ?? null) : null
             const a = attOf(p)
-            const main = totalRounds === 0 ? '–' : `${Math.round(a.rate * 100)}%`
-            const sub = totalRounds === 0 ? null : `출석 ${a.gp}/${a.total ?? totalRounds}일`
             return (
-              <li key={p.id} style={{ borderTop: i === 0 ? undefined : '1px solid var(--mm-rule)' }}>
-                <PlayerRow p={p} rank={rank} label="출석" main={main} sub={sub}
+              <li key={p.id} className="min-w-0">
+                <PhoneTile p={p} rank={rank} priority={i < 6}
+                  att={totalRounds === 0 ? null : { pct: Math.round(a.rate * 100), gp: a.gp, total: a.total ?? totalRounds }}
                   onOpen={openCard ? () => { track('roster_click', { what: 'card' }); openCard({
                     playerId: p.id,
                     playerName: p.name,
@@ -322,48 +320,60 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
   )
 }
 
-function PlayerRow({ p, rank, label, main, sub, onOpen }: {
-  p: RosterCard; rank: number | null; label: string; main: string; sub: string | null; onOpen?: () => void
+function PhoneTile({ p, rank, att, priority, onOpen }: {
+  p: RosterCard; rank: number | null; att: { pct: number; gp: number; total: number } | null; priority: boolean; onOpen?: () => void
 }) {
   // 가입·미가입 표시는 운영진에게만(2026-12-04 — 회원에게는 쓸모없는 정보)
   const showJoin = useLeagueEditMode().isEditMode
   const group = groupOfCard(p)
+  const initial = p.name.trim().charAt(0) || '?'
   return (
     <button type="button" onClick={onOpen} disabled={!onOpen}
-      className="mm-press w-full flex items-center gap-2.5 px-3 py-1.5 text-left cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--mm-yellow-strong)]"
-      aria-label={`${p.name}${rank != null ? ` ${label} ${rank}위` : ''} 선수 카드 열기`}>
-      <span className="w-7 h-7 shrink-0 inline-flex items-center justify-center font-jersey font-black text-sm tabular-nums"
-        style={rank != null && rank <= 3
-          ? { background: `var(--rank-${rank}-bg, var(--mm-yellow))`, color: `var(--rank-${rank}-fg, var(--mm-black))`, borderRadius: 'var(--mm-radius-chip)' }
-          : { background: 'var(--mm-panel-alt)', color: rank == null ? 'var(--mm-muted)' : 'var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' }}>
-        {rank ?? '–'}
+      className="mm-press w-full h-full flex flex-col overflow-hidden text-left cursor-pointer disabled:cursor-default border border-[color:var(--mm-rule)] shadow-[var(--mm-shadow-sm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+      style={{ background: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-ctl)' }}
+      aria-label={`${p.name}${rank != null ? ` 출석 ${rank}위` : ''} 선수 카드 열기`}>
+      <span className="relative block w-full aspect-square overflow-hidden" style={{ background: 'var(--mm-panel-alt)' }}>
+        {p.photo_url ? (
+          OPTIMIZABLE.test(p.photo_url) ? (
+            <Image src={p.photo_url} alt="" fill sizes="34vw" preload={priority} className="object-cover object-top" />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element -- 옵티마이저 허용 호스트가 아님(Avatar 와 같은 규칙)
+            <img src={p.photo_url} alt="" loading={priority ? 'eager' : 'lazy'} className="absolute inset-0 w-full h-full object-cover object-top" />
+          )
+        ) : (
+          <span aria-hidden className="absolute inset-0 flex items-center justify-center font-black text-3xl select-none" style={{ color: 'var(--mm-muted)' }}>{initial}</span>
+        )}
+        {rank != null && (
+          <span className="absolute left-1 top-1 min-w-6 h-6 px-1 inline-flex items-center justify-center font-jersey font-black text-[13px] tabular-nums"
+            style={rank <= 3
+              ? { background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)', borderRadius: 'var(--mm-radius-chip)' }
+              : { background: 'var(--mm-panel)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}>
+            {rank}
+          </span>
+        )}
+        {p.plus_one && (
+          <span className="absolute right-1 top-1 h-5 px-1 inline-flex items-center font-black text-[12px] tabular-nums"
+            style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 'var(--mm-radius-chip)' }}>+1</span>
+        )}
       </span>
-      <Avatar src={p.photo_url} name={p.name} size={40} decorative />
-      <span className="flex flex-col min-w-0 flex-1 gap-0.5">
-        <span className="font-black text-base leading-tight truncate" style={{ color: 'var(--mm-ink)' }}>{p.name}</span>
-        <span className="flex flex-wrap gap-1">
-          {group && (
-            <span className="inline-flex items-center h-5 px-1.5 text-[12px] font-bold"
-              style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', borderRadius: 'var(--mm-radius-chip)' }}>
-              {positionGroupLabel(group)}
-            </span>
-          )}
-          <TeamBadge p={p} small />
-          {showJoin && !p.has_account && <span className="inline-flex items-center h-5 text-[12px] font-semibold" style={{ color: 'var(--mm-muted)' }}>미가입</span>}
+      <span className="flex flex-col gap-0.5 px-1.5 py-1.5 min-w-0 flex-1">
+        <span className="font-black text-sm leading-tight break-keep" style={{ color: 'var(--mm-ink)' }}>{p.name}</span>
+        <span className="text-[12px] font-bold leading-tight break-keep" style={{ color: p.team ? 'var(--mm-ink-soft)' : 'var(--mm-muted)' }}>
+          <span className="whitespace-nowrap">{p.team ? teamChipName(p.team.name) : '비정규'}</span>
+          {group && <> · <span className="whitespace-nowrap">{positionGroupLabel(group)}</span></>}
         </span>
-      </span>
-      {/* 순위 밖(출전일·시도 부족)은 흐리게 — 카드 보기와 같은 규칙 */}
-      <span className="flex flex-col items-end shrink-0 leading-tight" style={{ opacity: rank == null ? 0.5 : 1 }}>
-        <span className="font-jersey font-black text-2xl tabular-nums" style={{ color: 'var(--mm-ink)' }}>{main}</span>
-        <span className="text-[12px] font-semibold tabular-nums mt-0.5" style={{ color: 'var(--mm-muted)' }}>{sub ?? label}</span>
+        <span className="mt-auto pt-0.5 text-[12px] tabular-nums leading-tight" style={{ color: 'var(--mm-muted)', opacity: rank == null && att ? 0.7 : 1 }}>
+          {att ? <>출석 <span className="font-bold" style={{ color: 'var(--mm-ink)' }}>{att.pct}%</span></> : '출석 –'}
+          {showJoin && !p.has_account && <span className="block">미가입</span>}
+        </span>
       </span>
     </button>
   )
 }
 
 /** 소속팀(색 점 + 이름) · +1 — 정규가 아니면 「비정규」 */
-function TeamBadge({ p, small = false }: { p: RosterCard; small?: boolean }) {
-  const h = small ? 'h-5 text-[12px]' : 'h-6 text-[12px]'
+function TeamBadge({ p }: { p: RosterCard }) {
+  const h = 'h-6 text-[12px]'
   return (
     <>
       <span className={`inline-flex items-center gap-1 px-1.5 font-bold whitespace-nowrap ${h}`}

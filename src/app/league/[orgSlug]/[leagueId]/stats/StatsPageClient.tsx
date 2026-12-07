@@ -3,7 +3,7 @@ import { teamChipName } from '@/lib/league/teamShortName'
 import { useOpenPlayerCard } from '@/contexts/PlayerCardContext'
 import { Fragment, useState, useEffect, useMemo, useRef, Suspense } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
-import { Trophy, TrendingUp, ChevronUp, ChevronDown, RotateCw, SlidersHorizontal } from 'lucide-react'
+import { Trophy, TrendingUp, ChevronUp, ChevronDown, RotateCw, SlidersHorizontal, ArrowDownWideNarrow, ArrowUpNarrowWide } from 'lucide-react'
 import StatsSkeleton from '@/components/league/stats/StatsSkeleton'
 
 // 선수 비교(PlayerCompareModal)·용어 시트(StatsGlossarySheet)·「슈팅」 모드는 2026-11-02 운영진 결정으로 뺐다
@@ -808,29 +808,28 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
         </div>
         {/* 팀 필터 — 여러 개 고르기 */}
         {teamOptions.length > 1 && (() => {
-          // 진짜 팀은 한 줄(긴 팀명도 꺾이지 않게) · 비정규·「팀 전체」는 아랫줄 (2026-12-01 운영진)
-          const chip = (t: { name: string }) => (
-            <Chip key={t.name} as="button" size="xs" selected={teamSel.has(t.name)} className="whitespace-nowrap"
-              onClick={() => setTeamSel(prev => { const n = new Set(prev); if (n.has(t.name)) n.delete(t.name); else n.add(t.name); return n })}>
-              {teamChipName(t.name)}
-            </Chip>
-          )
+          // 팀 칩은 비정규까지 한 줄(2026-12-07 운영진) · 비정규만 옅은 회색 · 「팀 전체」는 고른 게 있을 때 아랫줄
+          const chip = (t: { name: string }) => {
+            const irr = t.name === '비정규', on = teamSel.has(t.name)
+            return (
+              <Chip key={t.name} as="button" size="xs" selected={on}
+                className={`whitespace-nowrap ${irr && !on ? '!text-[color:var(--mm-muted)] !bg-[color:color-mix(in_srgb,var(--mm-muted)_12%,var(--mm-panel))]' : ''}`}
+                onClick={() => setTeamSel(prev => { const n = new Set(prev); if (n.has(t.name)) n.delete(t.name); else n.add(t.name); return n })}>
+                {teamChipName(t.name)}
+              </Chip>
+            )
+          }
           const real = teamOptions.filter(t => t.name !== '비정규')
           const extra = teamOptions.filter(t => t.name === '비정규')
           return (
             <div role="group" aria-label="팀" className="space-y-1.5">
-              {real.length > 0 && <div className="flex flex-nowrap items-center gap-1.5">{real.map(chip)}</div>}
-              {(extra.length > 0 || teamSel.size > 0) && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {extra.map(chip)}
-                  {teamSel.size > 0 && (
-                    <button type="button" onClick={() => setTeamSel(new Set())}
-                      className="inline-flex items-center min-h-8 px-1 text-xs font-bold underline underline-offset-4 cursor-pointer"
-                      style={{ color: 'var(--mm-ink-soft)' }}>
-                      팀 전체
-                    </button>
-                  )}
-                </div>
+              <div className="flex flex-nowrap items-center gap-1.5">{[...real, ...extra].map(chip)}</div>
+              {teamSel.size > 0 && (
+                <button type="button" onClick={() => setTeamSel(new Set())}
+                  className="inline-flex items-center min-h-8 px-1 text-xs font-bold underline underline-offset-4 cursor-pointer"
+                  style={{ color: 'var(--mm-ink-soft)' }}>
+                  팀 전체
+                </button>
               )}
             </div>
           )
@@ -883,6 +882,15 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
           <SectionCard variant="standalone" pad="none">
             {/* 테이블 컨트롤 — 모바일 2줄 / PC 1줄 */}
             {/* 폰: 컨트롤 묶음(actions)이 제목 아래 한 줄을 통째로 쓴다 — 버튼이 남는 폭을 나눠 채우게 */}
+            <div className="relative">
+            {/* 폰 정렬 방향 — PC 는 표 머리를 다시 누른다. 순위 숫자는 늘 좋은 순 그대로(2026-12-07 운영진) */}
+            <button type="button" data-testid="mobile-sort-dir"
+              onClick={() => setSortDir(d => (d === 'desc' ? 'asc' : 'desc'))}
+              aria-label={sortDir === 'desc' ? '정렬: 큰 값부터 · 눌러서 작은 값부터' : '정렬: 작은 값부터 · 눌러서 큰 값부터'}
+              className="lg:hidden absolute top-0.5 right-2 z-[1] inline-flex items-center justify-center w-11 h-11 cursor-pointer rounded-[var(--mm-radius-ctl)]"
+              style={{ color: 'var(--mm-ink)' }}>
+              {sortDir === 'desc' ? <ArrowDownWideNarrow size={20} aria-hidden /> : <ArrowUpNarrowWide size={20} aria-hidden />}
+            </button>
             <SectionHeader
               title="전체 스탯"
               icon={<TrendingUp size={18} />}
@@ -899,6 +907,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
                 </span>
               </>}
             />
+            </div>
 
             {(() => {
               const k = basicPctKey
