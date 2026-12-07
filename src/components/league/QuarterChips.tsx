@@ -21,10 +21,10 @@ export function QuarterChips({
         type="button"
         onClick={() => onChange(id)}
         aria-pressed={active}
-        className="relative min-w-0 px-1 sm:px-3 py-1.5 text-xs sm:text-sm tracking-tight sm:tracking-normal font-bold transition-colors cursor-pointer mm-press min-h-11 whitespace-nowrap tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+        className="relative min-w-0 px-1 sm:px-3 py-1.5 text-xs sm:text-sm tracking-tight sm:tracking-normal font-bold transition-colors cursor-pointer min-h-11 whitespace-nowrap tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--mm-yellow-strong)]"
         style={active
-          ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)', border: '1px solid var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' }
-          : { background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }
+          ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)' }
+          : { background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)' }
         }
       >
         {label}
@@ -41,8 +41,10 @@ export function QuarterChips({
   }
 
   return (
-    // 필터는 늘 한 줄(2026-12-01 운영진 「4분기만 다음 줄로 밀렸다」) — 칸을 똑같이 나눠 한 줄에, 보조 기능이라 한 단계 작게.
-    <div className="mm-seg w-full sm:w-auto gap-1 sm:gap-1.5">
+    // 하나만 고르는 분기 = 칸이 맞붙은 판(2026-12-07 운영진 — 여러 개 고르는 팀 칩과 모양이 같아 헷갈렸다).
+    // 리더보드의 평균/누적·순위 범위 스위치와 같은 판 모양 · 늘 한 줄.
+    <div role="group" aria-label="분기" className="mm-seg w-full sm:w-auto gap-px overflow-hidden"
+      style={{ background: 'var(--mm-rule)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
       {chip('all', allLabel)}
       {quarters.map(q => chip(q.id, q.label, q.isCurrent))}
     </div>

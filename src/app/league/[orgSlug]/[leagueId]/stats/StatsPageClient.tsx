@@ -3,7 +3,7 @@ import { teamChipName } from '@/lib/league/teamShortName'
 import { useOpenPlayerCard } from '@/contexts/PlayerCardContext'
 import { Fragment, useState, useEffect, useMemo, useRef, Suspense } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
-import { Trophy, TrendingUp, ChevronUp, ChevronDown, RotateCw, SlidersHorizontal, ArrowDownWideNarrow, ArrowUpNarrowWide } from 'lucide-react'
+import { Trophy, TrendingUp, ChevronUp, ChevronDown, RotateCw, SlidersHorizontal, ArrowDownWideNarrow, ArrowUpNarrowWide, Check } from 'lucide-react'
 import StatsSkeleton from '@/components/league/stats/StatsSkeleton'
 
 // 선수 비교(PlayerCompareModal)·용어 시트(StatsGlossarySheet)·「슈팅」 모드는 2026-11-02 운영진 결정으로 뺐다
@@ -677,6 +677,8 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   const panelBtn = (on: boolean): React.CSSProperties => on
     ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)' }
     : { background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)' }
+  // 필터 줄 앞 작은 이름표 — 분기·팀 줄이 무엇을 고르는지(2026-12-07 운영진)
+  const ROW_LABEL = 'shrink-0 w-7 whitespace-nowrap text-xs font-bold text-[color:var(--mm-muted)]'
   const panelWrap: React.CSSProperties = { background: 'var(--mm-rule)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }
   const catBtn = (c: BasicCol) => (
     <button key={c.key} type="button" aria-pressed={sortKey === c.key} onClick={() => pickSort(c.key)}
@@ -789,6 +791,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
         {/* 분기 고르기 — 아직 시작 안 한 분기는 빼고(2026-12-04 운영진 「27.1Q 때문에 칸이 좁다」),
             해가 둘 이상이면 시즌을 먼저 고른다(선수 카드와 같은 방식). */}
         <div className="flex items-center gap-2">
+          <span className={ROW_LABEL} aria-hidden>분기</span>
           {seasonYears.length > 1 && (
             <select aria-label="시즌" value={season}
               onChange={e => { const y = Number(e.target.value); setSeasonPick(y); const first = startedQuarters.filter(q => q.year === y).at(-1); if (first) setSelectedQuarterId(first.id) }}
@@ -808,12 +811,12 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
         </div>
         {/* 팀 필터 — 여러 개 고르기 */}
         {teamOptions.length > 1 && (() => {
-          // 팀 칩은 비정규까지 한 줄(2026-12-07 운영진) · 비정규만 옅은 회색 · 「팀 전체」는 고른 게 있을 때 아랫줄
+          // 팀 칩 = 떨어진 알약 · 여러 개 고르기 · 고르면 체크(분기 판과 구분, 2026-12-07 운영진) · 비정규까지 한 줄 · 비정규만 옅은 회색 · 「팀 전체」는 고른 게 있을 때 아랫줄
           const chip = (t: { name: string }) => {
             const irr = t.name === '비정규', on = teamSel.has(t.name)
             return (
-              <Chip key={t.name} as="button" size="xs" selected={on}
-                className={`whitespace-nowrap ${irr && !on ? '!text-[color:var(--mm-muted)] !bg-[color:color-mix(in_srgb,var(--mm-muted)_12%,var(--mm-panel))]' : ''}`}
+              <Chip key={t.name} as="button" size="xs" selected={on} icon={on ? Check : undefined}
+                className={`flex-1 sm:flex-none min-w-0 !px-1 sm:!px-2.5 whitespace-nowrap ${irr && !on ? '!text-[color:var(--mm-muted)] !bg-[color:color-mix(in_srgb,var(--mm-muted)_12%,var(--mm-panel))]' : ''}`}
                 onClick={() => setTeamSel(prev => { const n = new Set(prev); if (n.has(t.name)) n.delete(t.name); else n.add(t.name); return n })}>
                 {teamChipName(t.name)}
               </Chip>
@@ -823,7 +826,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
           const extra = teamOptions.filter(t => t.name === '비정규')
           return (
             <div role="group" aria-label="팀" className="space-y-1.5">
-              <div className="flex flex-nowrap items-center gap-1.5">{[...real, ...extra].map(chip)}</div>
+              <div className="flex flex-nowrap items-center gap-1"><span className={ROW_LABEL} aria-hidden>팀</span>{[...real, ...extra].map(chip)}</div>
               {teamSel.size > 0 && (
                 <button type="button" onClick={() => setTeamSel(new Set())}
                   className="inline-flex items-center min-h-8 px-1 text-xs font-bold underline underline-offset-4 cursor-pointer"
