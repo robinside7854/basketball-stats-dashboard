@@ -98,7 +98,7 @@ function uniformOf(p: PlayerStat): string | null {
   const c = p.team_color?.toLowerCase()
   return c && UNIFORM_SET.has(c) ? c : null
 }
-function Face({ p, size }: { p: PlayerStat; size: 32 | 40 }) {
+function Face({ p, size }: { p: PlayerStat; size: 32 | 40 | 48 }) {
   const c = uniformOf(p)
   return (
     <span className="inline-flex shrink-0 rounded-full"
@@ -539,8 +539,8 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   function rankCell(rank: number | null) {
     const rt = rankTier(rank)
     return (
-      <td className="py-3 pl-2 pr-1 text-right" style={TOP}>
-        <span className="t-num text-base font-black inline-flex items-center justify-center rounded-full size-8 -my-0.5"
+      <td className={`py-2 pl-2 pr-1 text-right`} style={MID}>
+        <span className="t-num text-base font-black inline-flex items-center justify-center rounded-full size-8"
           style={{ color: rt.color, background: rt.bg, border: rt.border }}>{rank ?? '–'}</span>
       </td>
     )
@@ -553,8 +553,8 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   function affCell(p: PlayerStat) {
     const irr = affLabel(p) === '비정규'
     return (
-      <td className="hidden xl:table-cell px-1 py-3 text-left" style={TOP}>
-        <span className="text-sm font-semibold whitespace-nowrap leading-7" style={{ color: irr ? 'var(--mm-muted)' : 'var(--mm-ink)' }}>
+      <td className={`hidden xl:table-cell px-1 py-2 text-left`} style={MID}>
+        <span className="text-sm font-semibold whitespace-nowrap" style={{ color: irr ? 'var(--mm-muted)' : 'var(--mm-ink)' }}>
           {affLabel(p)}
         </span>
       </td>
@@ -563,14 +563,14 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   function nameCell(p: PlayerStat) {
     return (
       <th scope="row"
-        className="px-2 py-3 text-left font-normal transition-colors bg-[color:var(--mm-panel)] group-hover:bg-[color:var(--mm-panel-alt)]"
-        style={TOP}>
-        <div className="flex items-start gap-2.5 min-w-0">
+        className={`px-2 py-2 text-left font-normal transition-colors bg-[color:var(--mm-panel)] group-hover:bg-[color:var(--mm-panel-alt)]`}
+        style={MID}>
+        <div className="flex items-center gap-2.5 min-w-0">
           <button type="button" onClick={() => setQuickViewPlayer({ id: p.player_id, name: p.name })}
-            aria-label={`${p.name} 선수 카드 보기`} className="-my-1 shrink-0 rounded-full cursor-pointer">
-            <Face p={p} size={32} />
+            aria-label={`${p.name} 선수 카드 보기`} className="shrink-0 rounded-full cursor-pointer">
+            <Face p={p} size={48} />
           </button>
-          <div className="min-w-0 pt-1">
+          <div className="min-w-0">
             <button type="button" onClick={() => setQuickViewPlayer({ id: p.player_id, name: p.name })}
               className="font-bold transition-colors cursor-pointer text-left hover:underline underline-offset-2 block whitespace-nowrap"
               style={{ color: 'var(--mm-ink)', fontSize: '16px', letterSpacing: '-0.005em', lineHeight: 1.2 }}>
@@ -603,11 +603,13 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     // 「시간」(추정 출전 분) 열은 2026-11-04 운영진 결정으로 뺐다 — 추정값이라 정확하지 않다
     return ''
   }
-  // 줄의 모든 칸을 위에 맞춘다 — 숫자 첫 줄·순위·이름이 한 높이(2026-12-06 운영진 「높이를 맞춰」).
-  //   ⚠ .mm-fit tbody td 의 vertical-align: middle 를 이기려고 인라인
-  const TOP: React.CSSProperties = { verticalAlign: 'top' }
-  // 표 숫자 칸 아랫줄 수 — 하루 평균 = 1(성공률 칸의 성공/시도), 누적 = 2(시도 · 성공률). 줄이 없는 칸도 같은 높이로 맞춘다
-  const subLines = viewMode === 'avg' ? 1 : 2
+  // 줄의 모든 칸 = 세로 가운데(2026-12-07 운영진 「상하 간격 통일」 — 위 정렬이라 득점 칸은 아래가 비어 보였다).
+  //   큰 숫자는 늘 줄 한가운데 한 줄에 서고, 성공/시도·성공률 같은 아랫줄은 숫자 밑에 매단다(줄 높이에 안 셈).
+  //   그래서 위아래 여백(ROW_PY)을 아랫줄이 들어갈 만큼 같게 둔다 — 하루 평균 1줄 · 누적 2줄.
+  const MID: React.CSSProperties = { verticalAlign: 'middle' }
+  // 리바운드를 펼치면 「공 x」·「수 y」 두 줄(한 줄이면 1024 에서 칸을 넘쳤다) — 그때는 모든 줄이 2줄 높이
+  const subLines = viewMode === 'avg' && !rebOpen ? 1 : 2
+  const ROW_PY = subLines === 1 ? 'py-[18px]' : 'py-[28px]'
   function basicRow(p: PlayerStat, rank: number | null) {
     return (
       <tr key={p.player_id}
@@ -631,12 +633,13 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
           // 아랫줄 — 칸마다 같은 줄 수(subLines)를 늘 깔아 둔다. 성공률 칸만 아랫줄이 있으면 그 칸만 높아져
           //   득점~블록 숫자와 높이가 어긋났다(2026-12-06 운영진). 빈 줄은 보이지 않는 자리.
           const subs: string[] = []
-          if ((key === 'rpg' || key === 'reb') && rebOpen) subs.push(rebSplit(p, key))
+          if ((key === 'rpg' || key === 'reb') && rebOpen) subs.push(...rebSplit(p, key).split(' · '))
           if (viewMode === 'avg' && (key === 'fg_pct' || key === 'fg3_pct' || key === 'ft_pct')) subs.push(shotMadeAtt(p, key))
           if (shotTotal) subs.push(`시도 ${key === 'fgm' ? p.fga : key === 'fg3m' ? p.fg3a : p.fta}`, shotPct(p, key))
           if (key === 'gp' && isIneligible(p)) subs.push('자격 미달')
           return (
-            <td key={key} className={`py-3 text-center ${colHide(key)}`} style={TOP}>
+            <td key={key} className={`${ROW_PY} text-center ${colHide(key)}`} style={MID}>
+              <span className="relative inline-block align-top">
               {(key === 'rpg' || key === 'reb') ? (
                 // 리바운드 하나로 합치고, 누르면 모든 줄에 공격·수비가 펼쳐진다(2026-11-15 운영진)
                 <button type="button" onClick={() => setRebOpen(o => !o)} aria-expanded={rebOpen}
@@ -644,11 +647,15 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
                   {cellVal(p, key)}
                 </button>
               ) : <span className={num} style={numStyle}>{shotTotal ? String(p[key]) : cellVal(p, key)}</span>}
-              {Array.from({ length: subLines }, (_, i) => (
-                <span key={i} aria-hidden={subs[i] == null || undefined}
-                  className="block h-4 text-[12px] leading-4 font-semibold tabular-nums"
-                  style={{ color: 'var(--mm-muted)', whiteSpace: 'nowrap' }}>{subs[i] ?? '\u00a0'}</span>
-              ))}
+              {subs.length > 0 && (
+                <span className="absolute left-1/2 -translate-x-1/2 top-full -mt-0.5 flex flex-col items-center">
+                  {subs.map((t, i) => (
+                    <span key={i} className="block text-[12px] leading-[14px] font-semibold tabular-nums"
+                      style={{ color: 'var(--mm-muted)', whiteSpace: 'nowrap' }}>{t}</span>
+                  ))}
+                </span>
+              )}
+              </span>
             </td>
           )
         })}
@@ -914,8 +921,8 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
                 <thead>
                   <tr style={{ background: 'var(--mm-panel-alt)', borderBottom: '1px solid var(--mm-rule)' }}>
                     <th scope="col" className="t-th text-right pl-2 pr-1 w-12" style={{ color: 'var(--mm-ink)' }}>#</th>
-                    <th scope="col" className="t-th text-left px-2 w-[9.5rem] xl:w-[10rem]" style={{ color: 'var(--mm-ink)' }}>선수</th>
-                    <th scope="col" className="hidden xl:table-cell t-th text-left px-1 w-[4.5rem]" style={{ color: "var(--mm-ink)" }}>소속</th>
+                    <th scope="col" className="t-th text-left px-2 w-[10.5rem] xl:w-[9.5rem]" style={{ color: 'var(--mm-ink)' }}>선수</th>
+                    <th scope="col" className="hidden xl:table-cell t-th text-left px-1 w-[3.75rem]" style={{ color: "var(--mm-ink)" }}>소속</th>
                     {COLS.map(({ key, label }) => (
                       <th key={key} scope="col" aria-sort={ariaSort(sortKey === key, sortDir)}
                         // 누적 보기의 성공/시도 세 칸(「329/794」)은 다른 칸보다 넓게 — 똑같이 나누면 옆 칸과 겹쳤다(2026-11-04)

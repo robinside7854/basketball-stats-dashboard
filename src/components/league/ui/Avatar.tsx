@@ -12,7 +12,7 @@
 
 import Image from 'next/image'
 
-export type AvatarSize = 24 | 32 | 40 | 56 | 80
+export type AvatarSize = 24 | 32 | 40 | 48 | 56 | 80
 
 const OPTIMIZABLE = /^https:\/\/[^/]+\.supabase\.(co|in)\//
 
