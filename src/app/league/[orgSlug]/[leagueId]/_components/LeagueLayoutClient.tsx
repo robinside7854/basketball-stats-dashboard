@@ -3,7 +3,7 @@ import ScrollAssist from '@/components/league/ScrollAssist'
 import FloatingChatButton from '@/components/league/analysis/FloatingChatButton'
 import { ClubProvider, useClub } from '@/contexts/ClubContext'
 import type { ClubFeatures, ClubSettings } from '@/lib/club/features'
-import { useState, useEffect, useLayoutEffect, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import dynamic from 'next/dynamic'
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
@@ -13,7 +13,7 @@ import { LeagueQuarterProvider } from '@/contexts/LeagueQuarterContext'
 import { LeagueAuthProvider, useCurrentUser } from '@/contexts/LeagueAuthContext'
 import { PlayerCardProvider } from '@/contexts/PlayerCardContext'
 import NoticeBell from '@/components/league/notify/NoticeBell'
-import { Unlock, Home, Calendar, PlayCircle, LogIn, User as UserIcon, UserPlus, Settings, Sun, Moon, ChartColumn, Sparkles, Shuffle } from 'lucide-react'
+import { Home, Calendar, PlayCircle, LogIn, User as UserIcon, UserPlus, Settings, Sun, Moon, ChartColumn, Sparkles, Shuffle } from 'lucide-react'
 import { Toaster } from '@/components/ui/sonner'
 import { Basketball } from '@/components/league/BasketballIcons'
 import type { Quarter } from '@/types/league'
@@ -65,7 +65,7 @@ function ThemeToggleButton() {
 
 function TabNav({ orgSlug, leagueId, leagueName, onOpenLogin, showDraft }: { orgSlug: string; leagueId: string; leagueName: string | null; onOpenLogin: () => void; showDraft: boolean }) {
   const pathname = usePathname()
-  const { isEditMode, isAdminSession } = useLeagueEditMode()
+  const { isEditMode } = useLeagueEditMode()
   // 대기 중인 가입 신청 건수 — 톱니바퀴 배지용. 홈 카드와 같은 훅을 보므로 요청은 한 번만 나가고
   // 승인 직후 둘이 함께 사라진다. 어드민이 아니면 훅이 아예 요청하지 않는다.
   const signupCount = usePendingSignups(leagueId).length
@@ -136,27 +136,7 @@ function TabNav({ orgSlug, leagueId, leagueName, onOpenLogin, showDraft }: { org
       ? pathname === base
       : (tab.match.length ? tab.match.some(m => pathname.startsWith(m)) : pathname.startsWith(tab.href))
 
-  // 데스크톱 활성 인디케이터 — 탭마다 그리지 않고 하나를 옮긴다(모바일 하단 탭과 같은 원칙).
-  //   ⚠ 모바일과 달리 인덱스 × 100% 로 계산할 수 없다. 여기 탭은 라벨 길이에 따라 폭이 제각각이고,
-  //     '내 기록' 탭은 로그인하면 사용자 이름으로 바뀌어 폭이 런타임에 변한다. 그래서 실측한다.
-  //   재측정 시점: 경로 변경 · 탭 목록 변경(드래프트 노출) · 컨테이너 크기 변화(창 리사이즈·폰트 로드).
-  //     폰트가 늦게 로드되면 처음 잰 폭이 틀어지므로 ResizeObserver 를 반드시 건다.
   const tabsWrapRef = useRef<HTMLDivElement | null>(null)
-  const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null)
-
-  useLayoutEffect(() => {
-    const wrap = tabsWrapRef.current
-    if (!wrap) return
-    const measure = () => {
-      const el = wrap.querySelector<HTMLElement>('[data-tab-active="true"]')
-      // 활성 탭이 없으면(우산에 안 걸리는 경로) 인디케이터를 숨긴다 — 엉뚱한 탭에 밑줄이 남는 것보다 낫다.
-      setIndicator(el ? { left: el.offsetLeft, width: el.offsetWidth } : null)
-    }
-    measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(wrap)
-    return () => ro.disconnect()
-  }, [pathname, showDraft, isEditMode, leagueName])
 
   return (
     <div className="mm-rec-hide sticky top-0 z-10 mm-glass border-b border-[color:var(--mm-rule)]">
@@ -188,21 +168,7 @@ function TabNav({ orgSlug, leagueId, leagueName, onOpenLogin, showDraft }: { org
               우측 액션 버튼 높이에 밀려 붕 뜨지 않고 네비 하단 구분선에 정확히 붙게 한다. */}
           <div className="relative flex-1 min-w-0 hidden lg:flex lg:items-stretch self-stretch">
             <div ref={tabsWrapRef} className="relative flex items-stretch gap-1 overflow-x-auto scrollbar-hide w-full">
-              {/* 하나짜리 인디케이터 — 탭 사이를 미끄러진다. 절대배치라 옮겨도 다른 탭이 밀리지 않는다.
-                  left 대신 transform 으로 옮긴다(합성 단계에서 처리돼 레이아웃 계산이 안 일어난다).
-                  width 는 탭마다 달라 어쩔 수 없이 함께 전환하지만, 이 요소 하나에만 국한된다. */}
-              {indicator && (
-                <span
-                  aria-hidden
-                  className="absolute bottom-0 left-0 h-[3px] pointer-events-none"
-                  style={{
-                    width: indicator.width,
-                    transform: `translateX(${indicator.left}px)`,
-                    background: 'var(--mm-yellow-strong)',
-                    transition: 'transform var(--mm-motion-base) var(--mm-ease-out), width var(--mm-motion-base) var(--mm-ease-out)',
-                  }}
-                />
-              )}
+              {/* 탭 아래 노란 밑줄(미끄러지는 인디케이터)은 2026-12-08 운영진 결정으로 뺐다 — 고른 탭은 바탕색·굵기로만 */}
               {tabs.map(tab => {
                 const isActive = tabActive(tab)
                 return (
@@ -220,7 +186,6 @@ function TabNav({ orgSlug, leagueId, leagueName, onOpenLogin, showDraft }: { org
                   >
                     {tab.Icon && <tab.Icon size={18} strokeWidth={isActive ? 2.5 : 2} className="mr-1.5 shrink-0" aria-hidden />}
                     <span className="whitespace-nowrap">{tab.label}</span>
-                    {/* 밑줄은 위 컨테이너의 인디케이터 하나가 옮겨 다니며 그린다(탭별 렌더 제거) */}
                   </Link>
                 )
               })}
@@ -254,16 +219,7 @@ function TabNav({ orgSlug, leagueId, leagueName, onOpenLogin, showDraft }: { org
                 {signupPending && <span aria-hidden className="sm:hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[color:var(--mm-yellow-strong)]" />}
               </button>
             )}
-            {/* 편집 권한 표시 — 2026-10-11 편집 PIN 폐지로 「편집」 잠금 버튼이 사라졌다.
-                편집은 어드민 회원 로그인 또는 CEO 로그인으로만 켜지고, 계정 권한이라 화면에서 끌 수 없다.
-                권한이 없는 사람에게는 아무것도 보이지 않는다(누를 수 있는 게 없으므로). */}
-            {isEditMode && (
-              <span
-                title={isAdminSession ? '어드민 권한으로 편집할 수 있습니다' : 'CEO(온볼 운영자) 권한으로 편집할 수 있습니다'}
-                className="flex items-center gap-1.5 text-xs px-2.5 py-2 rounded-md min-h-[44px] bg-[color:var(--mm-yellow)] text-[color:var(--mm-black)] border border-[color:var(--mm-yellow)] font-semibold">
-                <Unlock size={16} /><span className="hidden sm:inline">{isAdminSession ? '어드민' : 'CEO'}</span>
-              </span>
-            )}
+            {/* 어드민·CEO 표시 칩(자물쇠)은 2026-12-08 운영진 결정으로 뺐다 — 되살리지 말 것 */}
             {/* 어드민 설정 진입점 — 편집/어드민 칩 옆 아이콘 버튼. 2026-08-15 부터 설정으로 가는
                 입구는 **여기 하나뿐**이다(데스크톱 상단 '설정' 탭 삭제 — 같은 곳으로 가는 중복이었고
                 톱니 쪽이 더 직관적이라는 판단). 데스크톱·모바일 모두 이 버튼으로 닿는다. */}
