@@ -143,6 +143,8 @@ export default function NoticeBell({ leagueId }: { leagueId: string }) {
         )}
       </button>
 
+      {/* 알림함도 머리 줄 밖(body)에서 그린다 — 안에서 그리면 머리 줄에 갇혀 위에 붙고 어두운 바탕이 안 깔렸다 */}
+      {open && typeof document !== 'undefined' && createPortal(
       <Sheet open={open} onClose={() => setOpen(false)} title="알림" width="md">
         <div className="space-y-3 break-keep">
           <PushRow state={push} busy={busy} onOn={turnOn} onOff={turnOff} />
@@ -154,7 +156,9 @@ export default function NoticeBell({ leagueId }: { leagueId: string }) {
             </ul>
           )}
         </div>
-      </Sheet>
+      </Sheet>,
+      document.body,
+      )}
 
       {/* 머리 줄(흐림 효과)이 fixed 의 기준 상자가 돼 화면 위로 붙었다 — body 로 빼서 그린다 */}
       {prompt && push === 'ask' && typeof document !== 'undefined' && createPortal(
