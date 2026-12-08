@@ -1,13 +1,20 @@
 'use client'
 // 선수 별명 한꺼번에 적기(2026-12-03 운영진) — 칸에 적고 Enter 면 저장 + 다음 선수로.
 // 드래프트 픽 카드의 강점 줄 별명으로 쓴다(비어 있으면 기록으로 자동 별명).
-import { useRef, useState } from 'react'
+// (2026-12-08 운영진) 명단 편집에서 드래프트 설정 안으로 옮겼다 — 선수 목록은 스스로 받는다.
+import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, Check } from 'lucide-react'
 import { toast } from 'sonner'
 
 type P = { id: string; name: string; nickname?: string | null; is_guest?: boolean | null }
 
-export default function NicknamePanel({ leagueId, players }: { leagueId: string; players: P[] }) {
+export default function NicknamePanel({ leagueId }: { leagueId: string }) {
+  const [players, setPlayers] = useState<P[]>([])
+  useEffect(() => {
+    let alive = true
+    fetch(`/api/leagues/${leagueId}/players?activeOnly=1`).then(r => (r.ok ? r.json() : [])).then(d => { if (alive && Array.isArray(d)) setPlayers(d) }).catch(() => null)
+    return () => { alive = false }
+  }, [leagueId])
   const list = players.filter(p => !p.is_guest).sort((a, b) => a.name.localeCompare(b.name, 'ko'))
   const [vals, setVals] = useState<Record<string, string>>({})
   const [saved, setSaved] = useState<Record<string, string>>({})

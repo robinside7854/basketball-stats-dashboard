@@ -113,6 +113,8 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
     load().then(d => { setData(d); setError(false) }).catch(() => {})
   }, [load])
   useEffect(() => { refetchRef.current = refetch }, [refetch])
+  // 편집 중(?edit=1)이면 위 명단 카드를 눌러 연 선수 카드에서 고치고 지운다 — 아래 「선수 정보 고치기」 목록과 명단이 두 벌이던 것을 합쳤다(2026-12-08 운영진)
+  const editHooks = editing ? { onSaved: refetch, onDeleted: refetch } : {}
 
   // 기본 기간 = 이번 분기. 분기에 열린 날이 아직 0일이면(분기 첫 주 전) 전체로 시작한다.
   const effPeriod: Period = (data?.quarter && data.quarter.total_rounds > 0 ? 'quarter' : 'all')
@@ -152,6 +154,7 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
               <p className="text-sm mt-1 tabular-nums" style={{ color: 'var(--mm-muted)' }}>
                 {data ? <>선수 {total}명{isEditMode && <> · 가입 {members}명</>}</> : ' '}
               </p>
+              {editing && <p className="text-sm mt-0.5 font-bold break-keep" style={{ color: 'var(--mm-ink-soft)' }}>선수를 누르면 고치기·삭제.</p>}
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               {isEditMode && (
@@ -289,6 +292,7 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
                     playerId: p.id,
                     playerName: p.name,
                     quarterId: effPeriod === 'quarter' ? (data.quarter?.id ?? 'all') : 'all',
+                    ...editHooks,
                   }) } : undefined} />
               </li>
             )
@@ -310,6 +314,7 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
                 playerId: p.id,
                 playerName: p.name,
                 quarterId: effPeriod === 'quarter' ? (data.quarter?.id ?? 'all') : 'all',
+                ...editHooks,
               }) } : undefined}
             />
           ))}

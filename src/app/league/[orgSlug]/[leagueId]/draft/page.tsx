@@ -16,6 +16,7 @@ import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { useOptionalCurrentUser } from '@/contexts/LeagueAuthContext'
 import DraftSetupStepper from '@/components/league/DraftSetupStepper'
 import DraftOpsPanel from '@/components/league/DraftOpsPanel'
+import NicknamePanel from '../teams/_components/NicknamePanel'
 import DraftPortalClient from '@/app/draft/[token]/DraftPortalClient'
 import { BasketballLoader } from '@/components/league/BasketballIcons'
 import type { Quarter } from '@/types/league'
@@ -160,6 +161,8 @@ export default function LeagueDraftPage() {
                   </div>
                 ) : undefined}
               />
+              {/* 선수 별명 — 드래프트 지명 카드에만 쓰여 명단 편집에서 옮겼다(2026-12-08 운영진) */}
+              <NicknamePanel leagueId={leagueId} />
             </div>
           )}
         </div>

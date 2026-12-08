@@ -13,6 +13,7 @@ import { track } from '@vercel/analytics'
 import { Loader2, Lock, Youtube, Calendar, ChevronRight, Globe, MapPin, Users, Wallet, Shuffle } from 'lucide-react'
 import { BasketballLoader } from '@/components/league/BasketballIcons'
 import AccountApprovalPanel from '@/components/league/auth/AccountApprovalPanel'
+import SignupRateCard from '@/components/league/auth/SignupRateCard'
 import InfoTip from '@/components/league/ui/InfoTip'
 import type { League } from '@/types/league'
 
@@ -386,6 +387,8 @@ export default function LeagueSettingsPage() {
       <div id="settings-members" className="scroll-mt-24">
         <AccountApprovalPanel leagueId={leagueId} leagueHeaders={leagueHeaders} />
       </div>
+      {/* 회원 가입률 — 명단 편집에서 옮겼다(2026-12-08 운영진, 미가입 명단 = 가입 독려용) */}
+      <SignupRateCard leagueId={leagueId} leagueHeaders={leagueHeaders} isEditMode={isEditMode} />
 
       {/* 공개 범위 — 누르면 바로 저장. (리그 상태 칸은 2026-12-05 뺐다 — 읽는 곳이 없었다) */}
       <div id="settings-basic" className={CARD}>
