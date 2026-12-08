@@ -12,6 +12,7 @@ import { LeagueEditModeProvider, useLeagueEditMode } from '@/contexts/LeagueEdit
 import { LeagueQuarterProvider } from '@/contexts/LeagueQuarterContext'
 import { LeagueAuthProvider, useCurrentUser } from '@/contexts/LeagueAuthContext'
 import { PlayerCardProvider } from '@/contexts/PlayerCardContext'
+import NoticeBell from '@/components/league/notify/NoticeBell'
 import { Unlock, Home, Calendar, PlayCircle, LogIn, User as UserIcon, UserPlus, Settings, Sun, Moon, ChartColumn, Sparkles, Shuffle } from 'lucide-react'
 import { Toaster } from '@/components/ui/sonner'
 import { Basketball } from '@/components/league/BasketballIcons'
@@ -237,6 +238,8 @@ function TabNav({ orgSlug, leagueId, leagueName, onOpenLogin, showDraft }: { org
           <div className="flex items-center gap-1.5 pl-2 sm:pl-3 py-2 shrink-0">
             {/* 선수 검색 — 헤더는 모든 화면에 뜨므로 어디서든 닿는다 (2026-10-10). 게스트 제외. */}
             <PlayerSearch leagueId={leagueId} />
+            {/* 알림함 · 폰 알림(2026-12-08 운영진) — 로그인한 회원에게만 */}
+            {!authLoading && user && <NoticeBell leagueId={leagueId} />}
             {!authLoading && !user && (
               <button
                 onClick={onOpenLogin}

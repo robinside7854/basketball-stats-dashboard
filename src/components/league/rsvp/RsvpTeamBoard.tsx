@@ -10,7 +10,7 @@
 import { useState, type DragEvent } from 'react'
 import { toast } from 'sonner'
 import { track } from '@vercel/analytics'
-import { GripVertical, Check, X, HelpCircle, Crown, Ticket, CheckCircle2, ArrowLeftRight, Coins, Banknote, CalendarCheck, Flame } from 'lucide-react'
+import { GripVertical, Check, X, HelpCircle, Crown, Ticket, CheckCircle2, ArrowLeftRight, Coins, Banknote, CalendarCheck, Flame, BellRing } from 'lucide-react'
 import { positionShortOf } from '@/lib/league/positionGroup'
 import Sheet from '@/components/league/ui/Sheet'
 import { UNIFORM_FILL, UNIFORM_NAME, KIND_LABEL, guestLine, type RsvpEntryView, type RsvpRes } from './rsvpTypes'
@@ -353,6 +353,10 @@ export default function RsvpTeamBoard({
           {m.tickets_left > 0 ? `티켓 ${m.tickets_left}장` : m.can_pay !== false ? '' : '포인트 부족'}
         </span>
       )}
+      {/* 포인트 부족이면 운영진이 그 자리에서 충전 안내를 보낸다(2026-12-08 운영진 — 알림함 + 폰 알림) */}
+      {admin && m.kind === 'non_regular' && !m.placed_team_id && m.tickets_left === 0 && m.can_pay === false && (
+        <SendChargeNotice leagueId={leagueId} playerId={m.player_id} name={m.name} />
+      )}
       {/* 부른 회원의 「취소」 — 어드민 화면에는 어드민 「✕ 취소」가 있으니 하나만(2026-11-09 운영진 — 두 개 보이던 오류) */}
       {!admin && canCancelGuests && m.kind === 'guest' && myGuestIds.includes(m.player_id) && (
         <button type="button" disabled={busy} onClick={() => cancelGuest(m)}
@@ -514,5 +518,30 @@ export default function RsvpTeamBoard({
         <p className="text-xs mt-3 break-keep" style={{ color: 'var(--mm-muted)' }}>돌려준 티켓은 회원 월렛에 남아요.</p>
       </Sheet>
     </div>
+  )
+}
+
+/** 포인트 부족 회원에게 충전 안내 알림(최소 입금액·계좌) — 종 아이콘 하나 */
+function SendChargeNotice({ leagueId, playerId, name }: { leagueId: string; playerId: string; name: string }) {
+  const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle')
+  async function send() {
+    if (state !== 'idle') return
+    if (!confirm(`${name} 님에게 충전 안내를 보낼까요?\n최소 입금액·계좌가 알림함과 폰으로 가요.`)) return
+    setState('busy')
+    track('rsvp_click', { what: 'charge_notice' })
+    const res = await fetch(`/api/leagues/${leagueId}/notices/admin`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ template: 'charge', playerId }),
+    }).catch(() => null)
+    const j = await res?.json().catch(() => ({})) ?? {}
+    if (!res?.ok) { toast.error(j.error ?? '보내지 못했어요'); setState('idle'); return }
+    toast.success(j.pushed > 0 ? `${name} 님에게 보냄 · 폰 알림 ${j.pushed}대` : `${name} 님 알림함에 보냄(폰 알림 미설정)`)
+    setState('done')
+  }
+  return (
+    <button type="button" onClick={send} disabled={state !== 'idle'} aria-label={`${name} 님에게 충전 안내 보내기`}
+      title={state === 'done' ? '충전 안내 보냄' : '충전 안내 보내기'}
+      className="mm-press inline-flex items-center justify-center w-11 h-11 -my-2 shrink-0 disabled:opacity-60" style={{ color: state === 'done' ? '#047857' : 'var(--mm-live-bg)' }}>
+      {state === 'done' ? <Check size={16} aria-hidden /> : <BellRing size={16} aria-hidden />}
+    </button>
   )
 }

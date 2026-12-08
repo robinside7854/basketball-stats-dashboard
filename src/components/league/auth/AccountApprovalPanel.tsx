@@ -9,7 +9,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { track } from '@vercel/analytics'
-import { UserPlus, Check, X, RotateCcw, Ban, User as UserIcon, RefreshCw, Search, ShieldCheck } from 'lucide-react'
+import NoticeComposeSheet from '@/components/league/notify/NoticeComposeSheet'
+import { UserPlus, Check, X, RotateCcw, Ban, User as UserIcon, RefreshCw, Search, ShieldCheck, BellRing } from 'lucide-react'
 
 type Status = 'pending' | 'approved' | 'rejected' | 'disabled'
 
@@ -103,6 +104,7 @@ function Avatar({ r }: { r: AccountRow }) {
 const ICON_BTN = 'inline-flex items-center justify-center min-h-11 min-w-11 cursor-pointer transition-colors duration-200 hover:bg-[color:var(--mm-panel-alt)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[color:var(--mm-ink)] disabled:opacity-50'
 
 export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props) {
+  const [noticeOpen, setNoticeOpen] = useState(false)
   const [rows, setRows] = useState<AccountRow[]>([])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -200,6 +202,12 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
           )}
         </div>
         <div className="flex items-center gap-1">
+          {/* 회원에게 알림(2026-12-08 운영진) — 알림함 + 폰 알림 */}
+          <button type="button" onClick={() => { track('settings_click', { what: 'notice_open' }); setNoticeOpen(true) }}
+            className="inline-flex items-center gap-1 px-3 min-h-11 text-xs font-black whitespace-nowrap cursor-pointer"
+            style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
+            <BellRing size={14} aria-hidden />알림 보내기
+          </button>
           <button
             type="button"
             onClick={() => { if (!adminOpen) track('settings_click', { what: 'admin_panel' }); setAdminOpen(o => !o) }}
@@ -219,6 +227,8 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
           </button>
         </div>
       </header>
+      <NoticeComposeSheet leagueId={leagueId} open={noticeOpen} onClose={() => setNoticeOpen(false)}
+        members={approved.map(r => ({ id: r.league_player_id, name: nameOf(r) }))} />
 
       {/* 어드민 지정 — 펼쳤을 때만. 지금 어드민 + 이름으로 찾아 지정 */}
       {adminOpen && (

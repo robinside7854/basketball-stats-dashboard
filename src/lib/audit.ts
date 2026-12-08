@@ -124,6 +124,8 @@ export type AuditAction =
   | 'wallet.import'
   | 'wallet.bank.connect'
   | 'wallet.bank.disconnect'
+  | 'notice.send'
+  | 'notice.charge'
   | 'wallet.bank.resolve'
   | 'wallet.pass_sale.open'
   | 'wallet.pass_sale.close'

@@ -147,3 +147,38 @@ self.addEventListener('fetch', (event) => {
 
   // 나머지는 가로채지 않는다 — 브라우저 기본 경로가 더 빠르다.
 })
+
+// ── 웹 푸시 (2026-12-08 운영진 — 회원 알림, 마이그레이션 151) ─────────────────
+//   서버(lib/notify/notices.ts)가 { title, body, url, tag } 를 보낸다. 누르면 그 주소를 연다.
+self.addEventListener('push', (event) => {
+  let data = {}
+  try { data = event.data ? event.data.json() : {} } catch { data = { title: '온볼', body: event.data ? event.data.text() : '' } }
+  const title = data.title || '온볼'
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: data.body || '',
+      icon: '/icon.png',
+      badge: '/icon.png',
+      tag: data.tag || undefined,
+      data: { url: data.url || '/' },
+    }),
+  )
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const url = (event.notification.data && event.notification.data.url) || '/'
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((wins) => {
+      // 이미 열린 앱 창이 있으면 그 창을 그 주소로 — 없으면 새 창
+      for (const w of wins) {
+        if ('focus' in w) {
+          w.focus()
+          if ('navigate' in w) return w.navigate(url).catch(() => self.clients.openWindow(url))
+          return undefined
+        }
+      }
+      return self.clients.openWindow(url)
+    }),
+  )
+})
