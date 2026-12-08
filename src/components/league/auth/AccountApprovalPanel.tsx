@@ -105,6 +105,10 @@ const ICON_BTN = 'inline-flex items-center justify-center min-h-11 min-w-11 curs
 
 export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props) {
   const [noticeOpen, setNoticeOpen] = useState(false)
+  // 폰 알림 켠 회원 id(2026-12-08 운영진) — null = 아직 못 읽음
+  const [pushOn, setPushOn] = useState<Set<string> | null>(null)
+  const [pushOpen, setPushOpen] = useState(false)
+  const [nudging, setNudging] = useState(false)
   const [rows, setRows] = useState<AccountRow[]>([])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -124,6 +128,8 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
       const d = await r.json()
       if (!r.ok) { toast.error(d.error ?? '불러오지 못했어요'); return }
       setRows(d.accounts ?? [])
+      fetch(`/api/leagues/${leagueId}/notices/admin`, { headers: leagueHeaders, cache: 'no-store' })
+        .then(x => x.ok ? x.json() : null).then(j => { if (j?.on) setPushOn(new Set(j.on as string[])) }).catch(() => {})
     } finally { setLoading(false) }
   }, [leagueId, leagueHeaders])
 
@@ -174,6 +180,28 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
   const approved = members.filter(r => r.status === 'approved')
   const activeWeek = approved.filter(r => (lastSeenOf(r) ?? 0) >= Date.now() - 7 * DAY).length
   const admins = approved.filter(r => r.role === 'admin')
+  const pushOff = pushOn ? approved.filter(r => !pushOn.has(r.league_player_id)).sort((a, b) => nameOf(a).localeCompare(nameOf(b), 'ko')) : []
+
+  // 폰 알림 안 켠 회원에게 알림함으로 켜는 법 안내 — 앱을 열면 종 아이콘에 뜬다
+  async function nudgePush() {
+    if (nudging || pushOff.length === 0) return
+    if (!window.confirm(`폰 알림을 안 켠 ${pushOff.length}명에게 켜는 법을 알림함으로 보낼까요?`)) return
+    setNudging(true)
+    track('settings_click', { what: 'push_nudge' })
+    try {
+      const res = await fetch(`/api/leagues/${leagueId}/notices/admin`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...leagueHeaders },
+        body: JSON.stringify({
+          to: pushOff.map(r => r.league_player_id),
+          title: '폰 알림을 켜 주세요',
+          body: '충전 안내·운영진 공지를 폰으로 받아요.\n위 「폰 알림」 줄 「켜기」 → 「허용」.\n아이폰은 「홈 화면에 추가」 먼저.\n그 앱에서 켜요.',
+        }),
+      })
+      const j = await res.json().catch(() => ({}))
+      if (!res.ok) { toast.error(j.error ?? '보내지 못했어요'); return }
+      toast.success(`${j.sent}명에게 안내 보냄`)
+    } finally { setNudging(false) }
+  }
 
   const norm = (s: string) => s.replace(/\s+/g, '').toLowerCase()
   const matches = (r: AccountRow, q: string) =>
@@ -198,6 +226,15 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
           {approved.length > 0 && (
             <p className="text-xs font-bold mt-0.5" style={{ color: 'var(--mm-ink-soft)' }}>
               승인 {approved.length}명 · 최근 7일 접속 <b style={{ color: 'var(--mm-ink)' }}>{activeWeek}명</b>
+              {pushOn && (
+                <>
+                  {' · '}
+                  <button type="button" onClick={() => { if (!pushOpen) track('settings_click', { what: 'push_list' }); setPushOpen(o => !o) }} aria-expanded={pushOpen}
+                    className="font-bold underline underline-offset-2 whitespace-nowrap cursor-pointer" style={{ color: 'var(--mm-ink-soft)' }}>
+                    폰 알림 <b style={{ color: 'var(--mm-ink)' }}>{approved.length - pushOff.length}명</b>
+                  </button>
+                </>
+              )}
             </p>
           )}
         </div>
@@ -227,6 +264,29 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
           </button>
         </div>
       </header>
+      {pushOn && pushOpen && (
+        <div className="px-4 py-3 space-y-2 break-keep" style={{ borderBottom: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
+          {pushOff.length === 0 ? (
+            <p className="text-sm font-bold" style={{ color: 'var(--mm-ink)' }}>모든 회원이 폰 알림을 켰어요.</p>
+          ) : (
+            <>
+              <p className="text-sm font-bold" style={{ color: 'var(--mm-ink)' }}>폰 알림 안 켠 회원 {pushOff.length}명</p>
+              <div className="flex flex-wrap gap-1.5">
+                {pushOff.map(r => (
+                  <span key={r.id} className="inline-flex items-center px-2.5 min-h-8 text-sm font-bold whitespace-nowrap"
+                    style={{ background: 'var(--mm-panel)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}>{nameOf(r)}</span>
+                ))}
+              </div>
+              <button type="button" disabled={nudging} onClick={nudgePush}
+                className="inline-flex items-center gap-1 px-3 min-h-11 text-sm font-bold whitespace-nowrap cursor-pointer disabled:opacity-60"
+                style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}>
+                <BellRing size={14} aria-hidden />{nudging ? '보내는 중' : '안 켠 회원에게 켜는 법 보내기'}
+              </button>
+              <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>폰 알림은 본인이 직접 「허용」을 눌러야 켜져요.</p>
+            </>
+          )}
+        </div>
+      )}
       <NoticeComposeSheet leagueId={leagueId} open={noticeOpen} onClose={() => setNoticeOpen(false)}
         members={approved.map(r => ({ id: r.league_player_id, name: nameOf(r) }))} />
 

@@ -320,7 +320,7 @@ PIN은 단톡방을 떠도는 4자리 공유 비밀이라, 그걸로 **영구 �
 ### 회원 알림 — 알림함 + 폰 푸시 (2026-12-08 운영진, 마이그레이션 151 — 10-26 「푸시 안 함」을 뒤집음)
 - 보내기 정본 `lib/notify/notices.ts` 의 `sendNotices`(알림함 `league_notices` 한 줄 + 그 회원 기기 `league_push_subscriptions` 로 web-push · 404/410 구독은 지움). VAPID = Vercel 환경변수(VAPID_PUBLIC_KEY·VAPID_PRIVATE_KEY·VAPID_SUBJECT·NEXT_PUBLIC_VAPID_PUBLIC_KEY, 8월 푸시 때 넣은 것 그대로).
 - 회원 기본 = 알림 켬(`league_user_accounts.push_off` false). 브라우저 허락은 사람이 눌러야 해서, 아직 허락 전이면 화면 아래 「폰 알림 켜기」 카드를 이 기기에 한 번(「나중에」 = localStorage `mm_push_prompt_later`). 아이폰은 홈 화면에 추가한 앱에서만.
-- 화면: 머리 줄 종(`notify/NoticeBell` — 안 읽은 수 · 알림함 · 폰 알림 켬/끔) · 운영진 보내기 = 설정 회원 칸 「알림 보내기」(`NoticeComposeSheet` — 전체/골라서) · 참가 명단 「포인트 부족」 옆 종 = 충전 안내(`lib/notify/chargeNotice.ts`). API `/notices`(회원) · `/notices/admin`(운영진, 승인 회원에게만). 서비스워커 `public/sw.js` 끝에 push·notificationclick.
+- 화면: 머리 줄 종(`notify/NoticeBell` — 안 읽은 수 · 알림함 · 폰 알림 켬/끔) · 운영진 보내기 = 설정 회원 칸 「알림 보내기」(`NoticeComposeSheet` — 전체/골라서) · 참가 명단 「포인트 부족」 옆 종 = 충전 안내(`lib/notify/chargeNotice.ts`). 설정 회원 칸 머리 「폰 알림 N명」(`GET /notices/admin` = 구독 있고 끄지 않은 승인 회원) → 안 켠 회원 이름 + 「안 켠 회원에게 켜는 법 보내기」(알림함). API `/notices`(회원) · `/notices/admin`(운영진, 승인 회원에게만). 서비스워커 `public/sw.js` 끝에 push·notificationclick.
 
 ### 포인트 부족이면 막고 충전 안내 창 (2026-12-08 운영진)
 - 비정규 「참」(홈 카드)은 남은 티켓 0 · 잔액 < 비정규 값이면 서버가 402 `code:'need_points'`(가격·잔액·계좌·자동 충전·보너스)로 받지 않는다 → 화면이 `wallet/ChargeGuideSheet`(최소 입금액 · 계좌번호 복사 · 본인 이름 입금 = 자동 충전)를 띄운다. 이미 「참」인 줄·운영진 「대신 참」은 그대로.
