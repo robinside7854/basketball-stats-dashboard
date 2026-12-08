@@ -7,16 +7,14 @@
 //   2026-11-08 운영진: 소속팀(그 분기 · 지금 분기면 이 달 정규)·+1 을 보이고, 기본 정렬 = 출석순,
 //   팀·포지션 필터 칩(여러 개 고르기 — 같은 묶음 안은 「또는」, 팀과 포지션 사이는 「그리고」).
 import { teamChipName } from '@/lib/league/teamShortName'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
-import { BadgeCheck, Check, Loader2, Pencil, Plus, Search, UserX, Users } from 'lucide-react'
+import { BadgeCheck, Check, ChevronDown, ChevronUp, Loader2, SlidersHorizontal, Pencil, Plus, Search, UserX, Users } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { track } from '@vercel/analytics'
 import { Chip, EmptyState, SectionCard, Sheet } from '@/components/league/ui'
-import { QuarterChips } from '@/components/league/QuarterChips'
-import { startedQuarters } from '@/lib/league/currentQuarter'
 import StatsGroupTabs from '@/components/league/StatsGroupTabs'
 import { useLeagueQuarter } from '@/contexts/LeagueQuarterContext'
 import { useParams } from 'next/navigation'
@@ -26,6 +24,8 @@ import type { RosterCard, RosterCardsResponse } from '@/app/api/leagues/[leagueI
 import { COURT_GROUPS, POSITION_GROUPS, courtGroupOf, positionGroupLabel, positionGroupOf, type CourtGroupCode, type PositionGroupCode } from '@/lib/league/positionGroup'
 
 type Period = 'quarter' | 'all'
+/** 팀 필터의 「비정규」 칸 — 그 분기 정규 팀이 없는 선수(리더보드와 같은 칩, 2026-12-08 운영진) */
+const IRREGULAR = '__irregular'
 // 2026-11-04 운영진: 선수 탭 = 「명단」(기록 탭 맨 왼쪽). 순위(득점·리바… 칩 15개 · 하루 평균/누적)는
 //   리더보드 한 곳으로 모았다 — 두 화면이 같은 숫자를 같은 방식으로 줄 세우고 있었다.
 //   여기 남은 정렬은 이름순 · 출석순 둘뿐. 되돌리기: docs/renewal-rollback.md 의 M3.
@@ -62,7 +62,6 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
   const { isEditMode, leagueHeaders } = useLeagueEditMode()
   const [data, setData] = useState<RosterCardsResponse | null>(null)
   const [error, setError] = useState(false)
-  const [period, setPeriod] = useState<Period | null>(null)
   const [order, setOrder] = useState<Order>('attendance')
   // 필터 — 빈 집합이면 전부. 팀끼리·포지션끼리는 「또는」, 둘 사이는 「그리고」
   const [teamSel, setTeamSel] = useState<Set<string>>(new Set())
@@ -93,20 +92,14 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
   }
   const refetchRef = useRef<(() => void) | null>(null)
 
-  // 특정 분기 보기(2026-11 운영진) — null 이면 서버가 고른 지금 분기. 다른 분기를 고르면 그 분기로 다시 받는다.
-  const [askedQ, setAskedQ] = useState<string | null>(null)
-  const { quarters } = useLeagueQuarter()
-  // 분기 판(리더보드와 같은 모양) — 시작한 분기만 · 대회 제외 · 오래된 것부터(2026-12-08 운영진 「드롭다운 지양」)
-  const quarterOptions = useMemo(() => startedQuarters(quarters.filter(q => q.kind !== 'tournament'))
-    .sort((a, b) => a.year - b.year || a.quarter - b.quarter)
-    .map(q => ({ id: q.id, label: `${String(q.year).slice(2)}.${q.quarter}Q`, isCurrent: !!q.is_current })), [quarters])
+  // 분기는 고르지 않는다(2026-12-08 운영진) — 늘 서버가 고른 지금 분기 기준.
+  const [filterOpen, setFilterOpen] = useState(false)
 
   const load = useCallback(async () => {
-    const qs = askedQ ? `?quarterId=${encodeURIComponent(askedQ)}` : ''
-    const r = await fetch(`/api/leagues/${leagueId}/roster-cards${qs}`, { cache: 'no-store' })
+    const r = await fetch(`/api/leagues/${leagueId}/roster-cards`, { cache: 'no-store' })
     if (!r.ok) throw new Error(String(r.status))
     return (await r.json()) as RosterCardsResponse
-  }, [leagueId, askedQ])
+  }, [leagueId])
 
   useEffect(() => {
     let alive = true
@@ -122,7 +115,7 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
   useEffect(() => { refetchRef.current = refetch }, [refetch])
 
   // 기본 기간 = 이번 분기. 분기에 열린 날이 아직 0일이면(분기 첫 주 전) 전체로 시작한다.
-  const effPeriod: Period = period ?? (data?.quarter && data.quarter.total_rounds > 0 ? 'quarter' : 'all')
+  const effPeriod: Period = (data?.quarter && data.quarter.total_rounds > 0 ? 'quarter' : 'all')
   const totalRounds = effPeriod === 'quarter' ? (data?.quarter?.total_rounds ?? 0) : (data?.all_total_rounds ?? 0)
 
   const attOf = useCallback(
@@ -133,7 +126,7 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
   // 출석순은 공동 순위(1·2·2·4) — 출석률이 같으면 같은 순위. 이름순에는 순위 번호가 없다.
   const { list, rankOf } = useMemo(() => {
     const rows = (data?.players ?? []).filter(p =>
-      (teamSel.size === 0 || (p.team != null && teamSel.has(p.team.id))) &&
+      (teamSel.size === 0 || teamSel.has(p.team?.id ?? IRREGULAR)) &&
       (posSel.size === 0 || (() => { const g = courtGroupOf(p.positions.join(',')); return g != null && posSel.has(g) })()))
     const byName = (a: RosterCard, b: RosterCard) => a.name.localeCompare(b.name, 'ko')
     const ranks = new Map<string, number>()
@@ -188,71 +181,75 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
           </div>
 
           {data && (() => {
-            // 드롭다운 없이(2026-12-08 운영진 「사이트 전체 드롭다운 지양」) — 리더보드와 같은 모양:
-            //   하나만 고르는 분기·정렬 = 칸이 맞붙은 판 · 여러 개 고르는 팀·포지션 = 떨어진 알약 + 고르면 체크.
-            //   포지션은 리더보드와 같은 백코트·프론트코트(카드의 포지션 표시는 가드·포워드·센터 그대로).
+            // 필터 = 평소 접힘 · 리더보드와 같은 모양(2026-12-08 운영진). 분기는 고르지 않는다 — 지금 분기 기준.
+            //   정렬 = 칸이 맞붙은 판(하나만) · 팀·포지션 = 떨어진 알약 + 고르면 체크(여러 개) · 비정규만 옅은 회색.
             const ROW_LABEL = 'shrink-0 w-12 whitespace-nowrap text-xs font-bold text-[color:var(--mm-muted)]'
             const panelWrap: React.CSSProperties = { background: 'var(--mm-rule)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }
             const panelBtn = (on: boolean): React.CSSProperties => on
               ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)' }
               : { background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)' }
-            const quarters = quarterOptions.length > 0 ? quarterOptions
-              : data.quarter ? [{ id: data.quarter.id, label: data.quarter.label, isCurrent: true }] : []
-            const pill = (key: string, label: string, on: boolean, onClick: () => void) => (
+            const hasIrregular = data.players.some(p => p.team == null)
+            const teamOpts = [...data.teams.map(t => ({ id: t.id, label: teamChipName(t.name) })),
+              ...(hasIrregular ? [{ id: IRREGULAR, label: '비정규' }] : [])]
+            const pill = (key: string, label: string, on: boolean, onClick: () => void, faint = false) => (
               <Chip key={key} as="button" size="xs" selected={on} icon={on ? Check : undefined}
-                className="flex-1 sm:flex-none min-w-0 !px-1 sm:!px-2.5 whitespace-nowrap" onClick={onClick}>
+                className={`flex-1 sm:flex-none min-w-0 !px-1 sm:!px-2.5 whitespace-nowrap ${faint && !on ? '!text-[color:var(--mm-muted)] !bg-[color:color-mix(in_srgb,var(--mm-muted)_12%,var(--mm-panel))]' : ''}`}
+                onClick={onClick}>
                 {label}
               </Chip>
             )
+            const summary = [
+              effPeriod === 'all' ? '전체 기간' : (data.quarter?.label ?? '이번 분기'),
+              ORDERS.find(o => o.key === order)?.label ?? '',
+              teamSel.size ? teamOpts.filter(t => teamSel.has(t.id)).map(t => t.label).join('·') : '모든 팀',
+              posSel.size ? COURT_GROUPS.filter(g => posSel.has(g.code)).map(g => g.label).join('·') : '모든 포지션',
+            ]
             return (
               <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className={ROW_LABEL} aria-hidden>분기</span>
-                  <div className="min-w-0 flex-1">
-                    <QuarterChips
-                      quarters={quarters}
-                      value={effPeriod === 'all' ? 'all' : (data.quarter?.id ?? 'all')}
-                      onChange={k => {
-                        track('roster_click', { what: 'period' })
-                        if (k === 'all') { setPeriod('all'); return }
-                        setPeriod('quarter')
-                        if (k !== data.quarter?.id) setAskedQ(k)
-                      }}
-                    />
+                <button type="button" onClick={() => setFilterOpen(o => !o)} aria-expanded={filterOpen}
+                  className="mm-press w-full min-h-11 px-3 flex items-center gap-2 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+                  style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
+                  <SlidersHorizontal size={16} aria-hidden className="shrink-0" style={{ color: 'var(--mm-ink)' }} />
+                  <span className="text-sm font-bold shrink-0" style={{ color: 'var(--mm-ink)' }}>필터</span>
+                  <span className="flex-1 min-w-0 text-xs font-semibold break-keep" style={{ color: 'var(--mm-ink-soft)' }}>
+                    {summary.map((t, i) => <Fragment key={i}>{i > 0 ? ' · ' : ''}<span className="whitespace-nowrap">{t}</span></Fragment>)}
+                  </span>
+                  {filterOpen ? <ChevronUp size={18} aria-hidden className="shrink-0" /> : <ChevronDown size={18} aria-hidden className="shrink-0" />}
+                </button>
+                {filterOpen && (<>
+                  <div className="flex items-center gap-2">
+                    <span className={ROW_LABEL} aria-hidden>정렬</span>
+                    <div role="group" aria-label="정렬" className="mm-seg w-full sm:w-auto gap-px overflow-hidden" style={panelWrap}>
+                      {ORDERS.map(o => (
+                        <button key={o.key} type="button" aria-pressed={order === o.key}
+                          onClick={() => { track('roster_click', { what: `sort_${o.key}` }); setOrder(o.key) }}
+                          className="min-h-11 px-1 sm:px-4 text-sm font-bold whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--mm-yellow-strong)]"
+                          style={panelBtn(order === o.key)}>
+                          {o.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className={ROW_LABEL} aria-hidden>정렬</span>
-                  <div role="group" aria-label="정렬" className="mm-seg w-full sm:w-auto gap-px overflow-hidden" style={panelWrap}>
-                    {ORDERS.map(o => (
-                      <button key={o.key} type="button" aria-pressed={order === o.key}
-                        onClick={() => { track('roster_click', { what: `sort_${o.key}` }); setOrder(o.key) }}
-                        className="min-h-11 px-1 sm:px-4 text-sm font-bold whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--mm-yellow-strong)]"
-                        style={panelBtn(order === o.key)}>
-                        {o.label}
-                      </button>
-                    ))}
+                  {teamOpts.length > 0 && (
+                    <div role="group" aria-label="팀" className="flex flex-nowrap items-center gap-1">
+                      <span className={ROW_LABEL} aria-hidden>팀</span>
+                      {teamOpts.map(t => pill(t.id, t.label, teamSel.has(t.id),
+                        () => { track('roster_click', { what: 'filter_team' }); setTeamSel(prev => toggleIn(prev, t.id)) }, t.id === IRREGULAR))}
+                    </div>
+                  )}
+                  <div role="group" aria-label="포지션" className="flex flex-nowrap items-center gap-1">
+                    <span className={ROW_LABEL} aria-hidden>포지션</span>
+                    {COURT_GROUPS.map(g => pill(g.code, g.label, posSel.has(g.code),
+                      () => { track('roster_click', { what: 'filter_pos' }); setPosSel(prev => toggleIn(prev, g.code)) }))}
                   </div>
-                </div>
-                {data.teams.length > 0 && (
-                  <div role="group" aria-label="팀" className="flex flex-nowrap items-center gap-1">
-                    <span className={ROW_LABEL} aria-hidden>팀</span>
-                    {data.teams.map(t => pill(t.id, teamChipName(t.name), teamSel.has(t.id),
-                      () => { track('roster_click', { what: 'filter_team' }); setTeamSel(prev => toggleIn(prev, t.id)) }))}
-                  </div>
-                )}
-                <div role="group" aria-label="포지션" className="flex flex-nowrap items-center gap-1">
-                  <span className={ROW_LABEL} aria-hidden>포지션</span>
-                  {COURT_GROUPS.map(g => pill(g.code, g.label, posSel.has(g.code),
-                    () => { track('roster_click', { what: 'filter_pos' }); setPosSel(prev => toggleIn(prev, g.code)) }))}
-                </div>
-                {(teamSel.size > 0 || posSel.size > 0) && (
-                  <button type="button" onClick={resetFilters}
-                    className="inline-flex items-center min-h-9 px-1 text-xs font-bold underline underline-offset-4 cursor-pointer"
-                    style={{ color: 'var(--mm-ink-soft)' }}>
-                    필터 풀기
-                  </button>
-                )}
+                  {(teamSel.size > 0 || posSel.size > 0) && (
+                    <button type="button" onClick={resetFilters}
+                      className="inline-flex items-center min-h-9 px-1 text-xs font-bold underline underline-offset-4 cursor-pointer"
+                      style={{ color: 'var(--mm-ink-soft)' }}>
+                      필터 풀기
+                    </button>
+                  )}
+                </>)}
               </div>
             )
           })()}
