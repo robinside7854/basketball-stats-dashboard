@@ -10,17 +10,21 @@ import { sendNotices } from '@/lib/notify/notices'
 import { chargeNoticeFor } from '@/lib/notify/chargeNotice'
 
 type Ctx = { params: Promise<{ leagueId: string }> }
+const MOBILE_UA = /Android|iPhone|iPad|iPod|Mobile/i
 
-/** GET — 폰 알림을 켠 회원(기기 구독이 있고 끄지 않은 승인 회원) id 목록. 운영진 설정 「회원」 칸용(2026-12-08 운영진) */
+/** GET — 폰 알림을 켠 회원 id 목록. 운영진 설정 「회원」 칸용(2026-12-08 운영진)
+ *   폰 기기 구독만 센다(운영진 — 「실질적인 목적은 폰 알림」). PC 브라우저에서만 켠 회원은 「안 켬」.
+ *   폰 판정 = 구독할 때 남긴 user-agent(안드로이드·아이폰·Mobile). */
 export async function GET(req: Request, { params }: Ctx) {
   const { leagueId } = await params
   if (!(await canEditLeague(req, leagueId))) return NextResponse.json({ error: '운영진만 볼 수 있어요' }, { status: 403 })
   const sb = createClient()
   const [subs, accs] = await Promise.all([
-    sb.from('league_push_subscriptions').select('league_player_id').eq('league_id', leagueId),
+    sb.from('league_push_subscriptions').select('league_player_id, user_agent').eq('league_id', leagueId),
     sb.from('league_user_accounts').select('league_player_id, push_off').eq('league_id', leagueId).eq('status', 'approved'),
   ])
-  const has = new Set(((subs.data ?? []) as { league_player_id: string }[]).map(r => r.league_player_id))
+  const has = new Set(((subs.data ?? []) as { league_player_id: string; user_agent: string | null }[])
+    .filter(r => MOBILE_UA.test(r.user_agent ?? '')).map(r => r.league_player_id))
   const on = ((accs.data ?? []) as { league_player_id: string; push_off: boolean }[])
     .filter(a => has.has(a.league_player_id) && !a.push_off).map(a => a.league_player_id)
   return NextResponse.json({ on }, { headers: { 'Cache-Control': 'no-store' } })

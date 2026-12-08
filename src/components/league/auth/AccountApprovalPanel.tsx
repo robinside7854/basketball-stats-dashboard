@@ -282,7 +282,7 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
                 style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}>
                 <BellRing size={14} aria-hidden />{nudging ? '보내는 중' : '안 켠 회원에게 켜는 법 보내기'}
               </button>
-              <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>폰 알림은 본인이 직접 「허용」을 눌러야 켜져요.</p>
+              <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>PC 제외 · 폰에서 켠 회원만 셈.</p>
             </>
           )}
         </div>
