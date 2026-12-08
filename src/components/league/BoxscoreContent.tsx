@@ -209,6 +209,9 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
   // 그 분기 누적 순위(그날까지) — daily-boxscore 응답 quarter_standings (2026-11-04)
   const [quarterStandings, setQuarterStandings] = useState<QuarterStandings | null>(null)
   const [loading, setLoading] = useState(true)
+  // 접기 두 개는 브라우저 기본 접기 상자(details) 대신 직접 연다 — 운영진 폰에서 「팀 비교」가 안 펼쳐졌다(2026-12-08)
+  const [compareOpen, setCompareOpen] = useState(false)
+  const [standingsOpen, setStandingsOpen] = useState(false)
   // 불러오기 실패 — 빈 날과 구분해 「다시 시도」를 준다
   const [error, setError] = useState(false)
   // 초기값으로 넣는다 — 마운트 후 effect 로 펼치면 화면이 한 번 접힌 채 그려졌다 열린다.
@@ -436,11 +439,14 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
 
                   {/* 분기 누적 순위 — 그날까지. 하루 전적과 같은 규칙(승률 → 득실, 친선 제외) */}
                   {quarterStandings && quarterStandings.teams.length > 0 && (
-                    <details className="group" onToggle={e => { if ((e.currentTarget as HTMLDetailsElement).open) track('boxscore_fold', { what: 'standings' }) }}>
-                      <summary className="mm-press list-none [&::-webkit-details-marker]:hidden cursor-pointer inline-flex items-center gap-1 min-h-11 text-xs font-bold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]" style={{ color: 'var(--mm-ink-soft)' }}>
+                    <div>
+                      <button type="button" aria-expanded={standingsOpen}
+                        onClick={() => { if (!standingsOpen) track('boxscore_fold', { what: 'standings' }); setStandingsOpen(!standingsOpen) }}
+                        className="mm-press cursor-pointer inline-flex items-center gap-1 min-h-11 text-xs font-bold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]" style={{ color: 'var(--mm-ink-soft)' }}>
                         <span className="whitespace-nowrap">{quarterStandings.label} 누적 순위 보기</span>
-                        <ChevronDown size={14} aria-hidden className="transition-transform group-open:rotate-180" />
-                      </summary>
+                        <ChevronDown size={14} aria-hidden className={`transition-transform ${standingsOpen ? 'rotate-180' : ''}`} />
+                      </button>
+                      {standingsOpen && (<>
                       <p className="text-xs mb-1.5" style={{ color: 'var(--mm-muted)' }}>이날까지 {quarterStandings.days}일</p>
                   <ol className="overflow-hidden" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
                     {withRanks(quarterStandings.teams).map(({ row: t, rank }, i) => {
@@ -466,7 +472,8 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                       )
                     })}
                   </ol>
-                    </details>
+                      </>)}
+                    </div>
                   )}
                 </div>
               )}
@@ -634,16 +641,18 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
               <DailyLeaders stats={dailyStats} onPlayerPick={pickPlayer} />
 
               {/* 팀 비교 — 맨 아래 접어 둔다(2026-12-05 운영진 「핵심만」). 누적 비교는 팀 탭에 있다 */}
-              <details className="group" onToggle={e => { if ((e.currentTarget as HTMLDetailsElement).open) track('boxscore_fold', { what: 'compare' }) }}>
-                <summary className="mm-press list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center gap-2 min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]">
+              <section>
+                <button type="button" aria-expanded={compareOpen}
+                  onClick={() => { if (!compareOpen) track('boxscore_fold', { what: 'compare' }); setCompareOpen(!compareOpen) }}
+                  className="mm-press w-full text-left cursor-pointer flex items-center gap-2 min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]">
                   <h2 className="text-base lg:text-lg font-black" style={{ color: 'var(--mm-ink)', letterSpacing: '-0.005em' }}>팀 비교</h2>
                   <span className="ml-auto inline-flex items-center gap-1 text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
-                    <span className="group-open:hidden">펼치기</span><span className="hidden group-open:inline">접기</span>
-                    <ChevronDown size={16} aria-hidden className="transition-transform group-open:rotate-180" />
+                    <span>{compareOpen ? '접기' : '펼치기'}</span>
+                    <ChevronDown size={16} aria-hidden className={`transition-transform ${compareOpen ? 'rotate-180' : ''}`} />
                   </span>
-                </summary>
-                <div className="mt-2"><TeamComparePanel games={games} /></div>
-              </details>
+                </button>
+                {compareOpen && <div className="mt-2"><TeamComparePanel games={games} /></div>}
+              </section>
             </div>
           )}
 
