@@ -9,7 +9,7 @@
 import { teamChipName } from '@/lib/league/teamShortName'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
-import { BadgeCheck, Check, ChevronDown, ChevronUp, Loader2, SlidersHorizontal, Pencil, Plus, Search, UserX, Users } from 'lucide-react'
+import { BadgeCheck, Check, ChevronDown, ChevronUp, Download, Loader2, SlidersHorizontal, Pencil, Plus, Search, Upload, UserX, Users } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
@@ -70,6 +70,8 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
   const resetFilters = () => { track('roster_click', { what: 'filter_reset' }); setTeamSel(new Set()); setPosSel(new Set()) }
   const { orgSlug } = useParams<{ orgSlug: string }>()
   const [addOpen, setAddOpen] = useState(false)
+  // 등록하면 명단 편집(게스트 이름 칸)도 다시 읽게 한다
+  const [rosterKey, setRosterKey] = useState(0)
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -321,7 +323,7 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
         </CardGrid>
       )}
 
-      {editing && editQId && <RosterEditor leagueId={leagueId} quarterId={editQId} teams={editTeams} quarters={editQuarters} />}
+      {editing && editQId && <RosterEditor key={rosterKey} leagueId={leagueId} quarterId={editQId} teams={editTeams} quarters={editQuarters} />}
 
       {isEditMode && (
         <AddPlayerSheet
@@ -329,7 +331,8 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
           onClose={() => setAddOpen(false)}
           leagueId={leagueId}
           headers={leagueHeaders}
-          onAdded={refetch}
+          quarterIds={editQuarters.map(q => q.id)}
+          onAdded={() => { refetch(); setRosterKey(k => k + 1) }}
         />
       )}
     </div>
@@ -499,12 +502,65 @@ function PlayerCardTile({ p, gp, rate, total, totalRounds, priority, onOpen, sta
   )
 }
 
-function AddPlayerSheet({ open, onClose, leagueId, headers, onAdded }: {
-  open: boolean; onClose: () => void; leagueId: string; headers: Record<string, string>; onAdded: () => void
+function AddPlayerSheet({ open, onClose, leagueId, headers, quarterIds, onAdded }: {
+  open: boolean; onClose: () => void; leagueId: string; headers: Record<string, string>; quarterIds: string[]; onAdded: () => void
 }) {
   const [name, setName] = useState('')
   const [picked, setPicked] = useState<PositionGroupCode | null>(null)
   const [saving, setSaving] = useState(false)
+  const [bulkUploading, setBulkUploading] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  // 엑셀 여러 명 등록 — 옛 명단 편집 「템플릿·대량 등록」을 이 창으로 옮겼다(2026-12-08 운영진 「등록 단추 하나로」)
+  async function downloadTemplate() {
+    const xlsx = await import('xlsx')
+    const ws = xlsx.utils.aoa_to_sheet([
+      ['이름', '포지션', '생년월일'],
+      ['홍길동', 'G', '1995-03-15'],
+      ['김철수', 'F', '1998-07-22'],
+    ])
+    ws['!cols'] = [{ wch: 12 }, { wch: 10 }, { wch: 14 }]
+    const wb = xlsx.utils.book_new()
+    xlsx.utils.book_append_sheet(wb, ws, '선수명단')
+    xlsx.writeFile(wb, '선수명단_템플릿.xlsx')
+  }
+
+  async function handleBulkUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    e.target.value = ''
+    setBulkUploading(true)
+    try {
+      const xlsx = await import('xlsx')
+      const wb = xlsx.read(await file.arrayBuffer())
+      const rows = xlsx.utils.sheet_to_json<Record<string, string | number>>(wb.Sheets[wb.SheetNames[0]], { defval: '' })
+      const uploadPlayers = rows
+        .filter(r => String(r['이름'] ?? '').trim())
+        .map(r => {
+          const rawPos = String(r['포지션'] ?? '').trim()
+          return {
+            name: String(r['이름']).trim(),
+            position: rawPos ? (positionGroupOf(rawPos) ?? rawPos) : null,
+            birth_date: String(r['생년월일'] ?? '').trim() || null,
+            number: null as number | null,
+          }
+        })
+      if (uploadPlayers.length === 0) { toast.error('파일에 선수 이름이 없어요'); return }
+      const res = await fetch(`/api/leagues/${leagueId}/players/bulk`, {
+        method: 'POST', headers, body: JSON.stringify({ players: uploadPlayers }),
+      })
+      const data = await res.json().catch(() => null) as { inserted?: number; error?: string } | null
+      if (!res.ok) { toast.error(data?.error ?? '등록하지 못했어요'); return }
+      toast.success(`${data?.inserted ?? uploadPlayers.length}명 등록`)
+      setName(''); setPicked(null)
+      onClose()
+      onAdded()
+    } catch {
+      toast.error('파일을 읽지 못했어요')
+    } finally {
+      setBulkUploading(false)
+    }
+  }
 
   function close() {
     if (saving) return
@@ -527,6 +583,14 @@ function AddPlayerSheet({ open, onClose, leagueId, headers, onAdded }: {
         const j = await res.json().catch(() => null) as { error?: string } | null
         toast.error(res.status === 401 ? '어드민만 등록할 수 있어요' : (j?.error ?? '등록하지 못했어요'))
         return
+      }
+      // 모든 분기에 비정규로 넣어 둔다(옛 명단 편집 「선수 추가」와 같은 동작)
+      const created = await res.json().catch(() => null) as { id?: string } | null
+      if (created?.id && quarterIds.length > 0) {
+        await Promise.all(quarterIds.map(qid => fetch(`/api/leagues/${leagueId}/quarters/${qid}/players`, {
+          method: 'PATCH', headers,
+          body: JSON.stringify({ league_player_id: created.id, team_id: null, is_regular: false }),
+        }).catch(() => null)))
       }
       toast.success(`${clean} 선수를 등록했어요`)
       setName(''); setPicked(null)
@@ -576,7 +640,7 @@ function AddPlayerSheet({ open, onClose, leagueId, headers, onAdded }: {
             })}
           </div>
         </fieldset>
-        <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>분기 팀 배정은 팀 탭에서 해요.</p>
+        <p className="text-xs break-keep" style={{ color: 'var(--mm-muted)' }}>팀 배정은 「편집」의 달별 정규 멤버에서.</p>
         <div className="flex gap-2 pt-1">
           <button
             type="button"
@@ -596,6 +660,29 @@ function AddPlayerSheet({ open, onClose, leagueId, headers, onAdded }: {
           </button>
         </div>
       </form>
+      <div className="mt-4 pt-3 space-y-2" style={{ borderTop: '1px solid var(--mm-rule)' }}>
+        <p className="text-xs font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>여러 명은 엑셀로.</p>
+        <div className="mm-seg mm-seg-full gap-2">
+          <button
+            type="button"
+            onClick={downloadTemplate}
+            className="inline-flex items-center justify-center gap-1.5 min-h-11 px-3 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+            style={{ border: '1px solid var(--mm-rule)', color: 'var(--mm-ink-soft)', borderRadius: 'var(--mm-radius-chip)' }}
+          >
+            <Download size={14} aria-hidden />양식 받기
+          </button>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={bulkUploading}
+            className="inline-flex items-center justify-center gap-1.5 min-h-11 px-3 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors duration-200 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+            style={{ border: '1px solid var(--mm-rule)', color: 'var(--mm-ink-soft)', borderRadius: 'var(--mm-radius-chip)' }}
+          >
+            {bulkUploading ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Upload size={14} aria-hidden />}엑셀 올리기
+          </button>
+          <input ref={fileInputRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={handleBulkUpload} />
+        </div>
+      </div>
     </Sheet>
   )
 }
