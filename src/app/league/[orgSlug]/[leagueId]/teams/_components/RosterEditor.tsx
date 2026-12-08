@@ -2,6 +2,7 @@
 // 옛 /roster(선수 명단) 화면의 운영자 편집 부분을 그대로 옮긴 컴포넌트(2026-09-28, 스탯 탭 4→2 정리).
 // 팀 페이지 헤더의 「명단 편집」(?edit=1)으로만 열린다 — 읽기 전용 명단은 팀 페이지의
 // 팀별 선수·게스트 섹션이 맡으므로 여기에는 운영진용 화면만 남았다.
+import { SegBoard } from '@/components/league/ui/SegBoard'
 import { useClub } from '@/contexts/ClubContext'
 import { useState, useEffect, useRef } from 'react'
 import dynamic from 'next/dynamic'
@@ -1108,19 +1109,11 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
                 이미 팀이 정해진 선수는 그대로 둡니다. 드래프트로 나중에 덮어쓸 수 있습니다.
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <label htmlFor="inherit-q" className="sr-only">이어받을 분기</label>
-                <select
-                  id="inherit-q"
-                  value={inheritTargetId}
-                  onChange={e => { setInheritTargetId(e.target.value); setInheritPreview(null) }}
-                  className="bg-[var(--mm-panel-alt)] border border-[var(--mm-rule)] text-[var(--mm-ink)] rounded-md px-3 min-h-11 text-base cursor-pointer transition-colors duration-200"
-                >
-                  {inheritQuarters.map((q, i) => (
-                    <option key={q.id} value={q.id} disabled={i === 0}>
-                      {String(q.year).slice(2)}.{q.quarter}Q{q.is_current ? ' ●' : ''}{i === 0 ? ' (앞 분기 없음)' : ''}
-                    </option>
-                  ))}
-                </select>
+                {/* 분기 = 맞붙은 판(2026-12-08 운영진 「드롭다운 지양」) · 첫 분기는 앞 분기가 없어 못 고름 */}
+                <SegBoard ariaLabel="이어받을 분기" wrap size="sm" cols="grid-cols-4 sm:grid-cols-6" className="basis-full"
+                  value={inheritTargetId || null}
+                  onChange={k => { setInheritTargetId(k); setInheritPreview(null) }}
+                  items={inheritQuarters.map((q, i) => ({ key: q.id, label: `${String(q.year).slice(2)}.${q.quarter}Q`, dot: q.is_current, disabled: i === 0, title: i === 0 ? '앞 분기 없음' : undefined }))} />
                 <button
                   onClick={() => inheritTargetId && runInherit(inheritTargetId, true)}
                   disabled={inheriting || !inheritTargetId}
@@ -1164,27 +1157,16 @@ export default function RosterEditor({ leagueId, quarterId, teams: initialTeams,
                 다음 분기는 드래프트 화면에서 한 번에 만들 수 있습니다. 여기는 지난 분기를 소급해 넣을 때만 쓰세요.
               </p>
               <div className="flex flex-wrap items-center gap-2">
+                {/* 연도·분기 = 맞붙은 판(2026-12-08 운영진 「드롭다운 지양」) */}
                 <div className="flex flex-col gap-1">
-                  <label htmlFor="q-year" className="text-sm text-[var(--mm-muted)] font-bold">연도</label>
-                  <select
-                    id="q-year"
-                    value={qYear}
-                    onChange={e => setQYear(Number(e.target.value))}
-                    className="bg-[var(--mm-panel-alt)] border border-[var(--mm-rule)] text-[var(--mm-ink)] rounded-md px-3 min-h-11 text-base cursor-pointer"
-                  >
-                    {[currentYear - 1, currentYear, currentYear + 1].map(y => <option key={y} value={y}>{y}</option>)}
-                  </select>
+                  <span className="text-sm text-[var(--mm-muted)] font-bold">연도</span>
+                  <SegBoard ariaLabel="연도" size="sm" value={String(qYear)} onChange={k => setQYear(Number(k))}
+                    items={[currentYear - 1, currentYear, currentYear + 1].map(y => ({ key: String(y), label: String(y) }))} />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label htmlFor="q-quarter" className="text-sm text-[var(--mm-muted)] font-bold">분기</label>
-                  <select
-                    id="q-quarter"
-                    value={qQuarter}
-                    onChange={e => setQQuarter(Number(e.target.value))}
-                    className="bg-[var(--mm-panel-alt)] border border-[var(--mm-rule)] text-[var(--mm-ink)] rounded-md px-3 min-h-11 text-base cursor-pointer"
-                  >
-                    {[1, 2, 3, 4].map(q => <option key={q} value={q}>{q}Q</option>)}
-                  </select>
+                  <span className="text-sm text-[var(--mm-muted)] font-bold">분기</span>
+                  <SegBoard ariaLabel="분기" size="sm" value={String(qQuarter)} onChange={k => setQQuarter(Number(k))}
+                    items={[1, 2, 3, 4].map(q => ({ key: String(q), label: `${q}Q` }))} />
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">

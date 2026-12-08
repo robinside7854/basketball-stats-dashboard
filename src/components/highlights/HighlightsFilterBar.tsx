@@ -6,7 +6,7 @@
 //   부모가 축별 `counts` 를 내려준다. 각 축의 개수는 "자기 축을 뺀 나머지 필터"만 적용해 센 값이라,
 //   다른 필터를 바꾸면 이 축의 선택지 개수가 실시간으로 갱신된다.
 //   개수 0 인 선택지는 제거하지 않고 회색 + 비활성으로 남긴다 (레이아웃 유지 · 무엇이 빠졌는지 보이게).
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { HeartCrack, SlidersHorizontal, ChevronDown, ChevronUp } from 'lucide-react'
 import type {
   HighlightPlayerOption, HighlightTeamOption, HighlightGameQuarterOption,
@@ -90,6 +90,12 @@ export default function HighlightsFilterBar({
     + (filter.category ? 1 : 0) + (filter.quarter != null ? 1 : 0)
   // 2026-11-10 운영진 「버튼이 너무 많다」 — 칩 묶음은 「필터」 안에 접어 둔다(켠 필터가 있으면 펼친 채로 시작)
   const [open, setOpen] = useState(activeCount > 0)
+  const summary: string[] = activeCount === 0 ? ['모든 장면'] : [
+    ...(filter.teamId ? [teams.find(t => t.id === filter.teamId)?.name ?? teamSectionLabel] : []),
+    ...(filter.category ? [filter.category === 'clutch' ? '클러치' : (SHOT_CATEGORY_OPTIONS.find(o => o.key === filter.category)?.label ?? '종류')] : []),
+    ...(filter.playerId ? [players.find(p => p.id === filter.playerId)?.name ?? '선수'] : []),
+    ...(filter.quarter != null ? [`${filter.quarter}쿼터`] : []),
+  ]
 
   return (
     <div
@@ -97,34 +103,36 @@ export default function HighlightsFilterBar({
       style={open ? { background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: '4px' } : undefined}
       aria-label="하이라이트 필터"
     >
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <div className="flex items-center gap-2">
+      {/* 접힌 줄 = 리더보드·명단과 같은 모양 — 지금 고른 것을 글로 요약(2026-12-08 운영진 「같은 기능은 같은 모양」 — 「필터 2」 숫자만이었다) */}
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        aria-expanded={open}
+        className="mm-press w-full min-h-11 px-3 flex items-center gap-2 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+        style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
+      >
+        <SlidersHorizontal size={16} aria-hidden className="shrink-0" style={{ color: 'var(--mm-ink)' }} />
+        <span className="text-sm font-bold shrink-0" style={{ color: 'var(--mm-ink)' }}>필터</span>
+        <span className="flex-1 min-w-0 text-xs font-semibold break-keep" style={{ color: 'var(--mm-ink-soft)' }}>
+          {summary.map((t, i) => <Fragment key={i}>{i > 0 ? ' · ' : ''}<span className="whitespace-nowrap">{t}</span></Fragment>)}
+        </span>
+        <span className="shrink-0 text-xs font-semibold whitespace-nowrap tabular-nums" style={{ color: 'var(--mm-muted)' }} aria-live="polite">
+          {filteredCount === totalClips ? `${totalClips}개` : `${filteredCount} / ${totalClips}개`}
+        </span>
+        {open ? <ChevronUp size={18} aria-hidden className="shrink-0" /> : <ChevronDown size={18} aria-hidden className="shrink-0" />}
+      </button>
+      {activeCount > 0 && open && (
+        <div className="flex justify-end">
           <button
             type="button"
-            onClick={() => setOpen(o => !o)}
-            aria-expanded={open}
-            className="mm-press inline-flex items-center gap-1.5 min-h-11 px-3 text-sm font-bold cursor-pointer"
-            style={{ color: 'var(--mm-ink)', background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
+            onClick={() => onChange(EMPTY_FILTER)}
+            className="text-xs font-bold px-2 min-h-11 cursor-pointer underline underline-offset-4"
+            style={{ color: 'var(--mm-muted)' }}
           >
-            <SlidersHorizontal size={15} aria-hidden />
-            필터{activeCount > 0 ? ` ${activeCount}` : ''}
-            {open ? <ChevronUp size={15} aria-hidden /> : <ChevronDown size={15} aria-hidden />}
+            필터 풀기
           </button>
-          {activeCount > 0 && (
-            <button
-              type="button"
-              onClick={() => onChange(EMPTY_FILTER)}
-              className="text-xs font-bold px-2 min-h-11 cursor-pointer underline-offset-4 hover:underline"
-              style={{ color: 'var(--mm-muted)' }}
-            >
-              모두 풀기
-            </button>
-          )}
         </div>
-        <span className="text-xs" style={{ color: 'var(--mm-muted)' }} aria-live="polite">
-          {filteredCount === totalClips ? `${totalClips}개 클립` : `${filteredCount} / ${totalClips}개`}
-        </span>
-      </div>
+      )}
 
       {open && (<>
       {/* 팀(또는 상대) 필터 */}

@@ -4,7 +4,7 @@
 // 배경: 박스스코어 5탭(밑줄+배경), 홈 4섹션(노란 밑줄), 스탯 모드(검정 반전 버튼)가 같은 일을
 //   세 가지 모양으로 하고 있었다. 「지금 어느 화면인가」를 같은 신호로 읽혀야 한다.
 // 규칙
-//   · 선택 = 노랑(--mm-yellow) 바탕 + 검정 글자. 액센트는 노랑(사용자 결정).
+//   · 선택 = 남색(--mm-ink) 바탕 + 크림 글자 — 스탯 서브탭과 같은 판(2026-12-08 운영진, 종전 노랑).
 //   · 탭이 넘치면 트랙이 가로로 밀리고, 고른 탭은 화면 안으로 당겨 온다(360px 에서 5탭이 빠듯하다).
 //   · 키보드 ←/→/Home/End 로 옮기면 바로 선택된다(자동 활성) — 패널 전환이 가벼운 화면 전용.
 //   · 패널과 묶으려면 idPrefix 를 주고, 패널에는 tabPanelProps(idPrefix, key) 를 펼친다.
@@ -78,8 +78,9 @@ export default function SegmentedTabs<K extends string>({
         role="tablist"
         aria-label={ariaLabel}
         onKeyDown={onKeyDown}
-        className={`${fullWidth ? 'flex w-full min-w-max' : 'inline-flex'} items-stretch gap-1 p-1`}
-        style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}
+        // 스탯 서브탭(LeagueGroupTabs)과 같은 맞붙은 판(2026-12-08 운영진 「같은 기능은 같은 모양」 — 크림 트랙 위 노란 칸이었다)
+        className={`${fullWidth ? 'flex w-full min-w-max' : 'inline-flex'} items-stretch gap-px overflow-hidden`}
+        style={{ background: 'var(--mm-rule)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', boxShadow: 'var(--mm-shadow-sm)' }}
       >
         {items.map(t => {
           const on = t.key === value
@@ -96,13 +97,11 @@ export default function SegmentedTabs<K extends string>({
               disabled={t.disabled}
               onClick={() => select(t.key, false)}
               className={`mm-press ${fullWidth ? 'flex-1' : ''} shrink-0 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-inset ${tabCls} ${
-                on ? 'font-black' : 'font-bold hover:text-[color:var(--mm-ink)]'
+                'font-bold'
               }`}
               style={{
-                borderRadius: 'var(--mm-radius-chip)',
-                background: on ? 'var(--mm-yellow)' : 'transparent',
-                color: on ? 'var(--mm-black)' : 'var(--mm-muted)',
-                boxShadow: on ? 'var(--mm-shadow-sm)' : undefined,
+                background: on ? 'var(--mm-ink)' : 'var(--mm-panel)',
+                color: on ? 'var(--mm-panel)' : 'var(--mm-ink-soft)',
               }}
             >
               {t.label}

@@ -1,4 +1,5 @@
 'use client'
+import { NamePicker } from '@/components/league/ui/SegBoard'
 import { useState, useEffect, useCallback } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -116,6 +117,7 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
   const [acting, setActing] = useState(false)
 
   const [leaderDraft, setLeaderDraft] = useState<Record<string, string>>({})
+  const [leaderPickOpen, setLeaderPickOpen] = useState<string | null>(null)
   const [poolSel, setPoolSel] = useState<Set<string>>(new Set())
   const [tokenCopied, setTokenCopied] = useState(false)
   // 리허설 여부는 생성 시점에만 정한다 — 세션이 만들어진 뒤에는 바꿀 수 없다
@@ -469,11 +471,19 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
                   </>
                 )}
               </div>
-              <select aria-label={`${t.name} 팀장 선택`} value={leaderDraft[t.id] ?? ''} onChange={e => setLeaderDraft(prev => ({ ...prev, [t.id]: e.target.value }))}
-                className="w-full bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded px-2 min-h-11 text-sm text-[var(--mm-ink)] cursor-pointer">
-                <option value="">— 팀장 선택 —</option>
-                {activePlayers.map(p => <option key={p.id} value={p.id}>{p.name}{p.number != null ? ` #${p.number}` : ''}</option>)}
-              </select>
+              {/* 팀장 = 이름 칩(2026-12-08 운영진 「드롭다운 지양」) — 평소엔 고른 이름 한 줄, 「바꾸기」로 펼침 */}
+              {leaderPickOpen === t.id ? (
+                <NamePicker ariaLabel={`${t.name} 팀장 선택`} value={leaderDraft[t.id] ?? ''}
+                  onChange={k => { setLeaderDraft(prev => ({ ...prev, [t.id]: k })); setLeaderPickOpen(null) }}
+                  items={activePlayers.map(p => ({ key: p.id, label: `${p.name}${p.number != null ? ` #${p.number}` : ''}` }))} />
+              ) : (
+                <button type="button" onClick={() => setLeaderPickOpen(t.id)}
+                  className="w-full min-h-11 px-3 flex items-center justify-between gap-2 text-sm font-bold border cursor-pointer"
+                  style={{ background: 'var(--mm-panel)', borderColor: 'var(--mm-rule)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}>
+                  <span>{activePlayers.find(p => p.id === leaderDraft[t.id])?.name ?? '팀장 고르기'}</span>
+                  <span className="text-xs" style={{ color: 'var(--mm-muted)' }}>{leaderDraft[t.id] ? '바꾸기' : '고르기'}</span>
+                </button>
+              )}
             </div>
           ))}
         </div>

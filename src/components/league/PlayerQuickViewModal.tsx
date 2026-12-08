@@ -1,5 +1,7 @@
 'use client'
 
+import { SegBoard } from '@/components/league/ui/SegBoard'
+import { QuarterChips } from '@/components/league/QuarterChips'
 import { track } from '@vercel/analytics'
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import Image from 'next/image'
@@ -991,32 +993,20 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
             {quarters.length > 0 && (
             <div className="px-4 sm:px-5 py-2" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
                 {/* 한 줄(2026-12-03 운영진) — 시즌 고르기 먼저, 그 시즌의 전체·분기 칩 */}
-                <div className="flex flex-nowrap items-center gap-1.5" role="group" aria-label="기간">
-                  <select
-                    aria-label="시즌"
-                    value={season ?? ''}
-                    onChange={e => { const v = e.target.value; setSeason(v ? Number(v) : null); setSelectedQuarterId(null) }}
-                    className="shrink-0 min-h-11 px-2 rounded-sm text-xs font-black border cursor-pointer"
-                    style={{ background: 'var(--mm-panel)', borderColor: 'var(--mm-black)', color: 'var(--mm-ink)' }}
-                  >
-                    {seasonYears.map(y => <option key={y} value={y}>{y} 시즌</option>)}
-                    {seasonYears.length > 1 && <option value="">통산</option>}
-                  </select>
-                  {seasonYear != null && (<>
-                  <button type="button" aria-pressed={selectedQuarterId === null} onClick={() => setSelectedQuarterId(null)}
-                    className="flex-1 min-w-0 px-1 rounded-[var(--mm-radius-ctl)] text-xs font-bold cursor-pointer min-h-11 whitespace-nowrap transition-colors duration-200 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
-                    style={selectedQuarterId === null
-                      ? { background: 'var(--mm-yellow)', borderColor: 'var(--mm-black)', color: 'var(--mm-black)' }
-                      : { background: 'var(--mm-panel-alt)', borderColor: 'var(--mm-rule)', color: 'var(--mm-ink-soft)' }}>전체</button>
-                  {seasonQuarters.filter(q => q.year === seasonYear).sort((x, y) => x.quarter - y.quarter).map(q => (
-                    <button key={q.id} type="button" aria-pressed={selectedQuarterId === q.id} onClick={() => setSelectedQuarterId(q.id)}
-                      title={currentQuarter?.id === q.id ? '지금 분기' : undefined}
-                      className="flex-1 min-w-0 px-1 rounded-[var(--mm-radius-ctl)] text-xs font-bold cursor-pointer min-h-11 whitespace-nowrap transition-colors duration-200 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
-                    style={selectedQuarterId === q.id
-                      ? { background: 'var(--mm-yellow)', borderColor: 'var(--mm-black)', color: 'var(--mm-black)' }
-                      : { background: 'var(--mm-panel-alt)', borderColor: 'var(--mm-rule)', color: 'var(--mm-ink-soft)' }}>{q.quarter}Q{currentQuarter?.id === q.id && <span aria-label="지금" className="inline-block w-1.5 h-1.5 rounded-full ml-1 align-middle" style={{ background: 'var(--mm-yellow-strong)' }} />}</button>
-                  ))}
-                  </>)}
+                {/* 기간(2026-12-08 운영진 「드롭다운 지양 · 같은 기능은 같은 모양」) — 시즌이 둘 이상이면 시즌 판 먼저,
+                    분기는 리더보드·팀 탭과 같은 맞붙은 판(QuarterChips). 시즌 하나면 시즌 고르기를 그리지 않는다. */}
+                <div className="space-y-1.5" role="group" aria-label="기간">
+                  {seasonYears.length > 1 && (
+                    <SegBoard ariaLabel="시즌" full value={season == null ? 'all' : String(season)}
+                      items={[...seasonYears.map(y => ({ key: String(y), label: `${y} 시즌` })), { key: 'all', label: '통산' }]}
+                      onChange={k => { setSeason(k === 'all' ? null : Number(k)); setSelectedQuarterId(null) }} />
+                  )}
+                  {seasonYear != null && (
+                    <QuarterChips allLabel="전체" value={selectedQuarterId ?? 'all'}
+                      onChange={v => setSelectedQuarterId(v === 'all' ? null : v)}
+                      quarters={seasonQuarters.filter(q => q.year === seasonYear).sort((x, y) => x.quarter - y.quarter)
+                        .map(q => ({ id: q.id, label: `${q.quarter}Q`, isCurrent: currentQuarter?.id === q.id }))} />
+                  )}
                 </div>
             </div>
             )}

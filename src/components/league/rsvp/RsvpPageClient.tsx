@@ -4,6 +4,7 @@
 //   어드민: 지난 주·다음 주로 옮겨 보기 · 대기명단(비정규·게스트)을 끌어서 팀 배치(비정규면 이때 티켓 1장, 폰은 팀 고르기) ·
 //           정규를 이번 달 팀으로 한 번에 · 게스트비 받음 · 대신 참/불 눌러 주기 · 불참·미응답 명단.
 //   정원은 안내만 — 넘쳐도 막지 않는다(팀장·총무 회의).
+import { NamePicker } from '@/components/league/ui/SegBoard'
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react'
 import { toast } from 'sonner'
 import { track } from '@vercel/analytics'
@@ -167,28 +168,25 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
             {admin && !locked && (
               <SectionCard variant="standalone">
                 <BoxHead title="대신 「참」 넣기" note="비정규만 · 정규는 팀 카드의 V/X" />
-                <div className="mt-2 flex gap-2">
-                  <select value={addPid} onChange={e => setAddPid(e.target.value)} aria-label="참으로 넣을 사람"
-                    className="flex-1 min-w-0 min-h-11 px-2 text-sm border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)]" style={{ color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}>
-                    <option value="">사람 고르기</option>
-                    {(data.unanswered ?? []).filter(u => u.kind === 'non_regular').map(u => <option key={u.player_id} value={u.player_id}>{u.name}</option>)}
-                  </select>
+                {/* 고르기 상자 대신 이름 칩(2026-12-08 운영진 「드롭다운 지양」) — 고른 뒤 아래 단추 */}
+                <div className="mt-2 space-y-2">
+                  {(() => { const cands = (data.unanswered ?? []).filter(u => u.kind === 'non_regular'); return cands.length === 0
+                    ? <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>넣을 비정규가 없어요</p>
+                    : <NamePicker ariaLabel="참으로 넣을 사람" allowClear value={addPid} onChange={setAddPid}
+                        items={cands.map(u => ({ key: u.player_id, label: u.name }))} /> })()}
                   <button type="button" disabled={!addPid || busy === 'add'}
                     onClick={async () => { await act({ action: 'set_answer', playerId: addPid, answer: 'yes' }, 'add', '참으로 넣었어요 — 대기명단에서 팀에 끌어다 놓으세요'); setAddPid('') }}
-                    className="mm-press shrink-0 min-h-11 px-4 text-sm font-black disabled:opacity-50" style={{ background: 'var(--mm-ink)', color: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-ctl)' }}>참으로 넣기</button>
+                    className="mm-press min-h-11 px-4 text-sm font-black disabled:opacity-50" style={{ background: 'var(--mm-ink)', color: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-ctl)' }}>참으로 넣기</button>
                 </div>
                 {(data.guest_pool ?? []).length > 0 && (
                   <>
                     <div className="mt-3 text-sm font-bold" style={{ color: 'var(--mm-ink)' }}>지난 게스트 다시 넣기 <span className="font-normal" style={{ color: 'var(--mm-muted)' }}>한 번 배치된 게스트</span></div>
-                    <div className="mt-2 flex gap-2">
-                      <select value={guestPid} onChange={e => setGuestPid(e.target.value)} aria-label="다시 넣을 게스트"
-                        className="flex-1 min-w-0 min-h-11 px-2 text-sm border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)]" style={{ color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}>
-                        <option value="">게스트 고르기</option>
-                        {(data.guest_pool ?? []).map(g => <option key={g.player_id} value={g.player_id}>{g.name}{g.inviter_label ? ` · ${g.inviter_label.replace(/ 초대$/, '')} 게스트` : ''}</option>)}
-                      </select>
+                    <div className="mt-2 space-y-2">
+                      <NamePicker ariaLabel="다시 넣을 게스트" allowClear value={guestPid} onChange={setGuestPid}
+                        items={(data.guest_pool ?? []).map(g => ({ key: g.player_id, label: `${g.name}${g.inviter_label ? ` · ${g.inviter_label.replace(/ 초대$/, '')} 게스트` : ''}` }))} />
                       <button type="button" disabled={!guestPid || busy === 'guest'}
                         onClick={async () => { await act({ action: 'guest_again', playerId: guestPid }, 'guest', '대기명단에 넣었어요'); setGuestPid('') }}
-                        className="mm-press shrink-0 min-h-11 px-4 text-sm font-black disabled:opacity-50" style={{ background: 'var(--mm-ink)', color: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-ctl)' }}>다시 넣기</button>
+                        className="mm-press min-h-11 px-4 text-sm font-black disabled:opacity-50" style={{ background: 'var(--mm-ink)', color: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-ctl)' }}>다시 넣기</button>
                     </div>
                   </>
                 )}

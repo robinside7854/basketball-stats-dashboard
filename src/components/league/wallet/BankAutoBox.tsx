@@ -4,6 +4,7 @@
 //   ② 그 뒤로 입금 알림이 오면 이름·금액이 딱 맞는 충전 요청이 저절로 승인된다(보너스 포함).
 //   ③ 아래 「최근 받은 알림」에서 무엇이 자동 승인됐고 무엇이 손으로 남았는지 본다.
 //   설정 순서는 docs/kakaobank-auto-approve-guide.md.
+import { NamePicker } from '@/components/league/ui/SegBoard'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Copy } from 'lucide-react'
@@ -147,11 +148,10 @@ export default function BankAutoBox({ leagueId, members = [], onCharged }: { lea
                   <div style={{ color: 'var(--mm-ink)' }}><b className="tabular-nums">{(e.amount ?? 0).toLocaleString()}원</b> · <span className="[overflow-wrap:anywhere]">{e.raw_text}</span></div>
                   <div className="text-xs" style={{ color: 'var(--mm-muted)' }}>{fmtWhen(e.created_at)}</div>
                   <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                    <select value={pick[e.id] ?? ''} onChange={x => setPick(p => ({ ...p, [e.id]: x.target.value }))}
-                      className="min-h-10 px-2 border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-sm" aria-label="충전할 회원">
-                      <option value="">회원 고르기</option>
-                      {[...members].sort((a, b) => a.name.localeCompare(b.name, 'ko')).map(m => <option key={m.player_id} value={m.player_id}>{m.name}</option>)}
-                    </select>
+                    {/* 고르기 상자 대신 이름 칩(2026-12-08 운영진 「드롭다운 지양」) */}
+                    <NamePicker ariaLabel="충전할 회원" className="basis-full" value={pick[e.id] ?? ''}
+                      onChange={k => setPick(p => ({ ...p, [e.id]: k }))}
+                      items={[...members].sort((a, b) => a.name.localeCompare(b.name, 'ko')).map(m => ({ key: m.player_id, label: m.name }))} />
                     <button type="button" disabled={busy || !pick[e.id]} onClick={() => resolve(e, pick[e.id])} className={`${btn} disabled:opacity-50`}
                       style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}>이 회원에게 충전</button>
                     <button type="button" disabled={busy} onClick={() => resolve(e)} className={`${btn} border disabled:opacity-50`}

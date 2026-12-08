@@ -1,5 +1,6 @@
 'use client'
 // 미라클 월렛 — 회원 화면 · 어드민 화면이 같이 쓰는 목록 (장부 · 충전 요청)
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import EmptyState from '@/components/league/ui/EmptyState'
 
@@ -150,15 +151,23 @@ function actorShort(r: RequestItem): string | null {
 // 「한국어는 어절 단위로만」 꺾고, 띄어쓰기 없는 긴 값(이메일·계좌)은 모자랄 때만 꺾는다.
 const WRAP = 'break-keep [overflow-wrap:anywhere]'
 
-/** 달 고르기 — 'YYYY-MM' 목록(최근이 앞). 회원 내역·처리 내역 공용(2026-11-10 운영진 「월별로 보기」). */
+/** 달 고르기 — 'YYYY-MM' 목록(최근이 앞). 회원 내역·처리 내역 공용(2026-11-10 운영진 「월별로 보기」).
+ *  ‹ 지난달 · 이 달 · 다음 달 › 넘기기(2026-12-08 운영진 「드롭다운 지양」 — 고르기 상자였다). 「전체」가 있으면 가장 최근 다음 칸. */
 export function MonthSelect({ value, months, onChange, allLabel }: { value: string; months: string[]; onChange: (v: string) => void; allLabel?: string }) {
+  const list = allLabel ? ['', ...months] : months
+  const i = Math.max(0, list.indexOf(value))
+  const label = (m: string) => m === '' ? (allLabel ?? '전체') : `${Number(m.slice(0, 4))}년 ${Number(m.slice(5, 7))}월`
+  const btn = 'inline-flex items-center justify-center w-11 min-h-11 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed'
   return (
-    <select value={value} onChange={e => onChange(e.target.value)} aria-label="달 고르기"
-      className="min-h-11 px-2 text-sm font-bold border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)]"
-      style={{ color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}>
-      {allLabel && <option value="">{allLabel}</option>}
-      {months.map(m => <option key={m} value={m}>{Number(m.slice(0, 4))}년 {Number(m.slice(5, 7))}월</option>)}
-    </select>
+    <div role="group" aria-label="달 고르기" className="inline-flex items-stretch overflow-hidden gap-px"
+      style={{ background: 'var(--mm-rule)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
+      <button type="button" aria-label="이전 달" disabled={i >= list.length - 1} onClick={() => onChange(list[i + 1])}
+        className={btn} style={{ background: 'var(--mm-panel)', color: 'var(--mm-ink)' }}><ChevronLeft size={18} aria-hidden /></button>
+      <span className="inline-flex items-center justify-center px-3 min-w-[6.5rem] text-sm font-bold whitespace-nowrap tabular-nums"
+        style={{ background: 'var(--mm-panel)', color: 'var(--mm-ink)' }} aria-live="polite">{label(list[i] ?? '')}</span>
+      <button type="button" aria-label="다음 달" disabled={i <= 0} onClick={() => onChange(list[i - 1])}
+        className={btn} style={{ background: 'var(--mm-panel)', color: 'var(--mm-ink)' }}><ChevronRight size={18} aria-hidden /></button>
+    </div>
   )
 }
 

@@ -13,6 +13,7 @@ import { track } from '@vercel/analytics'
 import { GripVertical, Check, X, HelpCircle, Crown, Ticket, CheckCircle2, ArrowLeftRight, Coins, Banknote, CalendarCheck, Flame, BellRing } from 'lucide-react'
 import { positionShortOf } from '@/lib/league/positionGroup'
 import Sheet from '@/components/league/ui/Sheet'
+import { SegBoard } from '@/components/league/ui/SegBoard'
 import { UNIFORM_FILL, UNIFORM_NAME, KIND_LABEL, guestLine, type RsvpEntryView, type RsvpRes } from './rsvpTypes'
 
 type Team = NonNullable<RsvpRes['teams']>[number]
@@ -71,6 +72,7 @@ export default function RsvpTeamBoard({
   const [picking, setPicking] = useState<string | null>(null)
   const [over, setOver] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [placeFor, setPlaceFor] = useState<RsvpEntryView | null>(null)
   // 티켓 되돌리기 물음(2026-12-02 운영진) — 「확인/취소」 창이 헷갈려 두 단추 창으로. 창을 닫으면 아무것도 안 한다(null).
   const [ticketAsk, setTicketAsk] = useState<{ name: string; resolve: (v: boolean | null) => void } | null>(null)
   const askReturnTicket = (name: string) => new Promise<boolean | null>(resolve => setTicketAsk({ name, resolve }))
@@ -245,26 +247,21 @@ export default function RsvpTeamBoard({
 
   // 폰·태블릿(끌기가 안 되는 화면)용 팀 고르기 — 비정규·게스트 줄에만(2026-11-09 운영진 「폰에서도 배치」)
   // 팀에 배치된 줄은 ⇄ 아이콘만(2026-12-03 운영진 — 고르기 칸이 줄을 넘겼다). 대기명단은 「대기명단 ▾」 그대로.
+  // 고르기 상자 대신 단추 → 팀 단추 창(2026-12-08 운영진 「드롭다운 지양」).
   const MobilePlace = ({ m }: { m: RsvpEntryView }) => (!admin || m.kind === 'regular') ? null : m.placed_team_id ? (
-    <span className="lg:hidden ml-auto relative inline-flex items-center justify-center w-7 h-7 border self-center shrink-0"
-      title="다른 팀으로 옮기기"
+    <button type="button" onClick={() => setPlaceFor(m)} disabled={busy}
+      className="lg:hidden ml-auto inline-flex items-center justify-center w-9 h-9 border self-center shrink-0 cursor-pointer"
+      aria-label={`${m.name} 팀 옮기기`}
       style={{ borderColor: 'var(--mm-rule)', background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)', borderRadius: 'var(--mm-radius-chip)' }}>
       <ArrowLeftRight size={14} aria-hidden />
-      <select aria-label={`${m.name} 팀 옮기기`} value={m.placed_team_id} disabled={busy}
-        onChange={ev => { void move(m, ev.target.value || null) }}
-        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
-        <option value="">대기명단</option>
-        {teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-      </select>
-    </span>
+    </button>
   ) : (
-    <select aria-label={`${m.name} 팀 배치`} value="" disabled={busy}
-      onChange={ev => { void move(m, ev.target.value || null) }}
-      className="lg:hidden ml-auto shrink-0 min-h-9 max-w-[5rem] px-0.5 text-xs font-bold border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] self-center"
-      style={{ color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}>
-      <option value="">대기명단</option>
-      {teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-    </select>
+    <button type="button" onClick={() => setPlaceFor(m)} disabled={busy}
+      className="lg:hidden ml-auto shrink-0 min-h-9 px-2 text-xs font-bold border self-center whitespace-nowrap cursor-pointer"
+      aria-label={`${m.name} 팀 배치`}
+      style={{ borderColor: 'var(--mm-rule)', background: 'var(--mm-panel)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}>
+      배치
+    </button>
   )
 
   // 게스트비 표시 — 「게스트」 칩과 같은 모양(2026-12-03 운영진 — 초록은 참석 ✓ 와 헷갈렸다).
@@ -505,6 +502,14 @@ export default function RsvpTeamBoard({
           )
         })()}
       </div>
+      <Sheet open={!!placeFor} onClose={() => setPlaceFor(null)} title={placeFor ? `${placeFor.name} 팀 배치` : '팀 배치'} width="md">
+        {placeFor && (
+          <SegBoard ariaLabel="배치할 팀" wrap cols="grid-cols-2" disabled={busy}
+            value={placeFor.placed_team_id ?? '__wait'}
+            items={[...teams.map(t => ({ key: t.id, label: t.name })), { key: '__wait', label: '대기명단' }]}
+            onChange={k => { const m = placeFor; setPlaceFor(null); void move(m, k === '__wait' ? null : k) }} />
+        )}
+      </Sheet>
       <Sheet open={!!ticketAsk} onClose={() => answerTicket(null)} title="쓴 티켓 처리" width="md">
         <p className="text-sm break-keep" style={{ color: 'var(--mm-ink-soft)' }}>
           <b className="whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{ticketAsk?.name}</b> 님 비정규 티켓 1장.

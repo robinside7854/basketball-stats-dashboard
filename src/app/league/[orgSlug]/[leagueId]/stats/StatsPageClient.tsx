@@ -16,6 +16,7 @@ import EmptyState from '@/components/league/ui/EmptyState'
 import Avatar from '@/components/league/ui/Avatar'
 import { useLeagueQuarter } from '@/contexts/LeagueQuarterContext'
 import { QuarterChips } from '@/components/league/QuarterChips'
+import { SegBoard } from '@/components/league/ui/SegBoard'
 import { COURT_GROUPS as POSITION_GROUPS, courtGroupOf as positionGroupOf, positionLabelOf, type CourtGroupCode as PositionGroupCode } from '@/lib/league/positionGroup'
 import type { PlayerStat } from '@/types/league'
 import StatGate from '@/components/league/auth/StatGate'
@@ -790,15 +791,19 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
         {/* 1줄: 분기 선택 */}
         {/* 분기 고르기 — 아직 시작 안 한 분기는 빼고(2026-12-04 운영진 「27.1Q 때문에 칸이 좁다」),
             해가 둘 이상이면 시즌을 먼저 고른다(선수 카드와 같은 방식). */}
+        {seasonYears.length > 1 && (
+          // 시즌 = 맞붙은 판(2026-12-08 운영진 「드롭다운 지양」 — 고르기 상자였다) · 해가 둘 이상일 때만
+          <div className="flex items-center gap-2">
+            <span className={ROW_LABEL} aria-hidden>시즌</span>
+            <div className="min-w-0 flex-1">
+              <SegBoard ariaLabel="시즌" value={String(season)}
+                items={seasonYears.map(y => ({ key: String(y), label: `${y}` }))}
+                onChange={k => { const y = Number(k); setSeasonPick(y); const first = startedQuarters.filter(q => q.year === y).at(-1); if (first) setSelectedQuarterId(first.id) }} />
+            </div>
+          </div>
+        )}
         <div className="flex items-center gap-2">
           <span className={ROW_LABEL} aria-hidden>분기</span>
-          {seasonYears.length > 1 && (
-            <select aria-label="시즌" value={season}
-              onChange={e => { const y = Number(e.target.value); setSeasonPick(y); const first = startedQuarters.filter(q => q.year === y).at(-1); if (first) setSelectedQuarterId(first.id) }}
-              className="min-h-11 shrink-0 px-2 text-sm font-bold rounded-[var(--mm-radius-ctl)] border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-[color:var(--mm-ink)]">
-              {seasonYears.map(y => <option key={y} value={y}>{y} 시즌</option>)}
-            </select>
-          )}
           <div className="min-w-0 flex-1">
             <QuarterChips
               quarters={startedQuarters.filter(q => seasonYears.length <= 1 || q.year === season)

@@ -1,4 +1,5 @@
 'use client'
+import { SegBoard } from '@/components/league/ui/SegBoard'
 import { useClub } from '@/contexts/ClubContext'
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
@@ -479,16 +480,12 @@ export default function LeagueSettingsPage() {
             <InfoTip text="영상 제목에 팀명이 줄여 적힐 때 등록해요. 예: 제목의 「지피티」 = 팀 「챗지피지기」. 등록되지 않은 표기는 자동 연동이 붙이지 않고 건너뛰어요 — 틀린 경기에 붙는 것보다 나아서예요." />
           </div>
         <div className="flex gap-2 flex-wrap">
-          <label htmlFor="alias-team" className="sr-only">팀</label>
-          <select
-            id="alias-team"
-            value={aliasTeamId}
-            onChange={e => setAliasTeamId(e.target.value)}
-            className="bg-[color:var(--mm-panel)] border border-[color:var(--mm-rule)] text-[color:var(--mm-ink)] rounded-none px-3 py-2 text-sm min-h-11 cursor-pointer focus:outline-none focus:border-[color:var(--mm-ink)]"
-          >
-            {aliasTeams.length === 0 && <option value="">팀 없음</option>}
-            {aliasTeams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
+          {/* 팀 = 맞붙은 판(2026-12-08 운영진 「드롭다운 지양」) */}
+          {aliasTeams.length === 0
+            ? <span className="text-sm" style={{ color: 'var(--mm-muted)' }}>팀 없음</span>
+            : <SegBoard ariaLabel="별칭을 붙일 팀" wrap size="sm" className="basis-full" cols="grid-cols-3 sm:grid-cols-4"
+                value={aliasTeamId || null} onChange={setAliasTeamId}
+                items={aliasTeams.map(t => ({ key: t.id, label: t.name }))} />}
           <label htmlFor="alias-text" className="sr-only">제목에 적히는 표기</label>
           <Input
             id="alias-text"

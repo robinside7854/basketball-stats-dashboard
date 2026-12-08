@@ -1,4 +1,5 @@
 'use client'
+import { QuarterChips } from '@/components/league/QuarterChips'
 import LeagueSubTabs from '@/components/league/LeagueSubTabs'
 import { useState, useEffect, useRef, Suspense, Fragment } from 'react'
 import Link from 'next/link'
@@ -439,21 +440,10 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
         {/* 리뉴얼 R4 (2026-10-31): 분기 칩은 운영진에게만 → 2026-11-24 운영진: 회원도 분기로 본다 */}
         {/* 아직 시작 안 한 분기(미리 만들어진 27.1Q 등)는 칩에서 뺀다 — 2026-12-05 운영진 */}
         {!loading && dates.length > 0 && quarters.length > 0 && (
-          <div className="mm-seg-full gap-1.5 pt-3" style={{ borderTop: '1px solid var(--mm-rule)' }}>
-            {[{ id: 'all', label: '전체' }, ...startedQuarters(quarters, selectedQFilter, today).map(q => ({ id: q.id, label: `${String(q.year).slice(2)}.${q.quarter}Q` }))].map(tab => {
-              return (
-                <Chip
-                  key={tab.id}
-                  as="button"
-                  size="md"
-                  selected={selectedQFilter === tab.id}
-                  onClick={() => setSelectedQFilter(tab.id)}
-                  className="min-w-[44px]"
-                >
-                  {tab.label}
-                </Chip>
-              )
-            })}
+          // 분기 = 리더보드·팀 탭과 같은 맞붙은 판(2026-12-08 운영진 「같은 기능은 같은 모양」 — 떨어진 둥근 칩이었다)
+          <div className="pt-3" style={{ borderTop: '1px solid var(--mm-rule)' }}>
+            <QuarterChips value={selectedQFilter} onChange={setSelectedQFilter}
+              quarters={startedQuarters(quarters, selectedQFilter, today).map(q => ({ id: q.id, label: `${String(q.year).slice(2)}.${q.quarter}Q`, isCurrent: q.is_current }))} />
           </div>
         )}
       </div>

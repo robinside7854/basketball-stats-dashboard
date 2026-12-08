@@ -1,4 +1,5 @@
 'use client'
+import { NamePicker, SegBoard } from '@/components/league/ui/SegBoard'
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { extractYouTubeId } from '@/lib/youtube/utils'
 import { toast } from 'sonner'
@@ -322,22 +323,8 @@ export default function GameLogModal({ videoForQuarter, gameId, leagueId, league
                 </button>
               ))}
             </div>
-            <select
-              value={filterPlayer}
-              onChange={e => setFilterPlayer(e.target.value)}
-              className="bg-[color:var(--mm-panel)] border border-[color:var(--mm-rule)] text-[color:var(--mm-ink-soft)] text-xs rounded-lg px-2 py-1 cursor-pointer"
-            >
-              <option value="all">전체 선수</option>
-              {eventPlayerIds.map(id => {
-                const p = playerMap[id]
-                if (!p) return null
-                return (
-                  <option key={id} value={id}>
-                    {p.number != null ? `#${p.number} ` : ''}{p.name}
-                  </option>
-                )
-              })}
-            </select>
+            <NamePicker ariaLabel="선수 필터" value={filterPlayer} onChange={k => setFilterPlayer(k || 'all')}
+              items={[{ key: 'all', label: '전체 선수' }, ...eventPlayerIds.filter(id => playerMap[id]).map(id => { const p = playerMap[id]; return { key: id, label: `${p.number != null ? `#${p.number} ` : ''}${p.name}` } })]} />
           </div>
         </div>
 
@@ -371,48 +358,33 @@ export default function GameLogModal({ videoForQuarter, gameId, leagueId, league
             if (isEditing) {
               return (
                 <div key={e.id} className="bg-[color:var(--mm-panel)] border border-blue-500/40 rounded-xl p-3.5 space-y-3">
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="text-xs text-[color:var(--mm-muted)] block mb-1">선수</label>
-                      <select value={editForm.playerId} onChange={ev => setEditForm(f => ({ ...f, playerId: ev.target.value }))}
-                        className="w-full bg-[color:var(--mm-panel-alt)] border border-[color:var(--mm-rule)] text-[color:var(--mm-ink)] text-xs rounded-lg px-2 py-1.5">
-                        <option value="">없음</option>
-                        {editPlayerOptions(editForm.playerId).map(p => <option key={p.id} value={p.id}>{p.number != null ? `#${p.number} ` : ''}{p.name}</option>)}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="text-xs text-[color:var(--mm-muted)] block mb-1">기록 종류</label>
-                      <select value={editForm.type} onChange={ev => setEditForm(f => ({ ...f, type: ev.target.value, result: '', relatedId: '' }))}
-                        className="w-full bg-[color:var(--mm-panel-alt)] border border-[color:var(--mm-rule)] text-[color:var(--mm-ink)] text-xs rounded-lg px-2 py-1.5">
-                        {EVENT_OPTS.map(o => <option key={o.v} value={o.v}>{o.l}</option>)}
-                      </select>
-                    </div>
+                  {/* 고르기 상자 대신 칩·판(2026-12-08 운영진 「드롭다운 지양」) */}
+                  <div>
+                    <div className="text-xs text-[color:var(--mm-muted)] block mb-1">선수</div>
+                    <NamePicker ariaLabel="선수" allowClear value={editForm.playerId} onChange={k => setEditForm(f => ({ ...f, playerId: k }))}
+                      items={editPlayerOptions(editForm.playerId).map(p => ({ key: p.id, label: `${p.number != null ? `#${p.number} ` : ''}${p.name}` }))} />
+                  </div>
+                  <div>
+                    <div className="text-xs text-[color:var(--mm-muted)] block mb-1">기록 종류</div>
+                    <SegBoard ariaLabel="기록 종류" wrap size="sm" cols="grid-cols-2 sm:grid-cols-3" value={editForm.type}
+                      onChange={k => setEditForm(f => ({ ...f, type: k, result: '', relatedId: '' }))}
+                      items={EVENT_OPTS.map(o => ({ key: o.v, label: o.l }))} />
                   </div>
 
                   {needsResult && (
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className="text-xs text-[color:var(--mm-muted)] block mb-1">결과</label>
-                        <select value={editForm.result} onChange={ev => setEditForm(f => ({ ...f, result: ev.target.value }))}
-                          className="w-full bg-[color:var(--mm-panel-alt)] border border-[color:var(--mm-rule)] text-[color:var(--mm-ink)] text-xs rounded-lg px-2 py-1.5">
-                          <option value="">없음</option>
-                          <option value="made">성공</option>
-                          <option value="missed">실패</option>
-                        </select>
-                      </div>
+                    <div>
+                      <div className="text-xs text-[color:var(--mm-muted)] block mb-1">결과</div>
+                      <SegBoard ariaLabel="결과" full size="sm" value={editForm.result || 'none'}
+                        onChange={k => setEditForm(f => ({ ...f, result: k === 'none' ? '' : k }))}
+                        items={[{ key: 'made', label: '성공' }, { key: 'missed', label: '실패' }, { key: 'none', label: '없음' }]} />
                     </div>
                   )}
 
                   {isShotType && (
                     <div>
-                      <label className="text-xs text-[color:var(--mm-muted)] block mb-1">어시스트 선수</label>
-                      <select value={editForm.relatedId} onChange={ev => setEditForm(f => ({ ...f, relatedId: ev.target.value }))}
-                        className="w-full bg-[color:var(--mm-panel-alt)] border border-[color:var(--mm-rule)] text-[color:var(--mm-ink)] text-xs rounded-lg px-2 py-1.5">
-                        <option value="">없음</option>
-                        {editPlayerOptions(editForm.relatedId).filter(p => p.id !== editForm.playerId).map(p => (
-                          <option key={p.id} value={p.id}>{p.number != null ? `#${p.number} ` : ''}{p.name}</option>
-                        ))}
-                      </select>
+                      <div className="text-xs text-[color:var(--mm-muted)] block mb-1">어시스트 선수 <span className="font-normal">(다시 누르면 없음)</span></div>
+                      <NamePicker ariaLabel="어시스트 선수" allowClear value={editForm.relatedId} onChange={k => setEditForm(f => ({ ...f, relatedId: k }))}
+                        items={editPlayerOptions(editForm.relatedId).filter(p => p.id !== editForm.playerId).map(p => ({ key: p.id, label: `${p.number != null ? `#${p.number} ` : ''}${p.name}` }))} />
                     </div>
                   )}
 

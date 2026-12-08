@@ -1,4 +1,5 @@
 'use client'
+import { SegBoard } from '@/components/league/ui/SegBoard'
 import { teamChipName } from '@/lib/league/teamShortName'
 import { useOpenPlayerCard } from '@/contexts/PlayerCardContext'
 // 일별 박스스코어 콘텐츠 — 페이지에서 사용
@@ -724,64 +725,31 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
               aria-labelledby="daily-boxscore-tab-players"
               className="px-4 py-4 lg:px-6 lg:py-5 space-y-4"
             >
-              {/* 팀 필터 chip */}
+              {/* 팀 · 상대 = 하나만 고르는 맞붙은 판(2026-12-08 운영진 「같은 기능은 같은 모양」 — 노란 알약이었다) */}
               {teamList.length > 0 && (
-                <div className="mm-seg gap-1.5">
-                  <button
-                    onClick={() => setTeamFilter('all')}
-                    aria-pressed={teamFilter === 'all'}
-                    type="button"
-                    className="mm-press px-2 py-1.5 text-xs font-bold whitespace-nowrap transition-colors duration-200 cursor-pointer min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
-                    style={teamFilter === 'all'
-                      ? { background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)', borderRadius: 'var(--mm-radius-chip)' }
-                      : { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}
-                  >전체</button>
-                  {teamList.map(t => (
-                    <button
-                      key={t.id}
-                      onClick={() => setTeamFilter(t.id)}
-                      aria-pressed={teamFilter === t.id}
-                      type="button"
-                      className="mm-press px-2 py-1.5 text-xs font-bold whitespace-nowrap transition-colors duration-200 cursor-pointer min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
-                      style={teamFilter === t.id
-                        // 팀 색 폐지(2026-12-04) — 고른 칩은 「전체」와 같은 모양
-                        ? { background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)', borderRadius: 'var(--mm-radius-chip)' }
-                        : { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}
-                    >{teamChipName(t.name)}</button>
-                  ))}
+                <div className="flex items-center gap-2">
+                  <span className="shrink-0 w-7 whitespace-nowrap text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>팀</span>
+                  <SegBoard ariaLabel="팀 필터" full className="min-w-0 flex-1" size="sm" value={teamFilter}
+                    onChange={k => setTeamFilter(k)}
+                    items={[{ key: 'all', label: '전체' }, ...teamList.map(t => ({ key: t.id, label: teamChipName(t.name) }))]} />
                 </div>
               )}
 
-              {/* 상대 칩 — 팀을 골랐을 때만. 칩마다 그날 그 상대와의 전적 */}
+              {/* 상대 — 팀을 골랐을 때만. 칸마다 그날 그 상대와의 전적(이름 아래 줄) */}
               {opponents.length > 0 && (
-                // 늘 한 줄(2026-12-01 운영진) — 전적은 팀 이름 아래 줄로
-                <div className="flex items-center gap-1.5" role="group" aria-label="상대 팀 필터">
-                  <span className="text-xs font-bold whitespace-nowrap shrink-0" style={{ color: 'var(--mm-muted)' }}>상대</span>
-                  <div className="mm-seg mm-seg-full gap-1.5 flex-1 min-w-0">
-                  {[{ id: 'all', name: '전체', rec: '' }, ...opponents.map(o => ({
-                    id: o.id, name: o.name,
-                    rec: o.w + o.l + o.d > 0 ? `${o.w}승 ${o.l}패${o.d ? ` ${o.d}무` : ''}` : '',
-                  }))].map(o => {
-                    const on = oppFilter === o.id
-                    return (
-                      <button
-                        key={o.id}
-                        type="button"
-                        onClick={() => setOppFilter(o.id)}
-                        aria-pressed={on}
-                        className="mm-press px-1.5 py-1 text-xs font-bold cursor-pointer min-h-11 inline-flex flex-col items-center justify-center leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
-                        style={on
-                          ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)', border: '1px solid var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' }
-                          : { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}
-                      >
-                        <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                          {teamChipName(o.name)}
+                <div className="flex items-center gap-2">
+                  <span className="shrink-0 w-7 whitespace-nowrap text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>상대</span>
+                  <SegBoard ariaLabel="상대 팀 필터" full className="min-w-0 flex-1" size="sm" value={oppFilter}
+                    onChange={k => setOppFilter(k)}
+                    items={[{ key: 'all', label: '전체' as React.ReactNode }, ...opponents.map(o => {
+                      const rec = o.w + o.l + o.d > 0 ? `${o.w}승 ${o.l}패${o.d ? ` ${o.d}무` : ''}` : ''
+                      return { key: o.id, label: (
+                        <span className="inline-flex flex-col items-center leading-tight">
+                          <span className="whitespace-nowrap">{teamChipName(o.name)}</span>
+                          {rec && <span className="font-semibold whitespace-nowrap" style={{ opacity: 0.75 }}>{rec}</span>}
                         </span>
-                        {o.rec && <span className="font-semibold tabular-nums whitespace-nowrap" style={{ opacity: 0.75 }}>{o.rec}</span>}
-                      </button>
-                    )
-                  })}
-                  </div>
+                      ) }
+                    })]} />
                 </div>
               )}
 

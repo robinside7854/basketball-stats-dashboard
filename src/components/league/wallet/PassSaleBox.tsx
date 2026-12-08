@@ -3,6 +3,7 @@
 //   정규권은 인기가 많아 운영진이 달마다 판매를 연다: 달 · 여는 때 · 닫는 때 · 정원(기본 18명).
 //   판매 중에만 회원이 「티켓 사기」에서 정규권을 산다(선착순 · 정원이 차면 자동 마감).
 //   산 사람이 전 달 정규였으면 같은 팀으로 그 달 정규에 자동 배정 — 아래 목록에 팀이 보이고, 없으면 「팀 배정 필요」.
+import { SegBoard } from '@/components/league/ui/SegBoard'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Crown, Copy } from 'lucide-react'
@@ -107,11 +108,12 @@ export default function PassSaleBox({ leagueId }: { leagueId: string }) {
       {form && (
         <div className="mt-3 p-3 space-y-2" style={{ border: '2px solid var(--mm-yellow)', borderRadius: 'var(--mm-radius-card)', background: 'var(--mm-yellow-soft)' }}>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <label className="text-sm font-bold" style={{ color: 'var(--mm-ink)' }}>달
-              <select className={input} value={form.month} onChange={e => setForm({ ...form, month: e.target.value })}>
-                {[0, 1, 2].map(i => { const m = monthKeyOf(new Date(), i); return <option key={m} value={m}>{Number(m.slice(0, 4))}년 {mon(m)}</option> })}
-              </select>
-            </label>
+            {/* 달 = 맞붙은 판(2026-12-08 운영진 「드롭다운 지양」) — 이번 달·다음 달·다다음 달 */}
+            <div className="col-span-2 sm:col-span-4 text-sm font-bold" style={{ color: 'var(--mm-ink)' }}>달
+              <SegBoard ariaLabel="판매할 달" full className="mt-1" value={form.month}
+                onChange={k => setForm({ ...form, month: k })}
+                items={[0, 1, 2].map(i => { const m = monthKeyOf(new Date(), i); return { key: m, label: `${Number(m.slice(0, 4))}년 ${mon(m)}` } })} />
+            </div>
             <label className="text-sm font-bold" style={{ color: 'var(--mm-ink)' }}>정원
               <input type="number" min={1} max={200} className={input} value={form.capacity} onChange={e => setForm({ ...form, capacity: Number(e.target.value) || 1 })} />
             </label>

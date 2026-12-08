@@ -1,4 +1,5 @@
 import type React from 'react'
+import { SegBoard } from '@/components/league/ui/SegBoard'
 import { ArrowLeftRight, Loader2 } from 'lucide-react'
 import type { GameSlot, Setter } from '../_lib/types'
 
@@ -70,17 +71,18 @@ export default function PrepCard({
         )}
       </div>
 
-      {/* 2행 — 팀 */}
+      {/* 2행 — 팀 = 맞붙은 판(2026-12-08 운영진 「드롭다운 지양」 — 홈·어웨이 고르기 상자였다) */}
+      {(['home', 'away'] as const).map(side => (
+        <div key={side} className="flex items-center gap-2">
+          <span className="shrink-0 w-10 whitespace-nowrap text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>{side === 'home' ? '홈' : '어웨이'}</span>
+          <SegBoard ariaLabel={side === 'home' ? '홈 팀' : '어웨이 팀'} wrap size="sm" className="min-w-0 flex-1"
+            cols={teamOptions.length <= 3 ? 'grid-cols-3' : 'grid-cols-3 sm:grid-cols-4'}
+            value={(side === 'home' ? pendingHome : pendingAway) || null}
+            onChange={k => (side === 'home' ? setPendingHome : setPendingAway)(k)}
+            items={teamOptions.map(t => ({ key: t.id, label: t.name }))} />
+        </div>
+      ))}
       <div className="flex items-center gap-2 flex-wrap">
-        <select
-          value={pendingHome}
-          onChange={e => setPendingHome(e.target.value)}
-          className="flex-1 px-2 py-1.5 text-xs cursor-pointer disabled:opacity-50 min-h-[44px]"
-          style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink)', borderRadius: '4px' }}
-        >
-          <option value="">{selectedSlot.is_exhibition ? '홈 임시팀 선택' : '홈 팀 선택'}</option>
-          {teamOptions.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-        </select>
         {/* 홈·원정 바꾸기 — 이 경기의 홈 팀과 원정 팀을 **저장값으로** 맞바꾼다(기록 시작 전만).
             아래 영상 칸의 「N쿼터 화면 좌우 반전」과는 다른 일이다 — 그쪽은 화면 배치만 뒤집는다.
             둘 다 ⇄ 아이콘이라 헷갈려서 2026-10-12 에 글자로 구분했다. */}
@@ -97,15 +99,6 @@ export default function PrepCard({
             : <ArrowLeftRight size={14} aria-hidden />}
           홈↔원정
         </button>
-        <select
-          value={pendingAway}
-          onChange={e => setPendingAway(e.target.value)}
-          className="flex-1 px-2 py-1.5 text-xs cursor-pointer disabled:opacity-50 min-h-[44px]"
-          style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink)', borderRadius: '4px' }}
-        >
-          <option value="">{selectedSlot.is_exhibition ? '어웨이 임시팀 선택' : '어웨이 팀 선택'}</option>
-          {teamOptions.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-        </select>
         {/* 기록이 시작된 뒤에도 팀을 고칠 수 있어야 한다 — 잘못 지정한 채 마감하면
             지금까지는 되돌릴 방법이 아예 없었다. 기록은 서버가 함께 옮긴다. */}
         <button
