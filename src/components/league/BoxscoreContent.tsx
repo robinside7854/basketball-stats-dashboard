@@ -27,7 +27,7 @@ import { PenLine } from 'lucide-react'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { tallyDayRecord, identityKeyOf } from '@/lib/stats/dayRecord'
 
-import { type DdMap, ddMapOf, type PlayerPick, type PlayerRow, type GameData, type DailyStat, type TeamAgg, MyIdCtx, MINE_OUTLINE, MeTag, PlayerName, sumLine, type TotalOpts, type QuarterStandings, withRanks, RankBadge, StatTable, MobileStatCards } from '@/components/league/boxscore/statTable'
+import { type DdMap, ddMapOf, type PlayerPick, type PlayerRow, type GameData, type DailyStat, type TeamAgg, MyIdCtx, PlayerName, sumLine, type TotalOpts, type QuarterStandings, withRanks, RankBadge, StatTable, MobileStatCards } from '@/components/league/boxscore/statTable'
 type BoxTab = 'result' | 'players'
 const BOX_TABS: readonly BoxTab[] = ['result', 'players']
 // 마지막으로 본 탭 — 같은 탭 세션 안에서 다른 날짜 박스스코어로 넘어가도 이어진다(2026-10-15)
@@ -319,36 +319,13 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
   useEffect(() => { load() }, [load])
 
 
-  const myLine = myId ? dailyStats.find(r => r.player_id === myId) ?? null : null
 
   return (
     <MyIdCtx.Provider value={myId}>
     <div className="mm-brand overflow-hidden" style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)', boxShadow: 'var(--mm-edge-light), var(--mm-shadow-sm)' }}>
       {/* 「이날의 주인공」은 2026-11-08 운영진 결정으로 뺐다(최다 득점자 = 주인공이라는 기준이 모호). 되돌리기: renewal-rollback M37 */}
 
-      {/* 내 기록 한 줄 (2026-10-26 점검 MVP 1) — 그날 뛰었으면 표를 뒤지지 않아도 위에서 바로 보인다 */}
-      {!loading && myLine && (
-        // 요약 숫자 대신 「내 기록으로 바로 가기」(2026-12-01 운영진) — 선수 기록 탭을 열고 보이는 내 카드·줄로 내려간다
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTab('players')
-            setTeamFilter('all')
-            const go = (n: number) => {
-              const el = Array.from(document.querySelectorAll<HTMLElement>('[data-me="true"]')).find(x => x.offsetParent !== null)
-              if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' })
-              else if (n > 0) setTimeout(() => go(n - 1), 80)
-            }
-            setTimeout(() => go(10), 30)
-          }}
-          className="mm-press w-full shrink-0 px-4 lg:px-6 py-2 flex items-center gap-2.5 min-h-11 text-left cursor-pointer"
-          style={{ background: 'var(--mm-panel)', borderBottom: '1px solid var(--mm-rule)', outline: MINE_OUTLINE, outlineOffset: -2 }}
-        >
-          <MeTag />
-          <span className="text-sm font-black min-w-0 flex-1 break-keep" style={{ color: 'var(--mm-ink)' }}>내 기록으로 바로 가기</span>
-          <span aria-hidden className="text-base font-black shrink-0" style={{ color: 'var(--mm-ink-soft)' }}>↓</span>
-        </button>
-      )}
+      {/* 「내 기록으로 바로 가기」 줄은 2026-12-08 운영진 결정으로 뺐다 — 되살리지 말 것 */}
 
       {/* 하이라이트 보기 — 전체 · 우리 팀 · 내 기록 → 전체화면 연속 재생 (2026-10-14). 클립은 펼칠 때 받는다 */}
       {!loading && games.length > 0 && (
@@ -646,7 +623,8 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                   onClick={() => { if (!compareOpen) track('boxscore_fold', { what: 'compare' }); setCompareOpen(!compareOpen) }}
                   className="mm-press w-full text-left cursor-pointer flex items-center gap-2 min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]">
                   <h2 className="text-base lg:text-lg font-black" style={{ color: 'var(--mm-ink)', letterSpacing: '-0.005em' }}>팀 비교</h2>
-                  <span className="ml-auto inline-flex items-center gap-1 text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
+                  {/* 「펼치기」는 제목 바로 옆 — 오른쪽 끝에 두면 PC 에서 오른쪽 아래 떠 있는 「폰 알림 켜기」 카드·「맨 위로」 단추가 덮었다(2026-12-08) */}
+                  <span className="inline-flex items-center gap-1 text-xs font-bold whitespace-nowrap underline underline-offset-4" style={{ color: 'var(--mm-ink-soft)' }}>
                     <span>{compareOpen ? '접기' : '펼치기'}</span>
                     <ChevronDown size={16} aria-hidden className={`transition-transform ${compareOpen ? 'rotate-180' : ''}`} />
                   </span>

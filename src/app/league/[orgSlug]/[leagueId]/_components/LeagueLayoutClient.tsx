@@ -492,7 +492,8 @@ function RecordAwareContainer({
   if (isRecord) {
     return <main id="mm-main" tabIndex={-1} key={pathname} className={`mm-rec-main px-3 py-3 outline-none ${enter}`}>{children}</main>
   }
-  return <main id="mm-main" tabIndex={-1} key={pathname} className={`max-w-[1280px] mx-auto px-4 lg:px-6 pt-6 pb-20 lg:pb-6 outline-none ${enter}`}>{children}</main>
+  // PC 아래 여백 = 오른쪽 아래 떠 있는 「맨 위로」 단추가 맨 끝 줄을 덮지 않을 만큼(2026-12-08 — 박스스코어 「팀 비교」가 안 눌렸다)
+  return <main id="mm-main" tabIndex={-1} key={pathname} className={`max-w-[1280px] mx-auto px-4 lg:px-6 pt-6 pb-20 lg:pb-24 outline-none ${enter}`}>{children}</main>
 }
 
 /** 진행 중 드래프트 여부를 레이아웃 state 로 올려 준다 — 어드민(편집 모드)일 때만 조회(useActiveDraft) */
