@@ -18,6 +18,7 @@ import Sheet from '@/components/league/ui/Sheet'
 import EmptyState from '@/components/league/ui/EmptyState'
 import { LoginTeaser } from '@/components/league/auth/PersonalDashboard'
 import WalletAdminPanel from './WalletAdminPanel'
+import ChargeGuideSheet from './ChargeGuideSheet'
 import {
   KIND_LABEL, STATUS_LABEL, fmtP, fmtSigned, monthLabel, Pager, pageSlice,
   type LedgerItem, type RequestItem, type TicketItem,
@@ -253,7 +254,7 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
   const pendingCount = usePendingCharges(leagueId)
   const [data, setData] = useState<WalletRes | null>(null)
   const [view, setView] = useState<'me' | 'admin'>(initialTab)
-  const [sheet, setSheet] = useState<null | 'charge' | 'refund' | 'buy'>(null)
+  const [sheet, setSheet] = useState<null | 'charge' | 'refund' | 'buy' | 'guide'>(null)
   const [buyKind, setBuyKind] = useState<'regular_pass' | 'non_regular'>('regular_pass')
   const [buyMonth, setBuyMonth] = useState<string | null>(null)
   const [amount, setAmount] = useState('')
@@ -568,7 +569,7 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
           {buyKind === 'non_regular' && <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>월 2회 이상 참가 시 정규권 추천.</p>}
 
           {buyKind === 'regular_pass' && openMonths.length === 0 ? null : afterBuy < 0 ? (
-            <button type="button" onClick={() => setSheet('charge')} className="mm-press w-full min-h-12 font-black" style={BTN_PRIMARY}>
+            <button type="button" onClick={() => { track('wallet_click', { what: 'buy_need_points' }); setSheet('guide') }} className="mm-press w-full min-h-12 font-black" style={BTN_PRIMARY}>
               포인트가 {fmtP(-afterBuy)} 모자라요 · 충전하기
             </button>
           ) : (
@@ -578,6 +579,17 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
           )}
         </div>
       </Sheet>
+
+      {/* ── 창: 포인트 부족 충전 안내(2026-12-08 운영진) — 최소 입금액 · 계좌번호 복사 ── */}
+      <ChargeGuideSheet
+        guide={sheet === 'guide' ? {
+          purpose: buyKind === 'regular_pass' ? `${buyMonth ? `${Number(buyMonth.slice(5, 7))}월 ` : ''}정규권` : `비정규 티켓 ${qty}장`,
+          price: buyPrice, balance: me?.balance ?? 0, bank: data.bank ?? null, auto_charge: !!data.auto_charge,
+          bonus_min: rules?.bonus_min ?? null, bonus_pct: rules?.bonus_pct ?? 0,
+        } : null}
+        onClose={() => setSheet('buy')}
+        onOtherName={() => { track('wallet_click', { what: 'other_name' }); setOtherName(!!data.auto_charge); setSheet('charge') }}
+      />
 
       {/* ── 창: 충전 ── */}
       {/* 입금 알림이 연결돼 있으면 「입금만 하면 자동 충전」이 먼저, 충전 요청은 「다른 이름으로 입금했어요」 뒤로(2026-11-10 운영진) */}

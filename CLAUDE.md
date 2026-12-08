@@ -317,6 +317,10 @@ PIN은 단톡방을 떠도는 4자리 공유 비밀이라, 그걸로 **영구 �
 - `/guide/admin` 화면·본문(`lib/guide/*`)·그리기(`components/league/guide/*`)를 지웠다. 옛 주소 `/guide/admin` 은 리그 설정으로, `/guide` 는 리그 홈으로 보낸다. 설정 맨 위 바로가기는 명단·월렛·드래프트 세 칸, 「나」 바로가기에서도 뺐다.
 - 이제 기능을 바꿀 때 같이 고칠 가이드는 없다(아래 글의 「가이드도 고친다」는 지난 규칙).
 
+### 포인트 부족이면 막고 충전 안내 창 (2026-12-08 운영진)
+- 비정규 「참」(홈 카드)은 남은 티켓 0 · 잔액 < 비정규 값이면 서버가 402 `code:'need_points'`(가격·잔액·계좌·자동 충전·보너스)로 받지 않는다 → 화면이 `wallet/ChargeGuideSheet`(최소 입금액 · 계좌번호 복사 · 본인 이름 입금 = 자동 충전)를 띄운다. 이미 「참」인 줄·운영진 「대신 참」은 그대로.
+- 월렛 「티켓 사기」(정규권·비정규)도 모자라면 같은 창 → 「다른 이름으로 입금했어요」는 충전 요청 창으로.
+
 ### 주간 참가신청 (2026-11-09 운영진, 마이그레이션 124) — 정본 `src/lib/rsvp/weekly.ts`
 - ⚠ **「참가신청 마감」 폐지 (2026-11-30 운영진)** — 어드민 「참가신청 마감하기」·「마감 취소」·토요일 자동 마감·마감 정산(`closeWeek`·`settleAtClose`·`reopenWeek`)을 지웠다. **티켓·게스트비(포인트)는 팀에 배치되는 순간 빠진다**(`placeEntry` 의 `charge` 기본값 true — 11/10 이전 방식). 배치를 풀면 티켓은 회원 월렛에 티켓으로 되돌린다. 회원 참/불은 신청 기간(월~금, `currentWindow`) 안에서만 · 토요일은 「신청 끝」(UPCOMING). 명단 잠금은 그날 기록 시작(`rosterLocked`). `weekly_rsvp_closures` 표·지난 기록은 남겨 두고 새로 쓰지 않는다. **아래 글의 「마감」 이야기는 지난 일이다** — 되살리지 말 것.
 - `leagues.rsvp_rules`(미라클 = 토요일 · 정원 18)가 있는 리그에만. 표 `weekly_rsvp(league_id, game_date, league_player_id, answer yes/no, approved, placed_team_id, ticket_id, guest_paid)`.

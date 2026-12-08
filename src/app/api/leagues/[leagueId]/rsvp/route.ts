@@ -167,9 +167,15 @@ export async function POST(req: Request, { params }: Ctx) {
 
   if (body.answer !== 'yes' && body.answer !== 'no') return NextResponse.json({ error: '참 또는 불을 골라 주세요' }, { status: 400 })
 
-  const { data: prev } = await sb.from('weekly_rsvp').select('placed_team_id, ticket_id, placed_by_label')
+  const { data: prev } = await sb.from('weekly_rsvp').select('answer, placed_team_id, ticket_id, placed_by_label')
     .eq('league_id', leagueId).eq('game_date', win.gameDate).eq('league_player_id', session.pid).maybeSingle()
-  const pr = prev as { placed_team_id: string | null; ticket_id: string | null; placed_by_label: string | null } | null
+  const pr = prev as { answer: string | null; placed_team_id: string | null; placed_by_label: string | null; ticket_id: string | null } | null
+  // 포인트 부족이면 「참」을 받지 않는다(2026-12-08 운영진 — 운영진이 따로 연락하던 번거로움).
+  //   비정규 · 남은 티켓 0 · 잔액 < 티켓값이면 402 + 충전 안내 재료. 화면이 충전 안내 창을 띄운다.
+  if (body.answer === 'yes' && pr?.answer !== 'yes') {
+    const short = await pointShortfall(sb, leagueId, win.gameDate, session.pid)
+    if (short) return NextResponse.json({ error: `포인트 부족 · ${short.need.toLocaleString()}P 더 필요`, code: 'need_points', ...short }, { status: 402 })
+  }
   // 배치된 뒤에도 본인이 「불」로 취소할 수 있다(2026-11-09 운영진) — 배치를 풀고, 쓴 비정규 티켓은 내 월렛에 티켓으로 되돌려 둔다(2026-11-10).
   let ticketReturned = false
   if (body.answer === 'no' && pr?.placed_team_id && (pr.ticket_id || pr.placed_by_label !== AUTO_LABEL)) {
@@ -186,6 +192,24 @@ export async function POST(req: Request, { params }: Ctx) {
   // 비정규 「참」 = 포인트가 있으면 티켓을 미리 한 장 사 둔다(배치 때 그 티켓이 쓰인다)
   const ticketBought = body.answer === 'yes' ? await prebuyTicketOnYes(sb, leagueId, win.gameDate, session.pid) : false
   return NextResponse.json({ ok: true, placed_team_id: placed, ticket_returned: ticketReturned, ticket_bought: ticketBought })
+}
+
+/** 비정규 「참」에 필요한 포인트가 모자라면 충전 안내 재료, 아니면 null — 정규·게스트·티켓 있음·월렛 없음은 null */
+async function pointShortfall(sb: ReturnType<typeof createClient>, leagueId: string, gameDate: string, pid: string) {
+  const teamId = await resolveTeamId(leagueId)
+  const cfg = await loadWalletConfig(teamId)
+  const price = cfg?.rules.non_regular_price
+  if (!cfg || !price) return null
+  const [probe, balance, hook] = await Promise.all([
+    loadRsvpBoardProbe(sb, leagueId, gameDate, pid),
+    loadBalance(teamId, pid),
+    sb.from('wallet_bank_hooks').select('team_id').eq('team_id', teamId).maybeSingle(),
+  ])
+  if (probe.kind !== 'non_regular' || probe.tickets > 0 || balance >= price) return null
+  return {
+    price, balance, need: price - balance, bank: cfg.bank, auto_charge: !!hook.data,
+    bonus_min: cfg.rules.bonus_min, bonus_pct: cfg.rules.bonus_pct,
+  }
 }
 
 /** 회원이 참/불·게스트를 바꿀 수 있는 창 — 신청 기간 안이고, 경기 달 정규권 판매가 끝났을 때만. */

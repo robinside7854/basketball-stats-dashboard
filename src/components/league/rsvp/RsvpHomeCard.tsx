@@ -14,6 +14,7 @@ import SectionCard from '@/components/league/ui/SectionCard'
 import type { RsvpRes } from './rsvpTypes'
 import { dateLabel, countByKind } from './rsvpTypes'
 import GuestRequestSheet from './GuestRequestSheet'
+import ChargeGuideSheet, { type ChargeGuide } from '@/components/league/wallet/ChargeGuideSheet'
 
 export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; base: string }) {
   const { memberPreview, isEditMode } = useLeagueEditMode()
@@ -24,6 +25,8 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
   // 화면이 다시 그려지기 전의 빠른 두 번 누르기도 막는다(버튼 disabled 는 다음 그리기부터 먹는다)
   const inFlight = useRef(false)
   const [guestOpen, setGuestOpen] = useState(false)
+  // 포인트 부족 충전 안내 창(2026-12-08 운영진 — 비정규 「참」을 서버가 402 로 막으면 띄운다)
+  const [chargeGuide, setChargeGuide] = useState<ChargeGuide | null>(null)
   // 「참」 공 날리기(2026-11-29 운영진) — 참 버튼에서 주황 공이 튀어 내 자리(첫 검정 공)로 들어간다
   const yesBtnRef = useRef<HTMLButtonElement>(null)
   const ballGridRef = useRef<HTMLDivElement>(null)
@@ -92,6 +95,11 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
     try {
       const res = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answer: a }) })
       const j = await res.json().catch(() => ({}))
+      if (res.status === 402 && j.code === 'need_points') {
+        track('home_click', { what: 'rsvp_need_points' })
+        setChargeGuide({ purpose: '비정규 참가 1회', price: j.price, balance: j.balance, bank: j.bank ?? null, auto_charge: !!j.auto_charge, bonus_min: j.bonus_min, bonus_pct: j.bonus_pct })
+        return
+      }
       if (!res.ok) { toast.error(j.error ?? '저장하지 못했어요'); return }
       // 처음 「참」일 때만 — 이미 참이었으면 자리가 늘지 않는다
       let landed: (() => void) | null = null
@@ -257,6 +265,7 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
         </Link>
       </div>
       {me && <GuestRequestSheet leagueId={leagueId} open={guestOpen} onClose={() => setGuestOpen(false)} onDone={load} pool={data.guest_pool ?? []} guestPrice={data.guest_price ?? null} myBalance={data.my_balance ?? null} />}
+      <ChargeGuideSheet guide={chargeGuide} onClose={() => setChargeGuide(null)} walletHref={`${base}/wallet`} />
     </SectionCard>
   )
 }
