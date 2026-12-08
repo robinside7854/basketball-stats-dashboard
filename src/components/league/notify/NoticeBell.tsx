@@ -6,6 +6,7 @@
 //   · 아이폰은 홈 화면에 추가한 앱에서만 받을 수 있다(애플 규정) — 그 안내를 보인다.
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
+import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
 import { track } from '@vercel/analytics'
 import { Bell, BellOff, Copy } from 'lucide-react'
@@ -155,7 +156,8 @@ export default function NoticeBell({ leagueId }: { leagueId: string }) {
         </div>
       </Sheet>
 
-      {prompt && push === 'ask' && (
+      {/* 머리 줄(흐림 효과)이 fixed 의 기준 상자가 돼 화면 위로 붙었다 — body 로 빼서 그린다 */}
+      {prompt && push === 'ask' && typeof document !== 'undefined' && createPortal(
         <div role="dialog" aria-label="폰 알림 켜기"
           className="fixed z-[70] left-2 right-2 bottom-[calc(76px+env(safe-area-inset-bottom))] lg:bottom-4 lg:left-auto lg:right-4 lg:w-[360px] max-w-[calc(100vw-16px)] p-3 break-keep"
           style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)', boxShadow: 'var(--mm-shadow-lg)' }}>
@@ -172,7 +174,8 @@ export default function NoticeBell({ leagueId }: { leagueId: string }) {
             <button type="button" disabled={busy} onClick={turnOn}
               className="mm-press min-h-11 px-3 text-sm font-black rounded-[var(--mm-radius-ctl)] disabled:opacity-60" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)' }}>알림 켜기</button>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   )
