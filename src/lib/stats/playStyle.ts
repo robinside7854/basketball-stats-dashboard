@@ -30,6 +30,8 @@ export type StyleInput = {
   pid: string; gp: number
   oreb: number; dreb: number; stl: number; blk: number; ast: number
   fga: number; lu_a: number; ds_a: number; md_a: number; fg3a: number
+  /** 세컨드 찬스 득점 · 야투 득점 · 그중 어시스트 받은 야투 득점 (2026-12-09, leagueStats.ts) */
+  sc_pts: number; fg_pts: number; ast_pts: number
 }
 
 type ShotEv = { game: string; quarter: number | null; t: number; team: string | null; type: string }
@@ -88,6 +90,15 @@ export type PlayStyle = {
     lean: 'offense' | 'defense' | 'balanced' | null
   }
   offense: { lean: 'three' | 'rim' | 'mid' | 'mixed' | null; playmaker: boolean }
+  /** 득점 방식(2026-12-09 운영진) — 세컨드 찬스 · 혼자 만든 득점 vs 패스 받은 득점 */
+  scoring: {
+    sc_per_day: number; sc_rank: number
+    self_per_day: number; self_rank: number
+    /** 내 야투 득점 중 패스 받은 득점(%) · 리그(순위 모집단) 평균 */
+    ast_share: number | null
+    league_ast_share: number | null
+    lean: 'self' | 'assisted' | 'balanced' | null
+  }
 }
 
 const per = (n: number, gp: number) => (gp > 0 ? +(n / gp).toFixed(1) : 0)
@@ -167,7 +178,28 @@ export function buildPlayStyle(
     headline.push({ key: 'h-def', label: dl, side: 'defense' })
   }
 
+  // ── 득점 방식: 세컨드 찬스 · 혼자 만든 득점 vs 패스 받은 득점 ──
+  const selfPts = (p: StyleInput) => Math.max(0, p.fg_pts - p.ast_pts)
+  const scDaily = (p: StyleInput) => (p.gp > 0 ? p.sc_pts / p.gp : 0)
+  const selfDaily = (p: StyleInput) => (p.gp > 0 ? selfPts(p) / p.gp : 0)
+  const rankBy = (f: (p: StyleInput) => number) => { const v = f(me); return 1 + pp.filter(p => f(p) > v + 1e-9).length }
+  const ast_share = me.fg_pts > 0 ? Math.round((me.ast_pts / me.fg_pts) * 100) : null
+  const lgFg = pool.reduce((a, p) => a + p.fg_pts, 0), lgAst = pool.reduce((a, p) => a + p.ast_pts, 0)
+  const league_ast_share = lgFg > 0 ? Math.round((lgAst / lgFg) * 100) : null
+  const astShares = pool.filter(p => p.fga >= MIN_FGA_FOR_LEAN && p.fg_pts > 0).map(p => p.ast_pts / p.fg_pts)
+  const astPct = me.fg_pts > 0 ? pctOf(astShares, me.ast_pts / me.fg_pts) : null
+  const scoreLean: PlayStyle['scoring']['lean'] =
+    me.fga < MIN_FGA_FOR_LEAN || astPct == null || astShares.length < 3 ? null
+      : astPct >= REB_LEAN_HIGH ? 'assisted'
+      : astPct <= REB_LEAN_LOW ? 'self'
+      : 'balanced'
+
   return {
+    scoring: {
+      sc_per_day: per(me.sc_pts, me.gp), sc_rank: rankBy(scDaily),
+      self_per_day: per(selfPts(me), me.gp), self_rank: rankBy(selfDaily),
+      ast_share, league_ast_share, lean: scoreLean,
+    },
     tags,
     headline,
     pool_size: pp.length,

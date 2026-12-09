@@ -35,7 +35,7 @@ import MonthTable from '@/components/league/player/MonthTable'
 import { PlayerLastDayCard, PlayerFormHeadline } from '@/components/league/player/PlayerFormCard'
 import DailyLogTable from '@/components/league/player/DailyLogTable'
 import NbaComps from '@/components/league/player/NbaComps'
-import { PlayStyleTags, PlayStyleDefense } from '@/components/league/player/PlayStyleCard'
+import { PlayStyleTags, PlayStyleDefense, PlayStyleScoring } from '@/components/league/player/PlayStyleCard'
 import type { PlayStyle } from '@/lib/stats/playStyle'
 import type { PlayerForm } from '@/lib/stats/playerForm'
 import type { QuarterTotal } from '@/components/league/player/QuarterTable'
@@ -1358,6 +1358,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
 
             {shownTab === 'style' && viewDetail && (viewDetail.play_style || viewDetail.hex_radar || (duoSource?.dynamic_duo?.length ?? 0) > 0) && (
               <div className="px-5 pb-4 space-y-4">
+                {viewDetail.play_style && <PlayStyleScoring style={viewDetail.play_style} />}
                 {viewDetail.play_style && <PlayStyleDefense style={viewDetail.play_style} />}
                 {/* 다이나믹 듀오 — 탭에서 여기로 합쳤다, 상위 3명(2026-12-04 운영진) */}
                 {(duoSource?.dynamic_duo?.length ?? 0) > 0 && (

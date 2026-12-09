@@ -149,3 +149,33 @@ export function PlayStyleDefense({ style }: { style: PlayStyle }) {
     </section>
   )
 }
+
+const SCORE_HEAD: Record<NonNullable<PlayStyle['scoring']['lean']>, string> = {
+  self: '혼자 만드는 득점 위주', assisted: '패스 받아 마무리하는 편', balanced: '혼자·패스 고루',
+}
+
+/** 득점 방식(2026-12-09 운영진) — 세컨드 찬스 · 혼자 만든 득점 vs 패스 받은 득점. 수비·리바운드 상자와 같은 모양 */
+export function PlayStyleScoring({ style }: { style: PlayStyle }) {
+  const sc = style.scoring
+  if (!sc) return null
+  return (
+    <section aria-labelledby="ps-score-title">
+      <div className="flex items-center gap-1 mb-2">
+        <p id="ps-score-title" className="font-jersey text-xs font-bold" style={{ color: 'var(--mm-yellow-strong)' }}>득점 방식</p>
+        <InfoTip label="득점 방식 보는 법" text="세컨드 찬스 = 공격 리바운드 뒤 공격권이 넘어가기 전에 우리 팀이 넣은 점수 중 내 점수예요(자유투 포함, 24초 안). 혼자 만든 득점 = 어시스트 없이 넣은 야투 점수. 막대는 내 야투 점수 중 패스를 받아 넣은 비율이고, 검은 눈금은 리그 평균이에요. 친선전은 빼요." />
+      </div>
+      <Box title="득점" headline={sc.lean ? SCORE_HEAD[sc.lean] : '야투 표본이 적어요'}>
+        <div className="grid grid-cols-2 gap-2">
+          <StatTile label="세컨드 찬스" value={sc.sc_per_day} rank={sc.sc_rank} style={style} />
+          <StatTile label="혼자 만든 득점" value={sc.self_per_day} rank={sc.self_rank} style={style} />
+        </div>
+        {sc.ast_share != null && (
+          <ShareBar caption="내 야투 득점 중" unit="%" segs={[
+            { label: '혼자', n: 100 - sc.ast_share, color: TONE.full },
+            { label: '패스 받음', n: sc.ast_share, color: TONE.low },
+          ]} tick={sc.league_ast_share != null ? { pct: 100 - sc.league_ast_share, label: `리그 평균 혼자 ${100 - sc.league_ast_share}%` } : null} />
+        )}
+      </Box>
+    </section>
+  )
+}

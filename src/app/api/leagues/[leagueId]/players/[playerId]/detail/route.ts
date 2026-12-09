@@ -577,6 +577,7 @@ export async function GET(
     const toIn = (p: PlayerStat): PlayStyleInput => ({
       pid: p.player_id, gp: p.gp, oreb: p.oreb, dreb: p.dreb, stl: p.stl, blk: p.blk, ast: p.ast,
       fga: p.fga, lu_a: p.lu_a ?? 0, ds_a: p.ds_a ?? 0, md_a: p.md_a ?? 0, fg3a: p.fg3a,
+      sc_pts: p.sc_pts ?? 0, fg_pts: p.fg_pts ?? 0, ast_pts: p.ast_pts ?? 0,
     })
     // 블록 수는 정본(myRow.blk)과 맞춘다 — 짝을 못 찾은 블록·영상 시각 없는 블록은 「위치 모름」
     blocked.unknown += Math.max(0, myRow.blk - blocked.total)

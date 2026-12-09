@@ -39,7 +39,7 @@ export function getPlayerCardBundle(
       ])
       return { packed, base, stats, pair, zoneAvg }
     },
-    ['player-card-bundle-v3', leagueId, JSON.stringify(per), target?.id ?? '', prev?.id ?? ''],
+    ['player-card-bundle-v4', leagueId, JSON.stringify(per), target?.id ?? '', prev?.id ?? ''],
     { tags: [`league-${leagueId}`, `league-${leagueId}-games`], revalidate: 3600 },
   )()
 }

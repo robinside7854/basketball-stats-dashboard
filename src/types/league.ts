@@ -152,6 +152,8 @@ export type PlayerStat = {
   and_one: number  // 성공한 앤드원 횟수
   // 속공(2026-11) — 수비 리바운드·스틸 뒤 10초 안 득점(lib/stats/fastBreak.ts). 옛 캐시 항목엔 없을 수 있다
   fb_pts?: number; fb_fgm?: number; fbpg?: number
+  /** 세컨드 찬스 득점 · 야투 득점 · 어시스트 받은 야투 득점·개수(2026-12-09 — secondChance.ts · leagueStats.ts) */
+  sc_pts?: number; fg_pts?: number; ast_pts?: number; ast_fgm?: number
   /** 더블더블·트리플더블 「하루」 수(하루 합계 기준, 트리플더블인 날은 더블더블에 안 셈) — leagueStats.ts */
   dd2?: number; td3?: number
   /** 출석 분모 — 처음 뛴 날부터 이 기간에 열린 날 수(leagueStats.ts · 2026-11-27) */

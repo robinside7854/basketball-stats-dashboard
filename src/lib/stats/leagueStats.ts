@@ -27,6 +27,7 @@ import { loadIdentityResolver } from './teamIdentity'
 import { isAssistEvent, FIELD_SHOT_TYPES } from './boxLine'
 import { doubleDoubleKind, doubleDoubleCategories, type DdStatLine } from './doubleDouble'
 import { fastBreakIds } from './fastBreak'
+import { secondChanceIds } from './secondChance'
 
 export type LeagueStatsUnit = 'round'
 
@@ -218,6 +219,8 @@ export async function computeLeagueStats(
 
   // 속공 판정 — 정본 fastBreak.ts. ⚠ teamId 로 거른 조회는 상대 기록이 없어 「끊김」 판정이 느슨해진다(팀 단위 화면 전용).
   const fbIds = fastBreakIds(events)
+  // 세컨드 찬스 — 정본 secondChance.ts(공격 리바운드 뒤 공격권이 넘어가기 전 득점)
+  const scIds = secondChanceIds(events)
 
   // 4) 선수별 집계
   type PlayerStats = {
@@ -233,6 +236,8 @@ export async function computeLeagueStats(
     and_one: number
     /** 속공 득점·속공 야투 성공 (fastBreak.ts — 수비 리바운드·스틸 뒤 10초 안) */
     fb_pts: number; fb_fgm: number
+    /** 세컨드 찬스 득점(secondChance.ts) · 야투 득점 · 그중 어시스트 받은 야투 득점·개수 (2026-12-09) */
+    sc_pts: number; fg_pts: number; ast_pts: number; ast_fgm: number
     ds_a: number; ds_m: number
     lu_a: number; lu_m: number
     md_a: number; md_m: number
@@ -288,6 +293,7 @@ export async function computeLeagueStats(
         oreb: 0, dreb: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, pf: 0,
         and_one: 0,
         fb_pts: 0, fb_fgm: 0,
+        sc_pts: 0, fg_pts: 0, ast_pts: 0, ast_fgm: 0,
         ds_a: 0, ds_m: 0, lu_a: 0, lu_m: 0, md_a: 0, md_m: 0,
         team_reb_in_games: 0,
         team_poss_in_games: 0,
@@ -358,6 +364,12 @@ export async function computeLeagueStats(
     if (made && fbIds.has(String(e.id))) {
       s.fb_pts += pts
       if (e.type.startsWith('shot_')) s.fb_fgm++
+    }
+    if (made && scIds.has(String(e.id))) s.sc_pts += pts
+    // 야투 득점 중 패스를 받은 몫(어시스트 판정 정본 isAssistEvent) — 「어시스트 받은 득점 비율」 재료
+    if (made && FIELD_SHOT_TYPES.includes(e.type)) {
+      s.fg_pts += pts
+      if (isAssistEvent(e.type, e.result, e.related_player_id)) { s.ast_pts += pts; s.ast_fgm++ }
     }
     const before = { pts: s.pts, reb: s.reb, stl: s.stl, blk: s.blk }
     switch (e.type) {

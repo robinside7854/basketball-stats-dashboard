@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { buildPlayStyle, pairBlockedShots, type StyleInput } from './playStyle'
 
-const P = (pid: string, o: Partial<StyleInput>): StyleInput => ({ pid, gp: 10, oreb: 10, dreb: 20, stl: 10, blk: 3, ast: 15, fga: 80, lu_a: 25, ds_a: 15, md_a: 25, fg3a: 15, ...o })
+const P = (pid: string, o: Partial<StyleInput>): StyleInput => ({ pid, gp: 10, oreb: 10, dreb: 20, stl: 10, blk: 3, ast: 15, fga: 80, lu_a: 25, ds_a: 15, md_a: 25, fg3a: 15, sc_pts: 0, fg_pts: 0, ast_pts: 0, ...o })
 const pool = Array.from({ length: 10 }, (_, i) => P(`p${i}`, { blk: i, stl: 10 - i, oreb: 5 + i, dreb: 25 - i }))
 
 test('블록은 같은 경기·쿼터·상대 팀의 가장 가까운 놓친 슛과 짝짓는다', () => {
