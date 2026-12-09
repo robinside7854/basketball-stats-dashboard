@@ -114,7 +114,10 @@ export async function POST(
   }
   let { data, error } = await supabase.from('league_game_events').insert({ ...row, device }).select().single()
   if (error && /device|tov_kind/.test(error.message)) {
-    ({ data, error } = await supabase.from('league_game_events').insert(row).select().single())
+    // 칸(device·tov_kind)이 아직 없는 DB — 둘 다 빼고 다시 넣는다
+    const { tov_kind: _omit, ...bare } = row as typeof row & { tov_kind?: string }
+    void _omit
+    ;({ data, error } = await supabase.from('league_game_events').insert(bare).select().single())
   }
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
