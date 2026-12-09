@@ -50,7 +50,7 @@ function StatTile({ label, value, rank, style }: { label: string; value: number;
         ? { background: 'var(--mm-yellow)', border: '1px solid var(--mm-black)', color: 'var(--mm-black)' }
         : { background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)' }}>
       <p className="text-xs font-bold mb-1" style={{ color: sub }}>{label}</p>
-      <p className="font-jersey text-xl font-black leading-none tabular-nums" style={{ color: champ ? 'var(--mm-black)' : 'var(--mm-ink)' }}>{value}</p>
+      <p className="font-jersey text-xl font-black leading-none tabular-nums" style={{ color: champ ? 'var(--mm-black)' : 'var(--mm-ink)' }}>{value.toFixed(1)}</p>
       {ranked ? (
         <p className="text-xs font-black mt-1 flex items-center justify-center gap-1 tabular-nums" style={{ whiteSpace: 'nowrap', color: champ ? 'var(--mm-black)' : rank <= 3 ? 'var(--mm-yellow-strong)' : 'var(--mm-muted)' }}>
           {champ && <Crown size={14} aria-hidden strokeWidth={2.5} />}
