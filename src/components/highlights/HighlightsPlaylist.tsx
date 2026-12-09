@@ -11,6 +11,7 @@ import { formatTimestamp } from '@/lib/youtube/utils'
 import { SHOT_TYPE_LABEL } from '@/lib/highlights/clip'
 import type { HighlightClip } from '@/lib/highlights/types'
 import { shortenUrl } from '@/lib/shortUrl'
+import { scrollsItself, scrollPageTo } from './feed'
 
 interface Props {
   clips: HighlightClip[]
@@ -34,9 +35,9 @@ export default function HighlightsPlaylist({ clips, currentIdx, onSelect, scroll
     const el = listRef.current?.querySelector<HTMLElement>(`[data-clip-idx="${currentIdx}"]`)
     if (!el) return
     const prefersReduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    // 목록 상자 안에서만 넘긴다 — scrollIntoView 는 페이지까지 움직여 재생기가 밀려났다(2026-11-11)
-    const box = (el as HTMLElement).closest('.overflow-y-auto') as HTMLElement | null
-    if (!box) { el.scrollIntoView({ block: 'nearest', behavior: prefersReduced ? 'auto' : 'smooth' }); return }
+    // 목록 상자 안에서만 넘긴다 — 폰 피드처럼 상자가 스스로 넘기지 않으면 페이지를 움직이지 않는다(재생 중 화면이 밀리지 않게, 2026-12-09)
+    const box = listRef.current
+    if (!scrollsItself(box)) return
     const b = box.getBoundingClientRect(), r = (el as HTMLElement).getBoundingClientRect()
     const top = r.top < b.top ? box.scrollTop + r.top - b.top : r.bottom > b.bottom ? box.scrollTop + r.bottom - b.bottom : null
     if (top != null) box.scrollTo({ top, behavior: prefersReduced ? 'auto' : 'smooth' })
@@ -226,7 +227,7 @@ export default function HighlightsPlaylist({ clips, currentIdx, onSelect, scroll
         )
       })}
     </div>
-      <Pager page={page} total={clips.length} size={CLIP_PAGE} onChange={p => { setPage(p); listRef.current?.scrollTo({ top: 0 }) }} />
+      <Pager page={page} total={clips.length} size={CLIP_PAGE} onChange={p => { setPage(p); const box = listRef.current; if (scrollsItself(box)) box.scrollTo({ top: 0 }); else scrollPageTo(box) }} />
     </div>
   )
 }

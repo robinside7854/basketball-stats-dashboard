@@ -22,12 +22,37 @@ export const FEED_PLAYER_COL =
 
 export const FEED_LIST_COL = 'lg:col-span-5'
 
-/** 목록 — 폰·PC 모두 상자 안에서만 넘긴다(2026-11-11 운영진 「페이지가 세로로 너무 길다」 —
- *  폰은 클립 수만큼 페이지가 늘어 100개면 수천 px 였다). 폰 상자 높이 = 화면에서 재생기·상단 바·하단 메뉴를 뺀 만큼(최소 260px).
- *  날짜 머리줄의 sticky 는 상자 안에서 그대로 붙는다. */
+/** 목록 — PC(lg↑)만 상자 안에서 넘긴다. 폰은 상자 없이 페이지 스크롤 하나(2026-12-09 운영진 「목록 안 스크롤과 바깥 스크롤이
+ *  구분이 안 된다」 — 종전 2026-11-11 의 폰 70dvh 상자는 지난 일). 목록은 10개씩 쪽 번호라 페이지가 길어지지 않는다.
+ *  폰에서 목록의 클립을 누르면 재생기로 올라간다(scrollToPlayer). 자동으로 다음 클립이 넘어갈 땐 페이지를 움직이지 않는다. */
 export const FEED_LIST_SCROLL =
-  'overflow-y-auto overscroll-contain pr-1 [&_[data-clip-idx]]:scroll-mt-0 ' +
-  'max-h-[70dvh] lg:max-h-[calc(100dvh-140px)]'
+  'lg:overflow-y-auto lg:overscroll-contain lg:pr-1 [&_[data-clip-idx]]:scroll-mt-0 ' +
+  'lg:max-h-[calc(100dvh-140px)]'
+
+/** 목록 상자가 스스로 넘기는가(폰 피드는 아니다 — 그땐 「지금 클립 따라가기」로 페이지를 움직이지 않는다) */
+export function scrollsItself(box: HTMLElement | null): box is HTMLElement {
+  if (!box || typeof window === 'undefined') return false
+  const oy = window.getComputedStyle(box).overflowY
+  return oy === 'auto' || oy === 'scroll'
+}
+
+const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+/** 페이지를 이 칸의 머리로 — 상단 바(약 56px) 아래에 붙인다 */
+export function scrollPageTo(el: HTMLElement | null) {
+  if (!el || typeof window === 'undefined') return
+  const y = window.scrollY + el.getBoundingClientRect().top - 60
+  window.scrollTo({ top: Math.max(0, y), behavior: reduced() ? 'auto' : 'smooth' })
+}
+
+/** 폰(lg 아래)에서 목록 클립을 눌렀을 때 — 재생기가 화면 위쪽에 없으면 재생기로 올라간다 */
+export function scrollToPlayer(el: HTMLElement | null) {
+  if (!el || typeof window === 'undefined') return
+  if (window.matchMedia?.('(min-width: 1024px)').matches) return
+  const t = el.getBoundingClientRect().top
+  if (t >= 40 && t <= 140) return
+  scrollPageTo(el)
+}
 
 /** 피드 모드의 URL 동기화 — 보존 키는 현재 주소에서 가져오고, 브라우저 자기 키만 덮어쓴다. */
 export function replaceFeedUrl(own: URLSearchParams, preserve: string[]) {

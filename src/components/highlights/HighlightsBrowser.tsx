@@ -18,7 +18,7 @@ import { availabilityCounts, availabilityCountsBy, gameQuarterLabel } from '@/li
 import { shortenUrl } from '@/lib/shortUrl'
 import YouTubeOpenLink from './YouTubeOpenLink'
 import ShortformMarkButton from './ShortformMarkButton'
-import { FEED_LIST_COL, FEED_LIST_SCROLL, FEED_PLAYER_COL, replaceFeedUrl, type HighlightsFeedOptions } from './feed'
+import { FEED_LIST_COL, FEED_LIST_SCROLL, FEED_PLAYER_COL, replaceFeedUrl, scrollToPlayer, type HighlightsFeedOptions } from './feed'
 import type { HighlightClip, HighlightRoundDetail, HighlightGameQuarterOption } from '@/lib/highlights/types'
 
 interface Props {
@@ -120,6 +120,9 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
   }, [filter, currentIdx, pathname, router, feed])
 
   const onSelectIdx = useCallback((idx: number) => setCurrentIdx(idx), [])
+  // 폰에서 목록의 클립을 누르면 재생기로 올라간다(2026-12-09 운영진 — 재생기가 위에 있어 눌러도 안 보였다)
+  const playerColRef = useRef<HTMLDivElement | null>(null)
+  const onListSelect = useCallback((idx: number) => { setCurrentIdx(idx); scrollToPlayer(playerColRef.current) }, [])
 
   // 피드 전용 「전체화면 연속 재생」 — 열려 있는 동안 고정(sticky) 칸의 z-index 를 올려
   // 무대(fixed)가 하단 탭바·상단 바 위로 올라오게 한다 (z-[5] 칸이 쌓임 맥락을 만든다)
@@ -191,7 +194,7 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
 
       {feed ? (
         <div className="grid gap-3 lg:grid-cols-12 lg:items-start">
-          <div className={FEED_PLAYER_COL} style={{ background: 'var(--mm-ground)', zIndex: immersiveOpen ? 1000 : undefined }}>
+          <div ref={playerColRef} className={FEED_PLAYER_COL} style={{ background: 'var(--mm-ground)', zIndex: immersiveOpen ? 1000 : undefined }}>
             <HighlightsPlayer
               ref={playerHandleRef}
               clips={filteredClips}
@@ -209,7 +212,7 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
             <HighlightsPlaylist
               clips={filteredClips}
               currentIdx={currentIdx}
-              onSelect={onSelectIdx}
+              onSelect={onListSelect}
               scrollClassName={FEED_LIST_SCROLL}
             />
           </div>
