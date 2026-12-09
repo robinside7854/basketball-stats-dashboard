@@ -31,6 +31,9 @@ export async function GET(
   return NextResponse.json(data ?? [])
 }
 
+// 턴오버 종류(2026-12-09 운영진, 마이그레이션 152)
+const TOV_KINDS = new Set(['pass', 'catch', 'violation', 'offensive_foul'])
+
 export async function POST(
   req: Request,
   { params }: { params: Promise<{ leagueId: string }> }
@@ -107,9 +110,10 @@ export async function POST(
       related_player_id: body.related_player_id ?? null,
       points,
       shot_zone: body.shot_zone ?? null,
+      ...(body.type === 'turnover' && TOV_KINDS.has(body.tov_kind) ? { tov_kind: body.tov_kind } : {}),
   }
   let { data, error } = await supabase.from('league_game_events').insert({ ...row, device }).select().single()
-  if (error && /device/.test(error.message)) {
+  if (error && /device|tov_kind/.test(error.message)) {
     ({ data, error } = await supabase.from('league_game_events').insert(row).select().single())
   }
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })

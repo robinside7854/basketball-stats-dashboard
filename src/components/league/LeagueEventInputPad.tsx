@@ -179,6 +179,8 @@ export default function LeagueEventInputPad({
   const [addingAssistForLast, setAddingAssistForLast] = useState(false)
   const [awaitingRebound, setAwaitingRebound] = useState(false)
   const [ftChooser, setFtChooser] = useState(false)   // 「자유투」 눌러 종류 고르는 중
+  // 턴오버 종류 고르는 중(2026-12-09 운영진) — 스틸로 생긴 턴오버 = 패스·캐치 / 턴오버 버튼 = 바이얼레이션·공격자 파울
+  const [tovKindFor, setTovKindFor] = useState<null | { mode: 'steal'; playerId: string } | { mode: 'solo' }>(null)
   const [lastMissTeamId, setLastMissTeamId] = useState<string | null>(null) // 직전 실패 슛의 팀 — 단독 「리바운드」 공격/수비 판정용
   const [rebChooser, setRebChooser] = useState(false) // 직전 실패 슛이 없어 공격/수비를 묻는 중
   // 블록 짝(2026-11-03): 야투 실패 뒤 리바운드 피커에 수비 팀 「블록」 칩을 보인다. 실측 블록 352건 중 89% 가
@@ -243,6 +245,7 @@ export default function LeagueEventInputPad({
 
   function selectPlayer(id: string) {
     setFtChooser(false)
+    if (tovKindFor?.mode === 'solo') setTovKindFor(null)
     setRebChooser(false)
     setSelectedPlayer(id)
     setPossessionPlayerId(null)
@@ -411,13 +414,15 @@ export default function LeagueEventInputPad({
   }
 
   // Phase 2-G: 스틸 후 TOV 페어
-  async function handleTovPair(tovPlayerId: string | null) {
+  async function handleTovPair(tovPlayerId: string | null, tovKind: string | null = null) {
+    setTovKindFor(null)
     if (tovPlayerId) {
       const p = allPlayers.find(x => x.id === tovPlayerId)
       const id = await saveEvent({
         league_game_id: gameId, quarter: currentQuarter, video_timestamp: stealTs ?? getCurrentTimestamp(),
         type: 'turnover', league_player_id: tovPlayerId,
         team_id: p?.team_id ?? null, result: null, related_player_id: null,
+        ...(tovKind ? { tov_kind: tovKind } : {}),
       })
       if (id) {
         setLastTovId(id)
@@ -444,8 +449,10 @@ export default function LeagueEventInputPad({
     setStealTs(null)
   }
 
-  function saveInstant(btn: EventBtn) {
+  function saveInstant(btn: EventBtn, tovKind?: string | null) {
     if (!selectedPlayer) return
+    if (btn.type === 'turnover' && tovKind === undefined) { setFtChooser(false); setRebChooser(false); setTovKindFor({ mode: 'solo' }); return }
+    if (btn.type === 'turnover') setTovKindFor(null)
     if (btn.type === 'ft_menu') { setFtChooser(v => !v); return }
     if (btn.type === 'reb_auto') {
       if (!lastMissTeamId) { setRebChooser(v => !v); return }
@@ -460,6 +467,7 @@ export default function LeagueEventInputPad({
       league_game_id: gameId, quarter: currentQuarter, video_timestamp: getCurrentTimestamp(),
       type: btn.type, league_player_id: selectedPlayer, team_id: selectedTeamId,
       result: isAndOne ? 'made' : null, related_player_id: null,
+      ...(btn.type === 'turnover' && tovKind ? { tov_kind: tovKind } : {}),
     }
     const pName = allPlayers.find(p => p.id === selectedPlayer)?.name ?? ''
     const lbl = isAndOne ? `${pName} — 앤드원 ✓` : `${pName} — ${btn.label}`
@@ -684,7 +692,7 @@ export default function LeagueEventInputPad({
       e.preventDefault()
       if (awaitingRebound) { if (blockKeyMode && blockCtx) doBlock(p.id); else doRebound(p.id) }
       else if (awaitingAssist) resolveAssistWithPlayer(p.id)
-      else if (awaitingTovPair) { if (p.team_id !== stealerTeamId) handleTovPair(p.id) }
+      else if (awaitingTovPair) { if (p.team_id !== stealerTeamId) setTovKindFor({ mode: 'steal', playerId: p.id }) }
       else if (addingAssistForLast) { if (assistForLastCandidates.some(c => c.id === p.id)) finishAssistForLast(p.id) }
       else selectPlayer(p.id)
       return
@@ -1218,8 +1226,40 @@ export default function LeagueEventInputPad({
         </div>
       )}
 
+      {/* ── 턴오버 종류(2026-12-09 운영진) ── */}
+      {tovKindFor && (
+        <div className="pt-1 space-y-2">
+          <p className="text-xs text-[color:var(--mm-ink-soft)]">
+            {tovKindFor.mode === 'steal'
+              ? `${allPlayers.find(p => p.id === tovKindFor.playerId)?.name ?? ''} 턴오버 종류`
+              : '턴오버 종류'}
+          </p>
+          <div className="grid grid-cols-2 gap-1.5">
+            {(tovKindFor.mode === 'steal'
+              ? [['pass', '패스'], ['catch', '캐치']]
+              : [['violation', '바이얼레이션'], ['offensive_foul', '공격자 파울']]
+            ).map(([k, l]) => (
+              <button key={k}
+                onClick={() => tovKindFor.mode === 'steal'
+                  ? handleTovPair(tovKindFor.playerId, k)
+                  : saveInstant({ type: 'turnover', label: '턴오버', color: '', activeColor: '' }, k)}
+                className="py-3 min-h-11 rounded-xl text-sm font-bold cursor-pointer active:scale-95 transition-all bg-[color:var(--mm-panel-alt)] border border-[color:var(--mm-rule)] text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-rule)]">
+                {l}
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={() => tovKindFor.mode === 'steal'
+              ? handleTovPair(tovKindFor.playerId, null)
+              : saveInstant({ type: 'turnover', label: '턴오버', color: '', activeColor: '' }, null)}
+            className="text-xs text-[color:var(--mm-ink-soft)] hover:text-[color:var(--mm-ink)] cursor-pointer w-full text-center min-h-11">
+            종류 없이 저장
+          </button>
+        </div>
+      )}
+
       {/* ── Phase 2-G: 스틸→TOV 페어 피커 ── */}
-      {awaitingTovPair && (
+      {awaitingTovPair && !tovKindFor && (
         <div className="pt-1 space-y-2">
           <p className="inline-flex items-center gap-1.5 text-xs text-[color:var(--mm-ink-soft)]"><Crosshair size={14} aria-hidden /> 스틸 → 턴오버 선수 선택</p>
           <button onClick={() => handleTovPair(null)}
@@ -1237,7 +1277,7 @@ export default function LeagueEventInputPad({
                 <div className="grid grid-cols-3 gap-1.5">
                   {opposing.map(p => {
                     return (
-                    <button key={p.id} onClick={() => handleTovPair(p.id)}
+                    <button key={p.id} onClick={() => setTovKindFor({ mode: 'steal', playerId: p.id })}
                       className="py-2 min-h-11 rounded-xl text-sm font-bold cursor-pointer active:scale-95 transition-all bg-[color:var(--mm-panel-alt)] border border-[color:var(--mm-rule)] text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-rule)]">
                       {p.name}
                     </button>

@@ -47,7 +47,11 @@ const REB_TYPES  = ['oreb', 'dreb']
 const DEF_TYPES  = ['steal', 'block', 'turnover', 'foul']
 const FT_ALL     = ['free_throw', 'ft_2pt', 'ft_3pt_1', 'ft_3pt_2', 'and_one']
 
-function getLabel(type: string) { return EVENT_OPTS.find(e => e.v === type)?.l ?? type }
+const TOV_KIND_LABEL: Record<string, string> = { pass: '패스', catch: '캐치', violation: '바이얼레이션', offensive_foul: '공격자 파울' }
+function getLabel(type: string, tovKind?: string | null) {
+  const base = EVENT_OPTS.find(e => e.v === type)?.l ?? type
+  return type === 'turnover' && tovKind && TOV_KIND_LABEL[tovKind] ? `${base} · ${TOV_KIND_LABEL[tovKind]}` : base
+}
 
 function fmtTs(sec: number | null): string {
   if (sec == null || sec < 0) return '—'
@@ -430,7 +434,7 @@ export default function GameLogModal({ videoForQuarter, gameId, leagueId, league
                     >
                       {player ? `${player.number != null ? `#${player.number} ` : ''}${player.name}` : '—'}
                     </button>
-                    <span className={`text-xs font-bold ${eventColor(e.type, e.result)}`}>{getLabel(e.type)}</span>
+                    <span className={`text-xs font-bold ${eventColor(e.type, e.result)}`}>{getLabel(e.type, (e as { tov_kind?: string | null }).tov_kind)}</span>
                     {e.result && (
                       <span className={`text-xs px-1.5 py-0.5 rounded font-bold ${e.result === 'made' ? 'bg-green-900/50 text-green-400' : 'bg-red-900/50 text-red-400'}`}>
                         {e.result === 'made' ? '성공' : '실패'}
