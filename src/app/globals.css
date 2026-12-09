@@ -1161,3 +1161,15 @@ html.mm-draft-focus .mm-rec-nopad { padding-bottom: env(safe-area-inset-bottom, 
 /* 페이지 큰 제목 한 벌(2026-12-03 운영진 「화면마다 제목 크기가 달라 통일감이 없다」) — 폰 28 · PC 32 */
 .mm-page-title { font-weight: 900; font-size: 28px; line-height: 1.1; letter-spacing: -0.01em; color: var(--mm-ink); word-break: keep-all; }
 @media (min-width: 1024px) { .mm-page-title { font-size: 32px; } }
+
+/* 맞붙은 판의 양 끝 칸 모서리 (2026-12-09 운영진 「모서리에 점이 보인다」)
+   — 바깥 판만 둥글고 안쪽 칸이 각져 있어, 둥근 모서리 틈으로 판 바탕(선 색)이 갈색 점처럼 비쳤다.
+   한 줄짜리 판에만 건다(여러 줄 격자는 첫·끝 칸이 모서리가 아니다). */
+.mm-joined > :first-child {
+  border-top-left-radius: calc(var(--mm-radius-ctl) - 1px);
+  border-bottom-left-radius: calc(var(--mm-radius-ctl) - 1px);
+}
+.mm-joined > :last-child {
+  border-top-right-radius: calc(var(--mm-radius-ctl) - 1px);
+  border-bottom-right-radius: calc(var(--mm-radius-ctl) - 1px);
+}

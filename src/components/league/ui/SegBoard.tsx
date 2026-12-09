@@ -32,7 +32,7 @@ export function SegBoard<K extends string>({
     : full ? 'mm-seg-full' : 'mm-seg'
   return (
     // 여러 줄(wrap)일 때는 칸 테두리(outline)로 선을 긋는다 — 바탕색으로 선을 내면 마지막 줄 빈자리가 선 색으로 칠해졌다.
-    <div role="group" aria-label={ariaLabel} className={`${layout} gap-px overflow-hidden ${className}`}
+    <div role="group" aria-label={ariaLabel} className={`${layout} gap-px overflow-hidden ${wrap ? '' : 'mm-joined'} ${className}`}
       style={wrap ? { ...segWrapStyle, background: 'var(--mm-panel)' } : segWrapStyle}>
       {items.map(it => {
         const on = value === it.key

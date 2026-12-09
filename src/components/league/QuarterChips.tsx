@@ -43,7 +43,7 @@ export function QuarterChips({
   return (
     // 하나만 고르는 분기 = 칸이 맞붙은 판(2026-12-07 운영진 — 여러 개 고르는 팀 칩과 모양이 같아 헷갈렸다).
     // 리더보드의 평균/누적·순위 범위 스위치와 같은 판 모양 · 늘 한 줄.
-    <div role="group" aria-label="분기" className="mm-seg w-full sm:w-auto gap-px overflow-hidden"
+    <div role="group" aria-label="분기" className="mm-seg w-full sm:w-auto gap-px overflow-hidden mm-joined"
       style={{ background: 'var(--mm-rule)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
       {chip('all', allLabel)}
       {quarters.map(q => chip(q.id, q.label, q.isCurrent))}

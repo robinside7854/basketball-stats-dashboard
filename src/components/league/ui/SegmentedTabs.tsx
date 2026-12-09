@@ -79,8 +79,8 @@ export default function SegmentedTabs<K extends string>({
         aria-label={ariaLabel}
         onKeyDown={onKeyDown}
         // 스탯 서브탭(LeagueGroupTabs)과 같은 맞붙은 판(2026-12-08 운영진 「같은 기능은 같은 모양」 — 크림 트랙 위 노란 칸이었다)
-        className={`${fullWidth ? 'flex w-full min-w-max' : 'inline-flex'} items-stretch gap-px overflow-hidden`}
-        style={{ background: 'var(--mm-rule)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', boxShadow: 'var(--mm-shadow-sm)' }}
+        className={`${fullWidth ? 'flex w-full min-w-max' : 'inline-flex'} items-stretch gap-px overflow-hidden mm-joined`}
+        style={{ background: 'var(--mm-rule)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
       >
         {items.map(t => {
           const on = t.key === value

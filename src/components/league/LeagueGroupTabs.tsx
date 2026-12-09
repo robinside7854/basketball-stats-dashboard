@@ -11,8 +11,8 @@ export type LeagueGroupTab = { href: string; label: string; active: boolean }
 export default function LeagueGroupTabs({ tabs }: { tabs: LeagueGroupTab[] }) {
   return (
     <nav className="mb-4 lg:mb-5" aria-label="섹션 서브 메뉴">
-      <div className="inline-grid grid-flow-col auto-cols-fr gap-px overflow-hidden w-full sm:w-auto"
-        style={{ background: 'var(--mm-rule)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', boxShadow: 'var(--mm-shadow-sm)' }}>
+      <div className="inline-grid grid-flow-col auto-cols-fr gap-px overflow-hidden mm-joined w-full sm:w-auto"
+        style={{ background: 'var(--mm-rule)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
         {tabs.map(t => (
           <Link key={t.href} href={t.href}
             aria-current={t.active ? 'page' : undefined}
