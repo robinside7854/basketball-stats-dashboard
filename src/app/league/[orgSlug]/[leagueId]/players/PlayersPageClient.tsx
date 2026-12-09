@@ -9,7 +9,9 @@
 import { teamChipName } from '@/lib/league/teamShortName'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
-import { BadgeCheck, Check, ChevronDown, ChevronUp, Download, Loader2, SlidersHorizontal, Pencil, Plus, Search, Upload, UserX, Users } from 'lucide-react'
+import { BadgeCheck, Check, ChevronDown, Download, Loader2, SlidersHorizontal, Pencil, Plus, Search, Upload, UserX, Users } from 'lucide-react'
+import SlideMark from '@/components/league/ui/SlideMark'
+import Fold from '@/components/league/ui/Fold'
 import dynamic from 'next/dynamic'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
@@ -219,12 +221,13 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
                   <span className="flex-1 min-w-0 text-xs font-semibold break-keep" style={{ color: 'var(--mm-ink-soft)' }}>
                     {summary.map((t, i) => <Fragment key={i}>{i > 0 ? ' · ' : ''}<span className="whitespace-nowrap">{t}</span></Fragment>)}
                   </span>
-                  {filterOpen ? <ChevronUp size={18} aria-hidden className="shrink-0" /> : <ChevronDown size={18} aria-hidden className="shrink-0" />}
+                  <ChevronDown size={18} aria-hidden className={`shrink-0 transition-transform duration-200 motion-reduce:transition-none ${filterOpen ? 'rotate-180' : ''}`} />
                 </button>
-                {filterOpen && (<>
+                <Fold open={filterOpen} className="space-y-2">
                   <div className="flex items-center gap-2">
                     <span className={ROW_LABEL} aria-hidden>정렬</span>
-                    <div role="group" aria-label="정렬" className="mm-seg w-full sm:w-auto gap-px overflow-hidden" style={panelWrap}>
+                    <div role="group" aria-label="정렬" className="mm-seg w-full sm:w-auto gap-px overflow-hidden mm-slide" style={panelWrap}>
+                      <SlideMark />
                       {ORDERS.map(o => (
                         <button key={o.key} type="button" aria-pressed={order === o.key}
                           onClick={() => { track('roster_click', { what: `sort_${o.key}` }); setOrder(o.key) }}
@@ -254,7 +257,7 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
                       필터 풀기
                     </button>
                   )}
-                </>)}
+                </Fold>
               </div>
             )
           })()}

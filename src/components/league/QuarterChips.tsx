@@ -1,3 +1,4 @@
+import SlideMark from '@/components/league/ui/SlideMark'
 // 리그 스탯 계열 화면(리더보드·어워즈·팀순위)이 각자 그리던 분기 칩을 하나로 모은 것.
 // 세 화면의 크기·문구·현재 분기 표시가 제각각이라 같은 선택(공유 컨텍스트)이 다른 컨트롤처럼 보였다.
 export type QuarterChipItem = { id: string; label: string; isCurrent?: boolean }
@@ -43,8 +44,9 @@ export function QuarterChips({
   return (
     // 하나만 고르는 분기 = 칸이 맞붙은 판(2026-12-07 운영진 — 여러 개 고르는 팀 칩과 모양이 같아 헷갈렸다).
     // 리더보드의 평균/누적·순위 범위 스위치와 같은 판 모양 · 늘 한 줄.
-    <div role="group" aria-label="분기" className="mm-seg w-full sm:w-auto gap-px overflow-hidden mm-joined"
+    <div role="group" aria-label="분기" className="mm-seg w-full sm:w-auto gap-px overflow-hidden mm-joined mm-slide"
       style={{ background: 'var(--mm-rule)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
+      <SlideMark />
       {chip('all', allLabel)}
       {quarters.map(q => chip(q.id, q.label, q.isCurrent))}
     </div>

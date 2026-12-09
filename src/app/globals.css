@@ -1173,3 +1173,19 @@ html.mm-draft-focus .mm-rec-nopad { padding-bottom: env(safe-area-inset-bottom, 
   border-top-right-radius: calc(var(--mm-radius-ctl) - 1px);
   border-bottom-right-radius: calc(var(--mm-radius-ctl) - 1px);
 }
+
+/* ── 반응성 개선(2026-12-09 운영진) ─────────────────────────────────────────
+   ② 맞붙은 판의 고른 칸이 미끄러져 옮겨 간다 — SlideMark.tsx. 준비되면 칸 바탕을 비우고 남색 칸이 밑을 지난다.
+      칸 사이 가는 선은 칸 왼쪽 그림자로 다시 긋는다(바탕색 선은 판 바탕이 크림이 되며 사라지므로).
+   ④ 펼치기·접기 — Fold.tsx. 높이(0fr→1fr)와 흐림을 0.2초. 동작 줄이기 기기에서는 움직이지 않는다. */
+.mm-slide { position: relative; isolation: isolate; }
+.mm-slide-mark { position: absolute; left: 0; top: 0; border-radius: 0 !important; width: 0; height: 0; opacity: 0; z-index: 0; pointer-events: none; background: var(--mm-ink); }
+.mm-slide-mark[data-moving] { transition: transform 200ms var(--mm-ease-out), width 200ms var(--mm-ease-out), height 200ms var(--mm-ease-out); }
+.mm-slide[data-slide-ready] { background: var(--mm-panel) !important; }
+.mm-slide[data-slide-ready] > :not(.mm-slide-mark) { background: transparent !important; position: relative; z-index: 1; transition: color 200ms var(--mm-ease-out); }
+.mm-slide[data-slide-ready] > :not(.mm-slide-mark) ~ :not(.mm-slide-mark) { box-shadow: -1px 0 0 var(--mm-rule); }
+.mm-fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 220ms var(--mm-ease-out), opacity 180ms var(--mm-ease-out); }
+.mm-fold[data-open="true"] { grid-template-rows: 1fr; opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .mm-slide-mark[data-moving], .mm-slide[data-slide-ready] > :not(.mm-slide-mark), .mm-fold { transition: none; }
+}

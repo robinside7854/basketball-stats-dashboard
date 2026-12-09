@@ -4,6 +4,8 @@ import { useOpenPlayerCard } from '@/contexts/PlayerCardContext'
 import { Fragment, useState, useEffect, useMemo, useRef, Suspense } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
 import { Trophy, TrendingUp, ChevronUp, ChevronDown, RotateCw, SlidersHorizontal, ArrowDownWideNarrow, ArrowUpNarrowWide, Check } from 'lucide-react'
+import SlideMark from '@/components/league/ui/SlideMark'
+import Fold from '@/components/league/ui/Fold'
 import StatsSkeleton from '@/components/league/stats/StatsSkeleton'
 
 // 선수 비교(PlayerCompareModal)·용어 시트(StatsGlossarySheet)·「슈팅」 모드는 2026-11-02 운영진 결정으로 뺐다
@@ -275,6 +277,15 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     if (nav) ro.observe(nav)
     return () => ro.disconnect()
   }, [])
+  // 종목·평균/누적·범위·방향을 바꾸면 목록이 잠깐 흐려졌다가 새 순서로 나타난다(2026-12-09 운영진 — 반응성 개선 ③).
+  //   CSS 움직임 하나(0.2초) · 목록을 다시 그리지 않는다 · 동작 줄이기 기기에서는 없음. 처음 열 때는 안 한다.
+  const fadeFirst = useRef(true)
+  useEffect(() => {
+    if (fadeFirst.current) { fadeFirst.current = false; return }
+    const el = listRef.current
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    el.animate?.([{ opacity: 0.35, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
+  }, [sortKey, sortDir, viewMode, rankScope, posGroup])
   // 종목을 바꾸면 목록 머리로 간다 — 머리가 이미 화면 위쪽 절반 안이면 움직이지 않는다
   //   (2026-12-05 운영진: TOP 3 사진 칸을 없애고 목록이 1위부터 — 종전엔 TOP 3 로 갔다)
   function scrollToList() {
@@ -693,7 +704,8 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   const switchBtnCls = 'min-h-11 px-1 text-sm font-bold whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--mm-yellow-strong)]'
   // 하루 평균 / 누적 — 표 머리에 있어 바꾸려면 다시 올라와야 했다(2026-12-04 운영진) → 종목과 같은 상자로
   const viewToggle = (
-    <div role="group" aria-label="하루 평균 또는 누적" className="mm-seg-full gap-px overflow-hidden" style={panelWrap}>
+    <div role="group" aria-label="하루 평균 또는 누적" className="mm-seg-full gap-px overflow-hidden mm-slide" style={panelWrap}>
+      <SlideMark />
       {(['avg', 'total'] as ViewMode[]).map(m => (
         <button key={m} type="button" aria-pressed={viewMode === m}
           onClick={() => {
@@ -710,7 +722,8 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     </div>
   )
   const scopeSwitch = (
-    <div role="group" aria-label="순위 범위" className="mm-seg-full gap-px overflow-hidden" style={panelWrap}>
+    <div role="group" aria-label="순위 범위" className="mm-seg-full gap-px overflow-hidden mm-slide" style={panelWrap}>
+      <SlideMark />
       {scopeOpts.map(o => {
         const on = scopeValue === o.v
         return (
@@ -785,9 +798,9 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
           <span className="flex-1 min-w-0 text-xs font-semibold break-keep" style={{ color: 'var(--mm-ink-soft)' }}>
             {filterSummary.map((t, i) => <Fragment key={i}>{i > 0 ? ' · ' : ''}<span className="whitespace-nowrap">{t}</span></Fragment>)}
           </span>
-          {filterOpen ? <ChevronUp size={18} aria-hidden className="shrink-0" /> : <ChevronDown size={18} aria-hidden className="shrink-0" />}
+          <ChevronDown size={18} aria-hidden className={`shrink-0 transition-transform duration-200 motion-reduce:transition-none ${filterOpen ? 'rotate-180' : ''}`} />
         </button>
-        {filterOpen && (<>
+        <Fold open={filterOpen} className="space-y-3">
         {/* 1줄: 분기 선택 */}
         {/* 분기 고르기 — 아직 시작 안 한 분기는 빼고(2026-12-04 운영진 「27.1Q 때문에 칸이 좁다」),
             해가 둘 이상이면 시즌을 먼저 고른다(선수 카드와 같은 방식). */}
@@ -843,7 +856,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
           )
         })()}
         {sortControls}
-        </>)}
+        </Fold>
       </SectionCard>
 
       {loading ? (

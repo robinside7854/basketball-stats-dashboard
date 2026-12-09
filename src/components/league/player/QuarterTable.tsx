@@ -8,14 +8,17 @@ import type { QuarterTableKey, QuarterTableRow } from '@/lib/stats/quarterTable'
 // (2026-11-08) 분기 칸 — 폰에서 「26.3Q」가 두 줄로 꺾여 칸을 넓히고 줄바꿈을 막았다(w-14 · nowrap).
 // wide = 폰(<640px)에서는 감추는 칸 — 9칸이면 폰 폭에서 숫자가 칸을 넘친다(2026-11-03 가로 스크롤 금지)
 const COLS: { key: QuarterTableKey; label: string; pct?: boolean; int?: boolean; wide?: boolean }[] = [
-  { key: 'gp',      label: '출전일', int: true },
+  // 출전은 폰에서 분기 이름 아래 작은 글씨로 옮긴다(2026-12-09 — 턴오버 칸을 넣으며 폰 칸이 좁아졌다)
+  { key: 'gp',      label: '출전', int: true, wide: true },
   { key: 'ppg',     label: '득점' },
   { key: 'rpg',     label: '리바' },
   { key: 'apg',     label: '어시' },
   { key: 'spg',     label: '스틸', wide: true },
   { key: 'bpg',     label: '블록', wide: true },
-  { key: 'fg_pct',  label: '야투율', pct: true },
-  { key: 'fg3_pct', label: '3점률', pct: true },
+  // 턴오버(2026-12-09 운영진) — 폰에도 보인다. 적을수록 좋아 굵게 = 그 분기 가장 적은 선수.
+  { key: 'topg',    label: '턴오버' },
+  { key: 'fg_pct',  label: '야투%', pct: true },
+  { key: 'fg3_pct', label: '3점%', pct: true },
 ]
 
 /**
@@ -24,7 +27,7 @@ const COLS: { key: QuarterTableKey; label: string; pct?: boolean; int?: boolean;
  */
 export type QuarterTotal = {
   avg: QuarterTableRow
-  sums: { gp: number; pts: number; reb: number; ast: number; stl: number; blk: number; fgm: number; fga: number; fg3m: number; fg3a: number }
+  sums: { gp: number; pts: number; reb: number; ast: number; stl: number; blk: number; tov?: number; fgm: number; fga: number; fg3m: number; fg3a: number }
 }
 
 // 성공률의 「%」는 폰(<640px)에서 감춘다 — 칸이 좁아 「45.5 / %」 두 줄로 꺾였다(2026-11-08). 머리글이 이미 「야투율」이다.
@@ -37,14 +40,15 @@ export default function QuarterTable({ rows, total }: { rows: QuarterTableRow[];
   const sumCells: Record<QuarterTableKey, string> | null = total ? {
     gp: String(total.sums.gp),
     ppg: String(total.sums.pts), rpg: String(total.sums.reb), apg: String(total.sums.ast),
-    spg: String(total.sums.stl), bpg: String(total.sums.blk),
+    spg: String(total.sums.stl), bpg: String(total.sums.blk), topg: total.sums.tov == null ? '–' : String(total.sums.tov),
     fg_pct: `${total.sums.fgm}/${total.sums.fga}`, fg3_pct: `${total.sums.fg3m}/${total.sums.fg3a}`,
   } : null
   return (
-    <div className="px-5 py-4">
+    <div className="px-3 sm:px-5 py-4">
       <p className="t-label font-black mb-1" style={{ color: 'var(--mm-yellow-strong)' }}>분기별 기록</p>
       <p className="text-xs mb-3" style={{ color: 'var(--mm-muted)' }}>
-        하루 평균 · <b style={{ color: 'var(--mm-ink)' }}>굵은 글씨</b> = 그 분기 리그 최고(출전일이 열린 날의 30% 이상인 선수 중)
+        하루 평균. <b style={{ color: 'var(--mm-ink)' }}>굵은 글씨</b> = 그 분기 리그 최고.
+        <br />턴오버는 가장 적은 선수가 최고.
       </p>
       <div>
         <table className="mm-fit">
@@ -53,7 +57,7 @@ export default function QuarterTable({ rows, total }: { rows: QuarterTableRow[];
             <tr style={{ borderBottom: '1px solid var(--mm-rule)' }}>
               <th scope="col" className="t-th text-left w-14 sm:w-16" style={{ color: 'var(--mm-muted)' }}>분기</th>
               {COLS.map(c => (
-                <th key={c.key} scope="col" className={`t-th text-right ${c.wide ? 'hidden sm:table-cell' : ''}`} style={{ color: 'var(--mm-muted)' }}>{c.label}</th>
+                <th key={c.key} scope="col" className={`t-th text-right ${c.wide ? 'hidden sm:table-cell' : ''} ${c.pct ? 'w-12 sm:w-20' : ''}`} style={{ color: 'var(--mm-muted)' }}>{c.label}</th>
               ))}
             </tr>
           </thead>
@@ -62,6 +66,7 @@ export default function QuarterTable({ rows, total }: { rows: QuarterTableRow[];
               <tr key={r.quarter_id} style={{ borderBottom: '1px solid var(--mm-rule)' }} className="last:border-0">
                 <th scope="row" className="t-td text-left pr-2 font-bold" style={{ color: 'var(--mm-ink-soft)', background: 'var(--mm-panel)', whiteSpace: 'nowrap' }}>
                   {r.label}
+                  <span className="sm:hidden block text-[12px] font-semibold tabular-nums" style={{ color: 'var(--mm-muted)' }}>{r.values.gp ?? 0}일</span>
                 </th>
                 {COLS.map(c => {
                   const v = r.values[c.key]
@@ -88,6 +93,7 @@ export default function QuarterTable({ rows, total }: { rows: QuarterTableRow[];
               <tr style={{ borderTop: '2px solid var(--mm-ink)' }}>
                 <th scope="row" className="t-td text-left pr-2 font-black" style={{ color: 'var(--mm-ink)', background: 'var(--mm-panel)' }}>
                   전체<span className="sr-only"> 기간 하루 평균</span>
+                  <span className="sm:hidden block text-[12px] font-semibold tabular-nums" style={{ color: 'var(--mm-muted)' }}>{total.sums.gp}일</span>
                 </th>
                 {COLS.map(c => {
                   const best = total.avg.best.includes(c.key)

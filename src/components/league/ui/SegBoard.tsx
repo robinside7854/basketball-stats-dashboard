@@ -3,6 +3,7 @@
 // 리더보드의 분기·평균/누적·순위 범위 판과 같은 모양 — 고른 칸 남색 바탕, 나머지 크림.
 // 고르기 상자(<select>)를 새로 만들지 말고 이걸 쓴다. 칸이 많으면 wrap 으로 줄을 넘긴다(가로 밀기 없음).
 import type { ReactNode } from 'react'
+import SlideMark from './SlideMark'
 
 export type SegItem<K extends string> = { key: K; label: ReactNode; title?: string; disabled?: boolean; dot?: boolean }
 
@@ -32,8 +33,9 @@ export function SegBoard<K extends string>({
     : full ? 'mm-seg-full' : 'mm-seg'
   return (
     // 여러 줄(wrap)일 때는 칸 테두리(outline)로 선을 긋는다 — 바탕색으로 선을 내면 마지막 줄 빈자리가 선 색으로 칠해졌다.
-    <div role="group" aria-label={ariaLabel} className={`${layout} gap-px overflow-hidden ${wrap ? '' : 'mm-joined'} ${className}`}
+    <div role="group" aria-label={ariaLabel} className={`${layout} gap-px overflow-hidden ${wrap ? '' : 'mm-joined mm-slide'} ${className}`}
       style={wrap ? { ...segWrapStyle, background: 'var(--mm-panel)' } : segWrapStyle}>
+      {!wrap && <SlideMark />}
       {items.map(it => {
         const on = value === it.key
         return (

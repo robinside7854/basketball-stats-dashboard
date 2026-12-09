@@ -10,11 +10,12 @@
 //   · 「리그 최고」 = 그 분기 자격 선수(열린 날의 30% 이상 출전 — 선수 카드 순위와 같은 기준) 중 최댓값.
 //     성공률은 eligibility.ts 최소 시도(하루 평균 × 출전일)를 채운 선수끼리만. 출전일은 자격 없이 전원 중 최댓값.
 //     이 선수가 그 최댓값과 같고(동점 포함) 자격을 채웠으면 굵게.
+//   · 턴오버(topg, 2026-12-09 운영진)는 적을수록 좋다 — 자격 선수 중 최솟값이면 굵게(0 포함).
 
 import type { PlayerStat } from '@/types/league'
 import { meetsAttemptMin, leagueMinRounds } from './eligibility'
 
-export const QUARTER_TABLE_KEYS = ['gp', 'ppg', 'rpg', 'apg', 'spg', 'bpg', 'fg_pct', 'fg3_pct'] as const
+export const QUARTER_TABLE_KEYS = ['gp', 'ppg', 'rpg', 'apg', 'spg', 'bpg', 'topg', 'fg_pct', 'fg3_pct'] as const
 export type QuarterTableKey = typeof QUARTER_TABLE_KEYS[number]
 
 export interface QuarterTableRow {
@@ -67,8 +68,18 @@ export function buildQuarterRow(
   for (const key of QUARTER_TABLE_KEYS) {
     const mine = valueOf(me, key)
     values[key] = mine
-    if (mine === null || mine <= 0) continue
+    if (mine === null) continue
     const pool = key === 'gp' ? players : (meQualified ? qualified : [])
+    if (key === 'topg') {
+      let min = Infinity
+      for (const p of pool) {
+        const v = valueOf(p, key)
+        if (v !== null && v < min) min = v
+      }
+      if (min < Infinity && mine <= min) best.push(key)
+      continue
+    }
+    if (mine <= 0) continue
     let max = -Infinity
     for (const p of pool) {
       const v = valueOf(p, key)

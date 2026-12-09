@@ -884,6 +884,6 @@ function quarterTotalFrom(res: Awaited<ReturnType<typeof loadPeriodStats>>, play
   if (!avg || !me) return null
   return {
     avg: { ...avg, label: '전체' },
-    sums: { gp: me.gp, pts: me.pts, reb: me.reb, ast: me.ast, stl: me.stl, blk: me.blk, fgm: me.fgm, fga: me.fga, fg3m: me.fg3m, fg3a: me.fg3a },
+    sums: { gp: me.gp, pts: me.pts, reb: me.reb, ast: me.ast, stl: me.stl, blk: me.blk, tov: me.tov, fgm: me.fgm, fga: me.fga, fg3m: me.fg3m, fg3a: me.fg3a },
   }
 }

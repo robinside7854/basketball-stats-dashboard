@@ -1,4 +1,5 @@
 'use client'
+import Fold from '@/components/league/ui/Fold'
 import { SegBoard } from '@/components/league/ui/SegBoard'
 import { teamChipName } from '@/lib/league/teamShortName'
 import { useOpenPlayerCard } from '@/contexts/PlayerCardContext'
@@ -421,9 +422,9 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                         onClick={() => { if (!standingsOpen) track('boxscore_fold', { what: 'standings' }); setStandingsOpen(!standingsOpen) }}
                         className="mm-press cursor-pointer inline-flex items-center gap-1 min-h-11 text-xs font-bold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]" style={{ color: 'var(--mm-ink-soft)' }}>
                         <span className="whitespace-nowrap">{quarterStandings.label} 누적 순위 보기</span>
-                        <ChevronDown size={14} aria-hidden className={`transition-transform ${standingsOpen ? 'rotate-180' : ''}`} />
+                        <ChevronDown size={14} aria-hidden className={`transition-transform duration-200 motion-reduce:transition-none ${standingsOpen ? 'rotate-180' : ''}`} />
                       </button>
-                      {standingsOpen && (<>
+                      <Fold open={standingsOpen}>
                       <p className="text-xs mb-1.5" style={{ color: 'var(--mm-muted)' }}>이날까지 {quarterStandings.days}일</p>
                   <ol className="overflow-hidden" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
                     {withRanks(quarterStandings.teams).map(({ row: t, rank }, i) => {
@@ -449,7 +450,7 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                       )
                     })}
                   </ol>
-                      </>)}
+                      </Fold>
                     </div>
                   )}
                 </div>
@@ -626,10 +627,10 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                   {/* 「펼치기」는 제목 바로 옆 — 오른쪽 끝에 두면 PC 에서 오른쪽 아래 떠 있는 「폰 알림 켜기」 카드·「맨 위로」 단추가 덮었다(2026-12-08) */}
                   <span className="inline-flex items-center gap-1 text-xs font-bold whitespace-nowrap underline underline-offset-4" style={{ color: 'var(--mm-ink-soft)' }}>
                     <span>{compareOpen ? '접기' : '펼치기'}</span>
-                    <ChevronDown size={16} aria-hidden className={`transition-transform ${compareOpen ? 'rotate-180' : ''}`} />
+                    <ChevronDown size={16} aria-hidden className={`transition-transform duration-200 motion-reduce:transition-none ${compareOpen ? 'rotate-180' : ''}`} />
                   </span>
                 </button>
-                {compareOpen && <div className="mt-2"><TeamComparePanel games={games} /></div>}
+                <Fold open={compareOpen}><div className="pt-2"><TeamComparePanel games={games} /></div></Fold>
               </section>
             </div>
           )}
