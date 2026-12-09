@@ -47,10 +47,10 @@ const REVEAL_STEP = 12
 //   종전엔 누적으로 바꾸면 정렬이 하루 평균 열(ppg)에 남아, 고르기 칸은 「출전 순」, TOP 5 머리에는 「(ppg)」가 보였다.
 const AVG_TO_TOTAL: Partial<Record<SortKey, SortKey>> = {
   ppg: 'pts', rpg: 'reb', apg: 'ast', spg: 'stl', bpg: 'blk', fg_pct: 'fgm', fg3_pct: 'fg3m', ft_pct: 'ftm',
-  orp: 'oreb', drp: 'dreb', topg: 'tov', fbpg: 'fb_pts', fgapg: 'fga',
+  orp: 'oreb', drp: 'dreb', topg: 'tov', fbpg: 'fb_pts', fgapg: 'fga', fg3apg: 'fg3a',
 }
 const TOTAL_TO_AVG: Partial<Record<SortKey, SortKey>> = Object.fromEntries(Object.entries(AVG_TO_TOTAL).map(([a, t]) => [t, a]))
-type SortKey = 'ppg'|'rpg'|'orp'|'drp'|'apg'|'spg'|'bpg'|'topg'|'fg_pct'|'fg3_pct'|'ft_pct'|'efg_pct'|'gp'|'pts'|'reb'|'oreb'|'dreb'|'ast'|'stl'|'blk'|'tov'|'fgm'|'fg3m'|'ftm'|'minutes_est'|'fbpg'|'fb_pts'|'tov_pct'|'dd2'|'td3'|'fgapg'|'fga'
+type SortKey = 'ppg'|'rpg'|'orp'|'drp'|'apg'|'spg'|'bpg'|'topg'|'fg_pct'|'fg3_pct'|'ft_pct'|'efg_pct'|'gp'|'pts'|'reb'|'oreb'|'dreb'|'ast'|'stl'|'blk'|'tov'|'fgm'|'fg3m'|'ftm'|'minutes_est'|'fbpg'|'fb_pts'|'tov_pct'|'dd2'|'td3'|'fgapg'|'fga'|'fg3apg'|'fg3a'
 
 // 슛 분포 — 막대 없이 글자로만(2026-10-25 운영진: 막대가 화면을 복잡하게 만든다).
 function IneligibleTag() {
@@ -75,10 +75,11 @@ function SortHeader({ label, active, dir, onSort }: { label: string; active: boo
     <button
       type="button"
       onClick={onSort}
-      className="inline-flex items-center justify-center w-full min-h-6 whitespace-nowrap cursor-pointer select-none bg-transparent border-0 p-0 [font:inherit] text-inherit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+      className="inline-flex flex-wrap items-center justify-center w-full min-h-6 text-center break-keep cursor-pointer select-none bg-transparent border-0 p-0 [font:inherit] text-inherit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
       style={{ borderRadius: 4 }}
     >
-      {label}
+      {/* 좁은 칸(1024 「3점 시도」)은 띄어쓰기에서만 두 줄로 — 칸 밖으로 넘치지 않게(2026-12-09) */}
+      <span className="break-keep">{label}</span>
       {active
         ? (dir === 'desc' ? <ChevronDown size={14} className="ml-0.5 shrink-0" aria-hidden /> : <ChevronUp size={14} className="ml-0.5 shrink-0" aria-hidden />)
         : null /* 고르지 않은 열은 표시 없음(2026-12-03 — 머리글이 두 줄로 밀렸다) */}
@@ -415,6 +416,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   const lowAttempts = (p: PlayerStat, k: PctStatKey | null) => k != null && !meetsAttemptMin(p, k)
   const sortNum = (p: PlayerStat): number => sortKey === 'fgapg'
     ? (p.gp > 0 ? p.fga / p.gp : 0)
+    : sortKey === 'fg3apg' ? (p.gp > 0 ? p.fg3a / p.gp : 0)
     : ((p[sortKey as keyof PlayerStat] as number) ?? 0)
   const filtered = (showAll ? [...eligible, ...ineligible] : eligible)
     .sort((a, b) => {
@@ -461,6 +463,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     { key: 'td3', label: '트리플더블', term: '트리플더블', more: true },
     // 야투 시도(하루 평균 = 시도 ÷ 출전일) — 많이 던지는 순(2026-12-09 운영진)
     { key: 'fgapg', label: '야투 시도', term: '야투 시도', more: true },
+    { key: 'fg3apg', label: '3점 시도', term: '3점 시도', more: true },
     // (2026-11-03 운영진) 공리·수리·턴오버는 기본으로 보이고, 유효야투(eFG)는 「고급」으로. 「더 보기」 접힘 열은 없다.
   ]
   const TOTAL_COLS: BasicCol[] = [
@@ -475,6 +478,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     { key: 'dd2', label: '더블더블', term: '더블더블', more: true },
     { key: 'td3', label: '트리플더블', term: '트리플더블', more: true },
     { key: 'fga', label: '야투 시도', term: '야투 시도', more: true },
+    { key: 'fg3a', label: '3점 시도', term: '3점 시도', more: true },
   ]
 
   // 노출 상한 적용 — 세 모드가 **같은 visibleCount** 를 쓴다. 모드마다 따로 두면
@@ -503,6 +507,8 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     if (key === 'td3') return String(p.td3 ?? 0)
     if (key === 'fbpg') return fmt1(p.fbpg ?? (p.gp > 0 ? (p.fb_pts ?? 0) / p.gp : 0))
     if (key === 'fgapg') return fmt1(p.gp > 0 ? p.fga / p.gp : 0)
+    if (key === 'fg3apg') return fmt1(p.gp > 0 ? p.fg3a / p.gp : 0)
+    if (key === 'fg3a') return String(p.fg3a)
     if (viewMode === 'avg') {
       if (key === 'gp') return String(p.gp)
       if (key === 'fg_pct')  return p.fga  > 0 ? `${fmt1(p.fg_pct)}%`  : '—'
@@ -561,6 +567,8 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
       : sortKey === 'fbpg' ? `누적 ${p.fb_pts ?? 0}점`
       : sortKey === 'fgapg' ? `누적 ${p.fga}개`
       : sortKey === 'fga' ? `성공 ${p.fgm}`
+      : sortKey === 'fg3apg' ? `누적 ${p.fg3a}개`
+      : sortKey === 'fg3a' ? `성공 ${p.fg3m}`
       : sortKey === 'efg_pct' ? `야투 ${p.fgm}/${p.fga}` : undefined
     return (
       <MobileStatCard key={opts.key ?? p.player_id} rank={low ? null : rank} p={p} ineligible={isIneligible(p)} lowAttempts={low}
@@ -740,7 +748,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   // 종목 고르기 = 칩 격자 · 순위 범위 = 세 칸 스위치(2026-12-04 운영진 — 드롭다운·방향 단추 지양).
   //   폰 4칸×2줄(주요 8개) + 「더 보기」(자유투·속공·더블더블·유효 야투율) · PC 는 12개 한 번에.
   //   고르면 아래 목록이 그 종목 1위부터 바뀐다(화면 밖이면 목록 머리로 스크롤).
-  const EXTRA_KEYS = new Set<string>(['ft_pct', 'ftm', 'fbpg', 'fb_pts', 'dd2', 'td3', 'fgapg', 'fga'])
+  const EXTRA_KEYS = new Set<string>(['ft_pct', 'ftm', 'fbpg', 'fb_pts', 'dd2', 'td3', 'fgapg', 'fga', 'fg3apg', 'fg3a'])
   const sortCols = ALL_COLS.filter(c => c.key !== 'gp')
   const mainCols = sortCols.filter(c => !EXTRA_KEYS.has(c.key))
   const extraCols = sortCols.filter(c => EXTRA_KEYS.has(c.key))
@@ -818,7 +826,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
           {viewToggle}
           {scopeSwitch}
         </div>
-        <div role="group" aria-label="종목" className="grid grid-cols-4 gap-px overflow-hidden lg:grid-cols-7 xl:grid-cols-13" style={{ ...panelWrap, background: 'var(--mm-panel)' }}>
+        <div role="group" aria-label="종목" className="grid grid-cols-4 gap-px overflow-hidden lg:grid-cols-7 xl:grid-cols-14" style={{ ...panelWrap, background: 'var(--mm-panel)' }}>
           {mainCols.map(catBtn)}
           {/* PC 는 넉넉해 「더 보기」 없이 다 보인다 */}
           {extraCols.map(c => <span key={c.key} className="hidden lg:contents">{catBtn(c)}</span>)}
@@ -826,7 +834,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
         {extraCols.length > 0 && (
           <div className="lg:hidden">
             {extraShown ? (
-              <div role="group" aria-label="그 밖의 종목" className="grid grid-cols-3 gap-px overflow-hidden sm:grid-cols-5" style={{ ...panelWrap, background: 'var(--mm-panel)' }}>{extraCols.map(catBtn)}</div>
+              <div role="group" aria-label="그 밖의 종목" className="grid grid-cols-3 gap-px overflow-hidden sm:grid-cols-6" style={{ ...panelWrap, background: 'var(--mm-panel)' }}>{extraCols.map(catBtn)}</div>
             ) : (
               <button type="button" onClick={() => setExtraOpen(true)} aria-expanded={false}
                 className="w-full min-h-11 text-xs font-bold cursor-pointer break-keep underline underline-offset-4"
