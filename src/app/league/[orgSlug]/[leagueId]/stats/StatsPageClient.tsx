@@ -559,8 +559,26 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
         items={items}
         onBigTap={(sortKey === 'fg_pct' || sortKey === 'fgm') ? () => setShotOpen(o => !o) : undefined}
         bigOpen={shotOpen}
-        footer={(sortKey === 'fg_pct' || sortKey === 'fgm') && shotOpen
-          ? <div className="mt-3" onClick={e => e.stopPropagation()}>{shotBox(p)}</div> : undefined}
+        footer={(sortKey === 'fg_pct' || sortKey === 'fgm')
+          ? (shotOpen ? <div className="mt-3" onClick={e => e.stopPropagation()}>{shotBox(p)}</div> : undefined)
+          // 다른 종목으로 정렬할 때도 카드 맨 아래 「야투율」 한 줄을 누르면 슛 종류가 펼쳐진다(2026-12-09 운영진)
+          : (
+            <div className="mt-2.5 pt-1" style={{ borderTop: '1px solid var(--mm-rule)' }} onClick={e => e.stopPropagation()}>
+              <button type="button" onClick={() => setShotOpen(o => !o)} aria-expanded={shotOpen} data-no-press
+                className="w-full min-h-11 flex items-center gap-2 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]">
+                <span className="text-xs font-medium whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>야투율</span>
+                <span className="t-num text-[15px] font-black whitespace-nowrap underline decoration-dotted underline-offset-4" style={{ color: 'var(--mm-ink)' }}>
+                  {p.fga > 0 ? `${fmt1(p.fg_pct)}%` : '—'}
+                </span>
+                <span className="text-[12px] font-semibold tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{p.fgm}/{p.fga}</span>
+                <span className="ml-auto inline-flex items-center gap-0.5 text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
+                  슛 종류
+                  <ChevronDown size={16} aria-hidden className={`transition-transform duration-200 motion-reduce:transition-none ${shotOpen ? 'rotate-180' : ''}`} />
+                </span>
+              </button>
+              {shotOpen && <div className="mt-1">{shotBox(p)}</div>}
+            </div>
+          )}
         onOpen={() => setQuickViewPlayer({ id: p.player_id, name: p.name })} />
     )
   }
