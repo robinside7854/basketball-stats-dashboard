@@ -612,15 +612,23 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
           {/* 우측 액션 (기본 상태에서는 flex-1 로 밀림) */}
           <div className={`flex items-center gap-1 shrink-0 ${heroOutOfView ? '' : 'ml-auto'}`}>
           {isEditMode && (
-            // 편집 = 닫기(X)와 같은 모양의 연필 아이콘만(2026-12-06 운영진 — 상자·글자가 어색했다). 켜지면 노란 글씨
+            // 편집 = 작은 색 채운 칩(2026-12-10 운영진 — 테두리가 바깥으로 삐져 보였다). 누르는 자리는 44 그대로, 보이는 칩만 작게. 켜지면 노란 칩
             <button
               onClick={() => setShowEditPanel(v => !v)}
               aria-label={showEditPanel ? '편집 닫기' : '선수 정보 편집'}
               aria-pressed={showEditPanel}
-              className="rounded-[var(--mm-radius-ctl)] cursor-pointer transition-colors duration-200 inline-flex items-center justify-center min-h-11 min-w-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1 hover:bg-[color:var(--mm-panel-alt)]"
-              style={{ color: showEditPanel ? 'var(--mm-yellow-strong)' : 'var(--mm-muted)' }}
+              data-no-press
+              className="group cursor-pointer inline-flex items-center justify-center min-h-11 min-w-11 outline-none focus-visible:outline-none"
             >
-              <Pencil size={18} aria-hidden />
+              <span
+                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors duration-200 group-hover:brightness-95 group-active:scale-95 group-focus-visible:ring-2 group-focus-visible:ring-[color:var(--mm-yellow-strong)]"
+                style={showEditPanel
+                  ? { background: 'var(--mm-yellow)', color: 'var(--mm-ink)' }
+                  : { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink)' }}
+              >
+                <Pencil size={13} aria-hidden />
+                편집
+              </span>
             </button>
           )}
           <button
