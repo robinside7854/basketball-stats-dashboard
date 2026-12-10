@@ -172,7 +172,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
   const routeParams = useParams<{ orgSlug?: string; org?: string }>()
   const orgSlug = routeParams?.orgSlug ?? routeParams?.org ?? ''
 
-  // Hero 가 뷰포트 밖으로 나가면 sticky top 에 미니 header (이름+등번호) 표시
+  // Hero 가 뷰포트 밖으로 나가면 sticky top 에 미니 header (사진·이름·포지션·소속 — 2026-12-10) 표시
   const heroRef = useRef<HTMLDivElement>(null)
   const modalScrollRef = useRef<HTMLDivElement>(null)
   const actionBarRef = useRef<HTMLDivElement>(null)
@@ -590,11 +590,22 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
             }`}
             aria-hidden={!heroOutOfView}
           >
-            {player?.number != null && (
-              <span className="font-mono text-xs shrink-0" style={{ color: 'var(--mm-muted)' }}>#{player.number}</span>
-            )}
-            <span className="font-jersey text-sm font-bold truncate" style={{ color: 'var(--mm-ink)' }}>
-              {displayName}
+            {/* (2026-12-10 운영진) 스크롤하면 이름만 남았다 → 사진 · 이름 · 포지션 · 소속 */}
+            <span className="relative w-9 h-9 shrink-0 rounded-full overflow-hidden flex items-center justify-center" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }} aria-hidden>
+              {photoUrl
+                ? <Image src={photoUrl} alt="" fill sizes="36px" className="object-cover object-top" />
+                : <span className="font-jersey text-sm font-black" style={{ color: 'var(--mm-ink)' }}>{Array.from(displayName.trim())[0] ?? ''}</span>}
+            </span>
+            <span className="min-w-0 flex flex-col leading-tight">
+              <span className="flex items-center gap-1.5 min-w-0">
+                <span className="font-jersey text-sm font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{displayName}</span>
+                {positionGroupName && <span className="inline-block px-1.5 py-0.5 text-xs font-black leading-none font-sans rounded-sm whitespace-nowrap" style={MM_POSITION_STYLE}>{positionGroupName}</span>}
+              </span>
+              {!gated && meta.current_team && (
+                <span className="text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>
+                  {meta.current_team.team_name ?? '소속 팀 없음'}{!meta.current_team.is_regular && ' · 비정규'}
+                </span>
+              )}
             </span>
           </div>
 
