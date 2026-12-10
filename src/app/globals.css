@@ -1117,9 +1117,12 @@ html:has(.mm-shell) {
   --mm-yellow-strong: #1B2A4A;
   --mm-yellow-soft: #FBEBB5;
   --mm-black: #1B2A4A;
-  --mm-shadow-sm: 0 3px 0 #B07A44;
-  --mm-shadow-md: 0 4px 0 #9A5A26;
-  --mm-shadow-lg: 0 5px 0 #9A5A26;
+  /* (2026-12-10 운영진) 갈색 그림자 띠 전부 없앰 — 종전 「아래 3~5px 갈색 띠」(0 3px 0 #B07A44 등)가
+     사진·카드·단추 밑 갈색 선·모서리 점으로 보였다. `none` 이 아니라 투명 0 그림자로 둔다 —
+     `var(--mm-shadow-md), 0 0 0 4px …` 처럼 여럿을 잇는 곳에서 `none` 은 선언 전체를 무효로 만든다. 되살리지 말 것. */
+  --mm-shadow-sm: 0 0 #0000;
+  --mm-shadow-md: 0 0 #0000;
+  --mm-shadow-lg: 0 0 #0000;
   color-scheme: light;
 }
 .mm-shell {
