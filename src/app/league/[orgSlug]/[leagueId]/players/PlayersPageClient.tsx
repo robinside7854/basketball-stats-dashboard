@@ -351,7 +351,7 @@ function PhoneTile({ p, rank, att, priority, onOpen }: {
   const initial = p.name.trim().charAt(0) || '?'
   return (
     <button type="button" onClick={onOpen} disabled={!onOpen}
-      className="mm-press w-full h-full flex flex-col overflow-hidden text-left cursor-pointer disabled:cursor-default border border-[color:var(--mm-rule)] shadow-[var(--mm-shadow-sm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+      className="mm-press w-full h-full flex flex-col overflow-hidden text-left cursor-pointer disabled:cursor-default border border-[color:var(--mm-rule)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
       style={{ background: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-ctl)' }}
       aria-label={`${p.name}${rank != null ? ` 출석 ${rank}위` : ''} 선수 카드 열기`}>
       <span className="relative block w-full aspect-square overflow-hidden" style={{ background: 'var(--mm-panel-alt)' }}>
@@ -432,7 +432,7 @@ function PlayerCardTile({ p, gp, rate, total, totalRounds, priority, onOpen, sta
       type="button"
       onClick={onOpen}
       disabled={!onOpen}
-      className="group text-left min-w-0 flex flex-col overflow-hidden cursor-pointer transition-[translate,scale,border-color,box-shadow] duration-200 border border-[color:var(--mm-rule)] hover:-translate-y-0.5 hover:border-[color:var(--mm-yellow-strong)] shadow-[var(--mm-shadow-sm)] hover:shadow-[var(--mm-shadow-md)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[color:var(--mm-yellow-strong)] active:translate-y-0 disabled:cursor-default disabled:hover:translate-y-0 disabled:hover:border-[color:var(--mm-rule)] disabled:hover:shadow-none motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      className="group text-left min-w-0 flex flex-col overflow-hidden cursor-pointer transition-[translate,scale,border-color] duration-200 border border-[color:var(--mm-rule)] hover:-translate-y-0.5 hover:border-[color:var(--mm-yellow-strong)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[color:var(--mm-yellow-strong)] active:translate-y-0 disabled:cursor-default disabled:hover:translate-y-0 disabled:hover:border-[color:var(--mm-rule)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
       style={{ background: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-ctl)' }}
       aria-label={`${p.name} 선수 카드 열기`}
     >
