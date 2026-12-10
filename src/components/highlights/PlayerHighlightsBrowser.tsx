@@ -22,7 +22,8 @@ import {
 } from '@/lib/highlights/clip'
 import { availabilityCounts, availabilityCountsBy, gameQuarterLabel } from '@/lib/highlights/crossFilter'
 import { shortenUrl } from '@/lib/shortUrl'
-import YouTubeOpenLink from './YouTubeOpenLink'
+import ClipShareButton from './ClipShareButton'
+import { SHARE_CLIP_PARAM, sharedCategoryFor } from './clipShare'
 import { FEED_LIST_COL, FEED_LIST_SCROLL, FEED_PLAYER_COL, replaceFeedUrl, scrollToPlayer, type HighlightsFeedOptions } from './feed'
 import type {
   HighlightClip, HighlightQuarterOption, HighlightShotTypeOption, PlayerHighlightsInfo,
@@ -51,6 +52,16 @@ function parseCategory(v: string | null): HighlightFilterCategory | null {
   return parseShotCategory(v)
 }
 
+type PlayerFilter = { category: HighlightFilterCategory | null; quarterId: string | null; gameQuarter: number | null }
+// 아래 축별 술어와 같은 판정 — 공유 링크 첫 화면 계산용
+function passesPlayerFilter(c: HighlightClip, f: PlayerFilter): boolean {
+  if (f.quarterId && c.quarter_id !== f.quarterId) return false
+  if (f.gameQuarter != null && c.game_quarter !== f.gameQuarter) return false
+  if (!f.category) return !hiddenByDefault(c)
+  if (f.category === 'clutch') return !!c.is_clutch
+  return clipMatchesCategory(c, f.category)
+}
+
 export default function PlayerHighlightsBrowser({
   player, clips, quarters, groupLabel = '분기', hideCategories, clutchTitle,
   leagueId, initialPinnedEventIds, feed,
@@ -66,20 +77,28 @@ export default function PlayerHighlightsBrowser({
   const pathname = usePathname()
   const searchParams = useSearchParams()
 
-  const [category, setCategory] = useState<HighlightFilterCategory | null>(() =>
-    parseCategory(searchParams.get('type')),
-  )
-  const [quarterId, setQuarterId] = useState<string | null>(() =>
-    searchParams.get('quarter') || null,
-  )
-  const [gameQuarter, setGameQuarter] = useState<number | null>(() => {
+  // 공유 링크(e=기록 번호)로 왔으면 그 클립을 고르고 바로 재생한다 — 필터에 걸려 안 보이면 필터를 푼다(2026-12-10)
+  const [init] = useState(() => {
     const q = Number(searchParams.get('q'))
-    return Number.isFinite(q) && q > 0 ? q : null
-  })
-  const [currentIdx, setCurrentIdx] = useState<number>(() => {
     const n = Number(searchParams.get('clip'))
-    return Number.isFinite(n) && n >= 0 ? n : 0
+    let f: PlayerFilter = {
+      category: parseCategory(searchParams.get('type')),
+      quarterId: searchParams.get('quarter') || null,
+      gameQuarter: Number.isFinite(q) && q > 0 ? q : null,
+    }
+    let idx = Number.isFinite(n) && n >= 0 ? n : 0
+    const ev = searchParams.get(SHARE_CLIP_PARAM)
+    const shared = ev ? clips.find(c => String(c.event_id) === ev) : undefined
+    if (shared) {
+      if (!passesPlayerFilter(shared, f)) f = { category: sharedCategoryFor(shared), quarterId: null, gameQuarter: null }
+      idx = Math.max(0, clips.filter(c => passesPlayerFilter(c, f)).findIndex(c => c === shared))
+    }
+    return { filter: f, idx, autoStart: !!shared }
   })
+  const [category, setCategory] = useState<HighlightFilterCategory | null>(init.filter.category)
+  const [quarterId, setQuarterId] = useState<string | null>(init.filter.quarterId)
+  const [gameQuarter, setGameQuarter] = useState<number | null>(init.filter.gameQuarter)
+  const [currentIdx, setCurrentIdx] = useState<number>(init.idx)
 
   // ── 축별 술어 (교차 필터링의 기본 단위) ────────────────────────
   // 각 축의 선택지 개수는 "자기 축을 뺀 나머지 필터"만 적용해 센다.
@@ -197,7 +216,8 @@ export default function PlayerHighlightsBrowser({
 
   return (
     <div className="space-y-3">
-      {/* 공유 링크 버튼 — 현재 필터/클립 상태 URL 을 짧은 링크로 축약 */}
+      {/* 공유 링크 버튼 — 파란날개 화면만. 리그 피드는 재생기 아래 「클립 공유」(2026-12-10) */}
+      {!feed && (
       <div className="flex justify-end">
         <button
           type="button"
@@ -216,6 +236,7 @@ export default function PlayerHighlightsBrowser({
           공유 링크
         </button>
       </div>
+      )}
 
       {/* 필터 바 */}
       <div
@@ -392,6 +413,7 @@ export default function PlayerHighlightsBrowser({
             currentIdx={currentIdx}
             onIndexChange={onSelectIdx}
             onImmersiveChange={feed ? setImmersiveOpen : undefined}
+            autoStart={!!feed && init.autoStart}
           />
           {pinsEnabled && leagueId && filteredClips[currentIdx] && (
             <PinBestShotToolbar
@@ -406,7 +428,7 @@ export default function PlayerHighlightsBrowser({
           {feed && (
             <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex">
               <ImmersivePlayButton playerRef={playerHandleRef} disabled={!filteredClips[currentIdx]?.video_id} />
-              <YouTubeOpenLink clip={filteredClips[currentIdx]} />
+              <ClipShareButton clip={filteredClips[currentIdx]} source="highlights_player" />
             </div>
           )}
         </div>
@@ -417,6 +439,7 @@ export default function PlayerHighlightsBrowser({
             currentIdx={currentIdx}
             onSelect={feed ? onListSelect : onSelectIdx}
             scrollClassName={feed ? FEED_LIST_SCROLL : undefined}
+            hideShare={!!feed}
           />
         </div>
       </div>

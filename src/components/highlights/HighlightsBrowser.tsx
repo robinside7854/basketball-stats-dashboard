@@ -16,7 +16,8 @@ import HighlightsFilterBar, { type FilterState, type FilterCounts } from './High
 import { categoryOfType, clipMatchesCategory, hiddenByDefault, parseShotCategory, SHOT_CATEGORY_OPTIONS, type HighlightFilterCategory, type ShotCategory } from '@/lib/highlights/clip'
 import { availabilityCounts, availabilityCountsBy, gameQuarterLabel } from '@/lib/highlights/crossFilter'
 import { shortenUrl } from '@/lib/shortUrl'
-import YouTubeOpenLink from './YouTubeOpenLink'
+import ClipShareButton from './ClipShareButton'
+import { SHARE_CLIP_PARAM, sharedCategoryFor } from './clipShare'
 import ShortformMarkButton from './ShortformMarkButton'
 import { FEED_LIST_COL, FEED_LIST_SCROLL, FEED_PLAYER_COL, replaceFeedUrl, scrollToPlayer, type HighlightsFeedOptions } from './feed'
 import type { HighlightClip, HighlightRoundDetail, HighlightGameQuarterOption } from '@/lib/highlights/types'
@@ -36,25 +37,43 @@ function parseCategory(v: string | null): HighlightFilterCategory | null {
   return parseShotCategory(v)
 }
 
+// 아래 축별 술어와 같은 판정 — 공유 링크 첫 화면 계산용
+function passesFilter(c: HighlightClip, f: FilterState): boolean {
+  if (f.teamId && c.team_id !== f.teamId) return false
+  if (f.playerId && c.player_id !== f.playerId) return false
+  if (f.quarter != null && c.game_quarter !== f.quarter) return false
+  if (!f.category) return !hiddenByDefault(c)
+  if (f.category === 'clutch') return !!c.is_clutch
+  return clipMatchesCategory(c, f.category)
+}
+
 export default function HighlightsBrowser({ detail, teamSectionLabel, hideCategories, clutchTitle, feed }: Props) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
 
   // URL 초기값으로 상태 초기화 (라운드 로드 시 1회)
-  const [filter, setFilter] = useState<FilterState>(() => {
+  // 공유 링크(e=기록 번호)로 왔으면 그 클립을 고르고 바로 재생한다 — 필터에 걸려 안 보이면 필터를 푼다(2026-12-10)
+  const [init] = useState(() => {
     const q = Number(searchParams.get('q'))
-    return {
+    const n = Number(searchParams.get('clip'))
+    let f: FilterState = {
       teamId: searchParams.get('team') || null,
       playerId: searchParams.get('player') || null,
       category: parseCategory(searchParams.get('type')),
       quarter: Number.isFinite(q) && q > 0 ? q : null,
     }
+    let idx = Number.isFinite(n) && n > 0 ? n : 0
+    const ev = searchParams.get(SHARE_CLIP_PARAM)
+    const shared = ev ? detail.clips.find(c => String(c.event_id) === ev) : undefined
+    if (shared) {
+      if (!passesFilter(shared, f)) f = { teamId: null, playerId: null, category: sharedCategoryFor(shared), quarter: null }
+      idx = Math.max(0, detail.clips.filter(c => passesFilter(c, f)).findIndex(c => c === shared))
+    }
+    return { filter: f, idx, autoStart: !!shared }
   })
-  const [currentIdx, setCurrentIdx] = useState<number>(() => {
-    const n = Number(searchParams.get('clip'))
-    return Number.isFinite(n) && n > 0 ? n : 0
-  })
+  const [filter, setFilter] = useState<FilterState>(init.filter)
+  const [currentIdx, setCurrentIdx] = useState<number>(init.idx)
 
   // ── 축별 술어 (교차 필터링의 기본 단위) ────────────────────────
   // 각 축의 선택지 개수를 셀 때 "자기 축"만 빼고 나머지를 적용한다.
@@ -150,7 +169,8 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
 
   return (
     <div className="space-y-3">
-      {/* 공유 링크 버튼 — 현재 필터/클립 상태 URL 을 짧은 링크로 축약 */}
+      {/* 공유 링크 버튼 — 파란날개 화면만. 리그 피드는 재생기 아래 「클립 공유」(2026-12-10) */}
+      {!feed && (
       <div className="flex justify-end">
         <button
           type="button"
@@ -169,6 +189,7 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
           <span className="hidden lg:inline">공유 링크</span>
         </button>
       </div>
+      )}
 
       <HighlightsFilterBar
         players={detail.players}
@@ -201,10 +222,11 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
               currentIdx={currentIdx}
               onIndexChange={onSelectIdx}
               onImmersiveChange={setImmersiveOpen}
+              autoStart={init.autoStart}
             />
             <div className="flex flex-wrap gap-2 [&>*:first-child]:flex-1">
               <ImmersivePlayButton playerRef={playerHandleRef} disabled={!filteredClips[currentIdx]?.video_id} />
-              <YouTubeOpenLink clip={filteredClips[currentIdx]} />
+              <ClipShareButton clip={filteredClips[currentIdx]} source="highlights_round" />
               <ShortformMarkButton clip={filteredClips[currentIdx]} />
             </div>
           </div>
@@ -214,6 +236,7 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
               currentIdx={currentIdx}
               onSelect={onListSelect}
               scrollClassName={FEED_LIST_SCROLL}
+              hideShare
             />
           </div>
         </div>

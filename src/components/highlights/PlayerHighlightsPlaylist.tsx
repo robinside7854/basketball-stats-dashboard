@@ -7,12 +7,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pager } from '@/components/league/wallet/walletParts'
 
 const CLIP_PAGE = 10
-import { Share2, Play, Link2, HeartCrack } from 'lucide-react'
-import { toast } from 'sonner'
+import { Share2, Play, HeartCrack } from 'lucide-react'
 import { formatTimestamp } from '@/lib/youtube/utils'
 import { SHOT_TYPE_LABEL } from '@/lib/highlights/clip'
 import type { HighlightClip } from '@/lib/highlights/types'
-import { shortenUrl } from '@/lib/shortUrl'
+import { shareClip } from './clipShare'
 import { scrollsItself, scrollPageTo } from './feed'
 
 interface Props {
@@ -21,6 +20,8 @@ interface Props {
   onSelect: (idx: number) => void
   /** 목록 스크롤 영역 클래스 — 생략하면 종전 그대로(자체 스크롤 55dvh/70dvh). 리그 하이라이트 피드가 덮어쓴다 */
   scrollClassName?: string
+  /** 줄마다 공유 단추 숨김 — 리그 피드는 재생기 아래 「클립 공유」 하나로 모았다(2026-12-10) */
+  hideShare?: boolean
 }
 
 const DAYS = ['일', '월', '화', '수', '목', '금', '토']
@@ -31,7 +32,7 @@ function formatDateHeader(date: string): string {
   return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} (${DAYS[d.getDay()]})`
 }
 
-export default function PlayerHighlightsPlaylist({ clips, currentIdx, onSelect, scrollClassName }: Props) {
+export default function PlayerHighlightsPlaylist({ clips, currentIdx, onSelect, scrollClassName, hideShare = false }: Props) {
   const listRef = useRef<HTMLDivElement>(null)
 
   // 쪽 나누기(2026-11-11 운영진 「목록이 세로로 너무 길다」) — 지금 재생 중인 클립이 든 쪽을 따라간다
@@ -66,30 +67,6 @@ export default function PlayerHighlightsPlaylist({ clips, currentIdx, onSelect, 
     return g
   }, [clips])
 
-  async function share(clip: HighlightClip) {
-    const url = `https://youtu.be/${clip.video_id}?t=${Math.floor(clip.clip_start)}`
-    try {
-      await navigator.clipboard.writeText(url)
-      toast.success('YouTube 링크 복사됨')
-    } catch {
-      toast.error('링크 복사 실패')
-    }
-  }
-
-  // 짧은 링크 — 이 클립부터 재생되도록 페이지 URL 에 clip=idx 를 세팅해 shortener 로 축약
-  async function shareShort(idx: number) {
-    if (typeof window === 'undefined') return
-    const u = new URL(window.location.href)
-    u.searchParams.set('clip', String(idx))
-    const short = await shortenUrl(u.toString(), { source: 'highlights_player_clip', clip_idx: idx })
-    try {
-      await navigator.clipboard.writeText(short)
-      const label = short.includes('/h/') ? `짧은 링크 복사됨: ${short.split('/h/')[1] ? '/h/' + short.split('/h/')[1] : short}` : '링크 복사됨'
-      toast.success(label)
-    } catch {
-      toast.error('링크 복사 실패')
-    }
-  }
 
   if (clips.length === 0) {
     return (
@@ -233,28 +210,17 @@ export default function PlayerHighlightsPlaylist({ clips, currentIdx, onSelect, 
                       <span className="text-xs" style={{ color: 'var(--mm-muted)', wordBreak: 'keep-all' }}>
                         {opponent ? <>{c.opponent_name ? 'vs ' : ''}<span style={{ color: 'var(--mm-ink-soft)' }}>{opponent}</span></> : ''}
                       </span>
-                      <div className="flex items-center gap-0.5">
+                      {!hideShare && (
                         <button
                           type="button"
-                          onClick={(e) => { e.stopPropagation(); shareShort(idx) }}
-                          className="inline-flex items-center justify-center min-h-[36px] min-w-[36px] cursor-pointer transition-colors"
+                          onClick={(e) => { e.stopPropagation(); shareClip(c, 'highlights_player_clip') }}
+                          className="inline-flex items-center justify-center min-h-11 min-w-11 cursor-pointer transition-colors"
                           style={{ background: 'transparent', color: 'var(--mm-muted)', border: 'none' }}
-                          aria-label="짧은 링크 복사 (이 클립부터 재생)"
-                          title="짧은 링크 복사"
+                          aria-label="이 클립 공유 — 링크를 열면 바로 재생"
                         >
-                          <Link2 size={14} />
+                          <Share2 size={16} />
                         </button>
-                        <button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); share(c) }}
-                          className="inline-flex items-center justify-center min-h-[36px] min-w-[36px] cursor-pointer transition-colors"
-                          style={{ background: 'transparent', color: 'var(--mm-muted)', border: 'none' }}
-                          aria-label="YouTube 링크 복사"
-                          title="YouTube 링크 복사"
-                        >
-                          <Share2 size={14} />
-                        </button>
-                      </div>
+                      )}
                     </div>
                   </div>
                 </div>

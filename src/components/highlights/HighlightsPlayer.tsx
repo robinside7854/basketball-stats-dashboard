@@ -36,7 +36,7 @@ import { whenYouTubeReady, preloadYouTubeIframeApi } from '@/lib/youtube/iframeA
 import { useEffect, useRef, useCallback, useImperativeHandle, useState, type Ref } from 'react'
 import { track } from '@vercel/analytics'
 import { preconnect } from 'react-dom'
-import { Play, Pause, SkipBack, SkipForward, RotateCcw } from 'lucide-react'
+import { Play, Pause, SkipBack, SkipForward, RotateCcw, VolumeX } from 'lucide-react'
 import ImmersiveControls from './ImmersiveControls'
 import ScoreBug from './ScoreBug'
 import PlayerName from '@/components/league/ui/PlayerName'
@@ -68,6 +68,9 @@ interface Props {
   immersiveOnly?: boolean
   /** 클립 끝을 재생으로 지나면 멈추지 않고 다음 클립으로 — 플레이 뷰어 「자동 넘김」 전용. 기본 false */
   autoAdvance?: boolean
+  /** 공유 링크로 들어왔을 때 — 화면이 열리자마자 소리 끈 채로 바로 재생한다(브라우저는 손대기 전 소리 재생을 막는다).
+   *  영상 위 「소리 켜기」 단추로 소리를 켠다(2026-12-10 운영진). 안 넘기면 종전처럼 포스터 먼저 */
+  autoStart?: boolean
 }
 
 export type HighlightsPlayerHandle = {
@@ -103,7 +106,7 @@ const YT_API_SRC = 'https://www.youtube.com/iframe_api'
 /** iframe_api 스크립트를 한 번만 붙인다 — 포스터에 손이 닿을 때 미리 부르고, 재생기를 만들 때 다시 불러도 안전 */
 const preloadYouTubeApi = preloadYouTubeIframeApi
 
-export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, captionOverride, hideScoreboard, ref, onImmersiveChange, immersiveOnly = false, autoAdvance = false }: Props) {
+export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, captionOverride, hideScoreboard, ref, onImmersiveChange, immersiveOnly = false, autoAdvance = false, autoStart = false }: Props) {
   // 재생기가 있는 화면에서만 유튜브 서버에 미리 연결해 둔다(첫 ▶ 가 덜 기다리게) — 같은 주소는 React 가 한 번만 넣는다
   preconnect('https://www.youtube.com')
   preconnect('https://i.ytimg.com')
@@ -186,10 +189,18 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
   const advanceRef = useRef<() => void>(() => {})
 
   // ── 포스터(facade) ── 몰입 전용 재생기는 처음부터 만든다(화면 밖에서 미리 준비해야 하므로).
-  const [activated, setActivated] = useState(immersiveOnly)
-  const activatedRef = useRef(immersiveOnly)
+  const [activated, setActivated] = useState(immersiveOnly || autoStart)
+  const activatedRef = useRef(immersiveOnly || autoStart)
   // 포스터의 ▶ 로 만든 재생기 — playerVars.autoplay 를 켠다(누른 직후라 자동재생이 허용된다)
-  const autoplayOnCreateRef = useRef(false)
+  const autoplayOnCreateRef = useRef(autoStart)
+  // 공유 링크 바로 재생 — 처음 만드는 재생기만 소리를 끄고 시작한다(소리 끈 자동 재생은 폰에서도 허용된다)
+  const mutedStartRef = useRef(autoStart && !immersiveOnly)
+  const [muted, setMuted] = useState(autoStart && !immersiveOnly)
+  const unmute = useCallback(() => {
+    mutedStartRef.current = false
+    setMuted(false)
+    try { playerRef.current?.unMute(); playerRef.current?.setVolume(100); playerRef.current?.playVideo() } catch { /* ignore */ }
+  }, [])
   const activate = useCallback(() => {
     if (activatedRef.current) return
     activatedRef.current = true
@@ -260,6 +271,7 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
           fs: 1,   // YouTube 자체 전체화면 버튼 (기본값과 같음 — iPhone 몰입 모드의 대안 경로라 명시)
           // 포스터 ▶ 로 만든 재생기만 자동 시작 — 몰입 전용(화면 밖 준비)은 절대 켜지 않는다
           ...(autoplayOnCreateRef.current ? { autoplay: 1 } : {}),
+          ...(mutedStartRef.current ? { mute: 1 } : {}),
         },
         events: {
           onReady: (e) => {
@@ -275,6 +287,7 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
             if (immersiveOnlyRef.current && !immersiveRef.current) return
             const targetVid = extractYouTubeId(cur.video_url)
             const targetStart = Math.floor(cur.clip_start)
+            if (mutedStartRef.current) { try { e.target.mute() } catch { /* ignore */ } }
             try {
               if (targetVid && targetVid !== firstVideoId) {
                 // 다른 비디오로 교체 필요
@@ -507,6 +520,8 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
     // 포스터 상태에서 바로 전체화면을 눌렀다 — 재생기를 지금 만든다(준비되면 onReady 가 지금 클립을 튼다.
     //   폰이 자동 시작을 막으면 멈춘 채로 조작부가 떠 있어 ▶ 한 번이면 된다)
     if (!activatedRef.current) activate()
+    // 공유 링크로 소리 끈 채 시작했다면 — 전체화면을 누른 손길로 소리도 켠다
+    if (mutedStartRef.current) unmute()
 
     // ① 요소 전체화면 — 제스처 안에서 동기로 요청해야 한다 (Android Chrome · PC · iPad)
     if (canElementFullscreen(el)) {
@@ -540,7 +555,7 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
         seekGraceUntilRef.current = Date.now() + 1200
       } catch { /* ignore */ }
     }
-  }, [activate])
+  }, [activate, unmute])
 
   useImperativeHandle(ref, () => ({ openImmersive, activate }), [openImmersive, activate])
 
@@ -775,6 +790,17 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
             >
               <Play size={30} fill="currentColor" className="ml-1" />
             </span>
+          </button>
+        )}
+        {activated && muted && !immersive && clip.video_id && (
+          <button
+            type="button"
+            onClick={unmute}
+            className="absolute left-2 top-2 z-[6] inline-flex items-center gap-1.5 min-h-11 px-3 text-sm font-bold cursor-pointer"
+            style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: '9999px', boxShadow: 'var(--mm-shadow-md)' }}
+          >
+            <VolumeX size={16} aria-hidden />
+            소리 켜기
           </button>
         )}
         {activated && !immersive && endedAtClip && (
