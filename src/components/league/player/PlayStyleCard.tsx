@@ -115,7 +115,7 @@ export function PlayStyleDefense({ style }: { style: PlayStyle }) {
     <section aria-labelledby="ps-def-title">
       <div className="flex items-center gap-1 mb-2">
         <p id="ps-def-title" className="font-jersey text-xs font-bold" style={{ color: 'var(--mm-yellow-strong)' }}>수비 · 리바운드</p>
-        <InfoTip label="수비·리바운드 보는 법" text="숫자 = 하루 평균, 순위 = 순위 자격 선수 중 하루 평균 순위. 막은 위치는 블록 직전 상대가 놓친 슛으로 판단해요(친선전 제외, 판단이 안 되는 블록은 뺐어요). 리바운드 막대의 검은 눈금은 리그 평균 공격 리바운드 비중이에요." />
+        <InfoTip label="수비·리바운드 보는 법" lines={['하루 평균 · 순위', '막은 위치 = 블록된 슛 위치', '눈금 = 리그 평균']} />
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <Box title="수비" headline={DEF_HEAD[d.lean]}>
@@ -162,12 +162,13 @@ export function PlayStyleScoring({ style }: { style: PlayStyle }) {
     <section aria-labelledby="ps-score-title">
       <div className="flex items-center gap-1 mb-2">
         <p id="ps-score-title" className="font-jersey text-xs font-bold" style={{ color: 'var(--mm-yellow-strong)' }}>득점 방식</p>
-        <InfoTip label="득점 방식 보는 법" text="세컨드 찬스 = 공격 리바운드 뒤 공격권이 넘어가기 전에 우리 팀이 넣은 점수 중 내 점수예요(자유투 포함, 24초 안). 혼자 만든 득점 = 어시스트 없이 넣은 야투 점수. 막대는 내 야투 점수 중 패스를 받아 넣은 비율이고, 검은 눈금은 리그 평균이에요. 친선전은 빼요." />
+        <InfoTip label="득점 방식 보는 법" lines={['하루 평균 · 순위', '세컨드 찬스 = 공격 리바 뒤 득점', '속공 = 수비 전환 10초 안 득점', '혼자 득점 = 어시스트 없는 야투', '눈금 = 리그 평균']} />
       </div>
       <Box title="득점" headline={sc.lean ? SCORE_HEAD[sc.lean] : '야투 표본이 적어요'}>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           <StatTile label="세컨드 찬스" value={sc.sc_per_day} rank={sc.sc_rank} style={style} />
-          <StatTile label="혼자 만든 득점" value={sc.self_per_day} rank={sc.self_rank} style={style} />
+          <StatTile label="속공 득점" value={sc.fb_per_day} rank={sc.fb_rank} style={style} />
+          <StatTile label="혼자 득점" value={sc.self_per_day} rank={sc.self_rank} style={style} />
         </div>
         {sc.ast_share != null && (
           <ShareBar caption="내 야투 득점 중" unit="%" segs={[
