@@ -672,7 +672,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                   aspectRatio: '4/5',
                   background: 'var(--mm-panel-alt)',
                   border: '2px solid var(--mm-black)',
-                  boxShadow: 'var(--mm-shadow-md)',
+                  // (2026-12-10) 그림자 없음 — 우드톤 --mm-shadow-md 가 「아래 4px 갈색 띠」라 사진 밑에 갈색 선으로 보였다
                 }}
                 onClick={() => {
                   // 뷰 모드에서 사진 있을 때만 라이트박스 오픈
