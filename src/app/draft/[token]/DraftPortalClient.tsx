@@ -1427,14 +1427,15 @@ export default function DraftPortalClient({
             let title = ''
             let helper = ''
             let tint = 'border-[var(--mm-rule)] bg-[var(--mm-panel)]'
-            let action: 'solo' | 'open' | 'ready' | 'pick' | 'view' | 'final' | null = null
+            let action: 'open' | 'ready' | 'pick' | 'view' | 'final' | null = null
 
             if (status === 'setup') {
               title = '곧 시작합니다'
               helper = isSupervisor
                 ? '명단·팀장 확인 뒤 시작.'
                 : '총무가 명단 정리 중 · 화면 켜 두기'
-              if (isSupervisor) action = draft.is_test ? 'solo' : 'open'
+              // 테스트 세션도 팀장 준비 → 총무 시작 순서가 기본(2026-12-11 운영진) · 혼자 시험은 아래 작은 글자
+              if (isSupervisor) action = 'open'
             } else if (status === 'ready_check') {
               if (isManager && iAmReady) {
                 title = `준비 완료 — ${readyDone}/${readyTotal}명`
@@ -1494,16 +1495,6 @@ export default function DraftPortalClient({
                 <h2 className="text-xl sm:text-3xl lg:text-5xl font-black text-[var(--mm-ink)] leading-tight break-keep text-balance">{title}</h2>
                 {helper && <p className="text-sm sm:text-base text-[var(--mm-ink-soft)] mt-2 leading-relaxed break-keep">{helper}</p>}
                 {/* 이 카드의 유일한 주요 액션 */}
-                {action === 'solo' && (
-                  <button
-                    type="button"
-                    onClick={soloQuickStart}
-                    disabled={openingReady}
-                    className="mt-3 w-full sm:w-auto min-h-[56px] px-6 rounded-xl bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] text-lg font-black cursor-pointer disabled:opacity-60"
-                  >
-                    {openingReady ? '시작하는 중' : '혼자 시험 바로 시작'}
-                  </button>
-                )}
                 {action === 'open' && (
                   <button
                     type="button"
@@ -1512,6 +1503,16 @@ export default function DraftPortalClient({
                     className="mt-3 w-full sm:w-auto min-h-[56px] px-6 rounded-xl bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] text-lg font-black cursor-pointer disabled:opacity-60"
                   >
                     드래프트 시작 (준비 체크)
+                  </button>
+                )}
+                {action === 'open' && draft.is_test && (
+                  <button
+                    type="button"
+                    onClick={soloQuickStart}
+                    disabled={openingReady}
+                    className="mt-2 block min-h-11 text-sm font-bold text-[var(--mm-ink-soft)] underline underline-offset-4 cursor-pointer disabled:opacity-60 break-keep"
+                  >
+                    {openingReady ? '시작하는 중' : '팀장 없이 혼자 시험'}
                   </button>
                 )}
                 {action === 'ready' && (
