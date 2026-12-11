@@ -856,7 +856,7 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
             : `${clip.player_number ? `#${clip.player_number} ` : ''}${clip.player_name} · ${SHOT_TYPE_LABEL[clip.shot_type] ?? clip.shot_type}`}
           // 어시스트는 둘째 줄 맨 앞 — 첫 줄은 폰에서 잘리기 쉬워 「내 기록」의 어시스트 클립이 왜 내 것인지 안 보였다
           subtitle={captionOverride?.secondary
-            ?? ([clip.assist_player_name ? `${clip.assist_player_name} 어시스트` : null, [clip.home_team_name, clip.away_team_name].filter(Boolean).join(' vs ') || null].filter(Boolean).join(' · ') || undefined)}
+            ?? ([clip.assist_player_name ? `${clip.assist_player_name} 어시스트` : null, opponentLabel(clip)].filter(Boolean).join(' · ') || undefined)}
           index={currentIdx}
           total={clips.length}
           showRotateHint={rotateHint}
@@ -978,4 +978,13 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
       </p>
     </div>
   )
+}
+
+// 둘째 줄의 상대 표시 — 「vs 상대팀」만(2026-12-11 운영진 · 종전 「소속팀 vs 상대팀」은 길었다).
+// 장면을 만든 팀(team_name)이 홈·원정 어느 쪽인지 모르면 종전처럼 두 팀을 다 적는다.
+function opponentLabel(clip: HighlightClip): string | null {
+  const home = clip.home_team_name, away = clip.away_team_name
+  if (clip.team_name && home && clip.team_name === home && away) return `vs ${away}`
+  if (clip.team_name && away && clip.team_name === away && home) return `vs ${home}`
+  return [home, away].filter(Boolean).join(' vs ') || null
 }
