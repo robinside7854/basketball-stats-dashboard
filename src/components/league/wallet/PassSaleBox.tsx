@@ -161,10 +161,10 @@ export default function PassSaleBox({ leagueId }: { leagueId: string }) {
                 </div>
               </div>
               {s.buyers.length > 0 && (
-                <ul className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1.5 text-sm">
-                  {/* 이름(굵게) | 팀(작은 칩) — 둘이 한 덩어리로 읽혀 구분이 안 됐다(2026-11-29 운영진) */}
+                <ul className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-1.5 text-sm">
+                  {/* 이름(굵게) 바로 옆에 팀(작은 칩) — 칸 끝에 붙이면 PC 에서 옆 칸 이름의 팀처럼 읽혔다(2026-12-11 운영진) */}
                   {s.buyers.map(b => (
-                    <li key={b.player_id} className="flex items-center justify-between gap-1.5 min-w-0">
+                    <li key={b.player_id} className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0">
                       <span className="font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{b.name}</span>
                       <span className="shrink-0 px-1.5 py-0.5 text-[12px] font-bold whitespace-nowrap"
                         style={b.team_name
