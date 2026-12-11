@@ -1376,6 +1376,9 @@ export default function DraftPortalClient({
               poolSize={state?.pool_size ?? null}
               round={draft.current_round}
               pickNo={draft.total_picks + 1}
+              secondsLeft={remainingSeconds}
+              inGrace={graceInfo.inGrace}
+              snake={draft.method === 'snake'}
               hideOrder={draft.status === 'completed' && !auth}
             />
           )}

@@ -13,7 +13,7 @@ import { Loader2, Play } from 'lucide-react'
 import { playDrumroll, primeAudio } from '@/lib/draftSounds'
 import { playSfx } from '@/lib/draftSound'
 import BgmVolumeControl from './BgmVolumeControl'
-import { HostTag, Sprite, usePreload, pingpong, leaderArt, ART, PLAYER_ART } from './draftShowArt'
+import { HostTag, Sprite, usePreload, pingpong, leaderArt, ART, PLAYER_ART, TeamBanner } from './draftShowArt'
 
 interface Team { id: string; name: string; color: string }
 export interface ShowPerson { id?: string | null; name: string | null; photo_url: string | null }
@@ -58,6 +58,7 @@ const HOST_TO = 45              // 단상 왼쪽에 서서 오른쪽을 본다
 const PRESS_SHOW_MS = 1200     // 두 번째 시작 뒤 총무가 버튼을 누르는 동작
 const AUTO_CLOSE_MS = 10_000
 /** 무대 그림 현수막 순서(왼쪽부터) — 그림을 바꾸면 같이 고친다 */
+// 처음 자리 순서(옛 그림의 현수막 순서 — 지금은 현수막을 화면이 그리지만 자리는 그대로 둔다)
 const BANNER_ORDER = ['락다운', '챗지피지기', '빅현욱']
 
 // 팀장 자리 가로 위치(%) — 2026-12-06 운영진 「조금 좁게」(종전 20~80% → 24~76%)
@@ -267,7 +268,7 @@ export default function DraftLotteryShow({
     // 2픽부터 — 「이어서 N픽 추첨…버튼을 눌러 주십시오」(파일이 없으면 조용히 건너뜀)
     if (roundPaused && !voiced.current.has(`gate${pauseGate}`)) { voiced.current.add(`gate${pauseGate}`); say(`lottery_pick_${pauseGate + 1}`) }
   }, [t, paused, roundPaused, pauseGate, phase])
-  usePreload(['studio-core', 'spotlight', 'chair', ...seats.flatMap(s => { const id = leaders[s.id]?.id; return id && PLAYER_ART.has(id) ? [`p-${id}-arrive`, `p-${id}-walk`] : [] }), 'host-idle', 'host-talk', 'host-press', 'host-announce', 'host-clap', 'host-present', 'lottery-machine',
+  usePreload(['studio-core-clean', 'spotlight', 'chair', ...seats.flatMap(s => { const id = leaders[s.id]?.id; return id && PLAYER_ART.has(id) ? [`p-${id}-arrive`, `p-${id}-walk`] : [] }), 'host-idle', 'host-talk', 'host-press', 'host-announce', 'host-clap', 'host-present', 'lottery-machine',
     ...seats.flatMap((s, i) => ['nervous', 'think', 'fold', 'cheer', 'clap', 'slump', 'clutch'].map(m => leaderArt(leaders[s.id]?.id, i, m)))])
   const lastId = order[order.length - 1]
   const endAt = roundStart(rounds)
@@ -353,8 +354,18 @@ export default function DraftLotteryShow({
             {/* 배경 — 살짝 흐리고 어둡게(인물 4명이 앞으로 나오게) */}
             {/* 그림 양옆의 흐린 띠는 잘라 냈다(studio-core = 가운데 4:3, 2026-12-04 운영진 「경계선이 불편」) · 가장자리는 검정으로 부드럽게 */}
             <div aria-hidden className="absolute inset-0"
-              style={{ backgroundImage: `url(${ART}/studio-core.png)`, backgroundSize: '100% 100%' }} />
+              style={{ backgroundImage: `url(${ART}/studio-core-clean.png)`, backgroundSize: '100% 100%' }} />
             <div aria-hidden className="absolute inset-0 pointer-events-none" style={{ boxShadow: 'inset 0 0 40px 18px #05060a' }} />
+            {/* 팀 현수막(2026-12-12 운영진) — 그림에서 지우고 화면이 그린다: 팀 이름을 바꾸면 그대로 바뀌고, 추첨이 끝나 팀장이 자리를 옮기면 현수막도 따라간다 */}
+            {seats.map((s, seatIdx) => {
+              const slot = phase === 'list' ? Math.max(0, order.indexOf(s.id)) : seatIdx
+              return (
+                <div key={`banner-${s.id}`} aria-hidden className="absolute top-[1%] w-[20%] h-[17%] pointer-events-none"
+                  style={{ left: `${seatX(slot, seats.length)}%`, transform: 'translateX(-50%)', transition: 'left 1.2s ease-in-out', zIndex: 5 }}>
+                  <TeamBanner name={s.name} color={s.color} />
+                </div>
+              )
+            })}
             {/* 스네이크 순서 도식(2026-12-06 운영진) — 팀장 옆 「N픽」 표 대신 무대 위쪽에 2라운드까지 · 반투명이라 뒤 무대가 살짝 비친다 */}
             {(phase === 'list' || (phase === 'show' && drawMs != null && !intro)) && order.length > 1 && (
               <SnakeBoard order={order} names={teamMap} decided={decided} fresh={phase === 'show' && landed ? k : -1} />

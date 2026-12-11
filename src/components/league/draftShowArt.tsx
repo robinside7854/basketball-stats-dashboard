@@ -2,6 +2,7 @@
 // 드래프트 캐릭터 그림(PixelLab 동작 띠) 공용 — 추첨 쇼(DraftLotteryShow)와 드래프트 화면 벤치(DraftCharacterBench)가 같이 쓴다.
 //   띠 = 가로로 128px 칸을 이어 붙인 그림. 칸 수는 그림 폭에서 읽는다(동작마다 17·33칸 등 다르다).
 import { useEffect, useRef } from 'react'
+import { textOnBg } from '@/lib/util/contrastColor'
 
 export const ART = '/draft-show'
 /** 본인 캐릭터가 그려진 선수(public/draft-show/p-<id>-<동작>.png) — 없으면 자리별 기본 캐릭터(ld1~3) */
@@ -92,5 +93,25 @@ export function HostTag({ side = false }: { side?: boolean } = {}) {
     <span style={side ? { right: '78%', top: '70%' } : { left: '54%', top: '97%' }} className={`absolute ${side ? '' : '-translate-x-1/2'} z-[35] px-2 py-0.5 rounded-md bg-[var(--mm-yellow)] text-[var(--mm-black)] text-xs font-black whitespace-nowrap shadow`}>
       총무 김민수
     </span>
+  )
+}
+
+/** 무대 현수막(2026-12-12 운영진) — 배경 그림에 박혀 있던 팀 이름 현수막을 화면에서 그린다.
+ *  팀 이름을 바꾸면 그대로 따라 바뀌고, 팀장 자리로 옮겨 다닐 수 있다. 색 = 그 팀 유니폼 색(API 의 team.color). */
+export function TeamBanner({ name, color }: { name: string; color?: string | null }) {
+  const bg = color || '#1d2738'
+  const fg = textOnBg(bg)
+  const light = fg !== '#ffffff'
+  const edge = light ? '#1d2738' : '#f6ecd8'
+  const shape = 'polygon(0 0, 100% 0, 100% 72%, 50% 100%, 0 72%)'
+  const len = Math.max(2, [...name].length)
+  return (
+    <div className="relative w-full h-full" style={{ containerType: 'inline-size' }} aria-hidden>
+      <div className="absolute inset-0" style={{ background: edge, clipPath: shape }} />
+      <div className="absolute" style={{ inset: '4% 4% 6% 4%', background: bg, clipPath: shape }} />
+      <div className="absolute inset-x-0 top-0 h-[9%]" style={{ background: '#0b1220', opacity: 0.55 }} />
+      <p className="absolute inset-x-0 top-[20%] text-center font-black whitespace-nowrap leading-none"
+        style={{ color: fg, fontSize: `max(12px, min(24cqw, ${Math.floor(88 / len)}cqw))` }}>{name}</p>
+    </div>
   )
 }

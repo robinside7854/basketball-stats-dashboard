@@ -246,8 +246,22 @@ export default function DraftPickModal({
 
       {/* (b) 내 팀 지금까지 — 사진으로(2026-12-06 운영진 「글자만이라 안 보인다」). 팀장 → 뽑은 순서 → 남은 빈 자리.
           폰·태블릿은 전광판 아래 한 줄, PC 는 아래쪽 빈 자리(왼쪽 아래)에 크게. */}
-      <div className="shrink-0 lg:hidden px-1 py-2 border-b border-[var(--mm-rule)]">
-        <MyTeamStrip captainName={captainName} captainPhoto={captainPhoto} myPicks={myPicks} totalRounds={totalRounds} size="sm" />
+      <div className="shrink-0 lg:hidden px-1 py-2 border-b border-[var(--mm-rule)] flex items-end gap-2">
+        <div className="flex-1 min-w-0">
+          <MyTeamStrip captainName={captainName} captainPhoto={captainPhoto} myPicks={myPicks} totalRounds={totalRounds} size="sm" />
+        </div>
+        {/* 폰·태블릿 = 총무를 목록 위에 겹치지 않고 내 팀 줄 오른쪽에 작게(2026-12-12 운영진 「선수 이름을 가린다」) */}
+        {roundNumber != null && pickInRound != null && (() => {
+          const hint = !viewOnly && !clockPending && (inGrace || (remainingSeconds != null && remainingSeconds <= 10)) && extLeft > 0
+          return (
+            <div aria-live="polite" className="shrink-0 flex items-end gap-1">
+              <div key={hint ? 'hint' : 'pick'} className={`mb-6 rounded-lg px-2 py-1 text-xs font-black whitespace-nowrap ${hint ? 'bg-[var(--mm-yellow)] text-[var(--mm-black)]' : 'bg-[var(--mm-black)] text-[#ffffff]'}`}>
+                {hint ? `+${EXTENSION_SECONDS}초 · ${extLeft}회` : `${roundNumber}R ${pickInRound}번째`}
+              </div>
+              <div className="w-20 h-20"><HostTalk /></div>
+            </div>
+          )
+        })()}
       </div>
       <div className="hidden lg:block pointer-events-none absolute left-3 bottom-3 z-[1] max-w-[calc(100%-22rem)] rounded-xl bg-[var(--mm-panel)]/95 border border-[var(--mm-rule)] px-3 py-2" style={{ marginBottom: 'env(safe-area-inset-bottom)', boxShadow: 'var(--mm-shadow-md)' }}>
         <MyTeamStrip captainName={captainName} captainPhoto={captainPhoto} myPicks={myPicks} totalRounds={totalRounds} size="lg" />
@@ -258,7 +272,7 @@ export default function DraftPickModal({
           모바일은 **세로 스택**이다: 390px 을 3열로 쪼개면 한 칸이 약 120px 이라
           「홍길동 픽 확정」 인라인 버튼이 두 줄로 접히고 이름도 잘린다(실측). 그룹이 3개뿐이라
           스택해도 스크롤이 길지 않다. sm 이상부터 그룹 수만큼 열을 세운다. */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-1 pb-80">
+      <div className="flex-1 min-h-0 overflow-y-auto px-1 pb-8 lg:pb-80">
         {/* 길게 누르기는 폰의 글자 고르기와 겹쳐 뺐다(2026-12-04 운영진) — 기록은 「남은 선수 보기」에서 눌러 본다 */}
         <p className="lg:hidden pt-2 pb-1 text-sm font-bold text-[var(--mm-muted)] break-keep">{viewOnly ? '선수를 누르면 시즌 기록·순위.' : '시즌 기록은 「남은 선수 보기」에서.'}</p>
         {groups.length === 0 ? (
@@ -389,7 +403,7 @@ export default function DraftPickModal({
       {roundNumber != null && pickInRound != null && (() => {
         const hint = !viewOnly && !clockPending && (inGrace || (remainingSeconds != null && remainingSeconds <= 10)) && extLeft > 0
         return (
-          <div aria-live="polite" className="pointer-events-none absolute right-2 bottom-2 flex flex-col items-end" style={{ marginBottom: 'env(safe-area-inset-bottom)' }}>
+          <div aria-live="polite" className="hidden lg:flex pointer-events-none absolute right-2 bottom-2 flex-col items-end" style={{ marginBottom: 'env(safe-area-inset-bottom)' }}>
             <div key={hint ? 'hint' : 'pick'} className={`relative mr-10 rounded-xl px-3 py-1.5 text-sm font-black whitespace-nowrap ${hint ? 'bg-[var(--mm-yellow)] text-[var(--mm-black)]' : 'bg-[var(--mm-black)] text-[#ffffff]'}`}>
               {hint ? <>
                 <p>시간이 모자라면 「+{EXTENSION_SECONDS}초」!</p>
@@ -397,7 +411,7 @@ export default function DraftPickModal({
               </> : <p>{roundNumber}라운드 {pickInRound}번째 픽{viewOnly ? '' : '!'}</p>}
               <span aria-hidden className={`absolute right-6 -bottom-1.5 w-3 h-3 rotate-45 ${hint ? 'bg-[var(--mm-yellow)]' : 'bg-[var(--mm-black)]'}`} />
             </div>
-            <div className="w-60 h-60 sm:w-72 sm:h-72 -mt-4"><HostTalk /></div>
+            <div className="w-48 h-48 -mt-4"><HostTalk /></div>
           </div>
         )
       })()}
