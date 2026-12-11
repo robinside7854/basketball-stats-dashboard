@@ -6,7 +6,7 @@
 import { SegBoard } from '@/components/league/ui/SegBoard'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { Crown, Copy } from 'lucide-react'
+import { Crown } from 'lucide-react'
 import type { PassSale, PassBuyer } from '@/lib/wallet/passSales'
 import PassResultShare from './PassResultShare'
 
@@ -77,12 +77,6 @@ export default function PassSaleBox({ leagueId }: { leagueId: string }) {
       `${mon(form.month)} 정규권 판매를 저장했어요`)) setForm(null)
   }
 
-  async function copyNotice(s: Sale) {
-    const text = `[${mon(s.month)} 정규권 오픈]\n${when(s.opens_at)} ~ ${when(s.closes_at)}\n선착순 ${s.capacity}명 · 앱 「월렛 → 티켓 사기」\n지난달 정규였다면 같은 팀으로 자동 배정돼요.\n남은 비정규 티켓이 있으면 정규권 값에서 할인돼요.`
-    try { await navigator.clipboard.writeText(text); toast.success('단톡방 안내문을 복사했어요') }
-    catch { toast.error('복사하지 못했어요') }
-  }
-
   if (!sales) return null
   const liveSale = sales.find(x => x.state === 'open' || x.state === 'upcoming') ?? null
   const btn = 'mm-press inline-flex items-center gap-1 min-h-10 px-3 text-sm font-bold'
@@ -95,11 +89,10 @@ export default function PassSaleBox({ leagueId }: { leagueId: string }) {
           <Crown size={18} style={{ color: '#D4AF37' }} aria-hidden />정규권 판매
         </h3>
         {!form && (
-          // 판매 중·판매 예정이 있으면 새로 열지 않는다(2026-12-01 운영진) — 고치기는 그 판매 줄의 「고치기」로
-          <button type="button" onClick={startNew} disabled={!!liveSale} className={`${btn} disabled:opacity-40 disabled:cursor-not-allowed`}
-            title={liveSale ? `${mon(liveSale.month)} 정규권 ${STATE[liveSale.state].t} — 마감 후 열기` : undefined}
+          // 판매 중·판매 예정이 있으면 새로 열지 않고 그 판매를 고친다 — 줄마다 있던 「고치기」와 합침(2026-12-11 운영진)
+          <button type="button" onClick={() => (liveSale ? edit(liveSale) : startNew())} className={btn}
             style={{ background: 'var(--mm-ink)', color: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-ctl)' }}>
-            {liveSale ? `${STATE[liveSale.state].t}` : '판매 열기'}
+            {liveSale ? `${mon(liveSale.month)} 판매 고치기` : '판매 열기'}
           </button>
         )}
       </div>
@@ -148,12 +141,8 @@ export default function PassSaleBox({ leagueId }: { leagueId: string }) {
                   </div>
                   <div className="text-xs" style={{ color: 'var(--mm-muted)' }}>{when(s.opens_at)} ~ {when(s.closes_at)}</div>
                 </div>
-                {/* 폰에서도 세 단추를 한 줄로 — 「지금 마감」이 아랫줄로 떨어졌다(2026-11-28 운영진) */}
+                {/* 안내 복사(→ 결과 이미지와 겹침)·고치기(→ 위 단추) 삭제(2026-12-11 운영진) */}
                 <div className="flex flex-nowrap gap-1.5 shrink-0 [&>button]:whitespace-nowrap">
-                  <button type="button" onClick={() => copyNotice(s)} className={`${btn} border`} style={{ borderColor: 'var(--mm-rule)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}>
-                    <Copy size={14} aria-hidden />안내 복사
-                  </button>
-                  <button type="button" onClick={() => edit(s)} className={`${btn} border`} style={{ borderColor: 'var(--mm-rule)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}>고치기</button>
                   {s.state !== 'closed' && (
                     <button type="button" disabled={busy} onClick={() => { if (confirm(`${mon(s.month)} 정규권 판매를 지금 마감할까요?`)) void post({ action: 'pass_sale_close', month: s.month }, '판매를 마감했어요') }}
                       className={`${btn} border disabled:opacity-50`} style={{ borderColor: 'var(--mm-rule)', color: 'var(--mm-live-bg)', borderRadius: 'var(--mm-radius-ctl)' }}>지금 마감</button>
