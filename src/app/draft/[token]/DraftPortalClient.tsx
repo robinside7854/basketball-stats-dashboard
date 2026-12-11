@@ -17,6 +17,7 @@ import { KeyRound, Trophy, Crown, ShieldCheck, CheckCircle2, Circle, Timer, User
 import BodyPortal from '@/components/ui/BodyPortal'
 import DraftLotteryShow from '@/components/league/DraftLotteryShow'
 import DraftCharacterBench from '@/components/league/DraftCharacterBench'
+import Fold from '@/components/league/ui/Fold'
 import DraftPickReveal, { type PickRevealData, type DraftPlayerBrief } from '@/components/league/DraftPickReveal'
 import DraftPickModal from '@/components/league/DraftPickModal'
 import DraftScoreboard from '@/components/league/DraftScoreboard'
@@ -292,6 +293,7 @@ export default function DraftPortalClient({
   // 상태 가드: setup/ready_check/lottery_waiting 단계에서는 절대 발화 금지.
   const [showLottery, setShowLottery] = useState(false)
   const [boardTab, setBoardTab] = useState<'live' | 'team'>('live')
+  const [boardsOpen, setBoardsOpen] = useState(false)
   const lotteryShownRef = useRef<boolean>(false)
   const lastLotteryDoneRef = useRef<boolean | null>(null)
   useEffect(() => {
@@ -1362,53 +1364,21 @@ export default function DraftPortalClient({
         </div>
       ) : (
         <>
-          {/* NBA 스타일 메인 스코어보드 — 픽이 시작되면 상단에 큰 LED 보드로 표시 */}
-          {/* 라운드 보드 ↔ 팀별 누적 픽 — 한 자리에서 탭으로(2026-12-04 운영진 · 세로로 길어지지 않게).
-              팀별 픽은 완료 후 무인증 열람자에게 빼야 한다 — #번호·소요 초가 픽 순서를 드러낸다(2026-09-17). */}
-          {(draft.status === 'in_progress' || draft.status === 'completed') && draft.draft_order.length > 0 && (() => {
-            const rosterOk = draft.status === 'in_progress' || !!auth
-            const tab = rosterOk ? boardTab : 'live'
-            return (
-              <div className="mb-3 sm:mb-4">
-                {rosterOk && (
-                  <div className="mm-seg gap-2 mb-2" role="tablist">
-                    {([['live', '라운드 보드'], ['team', '팀별 픽']] as const).map(([k, label]) => (
-                      <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setBoardTab(k)}
-                        className={`min-h-11 px-4 rounded-[var(--mm-radius-chip)] border text-sm font-bold cursor-pointer whitespace-nowrap ${tab === k ? 'bg-[var(--mm-ink)] text-[var(--mm-panel)] border-[var(--mm-ink)]' : 'bg-[var(--mm-panel)] text-[var(--mm-ink)] border-[var(--mm-rule)]'}`}>
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {tab === 'live' ? (
-            <DraftScoreboard
-              title={`${leagueName ? leagueName.toUpperCase() + ' ' : ''}DRAFT ${year ?? new Date().getFullYear()}.${quarter ?? Math.floor(new Date().getMonth() / 3) + 1}Q`}
-              teams={state?.teams ?? []}
+          {/* 드래프트 무대 — 화면 맨 위 · 팀장 앞 책상에 뽑은 선수 이름표(2026-12-11 운영진) */}
+          {(draft?.status === 'in_progress' || draft?.status === 'completed') && (state?.teams?.length ?? 0) > 0 && (
+            <DraftCharacterBench
+              teams={[...(state?.teams ?? [])].sort((a, b) => { const o = draft.draft_order; const ia = o.indexOf(a.id), ib = o.indexOf(b.id); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) })}
+              leaderIds={Object.fromEntries((state?.leaders ?? []).map(l => [l.team_id, l.leader_player_id]))}
+              currentTeamId={draft.status === 'in_progress' ? (state?.current_team_id ?? null) : null}
+              lastPick={state?.picks?.length ? state.picks.reduce((a: Pick, b: Pick) => (b.pick_number > a.pick_number ? b : a)) : null}
+              completed={draft.status === 'completed'}
               picks={state?.picks ?? []}
-              draftOrder={draft.draft_order}
-              method={draft.method}
-              totalPicks={draft.total_picks}
-              currentPickIndex={draft.current_pick_index}
-              status={draft.status}
               poolSize={state?.pool_size ?? null}
-              pickDurations={pickDurations}
-              autoPickNumbers={autoPickNumbers}
-              // 완료된 드래프트를 코드 없이 보는 사람(대외 열람)에게는 픽 순서를 감춘다.
+              round={draft.current_round}
+              pickNo={draft.total_picks + 1}
               hideOrder={draft.status === 'completed' && !auth}
             />
-                ) : (
-              <TeamPickRoster
-              teams={state?.teams ?? []}
-              picks={state?.picks ?? []}
-              draftOrder={draft.draft_order}
-              poolSize={state?.pool_size ?? null}
-              leaders={state?.leaders ?? []}
-            />
-                )}
-              </div>
-            )
-          })()}
-
+          )}
           {/* ── Phase Hero — 모든 사용자에게 현재 단계와 다음 행동을 1줄로 명시 ── */}
           {(() => {
             const status = draft.status
@@ -1558,16 +1528,61 @@ export default function DraftPortalClient({
             )
           })()}
 
-          {/* 캐릭터 벤치 — 추첨 쇼의 팀장·총무가 드래프트 내내 앉아 있다(2026-12-03 운영진) */}
-          {(draft?.status === 'in_progress' || draft?.status === 'completed') && (state?.teams?.length ?? 0) > 0 && (
-            <DraftCharacterBench
-              teams={[...(state?.teams ?? [])].sort((a, b) => { const o = draft.draft_order; const ia = o.indexOf(a.id), ib = o.indexOf(b.id); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) })}
-              leaderIds={Object.fromEntries((state?.leaders ?? []).map(l => [l.team_id, l.leader_player_id]))}
-              currentTeamId={draft.status === 'in_progress' ? (state?.current_team_id ?? null) : null}
-              lastPick={state?.picks?.length ? state.picks.reduce((a: Pick, b: Pick) => (b.pick_number > a.pick_number ? b : a)) : null}
-              completed={draft.status === 'completed'}
+          {/* NBA 스타일 메인 스코어보드 — 픽이 시작되면 상단에 큰 LED 보드로 표시 */}
+          {/* 라운드 보드 ↔ 팀별 누적 픽 — 한 자리에서 탭으로(2026-12-04 운영진 · 세로로 길어지지 않게).
+              팀별 픽은 완료 후 무인증 열람자에게 빼야 한다 — #번호·소요 초가 픽 순서를 드러낸다(2026-09-17). */}
+          {(draft.status === 'in_progress' || draft.status === 'completed') && draft.draft_order.length > 0 && (() => {
+            const rosterOk = draft.status === 'in_progress' || !!auth
+            const tab = rosterOk ? boardTab : 'live'
+            return (
+              <div className="mb-3 sm:mb-4">
+                {/* 무대 책상에 팀별 이름표가 있으니 표는 접어 둔다(2026-12-11 운영진) — 픽 걸린 시간·자동 픽 확인용 */}
+                <button type="button" onClick={() => setBoardsOpen(o => !o)} aria-expanded={boardsOpen}
+                  className="min-h-11 inline-flex items-center gap-1 text-sm font-bold text-[var(--mm-ink-soft)] underline underline-offset-4 cursor-pointer whitespace-nowrap">
+                  {boardsOpen ? '기록표 접기' : '기록표로 보기'}
+                </button>
+                <Fold open={boardsOpen}>
+                {rosterOk && (
+                  <div className="mm-seg gap-2 mb-2" role="tablist">
+                    {([['live', '라운드 보드'], ['team', '팀별 픽']] as const).map(([k, label]) => (
+                      <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setBoardTab(k)}
+                        className={`min-h-11 px-4 rounded-[var(--mm-radius-chip)] border text-sm font-bold cursor-pointer whitespace-nowrap ${tab === k ? 'bg-[var(--mm-ink)] text-[var(--mm-panel)] border-[var(--mm-ink)]' : 'bg-[var(--mm-panel)] text-[var(--mm-ink)] border-[var(--mm-rule)]'}`}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {tab === 'live' ? (
+            <DraftScoreboard
+              title={`${leagueName ? leagueName.toUpperCase() + ' ' : ''}DRAFT ${year ?? new Date().getFullYear()}.${quarter ?? Math.floor(new Date().getMonth() / 3) + 1}Q`}
+              teams={state?.teams ?? []}
+              picks={state?.picks ?? []}
+              draftOrder={draft.draft_order}
+              method={draft.method}
+              totalPicks={draft.total_picks}
+              currentPickIndex={draft.current_pick_index}
+              status={draft.status}
+              poolSize={state?.pool_size ?? null}
+              pickDurations={pickDurations}
+              autoPickNumbers={autoPickNumbers}
+              // 완료된 드래프트를 코드 없이 보는 사람(대외 열람)에게는 픽 순서를 감춘다.
+              hideOrder={draft.status === 'completed' && !auth}
             />
-          )}
+                ) : (
+              <TeamPickRoster
+              teams={state?.teams ?? []}
+              picks={state?.picks ?? []}
+              draftOrder={draft.draft_order}
+              poolSize={state?.pool_size ?? null}
+              leaders={state?.leaders ?? []}
+            />
+                )}
+                </Fold>
+              </div>
+            )
+          })()}
+
+
           {/* READY 진행 상황 패널 (ready_check 단계) — 모두 준비 시 감독관에게 '추첨 대기 화면 열기' 버튼 */}
           {draft.status === 'ready_check' && (
             <ReadyPanel
