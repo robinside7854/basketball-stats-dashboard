@@ -47,7 +47,7 @@ export function SegBoard<K extends string>({
             {it.label}
             {it.dot && (
               <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full" aria-hidden
-                style={{ background: on ? 'var(--mm-yellow)' : 'var(--mm-yellow-strong)' }} />
+                style={{ background: 'var(--mm-yellow)', boxShadow: '0 0 0 1px color-mix(in srgb, var(--mm-yellow) 55%, var(--mm-ink))' }} />
             )}
           </button>
         )

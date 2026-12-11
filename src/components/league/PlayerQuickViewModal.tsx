@@ -28,6 +28,7 @@ import { shouldShowLastPlayed } from '@/lib/format/lastPlayed'
 import QuarterTable from '@/components/league/player/QuarterTable'
 import QuarterTrend from '@/components/league/player/QuarterTrend'
 import PlayerTeamLine, { PlayerTeamHistory } from '@/components/league/player/PlayerTeamLine'
+import AwardShelf from '@/components/league/player/AwardShelf'
 import type { PercentileBarsResult } from '@/lib/stats/percentileBars'
 import type { HexRadarResult } from '@/lib/stats/hexRadar'
 import type { QuarterTableRow } from '@/lib/stats/quarterTable'
@@ -815,6 +816,8 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
           {meta.team_history && meta.team_history.length > 0 && (
             <PlayerTeamHistory history={meta.team_history} currentQuarterId={meta.current_team?.quarter_id ?? null} leagueId={leagueId} className="relative mt-2.5" />
           )}
+          {/* 수상 줄(2026-12-11 운영진) — 시즌 MVP + 끝난 분기 시상식 1위. 비공개 게이트면 안 그린다 */}
+          {!gated && leagueId && <AwardShelf leagueId={leagueId} playerId={playerId} className="relative mt-2" />}
           {/* 마지막 출전일 + 그 뒤 결장 경기일 (2026-10-14) — **최근 28일 안에 출전이 없을 때만** 보인다(2026-10-16).
               최근에 나온 사람에게는 의미 없는 줄이라 뺐다. detail 이 없으면(비회원 게이트·로딩) 그리지 않는다. */}
           {meta.last_played !== undefined && shouldShowLastPlayed(meta.last_played) && (

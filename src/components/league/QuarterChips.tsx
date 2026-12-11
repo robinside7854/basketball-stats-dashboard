@@ -33,7 +33,7 @@ export function QuarterChips({
           // 지금 분기 점 = 칸 오른쪽 위 모서리 안(2026-12-07 운영진 — 폰에서 글자 옆에 붙이면 칸 밖으로 나갔다)
           <span
             className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full"
-            style={{ background: active ? 'var(--mm-yellow)' : 'var(--mm-yellow-strong)' }}
+            style={{ background: 'var(--mm-yellow)', boxShadow: '0 0 0 1px color-mix(in srgb, var(--mm-yellow) 55%, var(--mm-ink))' }}
             aria-hidden
           />
         )}
