@@ -2,6 +2,7 @@
 //
 // 코드를 따로 나눠 주지 않는다. 로그인만 돼 있으면:
 //   · 리그 어드민(role='admin') → 총무(supervisor) — 진행(준비·추첨·시작)을 맡는다
+//     (이 세션 팀장인 어드민은 총무가 아니라 단장 — 2026-12-11 운영진)
 //   · 이 세션의 팀장 → 그 팀 단장(manager) — 우리 팀 픽
 //   · 그 밖의 회원 → 관전(matched=null)
 // 기존 라우트(pick·ready·chat·auto-pick…)는 전부 X-Draft-Code 로 인가하므로, 여기서 그 사람 몫의
@@ -40,16 +41,33 @@ export async function GET(_req: Request, { params }: { params: Promise<{ leagueI
   const { data: me } = await sb.from('league_players').select('name').eq('id', session.pid).maybeSingle()
   const name = (me as { name?: string } | null)?.name ?? '회원'
 
-  // ① 어드민 → 총무
+  // 이 세션의 팀장인가 — 테스트는 세션 행의 test_leaders, 실전은 그 분기 팀장
+  let teamId: string | null = null
+  if (d.is_test) {
+    for (const [tid, pid] of Object.entries(d.test_leaders ?? {})) if (pid === session.pid) teamId = tid
+  } else {
+    const { data: l } = await sb.from('league_team_quarter_leaders')
+      .select('team_id').eq('quarter_id', d.quarter_id).eq('leader_player_id', session.pid).limit(1)
+    teamId = ((l ?? [])[0] as { team_id?: string } | undefined)?.team_id ?? null
+  }
+
+  // ① 어드민 → 총무 — 단, 이 세션 팀장이면 총무에서 빠지고 단장으로 들어온다(2026-12-11 운영진 —
+  //    김로빈이 팀장이면 진행은 다른 어드민(김민수)이 맡는다). 전에 받은 총무 코드는 그 자리에서 끈다.
   const admin = await getLeagueAdminSession(leagueId)
-  if (admin) {
+  if (admin && teamId) {
+    await sb.from('league_draft_codes').update({ is_active: false })
+      .eq('league_id', leagueId).eq('quarter_id', d.quarter_id)
+      .eq('role', 'supervisor').eq('league_player_id', session.pid)
+  }
+  if (admin && !teamId) {
     // 어드민이 여럿이라 이름 앞에 「총무」를 붙인다(2026-12-04 운영진 — 예: 총무 김로빈 · 총무 김민수)
     const supLabel = `총무 ${name}`
     const { data: rows } = await sb
       .from('league_draft_codes')
       .select('id, plain_code')
       .eq('league_id', leagueId).eq('quarter_id', d.quarter_id)
-      .eq('role', 'supervisor').eq('league_player_id', session.pid).eq('is_active', true)
+      .eq('role', 'supervisor').eq('league_player_id', session.pid)
+      .order('is_active', { ascending: false })
       .limit(1)
     let row = (rows ?? [])[0] as { id: string; plain_code: string | null } | undefined
     let plain = row?.plain_code ?? null
@@ -57,7 +75,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ leagueI
       plain = newPlain()
       await sb.from('league_draft_codes').update({ plain_code: plain, code_hash: await hashDraftCode(plain) }).eq('id', row.id)
     }
-    if (row) await sb.from('league_draft_codes').update({ label: supLabel }).eq('id', row.id)
+    // 팀장이라 꺼 둔 코드도 다시 켠다(그 사람이 팀장이 아닌 세션)
+    if (row) await sb.from('league_draft_codes').update({ label: supLabel, is_active: true }).eq('id', row.id)
     if (!row) {
       plain = newPlain()
       const { data: ins, error } = await sb.from('league_draft_codes').insert({
@@ -68,25 +87,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ leagueI
       if (error || !ins) return NextResponse.json({ error: error?.message ?? '총무 입장 실패' }, { status: 500 })
       row = { id: (ins as { id: string }).id, plain_code: plain }
     }
-    // 운영진 겸 팀장(실전) — 자기 팀 준비·지명은 총무 코드로 한다(verifyDraftCode ②). 화면이 「내 팀」을 알게 팀을 같이 준다.
-    let ownTeam: string | null = null
-    if (!d.is_test) {
-      const { data: l } = await sb.from('league_team_quarter_leaders')
-        .select('team_id').eq('quarter_id', d.quarter_id).eq('leader_player_id', session.pid).limit(1)
-      ownTeam = ((l ?? [])[0] as { team_id?: string } | undefined)?.team_id ?? null
-    }
-    return NextResponse.json({ matched: { code_id: row.id, role: 'supervisor', team_id: ownTeam, label: supLabel, plain } })
+    return NextResponse.json({ matched: { code_id: row.id, role: 'supervisor', team_id: null, label: supLabel, plain } })
   }
 
   // ② 팀장 → 단장
-  let teamId: string | null = null
-  if (d.is_test) {
-    for (const [tid, pid] of Object.entries(d.test_leaders ?? {})) if (pid === session.pid) teamId = tid
-  } else {
-    const { data: l } = await sb.from('league_team_quarter_leaders')
-      .select('team_id').eq('quarter_id', d.quarter_id).eq('leader_player_id', session.pid).limit(1)
-    teamId = ((l ?? [])[0] as { team_id?: string } | undefined)?.team_id ?? null
-  }
   if (!teamId) return NextResponse.json({ matched: null, reason: 'viewer' })
 
   const { data: rows } = await sb

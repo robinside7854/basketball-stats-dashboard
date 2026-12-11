@@ -119,6 +119,8 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
   const [leaderDraft, setLeaderDraft] = useState<Record<string, string>>({})
   const [leaderPickOpen, setLeaderPickOpen] = useState<string | null>(null)
   const [poolSel, setPoolSel] = useState<Set<string>>(new Set())
+  // 이번 달 정규 멤버(2026-12-11 운영진) — 풀 기본값 · 「N월 정규」 단추. 소속 규칙은 /month-teams(명단 탭과 같음)
+  const [monthRegular, setMonthRegular] = useState<{ label: string; ids: string[] } | null>(null)
   const [tokenCopied, setTokenCopied] = useState(false)
   // 리허설 여부는 생성 시점에만 정한다 — 세션이 만들어진 뒤에는 바꿀 수 없다
   // (진행 중에 껐다 켜면 "어디까지가 진짜인지" 를 아무도 답할 수 없게 된다)
@@ -148,12 +150,17 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
   const fetchData = useCallback(async (silent = false) => {
     if (!silent) setLoading(true)
     try {
-      const [dRes, pRes, cRes] = await Promise.all([
+      const [dRes, pRes, cRes, mRes] = await Promise.all([
         fetch(`/api/admin/leagues/${leagueId}/drafts?quarterId=${quarterId}`, { headers: authHeaders }),
         fetch(`/api/leagues/${leagueId}/players`),
         // 팀장 자동 지정용. 감독관 코드 보유자에게는 401 이라 조용히 건너뛴다.
         fetch(`/api/admin/leagues/${leagueId}/draft-codes?quarterId=${quarterId}`, { headers: authHeaders }),
+        fetch(`/api/leagues/${leagueId}/month-teams`).catch(() => null),
       ])
+      const mJson = mRes && mRes.ok ? await mRes.json().catch(() => null) as { monthLabel?: string; teams?: { members: { id: string }[] }[] } | null : null
+      const mIds = (mJson?.teams ?? []).flatMap(t => t.members.map(m => m.id))
+      const mReg = mIds.length > 0 ? { label: mJson?.monthLabel ?? '이번 달', ids: mIds } : null
+      setMonthRegular(mReg)
       const playerList: Player[] = pRes.ok ? await pRes.json() : []
       if (pRes.ok) setPlayers(playerList)
       // 지금 뽑을 수 있는 후보 — 탈퇴 회원·게스트 제외
@@ -198,9 +205,10 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
         if (canPrefill) {
           const poolIds: string[] = d.pool ?? []
           if (!d.draft && poolIds.length === 0) {
-            // 세션 생성 화면의 기본값 = 팀장을 뺀 전원. 매번 「전체 선택」을 누르게 할 이유가 없다.
+            // 세션 생성 화면의 기본값 = 이번 달 정규 멤버(팀장 뺌, 2026-12-11 운영진) — 없으면 팀장을 뺀 전원.
             const leaderSet = new Set(Object.values(lmap))
-            setPoolSel(new Set(selectable.filter(p => !leaderSet.has(p.id)).map(p => p.id)))
+            const base = mReg ? selectable.filter(p => mReg.ids.includes(p.id)) : selectable
+            setPoolSel(new Set(base.filter(p => !leaderSet.has(p.id)).map(p => p.id)))
           } else {
             const ok = new Set(selectable.map(p => p.id))
             setPoolSel(new Set(poolIds.filter(id => ok.has(id))))
@@ -502,7 +510,11 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
               <span className="text-[var(--mm-muted)] font-normal">(게스트 {guestExcluded}명 제외)</span>
             )}
           </label>
-          <div className="flex gap-1.5">
+          <div className="flex gap-1.5 flex-wrap">
+            {monthRegular && (
+              <button onClick={() => setPoolSel(new Set(activePlayers.filter(p => monthRegular.ids.includes(p.id) && !leaderIds.has(p.id)).map(p => p.id)))}
+                className={`${chipButton} whitespace-nowrap`}>{monthRegular.label} 정규만</button>
+            )}
             <button onClick={() => setPoolSel(new Set(activePlayers.filter(p => !leaderIds.has(p.id)).map(p => p.id)))} className={chipButton}>전체 선택</button>
             <button onClick={() => setPoolSel(new Set())} className={chipButton}>해제</button>
           </div>
