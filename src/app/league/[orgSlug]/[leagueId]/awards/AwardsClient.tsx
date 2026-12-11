@@ -4,6 +4,7 @@
 import { useRouter } from 'next/navigation'
 import { useTransition } from 'react'
 import { Trophy, Crown, CalendarCheck } from 'lucide-react'
+import { positionShortOf } from '@/lib/league/positionGroup'
 import { track } from '@vercel/analytics'
 import StatsGroupTabs from '@/components/league/StatsGroupTabs'
 import SectionCard from '@/components/league/ui/SectionCard'
@@ -13,13 +14,14 @@ import { SegBoard } from '@/components/league/ui/SegBoard'
 import { useOpenPlayerCard } from '@/contexts/PlayerCardContext'
 import type { Award, AwardEntry, AwardGroup } from '@/lib/stats/awards'
 
+const fmtAvg = (n: number) => n.toFixed(1)
+
 export type AwardsData = {
   quarterId: string
   title: string
   totalRounds: number
-  champions: { name: string; W: number; L: number; D: number }[]
+  champions: { name: string; W: number; L: number; D: number; members: { player_id: string; name: string; photo_url: string | null; position: string | null }[] }[]
   groups: AwardGroup[]
-  attendance: Award
   perfect: AwardEntry[]
 }
 
@@ -84,26 +86,73 @@ export default function AwardsClient({
         </SectionCard>
       ) : (
         <div className={`space-y-3 lg:space-y-4 transition-opacity ${pending ? 'opacity-50' : ''}`}>
-          {data.champions.length > 0 && (
-            <SectionCard variant="standalone" emphasized>
-              <div className="flex items-center gap-3">
-                <span className="inline-flex items-center justify-center w-12 h-12 rounded-full shrink-0" style={{ background: 'var(--mm-yellow)' }} aria-hidden>
-                  <Trophy size={24} strokeWidth={2.4} style={{ color: 'var(--mm-ink)' }} />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[12px] font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{data.title} 우승</p>
-                  {data.champions.map(c => (
-                    <p key={c.name} className="flex flex-wrap items-baseline gap-x-2 break-keep">
-                      <span className="text-lg font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{c.name}</span>
-                      <span className="text-[13px] font-bold tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
-                        {c.W}승 {c.L}패{c.D ? ` ${c.D}무` : ''}
-                      </span>
+          {data.champions.map(c => (
+            <SectionCard key={c.name} variant="standalone" emphasized>
+              <div className="flex flex-col lg:flex-row lg:items-start gap-4">
+                <div className="flex items-center gap-3 lg:w-64 shrink-0">
+                  <span className="inline-flex items-center justify-center w-12 h-12 rounded-full shrink-0" style={{ background: 'var(--mm-yellow)' }} aria-hidden>
+                    <Trophy size={24} strokeWidth={2.4} style={{ color: 'var(--mm-ink)' }} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[12px] font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{data.title} 우승</p>
+                    <p className="text-lg font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{c.name}</p>
+                    <p className="text-[13px] font-bold tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
+                      {c.W}승 {c.L}패{c.D ? ` ${c.D}무` : ''}
                     </p>
-                  ))}
+                  </div>
                 </div>
+                {c.members.length > 0 && (
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[12px] font-bold mb-2 break-keep" style={{ color: 'var(--mm-muted)' }}>
+                      우승 멤버 {c.members.length}명 · 석 달 중 두 달 이상 정규
+                    </p>
+                    <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                      {c.members.map(m => (
+                        <li key={m.player_id} className="min-w-0">
+                          <button type="button" onClick={() => open({ player_id: m.player_id, name: m.name } as AwardEntry)}
+                            className="w-full flex items-center gap-2 min-h-11 pl-1 pr-2 text-left"
+                            style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}>
+                            <Avatar src={m.photo_url} name={m.name} size={32} decorative />
+                            <span className="min-w-0 leading-tight">
+                              <span className="block font-bold text-sm whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{m.name}</span>
+                              {m.position && <span className="block text-[12px] font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{positionShortOf(m.position)}</span>}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             </SectionCard>
-          )}
+          ))}
+
+          <SectionCard variant="standalone">
+            <div className="flex items-center gap-2 mb-1">
+              <CalendarCheck size={18} strokeWidth={2.4} style={{ color: 'var(--mm-ink)' }} aria-hidden />
+              <h3 className="font-black text-[15px] whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>개근상</h3>
+              <span className="text-[12px] font-bold tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{data.perfect.length}명</span>
+            </div>
+            <p className="text-[12px] font-semibold break-keep mb-3" style={{ color: 'var(--mm-muted)' }}>
+              열린 날 {data.totalRounds}일 모두 출석.
+            </p>
+            {data.perfect.length === 0 ? (
+              <p className="text-[13px] font-semibold" style={{ color: 'var(--mm-ink-soft)' }}>이번 분기 개근 없음.</p>
+            ) : (
+              <ul className="flex flex-wrap gap-2">
+                {data.perfect.map(p => (
+                  <li key={p.player_id}>
+                    <button type="button" onClick={() => open(p)}
+                      className="inline-flex items-center gap-2 min-h-11 pl-1 pr-3 font-bold text-sm whitespace-nowrap"
+                      style={{ background: 'var(--mm-yellow-soft)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' }}>
+                      <Avatar src={p.photo_url} name={p.name} size={32} decorative />
+                      {p.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </SectionCard>
 
           {data.groups.map(g => (
             <section key={g.key} aria-label={g.title} className="space-y-2">
@@ -114,39 +163,6 @@ export default function AwardsClient({
             </section>
           ))}
 
-          <section aria-label="출석" className="space-y-2">
-            <h3 className="font-black text-base px-1" style={{ color: 'var(--mm-ink)' }}>출석</h3>
-            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              <AwardCard award={data.attendance} onOpen={open} />
-              <li className="sm:col-span-1 lg:col-span-2 p-4 min-w-0"
-                style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }}>
-                <div className="flex items-center gap-2 mb-1">
-                  <CalendarCheck size={18} strokeWidth={2.4} style={{ color: 'var(--mm-ink)' }} aria-hidden />
-                  <h4 className="font-black text-[15px] whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>개근상</h4>
-                  <span className="text-[12px] font-bold tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{data.perfect.length}명</span>
-                </div>
-                <p className="text-[12px] font-semibold break-keep mb-3" style={{ color: 'var(--mm-muted)' }}>
-                  열린 날 {data.totalRounds}일 모두 출석.
-                </p>
-                {data.perfect.length === 0 ? (
-                  <p className="text-[13px] font-semibold" style={{ color: 'var(--mm-ink-soft)' }}>이번 분기 개근 없음.</p>
-                ) : (
-                  <ul className="flex flex-wrap gap-2">
-                    {data.perfect.map(p => (
-                      <li key={p.player_id}>
-                        <button type="button" onClick={() => open(p)}
-                          className="inline-flex items-center gap-2 min-h-11 pl-1 pr-3 font-bold text-sm whitespace-nowrap"
-                          style={{ background: 'var(--mm-yellow-soft)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' }}>
-                          <Avatar src={p.photo_url} name={p.name} size={32} decorative />
-                          {p.name}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            </ul>
-          </section>
         </div>
       )}
     </div>
@@ -186,6 +202,7 @@ function AwardCard({ award, onOpen }: { award: Award; onOpen: (e: AwardEntry) =>
                       <span className="text-2xl font-black tabular-nums">{e.value}</span>
                       <span className="text-[13px] font-bold ml-0.5">{award.unit}</span>
                     </span>
+                    {e.avg != null && <span className="block text-[12px] font-bold tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>하루 평균 {fmtAvg(e.avg)}</span>}
                     {e.sub && <span className="block text-[12px] font-semibold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{e.sub}</span>}
                   </span>
                 </button>
@@ -200,8 +217,15 @@ function AwardCard({ award, onOpen }: { award: Award; onOpen: (e: AwardEntry) =>
                     <RankDot rank={e.rank} />
                     <Avatar src={e.photo_url} name={e.name} size={32} decorative />
                     <span className="min-w-0 flex-1 font-bold text-sm break-keep" style={{ color: 'var(--mm-ink)' }}>{e.name}</span>
-                    <span className="shrink-0 whitespace-nowrap tabular-nums text-sm font-black" style={{ color: 'var(--mm-ink)' }}>
-                      {e.value}<span className="text-[12px] font-bold ml-0.5">{award.unit}</span>
+                    <span className="shrink-0 text-right">
+                      <span className="block whitespace-nowrap tabular-nums text-sm font-black" style={{ color: 'var(--mm-ink)' }}>
+                        {e.value}<span className="text-[12px] font-bold ml-0.5">{award.unit}</span>
+                      </span>
+                      {(e.avg != null || e.sub) && (
+                        <span className="block whitespace-nowrap tabular-nums text-[12px] font-semibold" style={{ color: 'var(--mm-muted)' }}>
+                          {e.avg != null ? `평균 ${fmtAvg(e.avg)}` : e.sub}
+                        </span>
+                      )}
                     </span>
                   </button>
                 </li>
