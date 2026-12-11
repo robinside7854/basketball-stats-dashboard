@@ -17,7 +17,8 @@ import { categoryOfType, clipMatchesCategory, hiddenByDefault, parseShotCategory
 import { availabilityCounts, availabilityCountsBy, gameQuarterLabel } from '@/lib/highlights/crossFilter'
 import { shortenUrl } from '@/lib/shortUrl'
 import ClipShareButton from './ClipShareButton'
-import { SHARE_CLIP_PARAM, sharedCategoryFor } from './clipShare'
+import CollectionShareButton from './CollectionShareButton'
+import { SHARE_CLIP_PARAM, sharedCategoryFor, collectionTitle, shareDateLabel } from './clipShare'
 import ShortformMarkButton from './ShortformMarkButton'
 import { FEED_LIST_COL, FEED_LIST_SCROLL, FEED_PLAYER_COL, replaceFeedUrl, scrollToPlayer, type HighlightsFeedOptions } from './feed'
 import type { HighlightClip, HighlightRoundDetail, HighlightGameQuarterOption } from '@/lib/highlights/types'
@@ -224,9 +225,14 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
               onImmersiveChange={setImmersiveOpen}
               autoStart={init.autoStart}
             />
-            <div className="flex flex-wrap gap-2 [&>*:first-child]:flex-1">
+            <div className="grid grid-cols-2 gap-2 [&>*:first-child]:col-span-2 [&>*:nth-child(even):last-child]:col-span-2 sm:flex sm:flex-wrap sm:[&>*:first-child]:flex-1">
               <ImmersivePlayButton playerRef={playerHandleRef} disabled={!filteredClips[currentIdx]?.video_id} />
               <ClipShareButton clip={filteredClips[currentIdx]} source="highlights_round" />
+              <CollectionShareButton
+                title={collectionTitle([filter.playerId ? detail.players.find(p => p.id === filter.playerId)?.name : null, shareDateLabel(detail.date)], filteredClips.length)}
+                count={filteredClips.length}
+                source="highlights_round"
+              />
               <ShortformMarkButton clip={filteredClips[currentIdx]} />
             </div>
           </div>

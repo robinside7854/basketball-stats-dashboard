@@ -23,7 +23,8 @@ import {
 import { availabilityCounts, availabilityCountsBy, gameQuarterLabel } from '@/lib/highlights/crossFilter'
 import { shortenUrl } from '@/lib/shortUrl'
 import ClipShareButton from './ClipShareButton'
-import { SHARE_CLIP_PARAM, sharedCategoryFor } from './clipShare'
+import CollectionShareButton from './CollectionShareButton'
+import { SHARE_CLIP_PARAM, sharedCategoryFor, collectionTitle } from './clipShare'
 import { FEED_LIST_COL, FEED_LIST_SCROLL, FEED_PLAYER_COL, replaceFeedUrl, scrollToPlayer, type HighlightsFeedOptions } from './feed'
 import type {
   HighlightClip, HighlightQuarterOption, HighlightShotTypeOption, PlayerHighlightsInfo,
@@ -426,9 +427,14 @@ export default function PlayerHighlightsBrowser({
             />
           )}
           {feed && (
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex">
+            <div className="grid grid-cols-2 gap-2 [&>*:first-child]:col-span-2 [&>*:nth-child(even):last-child]:col-span-2 sm:flex sm:flex-wrap sm:[&>*:first-child]:flex-1">
               <ImmersivePlayButton playerRef={playerHandleRef} disabled={!filteredClips[currentIdx]?.video_id} />
               <ClipShareButton clip={filteredClips[currentIdx]} source="highlights_player" />
+              <CollectionShareButton
+                title={collectionTitle([player.name], filteredClips.length)}
+                count={filteredClips.length}
+                source="highlights_player"
+              />
             </div>
           )}
         </div>

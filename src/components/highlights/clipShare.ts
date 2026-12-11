@@ -51,3 +51,45 @@ export function sharedClipIndex(list: HighlightClip[], eventId: string | null): 
 export function sharedCategoryFor(clip: HighlightClip): ShotCategory | null {
   return hiddenByDefault(clip) ? 'defense' : null
 }
+
+/** 「모음 공유」 주소 — 지금 화면(날짜·선수·유형 필터)을 그대로, 클립 번호(e=·clip=)만 뺀다. 열면 첫 클립부터. */
+export function collectionShareTarget(): string {
+  const u = new URL(window.location.href)
+  u.searchParams.delete('clip')
+  u.searchParams.delete(SHARE_CLIP_PARAM)
+  return u.toString()
+}
+
+/** 「12월 5일」 — YYYY-MM-DD 가 아니면 빈 글 */
+export function shareDateLabel(date: string | null | undefined): string {
+  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(date ?? '')
+  return m ? `${Number(m[1])}월 ${Number(m[2])}일` : ''
+}
+
+/** 모음 제목 — 「홍길동 · 12월 5일 하이라이트 8개」 */
+export function collectionTitle(parts: Array<string | null | undefined>, count: number): string {
+  const base = parts.filter(Boolean).join(' · ')
+  return base ? `${base} 하이라이트 ${count}개` : `하이라이트 ${count}개`
+}
+
+export async function shareCollection(title: string, source: string): Promise<void> {
+  if (typeof window === 'undefined') return
+  const short = await shortenUrl(collectionShareTarget(), { source, kind: 'collection' })
+  try { track('highlight_share', { source, kind: 'collection' }) } catch { /* ignore */ }
+  const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> }
+  const touch = window.matchMedia?.('(pointer: coarse)').matches
+  if (touch && typeof nav.share === 'function') {
+    try {
+      await nav.share({ title, text: title, url: short })
+      return
+    } catch (e) {
+      if ((e as DOMException)?.name === 'AbortError') return
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(short)
+    toast.success('모음 링크 복사됨. 첫 클립부터 재생.')
+  } catch {
+    toast.error('링크 복사 실패')
+  }
+}
