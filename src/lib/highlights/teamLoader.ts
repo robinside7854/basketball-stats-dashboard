@@ -1,3 +1,4 @@
+import { compareClipsInDay } from './order'
 // 파란날개(팀 대시보드) 하이라이트 로더 — tournaments / games / game_events 기반
 // 리그 로더(loader.ts)와 동일한 HighlightClip shape 로 매핑해 플레이어·플레이리스트·필터 UI 전체 재사용
 // 그룹핑 단위: 리그의 "라운드(날짜)" ↔ 팀의 "대회(tournament)"
@@ -281,8 +282,7 @@ export async function loadTournamentHighlightDetail(
     const da = a.game_date ?? ''
     const db = b.game_date ?? ''
     if (da !== db) return da.localeCompare(db)
-    if (a.game_id !== b.game_id) return a.game_id.localeCompare(b.game_id)
-    return a.video_timestamp - b.video_timestamp
+    return compareClipsInDay(a, b)
   })
 
   // 상대별 필터 옵션 — 경기 날짜 순 유지 (color 빈 값 → 필터바에서 색 점 미표시)
@@ -445,8 +445,7 @@ export async function loadTeamPlayerHighlights(
     const da = a.game_date ?? ''
     const db = b.game_date ?? ''
     if (da !== db) return db.localeCompare(da)
-    if (a.game_id !== b.game_id) return a.game_id.localeCompare(b.game_id)
-    return a.video_timestamp - b.video_timestamp
+    return compareClipsInDay(a, b)
   })
 
   // 대회 필터 옵션 (HighlightQuarterOption shape 재사용 — label 에 대회명)

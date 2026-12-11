@@ -13,7 +13,7 @@ const getCached = (leagueId: string, date: string) =>
       const sb = createClient()
       return loadRoundDetail(sb, leagueId, date)
     },
-    ['highlights-round', leagueId, date],
+    ['highlights-round-v2', leagueId, date],
     { tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 60 },
   )
 

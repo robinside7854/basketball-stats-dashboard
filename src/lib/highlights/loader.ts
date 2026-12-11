@@ -1,3 +1,4 @@
+import { compareClipsInDay } from './order'
 // 하이라이트 데이터 로더 — API route 와 Server Component 양쪽에서 재사용
 // unstable_cache 는 상위 페이지에서 씌운다 (여기서는 순수 함수만 노출)
 
@@ -426,6 +427,7 @@ export async function loadRoundDetail(supabase: SupabaseClient, leagueId: string
       home_team_color: uniformOf(game.home_team_id, game.date ?? null) ?? homeIdentity?.color ?? game.home_team?.color ?? null,
       away_team_color: uniformOf(game.away_team_id, game.date ?? null) ?? awayIdentity?.color ?? game.away_team?.color ?? null,
       game_slot: game.slot_num ?? null,
+      game_quarter: ev.quarter ?? null,
       // 기록 화면과 같은 좌우 — 홈 = 왼쪽, 그 쿼터에 좌우를 바꿔 기록했으면 반대(2026-11-10 운영진)
       sides_flipped: ev.quarter != null && (game.sides_swapped_quarters ?? []).includes(ev.quarter),
       game_day: game.date ?? null,
@@ -470,11 +472,8 @@ export async function loadRoundDetail(supabase: SupabaseClient, leagueId: string
     }
   }
 
-  // 정렬: 게임 순서 → 타임스탬프 순
-  clips.sort((a, b) => {
-    if (a.game_id !== b.game_id) return a.game_id.localeCompare(b.game_id)
-    return a.video_timestamp - b.video_timestamp
-  })
+  // 정렬: 그날 첫 장면 → 마지막 (경기 번호 → 쿼터 → 영상 시각)
+  clips.sort(compareClipsInDay)
 
   return {
     date,
@@ -756,6 +755,7 @@ export async function loadPlayerHighlights(
       home_team_color: uniformOf(game.home_team_id, game.date ?? null) ?? homeIdentity?.color ?? game.home_team?.color ?? null,
       away_team_color: uniformOf(game.away_team_id, game.date ?? null) ?? awayIdentity?.color ?? game.away_team?.color ?? null,
       game_slot: game.slot_num ?? null,
+      game_quarter: ev.quarter ?? null,
       // 기록 화면과 같은 좌우 — 홈 = 왼쪽, 그 쿼터에 좌우를 바꿔 기록했으면 반대(2026-11-10 운영진)
       sides_flipped: ev.quarter != null && (game.sides_swapped_quarters ?? []).includes(ev.quarter),
       game_day: game.date ?? null,
@@ -784,8 +784,7 @@ export async function loadPlayerHighlights(
     const da = a.game_date ?? ''
     const db = b.game_date ?? ''
     if (da !== db) return db.localeCompare(da)
-    if (a.game_id !== b.game_id) return a.game_id.localeCompare(b.game_id)
-    return a.video_timestamp - b.video_timestamp
+    return compareClipsInDay(a, b)
   })
 
   // 필터 옵션 (카운트 > 0 만)
@@ -1016,6 +1015,7 @@ export async function loadClipsByEventIds(
       home_team_color: uniformOf(game.home_team_id, game.date ?? null) ?? homeIdentity?.color ?? game.home_team?.color ?? null,
       away_team_color: uniformOf(game.away_team_id, game.date ?? null) ?? awayIdentity?.color ?? game.away_team?.color ?? null,
       game_slot: game.slot_num ?? null,
+      game_quarter: ev.quarter ?? null,
       // 기록 화면과 같은 좌우 — 홈 = 왼쪽, 그 쿼터에 좌우를 바꿔 기록했으면 반대(2026-11-10 운영진)
       sides_flipped: ev.quarter != null && (game.sides_swapped_quarters ?? []).includes(ev.quarter),
       game_day: game.date ?? null,
