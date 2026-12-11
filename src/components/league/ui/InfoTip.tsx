@@ -2,13 +2,18 @@
 // 용어 설명 인라인 툴팁 — ⓘ 아이콘 hover/tap 시 짧은 설명 팝오버.
 // (2026-12-10 운영진 「툴팁이 잘린다」) 창 안 스크롤 상자에 갇혀 잘렸다 → body 로 빼서(포털) 늘 맨 위 레이어에 그리고,
 //   단추 위치에 맞추되 좌우를 화면 안(가장자리 8px)으로 끌어온다. 글은 짧게 — 줄마다 한 가지(`lines`).
+import type React from 'react'
 import { useState, useRef, useEffect, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { Info } from 'lucide-react'
 
 const W = 232
 
-export default function InfoTip({ text, lines, label = '설명 보기' }: { text?: string; lines?: string[]; label?: string }) {
+export default function InfoTip({ text, lines, label = '설명 보기', children, buttonClassName }: {
+  text?: string; lines?: string[]; label?: string
+  /** 있으면 ⓘ 대신 이것을 누르는 자리로 쓴다(2026-12-11 수상 아이콘) */
+  children?: React.ReactNode; buttonClassName?: string
+}) {
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState<{ left: number; top: number; up: boolean } | null>(null)
   const ref = useRef<HTMLSpanElement>(null)
@@ -51,9 +56,9 @@ export default function InfoTip({ text, lines, label = '설명 보기' }: { text
         onClick={() => setOpen(true)}
         aria-label={label}
         aria-expanded={open}
-        className="inline-flex items-center justify-center cursor-pointer text-[color:var(--mm-muted)] hover:text-[color:var(--mm-ink)] transition-colors min-h-[24px] min-w-[24px]"
+        className={buttonClassName ?? 'inline-flex items-center justify-center cursor-pointer text-[color:var(--mm-muted)] hover:text-[color:var(--mm-ink)] transition-colors min-h-[24px] min-w-[24px]'}
       >
-        <Info size={16} />
+        {children ?? <Info size={16} />}
       </button>
       {open && typeof document !== 'undefined' && createPortal(
         <span
@@ -68,7 +73,7 @@ export default function InfoTip({ text, lines, label = '설명 보기' }: { text
             background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', boxShadow: 'var(--mm-shadow-md)',
           }}
         >
-          {lines ? lines.map((l, i) => <span key={i} className="block">{l}</span>) : text}
+          {lines ? lines.map((l, i) => <span key={i} className={i === 0 && children ? 'block font-black text-[color:var(--mm-ink)]' : 'block'}>{l}</span>) : text}
         </span>,
         document.body,
       )}

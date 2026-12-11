@@ -1,9 +1,12 @@
 'use client'
-// 선수 카드 「수상」 줄 (2026-12-11 운영진) — 분기별 소속 바로 아래.
-//   시즌 MVP(금색 칸 · 맨 앞) + 끝난 분기 시상식 1위(「26.3Q 득점왕」). 재료 GET /awards?playerId=(정본 lib/stats/awardWinners).
-//   상이 하나도 없으면 줄을 그리지 않는다.
+// 선수 카드 수상 아이콘 (2026-12-11 운영진 「텍스트보단 아이콘으로 가볍게」).
+//   · AwardShelf(머리 · 분기별 소속 아래) = 시즌 MVP + 기록상 1위(득점·리바·어시·스틸·블록·출석).
+//   · ZoneAwards(플레이스타일 · 코트 그림 아래) = 구역별 득점왕 3위까지(메달 색).
+//   같은 상을 여러 번 받으면 아이콘 하나 + 「×N」. 누르면(마우스는 올리면) 상 이름과 언제 받았는지 툴팁.
+//   재료 GET /awards?playerId=(정본 lib/stats/awardWinners) — 두 곳이 한 번 받은 것을 나눠 쓴다.
 import { useEffect, useState } from 'react'
-import { Crown, Medal } from 'lucide-react'
+import { Crown, Flame, ArrowDownToLine, Share2, Zap, Shield, CalendarCheck, MoveUpRight, CircleDot, Crosshair, Target, type LucideIcon } from 'lucide-react'
+import InfoTip from '@/components/league/ui/InfoTip'
 import type { PlayerAward } from '@/lib/stats/awardWinners'
 
 const cache = new Map<string, Promise<PlayerAward[]>>()
@@ -17,8 +20,7 @@ function load(leagueId: string, playerId: string) {
   }
   return p
 }
-
-export default function AwardShelf({ leagueId, playerId, className = '' }: { leagueId: string; playerId: string; className?: string }) {
+function usePlayerAwards(leagueId: string, playerId: string) {
   const [awards, setAwards] = useState<PlayerAward[] | null>(null)
   useEffect(() => {
     let alive = true
@@ -26,23 +28,73 @@ export default function AwardShelf({ leagueId, playerId, className = '' }: { lea
     load(leagueId, playerId).then(a => { if (alive) setAwards(a) })
     return () => { alive = false }
   }, [leagueId, playerId])
-  if (!awards || awards.length === 0) return null
+  return awards
+}
+
+const ICON: Record<string, LucideIcon> = {
+  mvp: Crown, pts: Flame, reb: ArrowDownToLine, ast: Share2, stl: Zap, blk: Shield, att: CalendarCheck,
+  lu: MoveUpRight, ds: CircleDot, md: Crosshair, fg3: Target,
+}
+const ORDER = ['mvp', 'pts', 'reb', 'ast', 'stl', 'blk', 'att', 'lu', 'ds', 'md', 'fg3']
+const MEDAL: Record<number, { bg: string; edge: string }> = {
+  1: { bg: 'var(--mm-yellow)', edge: 'color-mix(in srgb, var(--mm-yellow) 60%, var(--mm-ink))' },
+  2: { bg: '#D5DAE1', edge: '#9AA3AF' },
+  3: { bg: '#E4B48C', edge: '#B98157' },
+}
+
+type Bundle = { key: string; kind: string; rank: number; title: string; labels: string[] }
+function bundle(list: PlayerAward[]): Bundle[] {
+  const m = new Map<string, Bundle>()
+  for (const a of list) {
+    const key = `${a.kind}:${a.rank}`
+    const b = m.get(key) ?? { key, kind: a.kind, rank: a.rank, title: a.title, labels: [] }
+    b.labels.push(a.label)
+    m.set(key, b)
+  }
+  return [...m.values()].sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind) || x.rank - y.rank)
+}
+
+function Badge({ b, zone }: { b: Bundle; zone?: boolean }) {
+  const Icon = ICON[b.kind] ?? Flame
+  const mvp = b.kind === 'mvp'
+  const md = MEDAL[b.rank] ?? MEDAL[3]
+  const size = mvp ? 34 : 30
+  const name = zone ? `${b.title.replace(' 득점왕', ' 득점')} ${b.rank}위` : b.title
   return (
-    <ul className={`flex flex-wrap gap-1.5 ${className}`} aria-label="수상">
-      {awards.map(a => {
-        const mvp = a.kind === 'mvp'
-        return (
-          <li key={`${a.label}-${a.kind}`}
-            className="inline-flex items-center gap-1 px-2 py-1 text-xs font-black whitespace-nowrap rounded-[var(--mm-radius-chip)]"
-            style={mvp
-              ? { background: 'var(--mm-yellow)', color: 'var(--mm-ink)', border: '1px solid color-mix(in srgb, var(--mm-yellow) 70%, var(--mm-ink))' }
-              : { background: 'var(--mm-yellow-soft)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)' }}>
-            {mvp ? <Crown size={14} strokeWidth={2.6} aria-hidden /> : <Medal size={14} strokeWidth={2.4} aria-hidden />}
-            <span className="tabular-nums font-bold" style={{ color: mvp ? 'var(--mm-ink)' : 'var(--mm-muted)' }}>{a.label}</span>
-            {a.title}
-          </li>
-        )
-      })}
+    <li>
+      <InfoTip label={`${name} ${b.labels.length}번`} lines={[name, b.labels.join(' · ')]}
+        buttonClassName="inline-flex items-center gap-0.5 min-h-11 min-w-11 justify-center cursor-pointer">
+        <span className="inline-flex items-center justify-center rounded-full shrink-0"
+          style={{ width: size, height: size, background: md.bg, boxShadow: `0 0 0 1.5px ${md.edge}`, color: 'var(--mm-ink)' }}>
+          <Icon size={mvp ? 18 : 16} strokeWidth={2.4} aria-hidden />
+        </span>
+        {b.labels.length > 1 && <span className="text-xs font-black tabular-nums" style={{ color: 'var(--mm-ink)' }}>×{b.labels.length}</span>}
+      </InfoTip>
+    </li>
+  )
+}
+
+export default function AwardShelf({ leagueId, playerId, className = '' }: { leagueId: string; playerId: string; className?: string }) {
+  const awards = usePlayerAwards(leagueId, playerId)
+  const list = bundle((awards ?? []).filter(a => a.group !== 'shot'))
+  if (list.length === 0) return null
+  return (
+    <ul className={`flex flex-wrap items-center gap-x-1 ${className}`} aria-label="수상">
+      {list.map(b => <Badge key={b.key} b={b} />)}
     </ul>
+  )
+}
+
+export function ZoneAwards({ leagueId, playerId }: { leagueId: string; playerId: string }) {
+  const awards = usePlayerAwards(leagueId, playerId)
+  const list = bundle((awards ?? []).filter(a => a.group === 'shot'))
+  if (list.length === 0) return null
+  return (
+    <div className="flex flex-wrap items-center gap-x-2">
+      <p className="text-xs font-black whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>구역별 득점 수상</p>
+      <ul className="flex flex-wrap items-center gap-x-1" aria-label="구역별 득점 수상">
+        {list.map(b => <Badge key={b.key} b={b} zone />)}
+      </ul>
+    </div>
   )
 }

@@ -28,7 +28,7 @@ import { shouldShowLastPlayed } from '@/lib/format/lastPlayed'
 import QuarterTable from '@/components/league/player/QuarterTable'
 import QuarterTrend from '@/components/league/player/QuarterTrend'
 import PlayerTeamLine, { PlayerTeamHistory } from '@/components/league/player/PlayerTeamLine'
-import AwardShelf from '@/components/league/player/AwardShelf'
+import AwardShelf, { ZoneAwards } from '@/components/league/player/AwardShelf'
 import type { PercentileBarsResult } from '@/lib/stats/percentileBars'
 import type { HexRadarResult } from '@/lib/stats/hexRadar'
 import type { QuarterTableRow } from '@/lib/stats/quarterTable'
@@ -1306,6 +1306,9 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                         <div className="flex justify-center">
                           <HalfCourtShotChart zones={courtZones} size={420} baseline={(viewDetail?.shot_breakdown as { zone_avg?: { post: number; layup: number; mid: number; three: number } | null } | undefined)?.zone_avg ? { ...LEAGUE_BASELINE, zone: (viewDetail!.shot_breakdown as unknown as { zone_avg: LeagueZone }).zone_avg } : undefined} />
                         </div>
+
+                      {/* 구역별 득점왕 3위까지(2026-12-11 운영진 — 머리 수상 줄에서 옮김) */}
+                      {leagueId && <ZoneAwards leagueId={leagueId} playerId={playerId} />}
 
                       {/* 슛 성공률 + 턴오버율 — 요약에서 옮겼다(2026-12-04 운영진) */}
                       {renderShooting()}
