@@ -54,12 +54,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ leagueI
   // ① 어드민 → 총무 — 단, 이 세션 팀장이면 총무에서 빠지고 단장으로 들어온다(2026-12-11 운영진 —
   //    김로빈이 팀장이면 진행은 다른 어드민(김민수)이 맡는다). 전에 받은 총무 코드는 그 자리에서 끈다.
   const admin = await getLeagueAdminSession(leagueId)
-  if (admin && teamId) {
+  // 테스트 세션은 예외(2026-12-12 운영진 「혼자 테스트」) — 팀장인 어드민도 총무를 겸한다(자기 팀 준비 + 진행 · 혼자 시험).
+  //   실전은 위 규칙 그대로(팀장이면 단장만).
+  const supervisorToo = !!admin && (!teamId || !!d.is_test)
+  if (admin && teamId && !d.is_test) {
     await sb.from('league_draft_codes').update({ is_active: false })
       .eq('league_id', leagueId).eq('quarter_id', d.quarter_id)
       .eq('role', 'supervisor').eq('league_player_id', session.pid)
   }
-  if (admin && !teamId) {
+  if (supervisorToo) {
     // 어드민이 여럿이라 이름 앞에 「총무」를 붙인다(2026-12-04 운영진 — 예: 총무 김로빈 · 총무 김민수)
     const supLabel = `총무 ${name}`
     const { data: rows } = await sb
@@ -87,7 +90,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ leagueI
       if (error || !ins) return NextResponse.json({ error: error?.message ?? '총무 입장 실패' }, { status: 500 })
       row = { id: (ins as { id: string }).id, plain_code: plain }
     }
-    return NextResponse.json({ matched: { code_id: row.id, role: 'supervisor', team_id: null, label: supLabel, plain } })
+    return NextResponse.json({ matched: { code_id: row.id, role: 'supervisor', team_id: teamId, label: supLabel, plain } })
   }
 
   // ② 팀장 → 단장
