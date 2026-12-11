@@ -11,6 +11,7 @@ import SectionCard from '@/components/league/ui/SectionCard'
 import Avatar from '@/components/league/ui/Avatar'
 import EmptyState from '@/components/league/ui/EmptyState'
 import { SegBoard } from '@/components/league/ui/SegBoard'
+import { Ring } from '@/components/league/player/ChampionRings'
 import { useOpenPlayerCard } from '@/contexts/PlayerCardContext'
 import type { Award, AwardEntry, AwardGroup } from '@/lib/stats/awards'
 
@@ -18,6 +19,7 @@ const fmtAvg = (n: number) => n.toFixed(1)
 
 export type AwardsData = {
   quarterId: string
+  live: boolean
   title: string
   totalRounds: number
   champions: { name: string; W: number; L: number; D: number; members: { player_id: string; name: string; photo_url: string | null; position: string | null }[] }[]
@@ -46,7 +48,7 @@ export default function AwardsClient({
   base, quarters, data,
 }: {
   base: string
-  quarters: { id: string; label: string }[]
+  quarters: { id: string; label: string; live?: boolean }[]
   data: AwardsData | null
 }) {
   const router = useRouter()
@@ -63,12 +65,12 @@ export default function AwardsClient({
       <SectionCard variant="standalone">
         <h2 className="mm-page-title mb-1">시상식</h2>
         <p className="text-[13px] font-semibold break-keep mb-3" style={{ color: 'var(--mm-muted)' }}>
-          끝난 분기의 누적 기록 순위.
+          분기 누적 기록 순위. 노란 점 = 진행 중 분기.
         </p>
         {quarters.length > 0 && (
           <SegBoard
             ariaLabel="분기 고르기"
-            items={quarters.map(q => ({ key: q.id, label: q.label }))}
+            items={quarters.map(q => ({ key: q.id, label: q.label, dot: q.live }))}
             value={data?.quarterId ?? null}
             wrap={quarters.length > 4}
             cols="grid-cols-4 sm:grid-cols-6"
@@ -86,17 +88,31 @@ export default function AwardsClient({
         </SectionCard>
       ) : (
         <div className={`space-y-3 lg:space-y-4 transition-opacity ${pending ? 'opacity-50' : ''}`}>
-          {data.champions.map(c => (
+          {data.live ? (
+            <SectionCard variant="standalone">
+              <div className="flex items-center gap-3 lg:gap-5">
+                <span className="inline-flex items-center justify-center w-12 h-12 lg:w-20 lg:h-20 rounded-full shrink-0"
+                  style={{ border: '2px dashed var(--mm-muted)', background: 'var(--mm-panel-alt)' }} aria-hidden>
+                  <span className="text-xl lg:text-3xl font-black" style={{ color: 'var(--mm-muted)' }}>?</span>
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[12px] lg:text-sm font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{data.title} · 진행 중</p>
+                  <p className="text-lg lg:text-3xl font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>우승 팀 미정</p>
+                  <p className="text-[13px] lg:text-base font-semibold break-keep" style={{ color: 'var(--mm-ink-soft)' }}>분기 끝나면 결정.</p>
+                </div>
+              </div>
+            </SectionCard>
+          ) : data.champions.map(c => (
             <SectionCard key={c.name} variant="standalone" emphasized>
-              <div className="flex flex-col lg:flex-row lg:items-start gap-4">
-                <div className="flex items-center gap-3 lg:w-64 shrink-0">
-                  <span className="inline-flex items-center justify-center w-12 h-12 rounded-full shrink-0" style={{ background: 'var(--mm-yellow)' }} aria-hidden>
-                    <Trophy size={24} strokeWidth={2.4} style={{ color: 'var(--mm-ink)' }} />
+              <div className="flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-8">
+                <div className="flex items-center gap-3 lg:gap-5 lg:w-80 shrink-0">
+                  <span className="inline-flex items-center justify-center w-12 h-12 lg:w-24 lg:h-24 rounded-full shrink-0" style={{ background: 'var(--mm-yellow)' }} aria-hidden>
+                    <Trophy className="w-6 h-6 lg:w-12 lg:h-12" strokeWidth={2.4} style={{ color: 'var(--mm-ink)' }} />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[12px] font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{data.title} 우승</p>
-                    <p className="text-lg font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{c.name}</p>
-                    <p className="text-[13px] font-bold tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
+                    <p className="text-[12px] lg:text-sm font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{data.title} 우승</p>
+                    <p className="text-lg lg:text-4xl font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{c.name}</p>
+                    <p className="text-[13px] lg:text-lg font-bold tabular-nums whitespace-nowrap lg:mt-1" style={{ color: 'var(--mm-ink-soft)' }}>
                       {c.W}승 {c.L}패{c.D ? ` ${c.D}무` : ''}
                     </p>
                   </div>
@@ -106,17 +122,18 @@ export default function AwardsClient({
                     <p className="text-[12px] font-bold mb-2 break-keep" style={{ color: 'var(--mm-muted)' }}>
                       우승 멤버 {c.members.length}명 · 석 달 중 두 달 이상 정규
                     </p>
-                    <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                    <ul className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                       {c.members.map(m => (
                         <li key={m.player_id} className="min-w-0">
                           <button type="button" onClick={() => open({ player_id: m.player_id, name: m.name } as AwardEntry)}
-                            className="w-full flex items-center gap-2 min-h-11 pl-1 pr-2 text-left"
+                            className="w-full flex items-center gap-2 min-h-11 pl-1 pr-1.5 text-left"
                             style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}>
                             <Avatar src={m.photo_url} name={m.name} size={32} decorative />
-                            <span className="min-w-0 leading-tight">
+                            <span className="min-w-0 flex-1 leading-tight">
                               <span className="block font-bold text-sm whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{m.name}</span>
                               {m.position && <span className="block text-[12px] font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{positionShortOf(m.position)}</span>}
                             </span>
+                            <span className="shrink-0" title={`${data.title} 우승반지`}><Ring size={26} /></span>
                           </button>
                         </li>
                       ))}
@@ -134,10 +151,10 @@ export default function AwardsClient({
               <span className="text-[12px] font-bold tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{data.perfect.length}명</span>
             </div>
             <p className="text-[12px] font-semibold break-keep mb-3" style={{ color: 'var(--mm-muted)' }}>
-              열린 날 {data.totalRounds}일 모두 출석.
+              {data.live ? '지금까지 ' : ''}열린 날 {data.totalRounds}일 모두 출석.
             </p>
             {data.perfect.length === 0 ? (
-              <p className="text-[13px] font-semibold" style={{ color: 'var(--mm-ink-soft)' }}>이번 분기 개근 없음.</p>
+              <p className="text-[13px] font-semibold" style={{ color: 'var(--mm-ink-soft)' }}>{data.live ? '지금까지 개근 없음.' : '이번 분기 개근 없음.'}</p>
             ) : (
               <ul className="flex flex-wrap gap-2">
                 {data.perfect.map(p => (
@@ -156,7 +173,9 @@ export default function AwardsClient({
 
           {data.groups.map(g => (
             <section key={g.key} aria-label={g.title} className="space-y-2">
-              <h3 className="font-black text-base px-1" style={{ color: 'var(--mm-ink)' }}>{g.title}</h3>
+              <h3 className="font-black text-base px-1 whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>
+                {g.title}{data.live && <span className="text-[12px] font-bold ml-1.5" style={{ color: 'var(--mm-muted)' }}>진행 중 · 지금까지 기록</span>}
+              </h3>
               <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {g.awards.map(a => <AwardCard key={a.key} award={a} onOpen={open} />)}
               </ul>
