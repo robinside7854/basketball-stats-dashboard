@@ -166,6 +166,8 @@ export type PlayerStat = {
   ds_a: number; ds_m: number   // 골밑슛 (Dunk Spot, shot_post)
   lu_a: number; lu_m: number   // 레이업 (shot_layup)
   md_a: number; md_m: number   // 미드레인지 (shot_2p_mid)
+  /** 공격 유형별 득점(+1 포함 · 2026-12-11 시상식) — 옛 캐시 항목엔 없을 수 있다 */
+  lu_pts?: number; ds_pts?: number; md_pts?: number; fg3_pts?: number
   // TRB% 계산용
   team_reb_in_games: number    // 본인 출전 경기의 본인 팀 총 리바운드
   // USG% 계산용

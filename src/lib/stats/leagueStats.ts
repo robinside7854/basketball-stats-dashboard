@@ -241,6 +241,8 @@ export async function computeLeagueStats(
     ds_a: number; ds_m: number
     lu_a: number; lu_m: number
     md_a: number; md_m: number
+    /** 공격 유형별 득점(+1 포함 — 시상식 유형별 득점왕, 2026-12-11) */
+    lu_pts: number; ds_pts: number; md_pts: number; fg3_pts: number
     team_reb_in_games: number
     team_poss_in_games: number
     /** 본인 출전 경기의 본인 팀 야투 성공 합(본인 포함) — 6축 레이더 어시 점유율 분모 재료(hexRadar.ts) */
@@ -295,6 +297,7 @@ export async function computeLeagueStats(
         fb_pts: 0, fb_fgm: 0,
         sc_pts: 0, fg_pts: 0, ast_pts: 0, ast_fgm: 0,
         ds_a: 0, ds_m: 0, lu_a: 0, lu_m: 0, md_a: 0, md_m: 0,
+        lu_pts: 0, ds_pts: 0, md_pts: 0, fg3_pts: 0,
         team_reb_in_games: 0,
         team_poss_in_games: 0,
         team_fgm_in_games: 0,
@@ -375,19 +378,19 @@ export async function computeLeagueStats(
     switch (e.type) {
       case 'shot_3p':
         s.fg3a++; s.fga++
-        if (made) { s.fg3m++; s.fgm++; s.pts += pts }
+        if (made) { s.fg3m++; s.fgm++; s.pts += pts; s.fg3_pts += pts }
         break
       case 'shot_post':
         s.fga++; s.ds_a++
-        if (made) { s.fgm++; s.ds_m++; s.pts += pts }
+        if (made) { s.fgm++; s.ds_m++; s.pts += pts; s.ds_pts += pts }
         break
       case 'shot_layup':
         s.fga++; s.lu_a++
-        if (made) { s.fgm++; s.lu_m++; s.pts += pts }
+        if (made) { s.fgm++; s.lu_m++; s.pts += pts; s.lu_pts += pts }
         break
       case 'shot_2p_mid':
         s.fga++; s.md_a++
-        if (made) { s.fgm++; s.md_m++; s.pts += pts }
+        if (made) { s.fgm++; s.md_m++; s.pts += pts; s.md_pts += pts }
         break
       case 'and_one':
         if (made) { s.pts += pts; s.and_one++ }
