@@ -468,26 +468,30 @@ export function StatTable({ rows, showGP = false, ddKinds, onPlayerPick, total, 
                   return (
                     <td key={c.key} className={key ? 't-td-key' : 't-td'} style={color ? { color } : undefined}>
                       {/* 더블더블 = 칩 대신 두 자릿수 칸을 노란 동그라미로(2026-11-27 운영진) */}
-                      {ddKinds?.get(rr.player_id) && DD_KEYS.has(c.key) && Number((rr as unknown as Record<string, unknown>)[c.key] ?? 0) >= 10 ? (
-                        <span className="inline-flex items-center justify-center min-w-[2rem] h-8 px-1.5 rounded-full font-black"
-                          title={ddKinds.get(rr.player_id) === 'TD' ? '트리플더블' : '더블더블'}
-                          style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)' }}>{cellVal(rr, c.key)}</span>
-                      ) : <>
-                      {c.key === 'reb' || c.key === 'fgm_fga' || c.key === 'tov' ? (
-                        <button type="button" onClick={() => (c.key === 'reb' ? setRebOpen(o => !o) : c.key === 'tov' ? setTovOpen(o => !o) : setShotOpen(o => !o))}
-                          aria-expanded={c.key === 'reb' ? rebOpen : c.key === 'tov' ? tovOpen : shotOpen}
-                          title={c.key === 'reb' ? '공격·수비 리바운드 보기' : c.key === 'tov' ? '턴오버 종류 보기' : '슛 종류별 보기'}
-                          className="w-full underline decoration-dotted underline-offset-4 cursor-pointer"
-                          style={{ font: 'inherit', color: 'inherit', textDecorationColor: 'var(--mm-muted)' }}>
-                          {withSlashBreak(cellVal(rr, c.key))}
+                      {(() => {
+                        // 더블더블 = 칩 대신 두 자릿수 칸을 노란 동그라미로(2026-11-27 운영진)
+                        //   동그라미가 된 칸도 리바·야투·턴오버 펼치기 단추는 그대로(2026-12-12 — 더블더블이면 리바 상세가 안 열렸다)
+                        const ring = !!ddKinds?.get(rr.player_id) && DD_KEYS.has(c.key) && Number((rr as unknown as Record<string, unknown>)[c.key] ?? 0) >= 10
+                        const value = ring ? (
+                          <span className="inline-flex items-center justify-center min-w-[2rem] h-8 px-1.5 rounded-full font-black"
+                            title={ddKinds!.get(rr.player_id) === 'TD' ? '트리플더블' : '더블더블'}
+                            style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)' }}>{cellVal(rr, c.key)}</span>
+                        ) : withSlashBreak(cellVal(rr, c.key))
+                        return c.key === 'reb' || c.key === 'fgm_fga' || c.key === 'tov' ? (
+                          <button type="button" onClick={() => (c.key === 'reb' ? setRebOpen(o => !o) : c.key === 'tov' ? setTovOpen(o => !o) : setShotOpen(o => !o))}
+                            aria-expanded={c.key === 'reb' ? rebOpen : c.key === 'tov' ? tovOpen : shotOpen}
+                            title={c.key === 'reb' ? '공격·수비 리바운드 보기' : c.key === 'tov' ? '턴오버 종류 보기' : '슛 종류별 보기'}
+                            className={`w-full cursor-pointer ${ring ? '' : 'underline decoration-dotted underline-offset-4'}`}
+                            style={{ font: 'inherit', color: 'inherit', textDecorationColor: 'var(--mm-muted)' }}>
+                            {value}
+                            <PctUnder rr={rr} k={c.key} />
+                            {c.key === 'reb' && rebOpen && <RebSplit r={rr} />}
+                          </button>
+                        ) : (<>
+                          {value}
                           <PctUnder rr={rr} k={c.key} />
-                          {c.key === 'reb' && rebOpen && <RebSplit r={rr} />}
-                        </button>
-                      ) : (<>
-                        {withSlashBreak(cellVal(rr, c.key))}
-                        <PctUnder rr={rr} k={c.key} />
-                      </>)}
-                      </>}
+                        </>)
+                      })()}
                     </td>
                   )
                 })}

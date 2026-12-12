@@ -19,7 +19,7 @@ import { computeQuarterStandings } from '@/lib/stats/quarterStandings'
 export function getCachedDailyBoxscore(leagueId: string, date: string) {
   return unstable_cache(
     () => computeDailyBoxscore(leagueId, date),
-    ['daily-boxscore', leagueId, date, 'v9'],
+    ['daily-boxscore', leagueId, date, 'v10'],
     { tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 3600 },
   )()
 }
