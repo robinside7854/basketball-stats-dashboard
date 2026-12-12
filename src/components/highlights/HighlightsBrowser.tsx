@@ -62,7 +62,8 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
       teamId: searchParams.get('team') || null,
       playerId: searchParams.get('player') || null,
       category: parseCategory(searchParams.get('type')),
-      quarter: Number.isFinite(q) && q > 0 ? q : null,
+      // 리그 피드에는 쿼터 필터가 없다(2026-12-12 운영진 삭제) — 옛 링크의 q= 도 무시
+      quarter: !feed && Number.isFinite(q) && q > 0 ? q : null,
     }
     let idx = Number.isFinite(n) && n > 0 ? n : 0
     const ev = searchParams.get(SHARE_CLIP_PARAM)
@@ -95,6 +96,7 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
 
   // 쿼터 옵션 — 클립에 game_quarter 가 있을 때만 생성 (리그는 미설정 → 빈 배열 → 섹션 숨김)
   const quarterOptions = useMemo<HighlightGameQuarterOption[]>(() => {
+    if (feed) return []   // 리그 피드 = 쿼터 필터 없음(2026-12-12 운영진)
     const seen = new Map<number, number>()
     for (const c of detail.clips) {
       if (c.game_quarter == null) continue
@@ -103,7 +105,7 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
     return [...seen.keys()]
       .sort((a, b) => a - b)
       .map(q => ({ quarter: q, label: gameQuarterLabel(q), count: seen.get(q) ?? 0 }))
-  }, [detail.clips])
+  }, [detail.clips, feed])
 
   // ── 교차 필터 개수 — 각 축은 자기 자신을 제외한 나머지 필터만 반영 ──
   const counts = useMemo<FilterCounts>(() => {

@@ -85,7 +85,7 @@ export default function PlayerHighlightsBrowser({
     let f: PlayerFilter = {
       category: parseCategory(searchParams.get('type')),
       quarterId: searchParams.get('quarter') || null,
-      gameQuarter: Number.isFinite(q) && q > 0 ? q : null,
+      gameQuarter: !feed && Number.isFinite(q) && q > 0 ? q : null,   // 리그 피드 = 쿼터 필터 없음(2026-12-12 운영진)
     }
     let idx = Number.isFinite(n) && n >= 0 ? n : 0
     const ev = searchParams.get(SHARE_CLIP_PARAM)
@@ -120,6 +120,7 @@ export default function PlayerHighlightsBrowser({
 
   // 게임 쿼터 옵션 — 대회만 game_quarter 를 채우므로 리그에선 빈 배열 → 섹션 숨김
   const gameQuarterOptions = useMemo<HighlightGameQuarterOption[]>(() => {
+    if (feed) return []
     const seen = new Map<number, number>()
     for (const c of clips) {
       if (c.game_quarter == null) continue
@@ -127,7 +128,7 @@ export default function PlayerHighlightsBrowser({
     }
     return [...seen.keys()].sort((a, b) => a - b)
       .map(q => ({ quarter: q, label: gameQuarterLabel(q), count: seen.get(q) ?? 0 }))
-  }, [clips])
+  }, [clips, feed])
 
   // ── 교차 필터 개수 ──────────────────────────────────────────
   const counts = useMemo(() => {
