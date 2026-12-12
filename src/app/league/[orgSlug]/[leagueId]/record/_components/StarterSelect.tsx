@@ -316,10 +316,27 @@ style={{ color: 'var(--mm-ink)', backgroundColor: 'var(--mm-panel-alt)', borderR
         </div>
       )}
 
-      {/* 경기 시작 버튼 */}
+      {/* 경기 시작 버튼 — 선발이 팀마다 정확히 5명일 때만(2026-12-12 운영진) */}
+      {(() => {
+        const hc = homeRoster.filter(p => selectedStarters.has(p.id)).length
+        const ac = awayRoster.filter(p => selectedStarters.has(p.id)).length
+        const oc = ourRoster.filter(p => selectedStarters.has(p.id)).length
+        const ok = isTournament ? oc === 5 : hc === 5 && ac === 5
+        if (ok || rosterLoading) return null
+        return (
+          <p className="text-xs font-bold text-center break-keep" style={{ color: 'var(--mm-live)' }}>
+            {isTournament
+              ? <>선발 5명이어야 시작 · 지금 <span className="whitespace-nowrap">{oc}명</span></>
+              : <>팀마다 선발 5명이어야 시작 · <span className="whitespace-nowrap">홈 {hc}명</span> · <span className="whitespace-nowrap">어웨이 {ac}명</span></>}
+          </p>
+        )
+      })()}
       <Button
         onClick={startGame}
-        disabled={startingGame || rosterLoading || (homeRoster.length === 0 && awayRoster.length === 0)}
+        disabled={startingGame || rosterLoading || (isTournament
+          ? ourRoster.filter(p => selectedStarters.has(p.id)).length !== 5
+          : homeRoster.filter(p => selectedStarters.has(p.id)).length !== 5
+            || awayRoster.filter(p => selectedStarters.has(p.id)).length !== 5)}
         className="w-full bg-green-600 hover:bg-green-500 cursor-pointer"
       >
         {startingGame
