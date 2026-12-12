@@ -8,6 +8,7 @@ import type { DraftPlayerBrief } from './DraftPickReveal'
 import { X, Clock, AlertTriangle, Crown, ChevronDown, ChevronUp, ChevronsUpDown } from 'lucide-react'
 import ConfirmModal from '@/components/league/ConfirmModal'
 import { MAX_EXTENSIONS, EXTENSION_SECONDS } from '@/lib/draftTimer'
+import { textOnBg } from '@/lib/util/contrastColor'
 import { POSITION_GROUP_ORDER, POSITION_META, primaryPosition, type PositionGroup } from '@/lib/draft/positions'
 import { positionShortOf, positionLabelOf } from '@/lib/league/positionGroup'
 import { meetsAttemptMin } from '@/lib/stats/eligibility'
@@ -80,7 +81,7 @@ export default function DraftPickModal({
   extensionsUsed: number
   onExtend: () => void
   extending: boolean
-  team: { id: string; name: string; color: string } | null
+  team: { id: string; name: string; color: string; banner_color?: string } | null
   captainName: string | null
   /** 팀장 사진 — 내 팀 사진 줄 맨 앞 */
   captainPhoto?: string | null
@@ -225,7 +226,7 @@ export default function DraftPickModal({
                 // 시계 시작 전 연장은 서버가 409 로 막는다 — 누를 수 있게 두면 실패 토스트만 뜬다
                 // 시간 초과 뒤 유예 10초에도 쓸 수 있다(2026-12-06 운영진) — 지금부터 15초가 붙는다
                 disabled={extLeft === 0 || extending || clockPending}
-                className="mm-press min-h-11 px-2.5 inline-flex items-center gap-1 rounded-[var(--mm-radius-ctl)] bg-[#1f2937] text-[#ffffff] border border-[#4b5563] text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)]"
+                className="mm-press min-h-11 px-2.5 inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded-[var(--mm-radius-ctl)] bg-[#1f2937] text-[#ffffff] border border-[#4b5563] text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)]"
                 aria-label={`픽 시간 ${EXTENSION_SECONDS}초 연장, ${extLeft}회 남음`}
               >
                 <Clock size={14} aria-hidden />+{EXTENSION_SECONDS}초<span className="tabular-nums whitespace-nowrap font-normal">· {extLeft}회</span>
@@ -248,7 +249,7 @@ export default function DraftPickModal({
           폰·태블릿은 전광판 아래 한 줄, PC 는 아래쪽 빈 자리(왼쪽 아래)에 크게. */}
       <div className="shrink-0 lg:hidden px-1 py-2 border-b border-[var(--mm-rule)] flex items-end gap-2">
         <div className="flex-1 min-w-0">
-          <MyTeamStrip captainName={captainName} captainPhoto={captainPhoto} myPicks={myPicks} totalRounds={totalRounds} size="sm" />
+          <MyTeamStrip teamColor={team?.banner_color ?? null} captainName={captainName} captainPhoto={captainPhoto} myPicks={myPicks} totalRounds={totalRounds} size="sm" />
         </div>
         {/* 폰·태블릿 = 총무를 목록 위에 겹치지 않고 내 팀 줄 오른쪽에 작게(2026-12-12 운영진 「선수 이름을 가린다」) */}
         {roundNumber != null && pickInRound != null && (() => {
@@ -264,7 +265,7 @@ export default function DraftPickModal({
         })()}
       </div>
       <div className="hidden lg:block pointer-events-none absolute left-3 bottom-3 z-[1] max-w-[calc(100%-22rem)] rounded-xl bg-[var(--mm-panel)]/95 border border-[var(--mm-rule)] px-3 py-2" style={{ marginBottom: 'env(safe-area-inset-bottom)', boxShadow: 'var(--mm-shadow-md)' }}>
-        <MyTeamStrip captainName={captainName} captainPhoto={captainPhoto} myPicks={myPicks} totalRounds={totalRounds} size="lg" />
+        <MyTeamStrip teamColor={team?.banner_color ?? null} captainName={captainName} captainPhoto={captainPhoto} myPicks={myPicks} totalRounds={totalRounds} size="lg" />
       </div>
 
       {/* (c) 포지션 그룹별 선수 목록 — 1280 에서는 전체가 한 화면. 390 에서는 이 영역만 스크롤한다
@@ -472,12 +473,16 @@ export default function DraftPickModal({
 }
 
 /** 내 팀 사진 줄 — 팀장(왕관) → 뽑은 순서대로 → 남은 빈 자리 */
-function MyTeamStrip({ captainName, captainPhoto, myPicks, totalRounds, size }: {
-  captainName: string | null; captainPhoto: string | null; myPicks: PickModalMyPick[]; totalRounds: number; size: 'sm' | 'lg'
+function MyTeamStrip({ teamColor, captainName, captainPhoto, myPicks, totalRounds, size }: {
+  teamColor: string | null; captainName: string | null; captainPhoto: string | null; myPicks: PickModalMyPick[]; totalRounds: number; size: 'sm' | 'lg'
 }) {
   const ph = size === 'lg' ? 'w-16 h-16' : 'w-11 h-11'
   const cell = size === 'lg' ? 'w-[4.75rem]' : 'w-14'
   const empty = Math.max(0, totalRounds - myPicks.length)
+  // 이름표 = 그 팀 유니폼 색 바탕 + 대비 글자(2026-12-12 운영진) · 밝은 바탕(흰·노랑)은 가는 남색 테
+  const tagBg = teamColor || 'var(--mm-panel-alt)'
+  const tagFg = teamColor ? textOnBg(teamColor) : 'var(--mm-ink)'
+  const tag = { background: tagBg, color: tagFg, boxShadow: teamColor && tagFg !== '#ffffff' ? 'inset 0 0 0 1px #1d2738' : undefined }
   return (
     <div>
       <p className="text-xs sm:text-sm font-black text-[var(--mm-ink)] mb-1.5">
@@ -490,14 +495,14 @@ function MyTeamStrip({ captainName, captainPhoto, myPicks, totalRounds, size }: 
               <PlayerPhoto url={captainPhoto} name={captainName} className={`${ph} ring-2 ring-[var(--mm-yellow-strong)]`} />
               <Crown size={16} aria-hidden className="absolute -top-2 left-1/2 -translate-x-1/2 text-[var(--mm-yellow-strong)] fill-[var(--mm-yellow)]" />
             </div>
-            <span className="mt-1 text-[12px] font-bold text-[var(--mm-ink)] whitespace-nowrap">{captainName}</span>
+            <span className="mt-1 px-1.5 rounded text-[12px] font-black whitespace-nowrap" style={tag}>{captainName}</span>
             <span className="text-[12px] text-[var(--mm-muted)] whitespace-nowrap">팀장</span>
           </div>
         )}
         {myPicks.map((p, i) => (
           <div key={p.pick_number} className={`${cell} flex flex-col items-center`}>
             <PlayerPhoto url={p.player_photo_url} name={p.player_name} className={ph} />
-            <span className="mt-1 text-[12px] font-bold text-[var(--mm-ink)] whitespace-nowrap">{p.player_name}</span>
+            <span className="mt-1 px-1.5 rounded text-[12px] font-black whitespace-nowrap" style={tag}>{p.player_name}</span>
             <span className="text-[12px] text-[var(--mm-muted)] whitespace-nowrap tabular-nums">{i + 1}픽{positionShortOf(p.player_position) ? ` · ${positionShortOf(p.player_position)}` : ''}</span>
           </div>
         ))}

@@ -9,7 +9,7 @@
 //   · 아래 책상 = 팀장 바로 앞에 그 팀이 뽑은 선수 이름표. 한 줄 = 한 라운드, 칸 사이 화살표 = 지명 순서(스네이크면 줄마다 방향이 바뀐다).
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { teamAccentOnDark } from '@/lib/util/contrastColor'
+import { teamAccentOnDark, textOnBg } from '@/lib/util/contrastColor'
 import { positionShortOf } from '@/lib/league/positionGroup'
 import { Sprite, usePreload, pingpong, leaderArt, ART, TeamBanner } from './draftShowArt'
 
@@ -236,14 +236,15 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
                         </div>
                       )}
                       {p ? (
-                        <div className={`db-card flex items-center gap-1.5 min-w-0 min-h-11 rounded-md px-1.5 py-1 sm:px-2 bg-[#f6ecd8] text-[#1d2738] ${isNew ? 'ring-2 ring-[#ffd23f]' : ''}`}>
+                        <div className={`db-card flex items-center gap-1.5 min-w-0 min-h-11 rounded-md px-1.5 py-1 sm:px-2 ${isNew ? 'ring-2 ring-[#ffd23f]' : ''}`}
+                          style={tagStyle(tm.banner_color ?? tm.color)}>
                           {p.player_photo_url
                             // eslint-disable-next-line @next/next/no-img-element
                             ? <img src={p.player_photo_url} alt="" loading="lazy" className="hidden min-[400px]:block w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover shrink-0 bg-[#d9cbb0]" />
                             : <span aria-hidden className="hidden min-[400px]:flex w-7 h-7 sm:w-8 sm:h-8 rounded-full shrink-0 bg-[#d9cbb0] items-center justify-center text-xs font-black">{p.player_name.slice(0, 1)}</span>}
                           <span className="min-w-0 flex-1 leading-tight">
                             <span className="block text-xs sm:text-sm font-black break-keep">{p.player_name}</span>
-                            <span className="block text-[12px] font-bold text-[#5b6472] whitespace-nowrap">{positionShortOf(p.player_position) || '—'}</span>
+                            <span className="block text-[12px] font-bold whitespace-nowrap opacity-75">{positionShortOf(p.player_position) || '—'}</span>
                           </span>
                         </div>
                       ) : (
@@ -270,4 +271,11 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
       `}</style>
     </div>
   )
+}
+
+/** 책상 이름표 = 그 팀 유니폼 색 바탕 + 대비 글자(2026-12-12 운영진) · 밝은 바탕은 가는 남색 테 */
+function tagStyle(color: string | null | undefined): React.CSSProperties {
+  const bg = color || '#f6ecd8'
+  const fg = textOnBg(bg)
+  return { background: bg, color: fg, boxShadow: fg !== '#ffffff' ? 'inset 0 0 0 1px #1d2738' : 'inset 0 0 0 1px #f6ecd833' }
 }
