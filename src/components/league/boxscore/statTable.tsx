@@ -243,14 +243,17 @@ export function TovKinds({ r }: { r: TotalLine }) {
   for (const [k, label] of TOV_KIND_ROWS) { const v = Number(r[k] ?? 0); known += v; if (v > 0) items.push([label, v]) }
   const rest = (r.tov ?? 0) - known
   if (rest > 0) items.push(['종류 없음', rest])
+  // 한 줄(2026-12-12 운영진) — 칩 테두리 없이 「턴오버 N · 패스 2 · 드리블 1」 글 한 줄
   return (
-    <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-semibold">
+    <span className="flex flex-wrap items-center gap-x-1 text-xs font-semibold leading-6">
       <span className="whitespace-nowrap font-bold" style={{ color: 'var(--mm-ink)' }}>턴오버 {r.tov ?? 0}</span>
       {items.length === 0
-        ? <span className="whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>· 없음</span>
+        ? <span className="whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>· 종류 없음</span>
         : items.map(([label, v]) => (
-          <span key={label} className="whitespace-nowrap px-2 py-0.5 tabular-nums"
-            style={{ boxShadow: 'inset 0 0 0 1px var(--mm-rule)', color: label === '종류 없음' ? 'var(--mm-muted)' : 'var(--mm-ink-soft)', borderRadius: 'var(--mm-radius-chip)' }}>{label} {v}</span>
+          <span key={label} className="whitespace-nowrap tabular-nums"
+            style={{ color: label === '종류 없음' ? 'var(--mm-muted)' : 'var(--mm-ink-soft)' }}>
+            <span aria-hidden style={{ color: 'var(--mm-muted)' }}>· </span>{label} {v}
+          </span>
         ))}
     </span>
   )
