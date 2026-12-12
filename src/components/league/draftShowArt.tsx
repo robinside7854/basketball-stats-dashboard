@@ -115,3 +115,32 @@ export function TeamBanner({ name, color }: { name: string; color?: string | nul
     </div>
   )
 }
+
+/** 추첨 공 = 픽셀 농구공(2026-12-12 점검 — 매끈한 크림 공이 픽셀 무대와 어긋났다).
+ *  17×17 칸 · 가운데 십자 솔기 + 양쪽 곡선 솔기 · 왼쪽 위 밝게, 오른쪽 아래 어둡게. */
+const BALL_N = 17
+const BALL_CELLS: { x: number; y: number; c: string }[] = (() => {
+  const out: { x: number; y: number; c: string }[] = []
+  const c = (BALL_N - 1) / 2, r = BALL_N / 2
+  for (let y = 0; y < BALL_N; y++) for (let x = 0; x < BALL_N; x++) {
+    const dx = x - c, dy = y - c, d = Math.hypot(dx, dy)
+    if (d > r - 0.35) continue
+    let col: string
+    if (d > r - 1.35) col = '#3a1606'                                   // 테두리
+    else if (x === c || y === c) col = '#2a1004'                         // 십자 솔기
+    else if (Math.abs(Math.hypot(x + 3.2, dy) - 8.6) < 0.55 || Math.abs(Math.hypot(x - BALL_N + 1 - 3.2, dy) - 8.6) < 0.55) col = '#2a1004' // 곡선 솔기
+    else {
+      const light = -(dx + dy) / (2 * r)                                  // 왼쪽 위가 밝다
+      col = light > 0.32 ? '#ffb46a' : light > 0.05 ? '#f08a3c' : light > -0.3 ? '#d9691f' : '#a94b12'
+    }
+    out.push({ x, y, c: col })
+  }
+  return out
+})()
+export function PixelBall({ className, style }: { className?: string; style?: React.CSSProperties }) {
+  return (
+    <svg aria-hidden viewBox={`0 0 ${BALL_N} ${BALL_N}`} shapeRendering="crispEdges" className={className} style={style}>
+      {BALL_CELLS.map(p => <rect key={`${p.x}-${p.y}`} x={p.x} y={p.y} width={1.02} height={1.02} fill={p.c} />)}
+    </svg>
+  )
+}

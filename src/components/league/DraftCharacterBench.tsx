@@ -156,7 +156,8 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
                       className="pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-[2%] h-[78%] w-auto max-w-none"
                       style={{ imageRendering: 'pixelated', opacity: 0.6 }} />
                   )}
-                  <div className="absolute left-1/2 -translate-x-1/2 bottom-[3%] h-[40%] aspect-square">
+                  {/* 앉은 팀장 = 서 있는 총무의 4분의 3 높이(2026-12-12 점검 — 같은 크기라 팀장이 커 보였다) */}
+                  <div className="absolute left-1/2 -translate-x-1/2 bottom-[3%] h-[34%] aspect-square">
                     <Sprite src={leaderArt(leaderIds[tm.id], i, mood)} pick={pick} />
                   </div>
                 </div>
@@ -164,7 +165,7 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
             )
           })}
           <div className="relative h-full min-w-0">
-            <div className="absolute right-0 bottom-[3%] h-[42%] aspect-square">
+            <div className="absolute right-0 bottom-[3%] h-[44%] aspect-square">
               <Sprite src={hostSrc} pick={hostPick} />
             </div>
           </div>

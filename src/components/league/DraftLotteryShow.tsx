@@ -13,7 +13,7 @@ import { Loader2, Play } from 'lucide-react'
 import { playDrumroll, primeAudio } from '@/lib/draftSounds'
 import { playSfx } from '@/lib/draftSound'
 import BgmVolumeControl from './BgmVolumeControl'
-import { HostTag, Sprite, usePreload, pingpong, leaderArt, ART, PLAYER_ART, TeamBanner } from './draftShowArt'
+import { HostTag, Sprite, usePreload, pingpong, leaderArt, ART, PLAYER_ART, TeamBanner, PixelBall } from './draftShowArt'
 
 interface Team { id: string; name: string; color: string; banner_color?: string }
 export interface ShowPerson { id?: string | null; name: string | null; photo_url: string | null }
@@ -425,9 +425,10 @@ export default function DraftLotteryShow({
                 const s = (ballT / ROLL_MS) ** 1.7
                 const [x, y] = chuteAt(s)
                 return (
-                  <div aria-hidden className="absolute z-[42] pointer-events-none rounded-full aspect-square"
-                    style={{ left: `${x}%`, top: `${y}%`, height: '4.5%', transform: `translate(-50%,-50%) rotate(${-ballT * 0.9}deg)`,
-                      background: 'radial-gradient(circle at 35% 30%, #ffffffcc 0 14%, var(--mm-panel-alt) 45%)', border: '2px solid var(--mm-rule)', boxShadow: '0 0 12px 3px #fde68a88' }} />
+                  <div aria-hidden className="absolute z-[42] pointer-events-none aspect-square"
+                    style={{ left: `${x}%`, top: `${y}%`, height: '4.5%', transform: `translate(-50%,-50%) rotate(${-ballT * 0.9}deg)`, filter: 'drop-shadow(0 0 6px #fde68a)' }}>
+                    <PixelBall className="w-full h-full" />
+                  </div>
                 )
               }
               // ② 관 끝에서 떠올라 가운데 크게
@@ -444,10 +445,11 @@ export default function DraftLotteryShow({
               const left = cx + (tx - cx) * fe, top = cy + (78 - cy) * fe
               const sz = size + (5 - size) * fe
               return (
-                <div aria-live="polite" className="absolute z-[42] pointer-events-none flex items-center justify-center rounded-full aspect-square"
-                  style={{ left: `${left}%`, top: `${top}%`, height: `${sz}%`, transform: 'translate(-50%,-50%)', opacity: fade,
-                    background: 'radial-gradient(circle at 35% 30%, #ffffffcc 0 12%, var(--mm-panel-alt) 40%)', border: '3px solid var(--mm-rule)', boxShadow: '0 0 40px 8px #fde68a88' }}>
-                  <span className="font-black text-center leading-tight whitespace-nowrap px-2" style={{ color: 'var(--mm-ink)', fontSize: `${(0.6 + 1.6 * e) * (1 - fe * 0.9)}rem`, opacity: 1 - fe }}>
+                <div aria-live="polite" className="absolute z-[42] pointer-events-none flex items-center justify-center aspect-square"
+                  style={{ left: `${left}%`, top: `${top}%`, height: `${sz}%`, transform: 'translate(-50%,-50%)', opacity: fade, filter: 'drop-shadow(0 0 18px #fde68aaa)' }}>
+                  <PixelBall className="absolute inset-0 w-full h-full" />
+                  {/* 팀 이름표 — 공 가운데 크림 띠(주황 공 위 글자가 잘 읽히게) */}
+                  <span className="relative font-black text-center leading-tight whitespace-nowrap px-2 py-0.5 rounded-md bg-[#fff7e6] border-2 border-[#3a1606]" style={{ color: '#1d2738', fontSize: `${(0.6 + 1.6 * e) * (1 - fe * 0.9)}rem`, opacity: 1 - fe }}>
                     <span className="block" style={{ fontSize: '0.6em' }}>{k + 1}픽</span>{ballTeam.name}
                   </span>
                 </div>
