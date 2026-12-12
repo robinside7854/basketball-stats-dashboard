@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Fira_Sans, Bebas_Neue, Barlow_Condensed } from 'next/font/google'
+import { Fira_Sans, Bebas_Neue, Barlow_Condensed, Do_Hyeon } from 'next/font/google'
 import { ThemeProvider } from '@/components/ThemeProvider'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister'
@@ -28,6 +28,14 @@ const barlowCondensed = Barlow_Condensed({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700', '800', '900'],
   variable: '--font-barlow-condensed',
+})
+
+// 드래프트 무대 팀 이름(2026-12-12 운영진 — 도현체) · 한글 글자는 쓸 때만 받는다(preload 끔)
+const doHyeon = Do_Hyeon({
+  subsets: ['latin'],
+  weight: ['400'],
+  variable: '--font-dohyeon',
+  preload: false,
 })
 
 // 루트 기본 메타데이터 — 자체 metadata 가 없는 모든 경로(/admin, /stats, /roster …)가 이 값을 상속.
@@ -104,7 +112,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         <script dangerouslySetInnerHTML={{ __html: INSTALL_PROMPT_CAPTURE }} />
       </head>
-      <body className={`${firaSans.variable} ${bebasNeue.variable} ${barlowCondensed.variable} font-sans bg-gray-950 text-gray-300 min-h-screen`}>
+      <body className={`${firaSans.variable} ${bebasNeue.variable} ${barlowCondensed.variable} ${doHyeon.variable} font-sans bg-gray-950 text-gray-300 min-h-screen`}>
         <ThemeProvider
           attribute="class"
           // 2026-11-03 스킨 교체: 밝은 화면이 기본. storageKey 를 바꿔 예전에 저장된 「다크」 선택도 한 번 초기화한다(토글로 다시 고를 수 있다)

@@ -1,4 +1,5 @@
 'use client'
+import { DRAFT_TEAM_FONT } from '@/lib/league/teamShortName'
 // 드래프트 무대(2026-12-03 운영진 · 2026-12-11 픽 자리 합침 · 2026-12-12 배경 전체 · 현수막 · 화살표)
 //   추첨 쇼의 팀장·총무가 드래프트 내내 화면 맨 위에 앉아 있다.
 //   지금 차례 팀장 = 조명 + 고민(턱 괴기) · 나머지 = 무릎에 손 · 픽이 들어오면 그 팀장이 가리키고 환호,
@@ -120,7 +121,7 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
               <p className="font-black text-[#ffd23f] whitespace-nowrap" style={{ fontSize: 'clamp(12px, 2.6cqw, 22px)' }}>
                 지금 지명{round != null && pickNo != null ? ` · ${round}R ${pickNo}픽` : ''}
               </p>
-              <p className="font-black leading-tight break-keep" style={{ fontSize: 'clamp(22px, 7cqw, 64px)', color: teamAccentOnDark(curTeam.color) }}>
+              <p className="font-black leading-tight break-keep" style={{ fontSize: 'clamp(22px, 7cqw, 64px)', color: teamAccentOnDark(curTeam.color), fontFamily: DRAFT_TEAM_FONT, fontWeight: 400 }}>
                 <span className="whitespace-nowrap">{curTeam.name}</span>
               </p>
               {leaderName && (
@@ -153,7 +154,7 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
               <p className="font-black text-[#ffd23f] whitespace-nowrap" style={{ fontSize: 'max(12px, 13cqw)' }}>드래프트 끝</p>
             ) : curTeam && (
               <>
-                <p className="font-black whitespace-nowrap" style={{ fontSize: 'max(12px, 11cqw)', color: teamAccentOnDark(curTeam.color) }}>{curTeam.name}</p>
+                <p className="font-black whitespace-nowrap" style={{ fontSize: 'max(12px, 11cqw)', color: teamAccentOnDark(curTeam.color), fontFamily: DRAFT_TEAM_FONT, fontWeight: 400 }}>{curTeam.name}</p>
                 <p className="font-black tabular-nums whitespace-nowrap text-[#ffd23f] my-[3%]" style={{ fontSize: 'max(18px, 28cqw)' }}>
                   {inGrace ? '시간 끝' : secondsLeft != null ? `${secondsLeft}` : '—'}
                 </p>

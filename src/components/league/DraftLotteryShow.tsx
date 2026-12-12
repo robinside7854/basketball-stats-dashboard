@@ -1,4 +1,5 @@
 'use client'
+import { DRAFT_TEAM_FONT } from '@/lib/league/teamShortName'
 // 드래프트 추첨 연출 — 「총무 쇼」(2026-12-03 운영진, 마블 레이스 대신)
 //   ① 커튼이 열리며 총무(정장)가 등장 · 앞줄 의자에 정장 차림 팀장들이 긴장한 채 앉아 있다
 //   ② 총무가 단상의 버튼을 누른다 → 불이 꺼지고 조명이 팀장들을 번갈아 비춘다(두구두구)
@@ -525,7 +526,7 @@ export default function DraftLotteryShow({
               const x = seatX(slot, seats.length)
               return (
                 <div key={s.id} className="absolute top-1 -translate-x-1/2 text-center" style={{ left: `${x}%`, transition: 'left 1.2s ease-in-out' }}>
-                  <p className="text-sm sm:text-base font-black whitespace-nowrap text-[#fff]">{s.name}</p>
+                  <p className="text-base sm:text-lg whitespace-nowrap text-[#fff]" style={{ fontFamily: DRAFT_TEAM_FONT }}>{s.name}</p>
                   <p className="text-xs sm:text-sm text-[#d1d5db] whitespace-nowrap">{leaders[s.id]?.name ?? '팀장'}</p>
                 </div>
               )

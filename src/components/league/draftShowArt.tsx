@@ -1,4 +1,5 @@
 'use client'
+import { DRAFT_TEAM_FONT } from '@/lib/league/teamShortName'
 // 드래프트 캐릭터 그림(PixelLab 동작 띠) 공용 — 추첨 쇼(DraftLotteryShow)와 드래프트 화면 벤치(DraftCharacterBench)가 같이 쓴다.
 //   띠 = 가로로 128px 칸을 이어 붙인 그림. 칸 수는 그림 폭에서 읽는다(동작마다 17·33칸 등 다르다).
 import { useEffect, useRef } from 'react'
@@ -114,7 +115,7 @@ export function TeamBanner({ name, color }: { name: string; color?: string | nul
       <div className="absolute" style={{ inset: '4% 4% 6% 4%', background: bg, clipPath: shape }} />
       <div className="absolute inset-x-0 top-0 h-[9%]" style={{ background: '#0b1220', opacity: 0.55 }} />
       <p className="absolute inset-x-0 top-[20%] text-center font-black whitespace-nowrap leading-none"
-        style={{ color: fg, fontSize: `max(12px, min(24cqw, ${Math.floor(88 / len)}cqw))` }}>{name}</p>
+        style={{ color: fg, fontSize: `max(12px, min(24cqw, ${Math.floor(88 / len)}cqw))`, fontFamily: DRAFT_TEAM_FONT, fontWeight: 400 }}>{name}</p>
     </div>
   )
 }

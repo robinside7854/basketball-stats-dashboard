@@ -1,4 +1,5 @@
 'use client'
+import { draftTeamName } from '@/lib/league/teamShortName'
 // 드래프트 공유 포털 클라이언트 — 방(/draft/[token]) 풀스크린 진입.
 //
 // 권한별 표시:
@@ -235,8 +236,9 @@ export default function DraftPortalClient({
     if (typeof d?.server_time_ms === 'number') serverOffsetMsRef.current = d.server_time_ms - Date.now()
     if (typeof d?.v === 'string') versionRef.current = d.v
     lastFullAtRef.current = Date.now()
+    // 팀 이름은 짧은 이름(「챗지피지기」→「챗지피」, 2026-12-12 운영진 — 무대 도현체 글자가 커서)
     // 팀 색 개념 폐지(2026-12-04 운영진) — 드래프트 무대의 빛·테두리는 팀마다 다른 색 대신 리그 노랑 한 가지
-    if (Array.isArray(d.teams)) d = { ...d, teams: (d.teams as Array<Record<string, unknown>>).map(t => ({ ...t, banner_color: t.color as string, color: DRAFT_STAGE_ACCENT })) }
+    if (Array.isArray(d.teams)) d = { ...d, teams: (d.teams as Array<Record<string, unknown>>).map(t => ({ ...t, name: draftTeamName(t.name as string), banner_color: t.color as string, color: DRAFT_STAGE_ACCENT })) }
     setState(d as unknown as DraftState)
   }, [])
   /** 전체 받기 — 첫 화면·내가 무언가를 누른 뒤 */
@@ -281,6 +283,7 @@ export default function DraftPortalClient({
     ...(state?.leaders ?? []).map(l => l.leader_player_id).filter((x): x is string => !!x),
   ], [state?.pool_player_ids, state?.leaders])
   const [briefsData, setBriefsData] = useState<{ prevQuarterLabel: string | null; seasonLabel: string | null; map: Record<string, DraftPlayerBrief> } | null>(null)
+  const briefPool = useMemo(() => Object.values(briefsData?.map ?? {}), [briefsData])
   useEffect(() => {
     if (!draftId) return
     if (state?.draft?.status !== 'in_progress') return
@@ -1825,6 +1828,7 @@ export default function DraftPortalClient({
         brief={pickReveal?.playerId ? (briefsData?.map[pickReveal.playerId] ?? null) : null}
         prevQuarterLabel={briefsData?.prevQuarterLabel ?? null}
         seasonLabel={briefsData?.seasonLabel ?? null}
+        pool={briefPool}
       /></BodyPortal>
 
       {/* 라운드 슬레이트 — 라운드가 오를 때 0.9초. 픽 공개(z-100) 아래(z-95), 탭을 막지 않는다.

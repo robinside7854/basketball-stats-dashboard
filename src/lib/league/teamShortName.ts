@@ -9,3 +9,7 @@ export function teamChipName(name: string | null | undefined): string {
   const key = name.normalize('NFC').trim()
   return SHORT[key] ?? name
 }
+
+/** 드래프트 무대 팀 이름 글꼴(2026-12-12 운영진 — 도현체) · 이름은 짧은 이름(「챗지피」) */
+export const DRAFT_TEAM_FONT = "var(--font-dohyeon), 'Pretendard Variable', Pretendard, sans-serif"
+export const draftTeamName = teamChipName

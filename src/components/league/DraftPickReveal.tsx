@@ -1,4 +1,6 @@
 'use client'
+import { DRAFT_TEAM_FONT } from '@/lib/league/teamShortName'
+import { strengthLineOf } from '@/lib/draft/strengthLine'
 // 픽 이팩트 — 새 픽이 들어오면 전체화면으로 표시. 탭·Esc 로 닫거나 이름이 다 보인 뒤 5초.
 // 폭죽 + 농구 카드 느낌 + 광채 + pulse 백라이트 + 스포트라이트 빔.
 //
@@ -164,7 +166,10 @@ export default function DraftPickReveal({
   brief = null,
   prevQuarterLabel = null,
   seasonLabel = null,
+  pool = [],
 }: {
+  /** 참가자 전원 브리프 — 장점 한 줄의 출석 순위 */
+  pool?: DraftPlayerBrief[]
   data: PickRevealData | null
   onClose: () => void
   /** 이 픽 직후 화면 주인이 다음 차례인지 — 「지금 내 차례」 배지를 띄운다.
@@ -177,7 +182,7 @@ export default function DraftPickReveal({
   /** 집계 범위 라벨 — 예 "2026 시즌". 기록 헤더에 그대로 쓴다 */
   seasonLabel?: string | null
 }) {
-  return <StandardPickReveal data={data} onClose={onClose} isMyTurn={isMyTurn} brief={brief} seasonLabel={seasonLabel} />
+  return <StandardPickReveal data={data} onClose={onClose} isMyTurn={isMyTurn} brief={brief} seasonLabel={seasonLabel} pool={pool} />
 }
 
 function StandardPickReveal({
@@ -186,12 +191,14 @@ function StandardPickReveal({
   isMyTurn = false,
   brief = null,
   seasonLabel = null,
+  pool = [],
 }: {
   data: PickRevealData | null
   onClose: () => void
   isMyTurn?: boolean
   brief?: DraftPlayerBrief | null
   seasonLabel?: string | null
+  pool?: DraftPlayerBrief[]
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   // onClose 는 부모가 인라인 화살표로 넘긴다 → 렌더마다 새 함수다. 이걸 effect deps 에 두면
@@ -245,7 +252,8 @@ function StandardPickReveal({
   }, [data])
 
   // brief 가 없으면 빈 배열 → 요약 카드를 통째로 렌더하지 않는다(기존 화면 그대로).
-  const strengthLine = useMemo(() => strengthOf(brief), [brief])
+  // 장점 한 줄 — 모든 선수에게 하나는(2026-12-12 운영진) · 카드 가운데 크게
+  const strength = useMemo(() => strengthLineOf(brief, pool), [brief, pool])
   // 큰 숫자 셋 = 참가 인원 중 순위가 가장 높은 셋(스틸·블록형 선수도 강점이 보이게, 2026-12-03 운영진)
   const topBoxes = useMemo(() => buildStatBoxes(brief).filter(b => b.key !== 'prev'), [brief])
 
@@ -339,7 +347,7 @@ function StandardPickReveal({
           <p className="relative text-sm sm:text-lg font-black tracking-[0.3em] pl-[0.3em] opacity-80 whitespace-nowrap">ROUND {data.roundNumber}</p>
           <p className="relative text-lg sm:text-2xl font-black tracking-[0.25em] pl-[0.25em] opacity-90 whitespace-nowrap">PICK</p>
           <p className="relative text-[7rem] sm:text-[11rem] font-black leading-[0.85] tabular-nums whitespace-nowrap" style={{ fontFamily: 'var(--font-bebas, sans-serif)' }}>#{data.pickNumber}</p>
-          <p className="relative mt-2 text-2xl sm:text-4xl font-black break-keep">{data.teamName}</p>
+          <p className="relative mt-2 text-3xl sm:text-5xl break-keep" style={{ fontFamily: DRAFT_TEAM_FONT }}>{data.teamName}</p>
         </div>
       <div
         className="pr-face pr-front pick-reveal-card relative rounded-3xl p-6 sm:p-12 shadow-2xl text-center overflow-hidden"
@@ -383,7 +391,7 @@ function StandardPickReveal({
         <div className="pr-team mb-3 sm:mb-5">
           <div className="flex items-center justify-center gap-3">
             <div className="w-3 h-3 rounded-full shadow-lg" style={{ background: data.teamColor, boxShadow: `0 0 12px ${data.teamColor}` }} />
-            <p className="pr-teamname text-xl sm:text-3xl font-bold text-[#ffffff]">{data.teamName}</p>
+            <p className="pr-teamname text-2xl sm:text-4xl text-[#ffffff]" style={{ fontFamily: DRAFT_TEAM_FONT }}>{data.teamName}</p>
             <div className="w-3 h-3 rounded-full shadow-lg" style={{ background: data.teamColor, boxShadow: `0 0 12px ${data.teamColor}` }} />
           </div>
           <p className="text-xs sm:text-base font-black text-[#e5e7eb] mt-1.5">SELECTS</p>
@@ -436,6 +444,13 @@ function StandardPickReveal({
           )}
         </div>
 
+        {strength && (
+          <div className="pr-strength mt-3 sm:mt-5 text-center break-keep">
+            <p className="text-3xl sm:text-6xl leading-tight" style={{ color: '#f5c95c', fontFamily: DRAFT_TEAM_FONT, textShadow: '0 4px 24px rgba(0,0,0,0.7)' }}>{strength.headline}</p>
+            <p className="mt-1 sm:mt-2 text-base sm:text-2xl font-black text-[#ffffff]">{strength.detail}</p>
+          </div>
+        )}
+
         {/* 시즌 요약(2026-12-03 운영진 추천안) — 강점 한 줄 + 득점·리바·어시 큰 숫자 셋 */}
         {brief && (
           <div className="pr-stats mt-4 sm:mt-5 rounded-2xl border px-3 py-3"
@@ -445,9 +460,6 @@ function StandardPickReveal({
             </p>
             {brief.gp ? (
               <>
-                {strengthLine && (
-                  <p className="mt-1 text-sm sm:text-base font-black break-keep" style={{ color: '#f5c95c' }}>{strengthLine}</p>
-                )}
                 <div className="mt-2 grid grid-cols-3 gap-2">
                   {topBoxes.map(b => (
                     <div key={b.key} className="flex flex-col items-center">
@@ -526,7 +538,7 @@ function StandardPickReveal({
            노트북·프로젝터는 대부분 720~900px 이라 1920×1080 을 뺀 전 viewport 에서 잘렸다.
            넘치면 스크롤시키는 대신 **줄여서 담는다** — 연출은 한 화면에 다 보여야 의미가 있다.
            줄이는 순서는 장식 → 여백 → 사진 → 글자. 본문 최소 14px 은 어느 단계에서도 안 넘는다. */
-        @media (max-height: 1000px) {
+        @media (max-height: 1100px) {
           .pick-reveal-card { padding: 1.5rem 1.75rem; }
           .pick-reveal-card :global(.pick-flip) { width: min(11rem, 24vh); height: min(11rem, 24vh); }
           .pr-head { margin-bottom: 0.5rem; }
@@ -536,6 +548,9 @@ function StandardPickReveal({
           .pr-num { font-size: 1.75rem; }
           .pr-stats { margin-top: 0.75rem; padding-top: 0.5rem; padding-bottom: 0.5rem; }
           .pr-hint { margin-top: 0.75rem; }
+          .pr-strength { margin-top: 0.5rem; }
+          .pr-strength p:first-child { font-size: 2.5rem; }
+          .pr-strength p + p { font-size: 1.25rem; margin-top: 0.125rem; }
         }
         @media (max-height: 860px) {
           .pick-reveal-card { padding: 1rem 1.25rem; }
@@ -547,6 +562,8 @@ function StandardPickReveal({
           .pr-num { font-size: 1.5rem; }
           .pr-stats { margin-top: 0.5rem; }
           .pr-hint { margin-top: 0.5rem; }
+          .pr-strength p:first-child { font-size: 2.125rem; line-height: 1.1; }
+          .pr-strength p + p { font-size: 1.125rem; }
         }
         /* 1280×720 · 360×740 — 위 단계로도 각각 13px · 27px 이 모자랐다(실측). */
         @media (max-height: 800px) {
@@ -558,6 +575,9 @@ function StandardPickReveal({
           .pr-stats { margin-top: 0.375rem; padding-top: 0.375rem; padding-bottom: 0.375rem; }
           .pr-stats :global(.stat-box) { padding-top: 0.125rem; padding-bottom: 0.125rem; }
           .pr-hint { margin-top: 0.375rem; }
+          .pr-strength { margin-top: 0.25rem; }
+          .pr-strength p:first-child { font-size: 1.875rem; }
+          .pr-strength p + p { font-size: 1rem; }
         }
         /* 가로 모드 폰 — 카드가 화면 높이를 넘지 않게(2026-09-16 실측) */
         @media (orientation: landscape) and (max-height: 500px) {
@@ -597,26 +617,6 @@ interface StatBox {
  * 고정이라 한 칸만 빠져도 격자가 어긋나고, 단계 연출의 칸 수가 선수마다 달라진다.
  * 기록이 아예 없으면 빈 배열(호출부가 "시즌 기록 없음" 한 칸을 그린다).
  */
-/** 강점 한 줄 — 참가 인원 중 순위가 가장 높은 부문 하나 */
-function strengthOf(brief: DraftPlayerBrief | null | undefined): string | null {
-  if (!brief?.gp || !brief.rank) return brief?.nickname?.trim() || null
-  const names: [keyof NonNullable<DraftPlayerBrief['rank']>, string][] = [
-    ['ppg', '득점'], ['rpg', '리바운드'], ['apg', '어시스트'], ['spg', '스틸'], ['bpg', '블록'], ['fg_pct', '야투율'], ['fg3_pct', '3점슛'],
-  ]
-  const nick: Record<string, string> = {
-    득점: '득점 기계', 리바운드: '골밑 장악형', 어시스트: '코트 위 지휘관', 스틸: '스틸 사냥꾼',
-    블록: '림 프로텍터', 야투율: '효율형 슈터', '3점슛': '3점 저격수',
-  }
-  let best: [string, number] | null = null
-  for (const [k, n] of names) {
-    const r = brief.rank[k]
-    if (r != null && (!best || r < best[1])) best = [n, r]
-  }
-  const own = brief.nickname?.trim()
-  if (!best) return own || null
-  return `${best[0]} ${best[1]}위 · ${own || nick[best[0]]}`
-}
-
 function buildStatBoxes(brief: DraftPlayerBrief | null | undefined): StatBox[] {
   // 2026-12-03 운영진: 숫자가 많아 읽기 힘들다 → 강점 세 개 + 직전 분기 지명만(포지션은 이름 아래에 이미 있다)
   if (!brief) return []

@@ -1,4 +1,5 @@
 'use client'
+import { DRAFT_TEAM_FONT } from '@/lib/league/teamShortName'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -188,7 +189,7 @@ export default function DraftPickModal({
             {/* 왼쪽 — 팀 */}
             <div className="min-w-0">
               <p className="hidden sm:block text-xs font-black tracking-[0.2em] text-[#fbbf24] whitespace-nowrap">{viewOnly ? 'POOL' : 'ON THE CLOCK'}</p>
-              <p className="text-sm sm:text-xl font-black whitespace-nowrap [overflow-wrap:normal] leading-tight">{viewOnly ? '남은 선수' : (team?.name ?? '내 팀')}</p>
+              <p className="text-base sm:text-2xl whitespace-nowrap [overflow-wrap:normal] leading-tight" style={viewOnly ? undefined : { fontFamily: DRAFT_TEAM_FONT }}>{viewOnly ? '남은 선수' : (team?.name ?? '내 팀')}</p>
               {!viewOnly && <p className="text-xs sm:text-sm font-bold text-[#a3e635] whitespace-nowrap">내 차례</p>}
             </div>
             {/* 가운데 — 남은 시간(가장 크게) */}
