@@ -948,8 +948,45 @@ export default function LeagueEventInputPad({
         )}
       </div>
 
+      {/* ── 턴오버 종류(2026-12-09 운영진 · 12-12 위치·색 개편) ──
+          선수 줄 위(헤더 바로 아래)에 띄우고, 그동안 선수·이벤트 버튼은 숨긴다 —
+          맨 아래에 나와 「눌러도 반응 없다」로 보였다. 종류마다 색이 다르다. */}
+      {tovKindFor && (() => {
+        const opts: [string, string, string][] = tovKindFor.mode === 'steal'
+          ? [['pass', '패스', '#2563eb'], ['catch', '캐치', '#7c3aed']]
+          : [['pass', '패스 미스', '#2563eb'], ['violation', '바이얼레이션', '#d97706'], ['offensive_foul', '공격자 파울', '#dc2626']]
+        const save = (k: string | null) => tovKindFor.mode === 'steal'
+          ? handleTovPair(tovKindFor.playerId, k)
+          : saveInstant({ type: 'turnover', label: '턴오버', color: '', activeColor: '' }, k)
+        return (
+          <div className="rounded-xl border-2 border-[color:var(--mm-accent,#f5c400)] bg-[color:var(--mm-panel-alt)] p-2.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-bold text-[color:var(--mm-ink)]">
+                {tovKindFor.mode === 'steal'
+                  ? `${allPlayers.find(p => p.id === tovKindFor.playerId)?.name ?? ''} 턴오버 · 종류`
+                  : '턴오버 · 종류 고르기'}
+              </p>
+              <button onClick={() => setTovKindFor(null)}
+                className="text-xs text-[color:var(--mm-ink-soft)] hover:text-[color:var(--mm-ink)] cursor-pointer min-h-11 px-2">취소</button>
+            </div>
+            <div className={`grid gap-1.5 ${opts.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+              {opts.map(([k, l, c]) => (
+                <button key={k} onClick={() => save(k)} style={{ background: c, color: '#fff' }}
+                  className="py-3 min-h-12 rounded-xl text-sm font-bold cursor-pointer active:scale-95 transition-all whitespace-nowrap px-1">
+                  {l}
+                </button>
+              ))}
+            </div>
+            <button onClick={() => save(null)}
+              className="text-xs text-[color:var(--mm-ink-soft)] hover:text-[color:var(--mm-ink)] cursor-pointer w-full text-center min-h-11 underline">
+              종류 없이 저장
+            </button>
+          </div>
+        )
+      })()}
+
       {/* ── 선수 선택: 두 팀 2열 (연계 동작 중에는 숨김) ── */}
-      {!pendingShot && !awaitingAssist && !awaitingRebound && !awaitingTovPair && !addingAssistForLast && (
+      {!pendingShot && !awaitingAssist && !awaitingRebound && !awaitingTovPair && !addingAssistForLast && !tovKindFor && (
       <div className="grid grid-cols-2 gap-2">
         <div>
           <div className="flex items-center justify-between mb-1.5 px-2 py-1 rounded-lg"
@@ -1042,7 +1079,7 @@ export default function LeagueEventInputPad({
 
       {/* ── 이벤트 버튼 ── 2026-12-05 운영진(기록기 검토): 선수를 고르기 전에도 흐리게 보인다 —
           단추가 나타났다 사라지며 화면이 위아래로 흔들렸다. 고르기 전엔 눌리지 않는다(inert). */}
-      {!awaitingAssist && !addingAssistForLast && !awaitingRebound && !awaitingTovPair && (
+      {!awaitingAssist && !addingAssistForLast && !awaitingRebound && !awaitingTovPair && !tovKindFor && (
         <div
           className={`space-y-1 pt-0.5 transition-opacity ${selectedPlayer ? '' : 'opacity-40 select-none'}`}
           inert={!selectedPlayer}
@@ -1223,38 +1260,6 @@ export default function LeagueEventInputPad({
           </div>
           <button onClick={() => { setAddingAssistForLast(false); setPendingShot(null) }}
             className="text-xs text-[color:var(--mm-ink-soft)] hover:text-[color:var(--mm-ink)] cursor-pointer w-full text-center min-h-11">취소</button>
-        </div>
-      )}
-
-      {/* ── 턴오버 종류(2026-12-09 운영진) ── */}
-      {tovKindFor && (
-        <div className="pt-1 space-y-2">
-          <p className="text-xs text-[color:var(--mm-ink-soft)]">
-            {tovKindFor.mode === 'steal'
-              ? `${allPlayers.find(p => p.id === tovKindFor.playerId)?.name ?? ''} 턴오버 종류`
-              : '턴오버 종류'}
-          </p>
-          <div className="grid grid-cols-2 gap-1.5">
-            {(tovKindFor.mode === 'steal'
-              ? [['pass', '패스'], ['catch', '캐치']]
-              : [['violation', '바이얼레이션'], ['offensive_foul', '공격자 파울']]
-            ).map(([k, l]) => (
-              <button key={k}
-                onClick={() => tovKindFor.mode === 'steal'
-                  ? handleTovPair(tovKindFor.playerId, k)
-                  : saveInstant({ type: 'turnover', label: '턴오버', color: '', activeColor: '' }, k)}
-                className="py-3 min-h-11 rounded-xl text-sm font-bold cursor-pointer active:scale-95 transition-all bg-[color:var(--mm-panel-alt)] border border-[color:var(--mm-rule)] text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-rule)]">
-                {l}
-              </button>
-            ))}
-          </div>
-          <button
-            onClick={() => tovKindFor.mode === 'steal'
-              ? handleTovPair(tovKindFor.playerId, null)
-              : saveInstant({ type: 'turnover', label: '턴오버', color: '', activeColor: '' }, null)}
-            className="text-xs text-[color:var(--mm-ink-soft)] hover:text-[color:var(--mm-ink)] cursor-pointer w-full text-center min-h-11">
-            종류 없이 저장
-          </button>
         </div>
       )}
 
