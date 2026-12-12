@@ -13,7 +13,7 @@ import { teamAccentOnDark } from '@/lib/util/contrastColor'
 import { positionShortOf } from '@/lib/league/positionGroup'
 import { Sprite, usePreload, pingpong, leaderArt, ART, TeamBanner } from './draftShowArt'
 
-interface Team { id: string; name: string; color: string }
+interface Team { id: string; name: string; color: string; banner_color?: string }
 export interface BenchPick {
   pick_number: number
   round_number: number
@@ -70,6 +70,13 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
     const id = window.setInterval(() => { if (!document.hidden) setNow(Date.now()) }, 60)
     return () => window.clearInterval(id)
   }, [reduced])
+  // 동작 줄이기 기기는 시계가 안 돌아 환호가 안 끝났다 — 끝날 때 한 번 시각을 새로 읽는다(2026-12-12 점검)
+  useEffect(() => {
+    if (!reduced || !celebrate) return
+    const id = window.setTimeout(() => setNow(Date.now()), Math.max(0, CELEBRATE_MS - (Date.now() - celebrate.at)) + 50)
+    return () => window.clearTimeout(id)
+  }, [reduced, celebrate])
+  useEffect(() => { if (reduced && celebrate) setNow(Date.now()) }, [reduced, celebrate])
   const t = now - startRef.current
   const ct = celebrate ? now - celebrate.at : Infinity
   const celebrating = ct < CELEBRATE_MS
@@ -95,7 +102,7 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
   const cols = [...teams.flatMap((_, i) => i === 0 ? ['minmax(0, 1fr)'] : [ARROW_W, 'minmax(0, 1fr)']), 'minmax(0, 0.7fr)'].join(' ')
 
   return (
-    <div className="mb-3 sm:mb-4 mx-auto w-full max-w-[46rem] overflow-hidden rounded-[var(--mm-radius-ctl)] bg-[#05060a]" aria-label="드래프트 무대">
+    <div className="mb-3 sm:mb-4 mx-auto w-full max-w-[46rem] xl:max-w-[58rem] overflow-hidden rounded-[var(--mm-radius-ctl)] bg-[#05060a]" aria-label="드래프트 무대">
       {/* 무대 — 그림 비율 그대로(잘리지 않게) */}
       <div className="relative w-full" style={{ aspectRatio: '1000 / 576' }}>
         <div aria-hidden className="absolute inset-0"
@@ -140,7 +147,7 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
                 {i > 0 && <div aria-hidden />}
                 <div className="relative h-full min-w-0">
                   <div className="absolute left-1/2 -translate-x-1/2 top-0 w-[86%] h-[21%]">
-                    <TeamBanner name={tm.name} color={tm.color} />
+                    <TeamBanner name={tm.name} color={tm.banner_color ?? tm.color} />
                   </div>
                   {(onClock || mine) && (
                     // 추첨 무대와 같은 픽셀 조명 그림(PixelLab) — 캐릭터 뒤에 깔린다

@@ -421,7 +421,6 @@ export default function DraftPickModal({
       <ConfirmModal
         open={confirmPlayer != null}
         title="이 선수를 지명할까요?"
-        danger
         confirmLabel="지명 확정"
         cancelLabel="취소"
         onConfirm={acceptConfirm}

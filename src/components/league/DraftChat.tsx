@@ -326,7 +326,7 @@ export default function DraftChat({ leagueId, draftId, authedCode, teams, authed
       <div className="px-4 py-3 border-b border-[var(--mm-rule)] flex items-center gap-2">
         <MessageCircle size={16} className="text-[var(--mm-yellow-strong)]" />
         <p className="text-sm font-bold text-[var(--mm-ink)] whitespace-nowrap">드래프트 채팅</p>
-        <span className="hidden sm:inline text-xs text-[var(--mm-muted)]">단장·총무</span>
+        <span className="hidden sm:inline text-xs text-[var(--mm-muted)]">팀장·총무</span>
         {/* 닫기 버튼: PC 에서는 항상 고정이라 닫을 수 없게 숨김 */}
         <button onClick={() => setOpen(false)} aria-label="채팅 닫기" className={`mm-press ${pinned ? 'lg:hidden ' : ''}ml-auto px-2.5 py-1.5 min-w-[44px] min-h-[44px] flex items-center gap-1 rounded-lg bg-[var(--mm-panel-alt)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] hover:brightness-95 cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]`}>
           <X size={16} /><span className="text-xs font-bold">닫기</span>

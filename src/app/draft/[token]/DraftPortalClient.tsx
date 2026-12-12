@@ -13,7 +13,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { KeyRound, Trophy, Crown, ShieldCheck, CheckCircle2, Circle, Timer, Users, Dice5, Video, FlaskConical, RotateCcw } from 'lucide-react'
+import { KeyRound, Trophy, Crown, ShieldCheck, CheckCircle2, Circle, Timer, Users, Dice5, Video, FlaskConical, RotateCcw, Maximize2, Minimize2 } from 'lucide-react'
 import BodyPortal from '@/components/ui/BodyPortal'
 import DraftLotteryShow from '@/components/league/DraftLotteryShow'
 import DraftCharacterBench from '@/components/league/DraftCharacterBench'
@@ -37,7 +37,7 @@ import { playBgm, playSfx, resumeBgm } from '@/lib/draftSound'
 /** 드래프트 무대 강조색 — 팀 색 대신 한 가지(2026-12-04 운영진) */
 const DRAFT_STAGE_ACCENT = '#f5c400'
 
-interface Team { id: string; name: string; color: string }
+interface Team { id: string; name: string; color: string; banner_color?: string }
 interface Player { id: string; name: string; number: number | null; position: string | null; plus_one: boolean }
 interface Pick {
   pick_number: number
@@ -235,7 +235,7 @@ export default function DraftPortalClient({
     if (typeof d?.v === 'string') versionRef.current = d.v
     lastFullAtRef.current = Date.now()
     // 팀 색 개념 폐지(2026-12-04 운영진) — 드래프트 무대의 빛·테두리는 팀마다 다른 색 대신 리그 노랑 한 가지
-    if (Array.isArray(d.teams)) d = { ...d, teams: (d.teams as Array<Record<string, unknown>>).map(t => ({ ...t, color: DRAFT_STAGE_ACCENT })) }
+    if (Array.isArray(d.teams)) d = { ...d, teams: (d.teams as Array<Record<string, unknown>>).map(t => ({ ...t, banner_color: t.color as string, color: DRAFT_STAGE_ACCENT })) }
     setState(d as unknown as DraftState)
   }, [])
   /** 전체 받기 — 첫 화면·내가 무언가를 누른 뒤 */
@@ -707,6 +707,18 @@ export default function DraftPortalClient({
   // 지명부터 다시(2026-12-04 운영진) — 추첨 순서는 그대로, 픽만 지우고 1라운드 1픽으로
   const [confirmRepick, setConfirmRepick] = useState(false)
   // 「다시 하기」에서 지우는 단추를 한 번 눌러 둔 상태 — 한 번 더 눌러야 지운다(2026-12-12 점검)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  useEffect(() => {
+    const on = () => setIsFullscreen(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', on)
+    return () => document.removeEventListener('fullscreenchange', on)
+  }, [])
+  const toggleFullscreen = useCallback(() => {
+    try {
+      if (document.fullscreenElement) void document.exitFullscreen()
+      else void document.documentElement.requestFullscreen?.()
+    } catch { /* 막힌 브라우저는 그대로 */ }
+  }, [])
   const [repickArmed, setRepickArmed] = useState<'full' | 'lottery' | 'picks' | null>(null)
   async function restartPicks(mode: 'full' | 'lottery' | 'picks') {
     setConfirmRepick(false)
@@ -1331,6 +1343,11 @@ export default function DraftPortalClient({
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          {/* 큰 화면(TV)용 전체화면 — 송년회 생중계(2026-12-12 점검) · PC 에서만 */}
+          <button type="button" onClick={toggleFullscreen} aria-label={isFullscreen ? '전체화면 끝내기' : '전체화면'}
+            className="mm-press hidden lg:inline-flex shrink-0 min-h-11 px-3 items-center gap-1.5 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] text-sm font-bold text-[var(--mm-ink)] whitespace-nowrap cursor-pointer">
+            {isFullscreen ? <Minimize2 size={14} aria-hidden /> : <Maximize2 size={14} aria-hidden />}{isFullscreen ? '전체화면 끝' : '전체화면'}
+          </button>
           <BgmVolumeControl />
           {!auth ? (
             loginState === 'login' && onLogin ? (
@@ -1463,7 +1480,7 @@ export default function DraftPortalClient({
             } else if (status === 'ready_check') {
               if (isManager && iAmReady) {
                 title = `준비 완료 — ${readyDone}/${readyTotal}명`
-                helper = notYet > 0 ? `아직 안 누른 단장 ${notYet}명` : '모두 준비 완료 · 곧 순서 추첨'
+                helper = notYet > 0 ? `아직 안 누른 팀장 ${notYet}명` : '모두 준비 완료 · 곧 순서 추첨'
                 action = 'ready'
               } else if (isManager) {
                 title = '준비되셨나요?'
@@ -1471,12 +1488,12 @@ export default function DraftPortalClient({
                 action = 'ready'
               } else if (isSupervisor) {
                 title = `준비 확인 중 — ${readyDone}/${readyTotal}명`
-                helper = notYet > 0 ? `아직 안 누른 단장 ${notYet}명` : '전원 준비 완료 · 아래에서 추첨 화면 열기'
+                helper = notYet > 0 ? `아직 안 누른 팀장 ${notYet}명` : '전원 준비 완료 · 아래에서 추첨 화면 열기'
                 // 운영진 겸 팀장 — 자기 팀 준비는 직접 누른다
                 if (auth?.teamId) action = 'ready'
               } else {
                 title = '준비 체크 진행 중'
-                helper = `단장 ${readyDone}/${readyTotal}명 준비 완료`
+                helper = `팀장 ${readyDone}/${readyTotal}명 준비 완료`
               }
             } else if (status === 'lottery_waiting') {
               title = '잠시 후 순서 추첨'
@@ -1487,7 +1504,7 @@ export default function DraftPortalClient({
                 helper = '총무가 시작하면 타이머가 돕니다.'
               } else if (isSupervisor) {
                 title = '순서 확정'
-                helper = '아래 드래프트 시작을 누르면 타이머가 돕니다.'
+                helper = '아래 「지명 시작」을 누르면 타이머가 돌아요.'
               } else {
                 title = '순서 추첨 완료'
                 helper = '총무가 시작하면 타이머가 돕니다.'
@@ -1553,7 +1570,7 @@ export default function DraftPortalClient({
                     {iAmReady ? '준비 해제' : '준비 완료'}
                   </button>
                 )}
-                {(action === 'view' || (action === 'pick' && draft.is_test)) && (
+                {(action === 'view' || action === 'pick') && (
                   <button type="button" onClick={() => setPoolViewOpen(true)}
                     className="mt-3 w-full sm:w-auto min-h-11 px-5 rounded-xl border border-[var(--mm-rule)] bg-[var(--mm-panel)] text-[var(--mm-ink)] text-base font-bold cursor-pointer whitespace-nowrap">
                     남은 선수 보기
@@ -1901,7 +1918,7 @@ function ReadyPanel({
               ready ? 'bg-[var(--mm-positive-bg)] border-[var(--mm-positive)] text-[var(--mm-positive-fg)]' : 'bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink-soft)]'
             }`}>
               {ready ? <CheckCircle2 size={14} className="shrink-0" /> : <Circle size={14} className="shrink-0" />}
-              <span>{t.name} 단장</span>
+              <span>{t.name} 팀장</span>
             </span>
           )
         })}
@@ -2026,7 +2043,7 @@ function LotteryDoneScreen({ teams, draftOrder, odds, isSupervisor, onStartDraft
               disabled={acting}
               className="bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] font-black text-lg sm:text-xl px-10 h-14 sm:h-16 shadow-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
             >
-              {acting ? '시작 중...' : <span className="inline-flex items-center gap-2"><Trophy size={20} aria-hidden /> 드래프트 시작</span>}
+              {acting ? '시작 중...' : <span className="inline-flex items-center gap-2"><Trophy size={20} aria-hidden /> 지명 시작</span>}
             </Button>
           ) : (
             <p className="text-base text-[var(--mm-ink-soft)] leading-relaxed">총무가 시작할 때까지 기다려주세요</p>
@@ -2174,7 +2191,7 @@ export function PickSecondsCard({ currentSeconds, onChange }: { currentSeconds: 
       <p className="text-[var(--mm-ink)] text-base font-bold flex items-center gap-2">
         <Timer size={16} /> 픽 시간 (초)
       </p>
-      <p className="text-sm text-[var(--mm-ink-soft)] leading-relaxed">단장들과 채팅 합의 후 변경. 기본은 다음 픽부터 적용.</p>
+      <p className="text-sm text-[var(--mm-ink-soft)] leading-relaxed">팀장들과 채팅 합의 후 변경. 기본은 다음 픽부터 적용.</p>
       <div className="flex gap-2">
         <Input
           type="number"

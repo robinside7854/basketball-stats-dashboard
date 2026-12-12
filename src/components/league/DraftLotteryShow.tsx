@@ -15,7 +15,7 @@ import { playSfx } from '@/lib/draftSound'
 import BgmVolumeControl from './BgmVolumeControl'
 import { HostTag, Sprite, usePreload, pingpong, leaderArt, ART, PLAYER_ART, TeamBanner } from './draftShowArt'
 
-interface Team { id: string; name: string; color: string }
+interface Team { id: string; name: string; color: string; banner_color?: string }
 export interface ShowPerson { id?: string | null; name: string | null; photo_url: string | null }
 
 interface Props {
@@ -362,7 +362,7 @@ export default function DraftLotteryShow({
               return (
                 <div key={`banner-${s.id}`} aria-hidden className="absolute top-[1%] w-[20%] h-[17%] pointer-events-none"
                   style={{ left: `${seatX(slot, seats.length)}%`, transform: 'translateX(-50%)', transition: 'left 1.2s ease-in-out', zIndex: 5 }}>
-                  <TeamBanner name={s.name} color={s.color} />
+                  <TeamBanner name={s.name} color={s.banner_color ?? s.color} />
                 </div>
               )
             })}
@@ -628,7 +628,7 @@ function SnakeBoard({ order, names, decided, fresh }: { order: string[]; names: 
     )
   }
   return (
-    <div className="absolute z-[41] top-[2%] left-1/2 -translate-x-1/2 w-[64%] sm:w-[54%] lg:w-[46%] rounded-xl p-1.5 sm:p-2 pointer-events-none"
+    <div className="absolute z-[41] top-[19%] left-1/2 -translate-x-1/2 w-[64%] sm:w-[54%] lg:w-[46%] rounded-xl p-1.5 sm:p-2 pointer-events-none"
       style={{ background: 'rgba(5,6,10,0.6)', border: '1px solid rgba(255,255,255,0.22)' }}>
       <p className="text-center text-[12px] sm:text-sm font-black text-[#fcd34d] whitespace-nowrap mb-1">스네이크 지명 순서</p>
       <div className="flex items-stretch gap-1">
