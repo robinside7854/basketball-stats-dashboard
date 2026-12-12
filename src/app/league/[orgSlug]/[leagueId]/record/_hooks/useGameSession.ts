@@ -60,8 +60,12 @@ export function useGameSession(ctx: UseGameSessionCtx) {
     if (starterIds.length === 0) { toast.error('선발 선수를 1명 이상 선택하세요'); return }
     const homeStarters = starterIds.filter(id => homeRoster.some(p => p.id === id))
     const awayStarters = starterIds.filter(id => awayRoster.some(p => p.id === id))
-    if (homeStarters.length > 5 || awayStarters.length > 5) {
-      toast.error(`팀당 선발은 최대 5명입니다 (홈 ${homeStarters.length}명 / 어웨이 ${awayStarters.length}명)`)
+    // 선발은 팀마다 정확히 5명(2026-12-12 운영진). 대회는 우리 한 팀만 센다.
+    if (isTournament) {
+      const n = homeStarters.length + awayStarters.length
+      if (n !== 5) { toast.error(`선발은 5명이어야 시작할 수 있습니다 (지금 ${n}명)`); return }
+    } else if (homeStarters.length !== 5 || awayStarters.length !== 5) {
+      toast.error(`선발은 팀마다 5명이어야 시작할 수 있습니다 (홈 ${homeStarters.length}명 / 어웨이 ${awayStarters.length}명)`)
       return
     }
 
