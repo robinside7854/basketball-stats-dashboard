@@ -1581,6 +1581,22 @@ export default function DraftPortalClient({
                     {iAmReady ? '준비 해제' : '준비 완료'}
                   </button>
                 )}
+                {/* 준비 체크에서 되돌아갈 길(2026-12-12 운영진 — 테스트 세션을 잘못 준비 체크로 시작하면 돌아갈 방법이 없었다).
+                    지명 전이라 지울 것이 없으니 한 번 묻기 없이 바로 */}
+                {status === 'ready_check' && isSupervisor && (
+                  <div className="mt-2 flex flex-wrap gap-x-5">
+                    {draft.is_test && (
+                      <button type="button" onClick={soloQuickStart} disabled={openingReady}
+                        className="block min-h-11 text-sm font-bold text-[var(--mm-ink-soft)] underline underline-offset-4 cursor-pointer disabled:opacity-60 break-keep">
+                        {openingReady ? '시작하는 중' : '팀장 없이 혼자 시험'}
+                      </button>
+                    )}
+                    <button type="button" onClick={() => { void restartPicks('full').then(() => fetchState()) }}
+                      className="block min-h-11 text-sm font-bold text-[var(--mm-ink-soft)] underline underline-offset-4 cursor-pointer break-keep">
+                      준비 체크 취소 · 세션 설정으로
+                    </button>
+                  </div>
+                )}
                 {(action === 'view' || action === 'pick') && (
                   <button type="button" onClick={() => setPoolViewOpen(true)}
                     className="mt-3 w-full sm:w-auto min-h-11 px-5 rounded-xl border border-[var(--mm-rule)] bg-[var(--mm-panel)] text-[var(--mm-ink)] text-base font-bold cursor-pointer whitespace-nowrap">
