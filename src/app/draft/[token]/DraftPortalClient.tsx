@@ -9,6 +9,7 @@
 // 모든 사용자가 같은 URL 로 입장 → 입력한 코드에 따라 자동 역할 분기.
 // 어드민 페이지를 통하지 않고 방 안에서 모든 운영이 가능.
 
+import { useDraftSetupDirty, isDraftSetupDirty, scrollToDraftSave } from '@/lib/draft/setupDirty'
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -1095,8 +1096,10 @@ export default function DraftPortalClient({
 
   // 준비 단계 → 준비 체크 열기(2026-12-03 — 드래프트 탭에서 시작 단추가 사라졌다)
   const [openingReady, setOpeningReady] = useState(false)
+  const setupDirty = useDraftSetupDirty()
   async function openReadyCheck() {
     if (!auth || !state?.draft) return
+    if (isDraftSetupDirty()) { toast.error('드래프트 설정이 저장 안 됐어요. 「설정 저장」을 먼저 눌러 주세요'); scrollToDraftSave(); return }
     setOpeningReady(true)
     // 통신 오류 한 번에 단추가 영영 잠기던 것(2026-12-12 점검) — 실패해도 잠금을 푼다
     const res = await fetch(`/api/leagues/${leagueId}/drafts/${state.draft.id}/open-ready`, { method: 'POST', headers: { 'X-Draft-Code': auth.plain } }).catch(() => null)
@@ -1110,6 +1113,7 @@ export default function DraftPortalClient({
   // 순서는 추첨으로 정해지고, 운영진이 차례가 온 팀 대신 고른다(actingTeamId).
   async function soloQuickStart() {
     if (!auth || !state?.draft?.is_test) return
+    if (isDraftSetupDirty()) { toast.error('드래프트 설정이 저장 안 됐어요. 「설정 저장」을 먼저 눌러 주세요'); scrollToDraftSave(); return }
     try { primeAudio() } catch { /* ignore */ }
     setOpeningReady(true)
     const h = { 'Content-Type': 'application/json', 'X-Draft-Code': auth.plain }
@@ -1446,6 +1450,8 @@ export default function DraftPortalClient({
               pickNo={draft.total_picks + 1}
               secondsLeft={remainingSeconds}
               inGrace={graceInfo.inGrace}
+              totalSeconds={draft.pick_seconds != null ? draft.pick_seconds + (state?.current_team_id ? (draft.extensions_used?.[state.current_team_id] ?? 0) : 0) * EXTENSION_SECONDS : null}
+              leaderNames={Object.fromEntries((state?.leaders ?? []).map(l => [l.team_id, l.leader_player_name ?? null]))}
               snake={draft.method === 'snake'}
               hideOrder={draft.status === 'completed' && !auth}
             />
@@ -1536,6 +1542,11 @@ export default function DraftPortalClient({
                 <h2 className="text-xl sm:text-3xl lg:text-5xl font-black text-[var(--mm-ink)] leading-tight break-keep text-balance">{title}</h2>
                 {helper && <p className="text-sm sm:text-base text-[var(--mm-ink-soft)] mt-2 leading-relaxed break-keep">{helper}</p>}
                 {/* 이 카드의 유일한 주요 액션 */}
+                {action === 'open' && setupDirty && (
+                  <button type="button" onClick={scrollToDraftSave} className="mt-3 block text-left min-h-11 text-sm font-bold text-[var(--mm-negative)] underline underline-offset-4 cursor-pointer break-keep">
+                    드래프트 설정이 저장 안 됐어요 · 저장하러 가기
+                  </button>
+                )}
                 {action === 'open' && (
                   <button
                     type="button"

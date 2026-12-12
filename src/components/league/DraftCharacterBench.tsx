@@ -41,6 +41,10 @@ interface Props {
   /** 남은 초(null = 시계 아직) · 시간 초과 유예 중 */
   secondsLeft?: number | null
   inGrace?: boolean
+  /** 이번 픽에 주어진 전체 초(줄어드는 막대 기준) */
+  totalSeconds?: number | null
+  /** 팀 id → 팀장 이름(「지금 지명」 띠) */
+  leaderNames?: Record<string, string | null | undefined>
   /** 스네이크면 짝수 라운드는 거꾸로 */
   snake?: boolean
   /** 순서를 감출 때(화살표·라운드 글자 숨김) */
@@ -51,7 +55,7 @@ const POINT_MS = 1000
 const CELEBRATE_MS = 4000
 const ARROW_W = '14px'
 
-export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, lastPick, completed, picks = [], poolSize, round, pickNo, secondsLeft, inGrace, snake = true, hideOrder }: Props) {
+export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, lastPick, completed, picks = [], poolSize, round, pickNo, secondsLeft, inGrace, snake = true, hideOrder, totalSeconds, leaderNames }: Props) {
   const [now, setNow] = useState(() => Date.now())
   const startRef = useRef(Date.now())
   // 새 픽이 들어온 시각 — 처음 열었을 때의 마지막 픽은 환호하지 않는다
@@ -101,10 +105,44 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
   // 팀 칸 사이에 화살표 칸(좁게) · 맨 끝 = 총무 칸 — 무대와 책상이 같은 격자라 팀장 아래로 이름표 줄이 맞는다
   const cols = [...teams.flatMap((_, i) => i === 0 ? ['minmax(0, 1fr)'] : [ARROW_W, 'minmax(0, 1fr)']), 'minmax(0, 0.7fr)'].join(' ')
 
+  // 「지금 지명」 띠(2026-12-12 운영진 — 다 같이 보는 화면에서 누가 고르는지 · 남은 시간이 작았다)
+  const showClock = !completed && !!curTeam && !celebrating
+  const urgent = secondsLeft != null && !inGrace && secondsLeft <= 10
+  const frac = secondsLeft != null && totalSeconds ? Math.max(0, Math.min(1, secondsLeft / totalSeconds)) : inGrace ? 0 : 1
+  const leaderName = curTeam ? leaderNames?.[curTeam.id] ?? null : null
+
   return (
     <div className="mb-3 sm:mb-4 mx-auto w-full max-w-[46rem] xl:max-w-[58rem] overflow-hidden rounded-[var(--mm-radius-ctl)] bg-[#05060a]" aria-label="드래프트 무대">
+      {showClock && curTeam && (
+        <div className={`relative px-3 sm:px-5 pt-2.5 pb-3 ${urgent || inGrace ? 'bg-[#3a0d0d]' : 'bg-[#0b1220]'}`} style={{ containerType: 'inline-size' }}>
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="font-black text-[#ffd23f] whitespace-nowrap" style={{ fontSize: 'clamp(12px, 2.6cqw, 22px)' }}>
+                지금 지명{round != null && pickNo != null ? ` · ${round}R ${pickNo}픽` : ''}
+              </p>
+              <p className="font-black leading-tight break-keep" style={{ fontSize: 'clamp(22px, 7cqw, 64px)', color: teamAccentOnDark(curTeam.color) }}>
+                <span className="whitespace-nowrap">{curTeam.name}</span>
+              </p>
+              {leaderName && (
+                <p className="font-bold text-[#e5e7eb] whitespace-nowrap" style={{ fontSize: 'clamp(12px, 3cqw, 26px)' }}>팀장 {leaderName}</p>
+              )}
+            </div>
+            <div className="shrink-0 text-right">
+              <p className={`font-black tabular-nums leading-none whitespace-nowrap ${inGrace || urgent ? 'text-[#ff6b6b]' : 'text-[#ffd23f]'} ${urgent && secondsLeft != null && secondsLeft <= 5 ? 'motion-safe:animate-pulse' : ''}`}
+                style={{ fontSize: inGrace ? 'clamp(22px, 7cqw, 64px)' : 'clamp(44px, 15cqw, 140px)' }}>
+                {inGrace ? '시간 끝' : secondsLeft != null ? secondsLeft : '준비'}
+                {!inGrace && secondsLeft != null && <span style={{ fontSize: '0.35em' }}>초</span>}
+              </p>
+            </div>
+          </div>
+          {/* 줄어드는 시간 막대 */}
+          <div className="mt-2 h-2.5 sm:h-3.5 rounded-full bg-[#1f2a44] overflow-hidden" aria-hidden>
+            <div className={`h-full rounded-full transition-[width] duration-300 ease-linear ${inGrace || urgent ? 'bg-[#ff6b6b]' : 'bg-[#ffd23f]'}`} style={{ width: `${frac * 100}%` }} />
+          </div>
+        </div>
+      )}
       {/* 무대 — 그림 비율 그대로(잘리지 않게) */}
-      <div className="relative w-full" style={{ aspectRatio: '1000 / 576' }}>
+      <div className="relative w-full" style={{ aspectRatio: '1000 / 576', containerType: 'inline-size' }}>
         <div aria-hidden className="absolute inset-0"
           style={{ backgroundImage: `url(${ART}/studio-clean.png)`, backgroundSize: '100% 100%', filter: 'brightness(.8)' }} />
         {/* 전광판 — 그림의 흰 화면 자리(1000×576 기준 x 235~478 · y 190~358) */}
@@ -156,8 +194,14 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
                       className="pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-[2%] h-[78%] w-auto max-w-none"
                       style={{ imageRendering: 'pixelated', opacity: 0.6 }} />
                   )}
+                  {/* 지금 차례 팀장 발밑 「지명 중」(머리 위는 전광판과 겹쳤다) · 나머지 팀장은 흐리게(2026-12-12 운영진) */}
+                  {onClock && (
+                    <span className="absolute left-1/2 -translate-x-1/2 bottom-[1%] z-30 px-2 py-0.5 rounded-md bg-[#ffd23f] text-[#111] font-black whitespace-nowrap motion-safe:animate-bounce"
+                      style={{ fontSize: 'clamp(12px, 2.4cqw, 22px)' }}>지명 중</span>
+                  )}
                   {/* 앉은 팀장 = 서 있는 총무의 4분의 3 높이(2026-12-12 점검 — 같은 크기라 팀장이 커 보였다) */}
-                  <div className="absolute left-1/2 -translate-x-1/2 bottom-[3%] h-[34%] aspect-square">
+                  <div className="absolute left-1/2 -translate-x-1/2 bottom-[3%] h-[34%] aspect-square transition-opacity duration-300"
+                    style={{ opacity: !completed && currentTeamId && !onClock && !mine ? 0.45 : 1 }}>
                     <Sprite src={leaderArt(leaderIds[tm.id], i, mood)} pick={pick} />
                   </div>
                 </div>

@@ -3,6 +3,7 @@ import { NamePicker } from '@/components/league/ui/SegBoard'
 import { useState, useEffect, useCallback } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { setDraftSetupDirty } from '@/lib/draft/setupDirty'
 import { Play, Square, RotateCcw, CheckCircle2, Circle, Crown, Users, RefreshCw, Trash2, Save, Link2, Copy, Check, X, Pencil, AlertTriangle, FlaskConical } from 'lucide-react'
 import ConfirmModal from './ConfirmModal'
 import { isGuestPlayer } from '@/lib/draft/guests'
@@ -238,6 +239,18 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
   const activePlayers = rosterPlayers.filter(p => !isGuestPlayer(p))
     .sort((a, b) => (prevAttend[b.id] ?? -1) - (prevAttend[a.id] ?? -1) || a.name.localeCompare(b.name, 'ko'))
   const guestExcluded = rosterPlayers.length - activePlayers.length
+
+  // 저장 안 된 변경(2026-12-12 운영진 — 「설정 저장」이 위에 있어 못 누르고 시작했다).
+  // 저장된 값 = 서버가 준 팀장·풀(뽑을 수 있는 후보만) · 지금 값 = 화면에서 고른 팀장·풀.
+  const savedLeaderMap: Record<string, string> = {}
+  for (const l of leaders) if (l.leader_player_id) savedLeaderMap[l.team_id] = l.leader_player_id
+  const selectableIds = new Set(activePlayers.map(p => p.id))
+  const savedPool = new Set(pool.filter(id => selectableIds.has(id)))
+  const leaderChanges = teams.filter(t => (leaderDraft[t.id] ?? '') !== (savedLeaderMap[t.id] ?? '')).length
+  const poolChanges = [...poolSel].filter(id => !savedPool.has(id)).length + [...savedPool].filter(id => !poolSel.has(id)).length
+  const setupDirty = !!draft && draft.status === 'setup' && !loading && (leaderChanges > 0 || poolChanges > 0)
+  useEffect(() => { setDraftSetupDirty(setupDirty) }, [setupDirty])
+  useEffect(() => () => setDraftSetupDirty(false), [])
 
   async function createSession() {
     if (poolSel.size === 0) { toast.error('드래프트 대상 선수를 1명 이상 선택하세요'); return }
@@ -637,6 +650,33 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
 
   const ready = draft.ready_state ?? {}
 
+  // 저장 칸 — 고르는 칸들 아래, 화면 아래에 붙는다(2026-12-12 운영진). 저장됨/저장 안 됨을 늘 보인다.
+  const savedLeaderCount = Object.keys(savedLeaderMap).length
+  const saveBar = (
+    <div id="draft-setup-save" className="sticky bottom-[calc(env(safe-area-inset-bottom)+72px)] lg:bottom-4 z-20">
+      {setupDirty ? (
+        <div className="rounded-xl border-2 border-[var(--mm-negative)] bg-[var(--mm-panel)] p-3 space-y-2">
+          <p className="text-sm font-bold text-[var(--mm-negative)] break-keep">
+            저장 안 됨 · <span className="whitespace-nowrap">팀장 {leaderChanges}칸</span> · <span className="whitespace-nowrap">선수 {poolChanges}명 바뀜</span>
+          </p>
+          <div className="grid grid-cols-[1fr_auto] gap-2">
+            <Button onClick={savePoolLeaders} disabled={acting} className="min-h-12 bg-[var(--mm-yellow)] text-[var(--mm-black)] hover:opacity-90 text-base font-black cursor-pointer">
+              <Save size={18} className="mr-1.5" /> {acting ? '저장하는 중' : '설정 저장'}
+            </Button>
+            <Button onClick={() => fetchData(true)} disabled={acting} variant="outline" className="min-h-12 text-sm font-bold border-[var(--mm-rule)] text-[var(--mm-ink-soft)] cursor-pointer">되돌리기</Button>
+          </div>
+        </div>
+      ) : (
+        <div className="rounded-xl border border-[var(--mm-positive)] bg-[var(--mm-positive-bg)] px-3 min-h-12 flex items-center gap-2">
+          <CheckCircle2 size={18} className="text-[var(--mm-positive)] shrink-0" />
+          <p className="text-sm font-bold text-[var(--mm-positive-fg)] break-keep">
+            저장됨 · <span className="whitespace-nowrap">팀장 {savedLeaderCount}명</span> · <span className="whitespace-nowrap">참여 선수 {savedPool.size}명</span>
+          </p>
+        </div>
+      )}
+    </div>
+  )
+
   // ── setup — 풀/팀장 수정 + 준비 시작 ──
   if (draft.status === 'setup') {
     return (
@@ -645,8 +685,7 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
           {/* 페이즈 이름은 상단 hero(포털) · 스테퍼 헤더(리그 페이지)가 이미 말한다.
               여기서 또 「참여 설정 (준비 단계)」+「준비」 배지를 내면 한 화면에 3번이 된다. */}
           <div className="flex items-center gap-2">{testBadge}</div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 w-full sm:w-auto">
-            <Button onClick={savePoolLeaders} disabled={acting} variant="outline" className="text-sm min-h-11 border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] cursor-pointer"><Save size={16} className="mr-1" /> 설정 저장</Button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 w-full sm:w-auto">
             {/* 진행(준비 체크)은 총무가 포털에서 한다 — 리그 페이지 스테퍼(section='editor')에서는 감춘다 */}
             {section === 'all' && (
               <Button onClick={openReady} disabled={acting} className="bg-[var(--mm-yellow)] text-[var(--mm-black)] hover:opacity-90 text-sm min-h-11 font-bold cursor-pointer"><Play size={16} className="mr-1" /> 준비 체크 시작</Button>
@@ -663,12 +702,10 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
           </p>
         )}
         <p className="text-base text-[var(--mm-ink-soft)] leading-relaxed break-keep">
-          현재 풀 {pool.length}명 · 팀장 {Object.values(leaderDraft).filter(Boolean).length}명.
-          {section === 'all'
-            ? <> 변경 후 <b className="text-[var(--mm-ink)]">설정 저장</b>을 누른 뒤 <b className="text-[var(--mm-yellow-strong)]">준비 체크 시작</b>으로 진행하세요.</>
-            : <> 바꿨다면 <b className="text-[var(--mm-ink)]">설정 저장</b>을 누르세요.</>}
+          팀장·참여 선수를 고친 뒤 맨 아래 <b className="text-[var(--mm-ink)]">설정 저장</b>.
         </p>
         {editorBlock}
+        {saveBar}
         {section === 'all' && shareBlock}
         {confirmModal}
       </div>
