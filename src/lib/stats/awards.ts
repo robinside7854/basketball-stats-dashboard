@@ -26,12 +26,12 @@ export type AwardGroup = { key: string; title: string; awards: Award[] }
 
 type Def = { key: string; title: string; unit: string; desc: string; value: (p: PlayerStat) => number; sub?: (p: PlayerStat) => string | null }
 
-const RECORD: Def[] = [
-  { key: 'pts', title: '득점왕', unit: '점', desc: '분기 누적 득점', value: p => p.pts },
-  { key: 'reb', title: '리바운드왕', unit: '개', desc: '분기 누적 리바운드', value: p => p.reb },
-  { key: 'ast', title: '어시스트왕', unit: '개', desc: '분기 누적 어시스트', value: p => p.ast },
-  { key: 'stl', title: '스틸왕', unit: '개', desc: '분기 누적 스틸', value: p => p.stl },
-  { key: 'blk', title: '블록왕', unit: '개', desc: '분기 누적 블록', value: p => p.blk },
+const RECORD = (scope: string): Def[] => [
+  { key: 'pts', title: '득점왕', unit: '점', desc: `${scope} 누적 득점`, value: p => p.pts },
+  { key: 'reb', title: '리바운드왕', unit: '개', desc: `${scope} 누적 리바운드`, value: p => p.reb },
+  { key: 'ast', title: '어시스트왕', unit: '개', desc: `${scope} 누적 어시스트`, value: p => p.ast },
+  { key: 'stl', title: '스틸왕', unit: '개', desc: `${scope} 누적 스틸`, value: p => p.stl },
+  { key: 'blk', title: '블록왕', unit: '개', desc: `${scope} 누적 블록`, value: p => p.blk },
 ]
 
 const SHOT: Def[] = [
@@ -67,7 +67,8 @@ export function topEntries(
 const make = (players: readonly PlayerStat[], d: Def): Award =>
   ({ key: d.key, title: d.title, unit: d.unit, desc: d.desc, entries: topEntries(players, d.value, d.sub) })
 
-export function buildQuarterAwards(players: readonly PlayerStat[], totalRounds: number): {
+/** scope = 설명 글의 기간 이름(「분기」·「시즌」, 2026-12-12 시즌 탭) */
+export function buildQuarterAwards(players: readonly PlayerStat[], totalRounds: number, scope = '분기'): {
   groups: AwardGroup[]
   perfect: AwardEntry[]
 } {
@@ -83,7 +84,7 @@ export function buildQuarterAwards(players: readonly PlayerStat[], totalRounds: 
     : []
   return {
     groups: [
-      { key: 'record', title: '기록상', awards: [...RECORD.map(d => make(players, d)), attendance] },
+      { key: 'record', title: '기록상', awards: [...RECORD(scope).map(d => make(players, d)), attendance] },
       { key: 'shot', title: '공격 유형별 득점왕', awards: SHOT.map(d => make(players, d)) },
     ],
     perfect,

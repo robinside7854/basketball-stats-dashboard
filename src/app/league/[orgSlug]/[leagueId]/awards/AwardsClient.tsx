@@ -1,9 +1,10 @@
 'use client'
-// 스탯 → 「시상식」 화면 (2026-12-11 운영진). 숫자·상은 서버(page.tsx → lib/stats/awards.ts)가 정해 넘긴다.
+// 스탯 → 「어워즈」 화면 (2026-12-11 운영진 · 2026-12-12 이름 시상식→어워즈, 시즌 칩 + 하루 최다 기록). 숫자·상은 서버(page.tsx → lib/stats/awards.ts)가 정해 넘긴다.
 //   분기 고르기 = 맞붙은 판(SegBoard · 드롭다운 없음) → 주소 ?q= 로 다시 그린다.
 import { useRouter } from 'next/navigation'
 import { useTransition } from 'react'
-import { Trophy, Crown, CalendarCheck } from 'lucide-react'
+import Link from 'next/link'
+import { Trophy, Crown, CalendarCheck, Flame, ChevronRight } from 'lucide-react'
 import { positionShortOf } from '@/lib/league/positionGroup'
 import { track } from '@vercel/analytics'
 import StatsGroupTabs from '@/components/league/StatsGroupTabs'
@@ -14,11 +15,20 @@ import { SegBoard } from '@/components/league/ui/SegBoard'
 import { Ring } from '@/components/league/player/ChampionRings'
 import { useOpenPlayerCard } from '@/contexts/PlayerCardContext'
 import type { Award, AwardEntry, AwardGroup } from '@/lib/stats/awards'
+import type { DayBest, DayBestEntry } from '@/lib/stats/dayBests'
 
 const fmtAvg = (n: number) => n.toFixed(1)
 
+export type DayBestRow = Omit<DayBest, 'entries'> & { entries: Array<DayBestEntry & { name: string; photo_url: string | null }> }
+
 export type AwardsData = {
   quarterId: string
+  /** 시즌 전체 칩(?q=season-YYYY) */
+  season: boolean
+  /** 시즌 MVP(lib/stats/seasonMvp.ts — 동호회가 뽑은 상) */
+  mvp: { player_id: string; name: string; photo_url: string | null } | null
+  /** 하루 최다 기록 — 시즌 칩에만 */
+  dayBests: DayBestRow[]
   live: boolean
   title: string
   totalRounds: number
@@ -56,16 +66,16 @@ export default function AwardsClient({
   const openCard = useOpenPlayerCard()
   const open = (e: AwardEntry) => {
     track('awards_click', { what: 'player' })
-    openCard?.({ playerId: e.player_id, playerName: e.name, quarterId: data?.quarterId ?? null })
+    openCard?.({ playerId: e.player_id, playerName: e.name, quarterId: data && !data.season ? data.quarterId : null })
   }
 
   return (
     <div className="mm-brand space-y-3 lg:space-y-4">
       <StatsGroupTabs base={base} active="awards" />
       <SectionCard variant="standalone">
-        <h2 className="mm-page-title mb-1">시상식</h2>
+        <h2 className="mm-page-title mb-1">어워즈</h2>
         <p className="text-[13px] font-semibold break-keep mb-3" style={{ color: 'var(--mm-muted)' }}>
-          분기 누적 기록 순위. 노란 점 = 진행 중 분기.
+          분기·시즌 누적 기록 순위.<br />노란 점 = 진행 중.
         </p>
         {quarters.length > 0 && (
           <SegBoard
@@ -84,11 +94,13 @@ export default function AwardsClient({
 
       {!data ? (
         <SectionCard variant="standalone">
-          <EmptyState title="아직 끝난 분기가 없어요" description="분기가 끝나면 시상식이 열려요." />
+          <EmptyState title="아직 끝난 분기가 없어요" description="분기가 끝나면 어워즈가 열려요." />
         </SectionCard>
       ) : (
         <div className={`space-y-3 lg:space-y-4 transition-opacity ${pending ? 'opacity-50' : ''}`}>
-          {data.live ? (
+          {data.season ? (
+            <SeasonHead data={data} onOpen={open} />
+          ) : data.live ? (
             <SectionCard variant="standalone">
               <div className="flex items-center gap-3 lg:gap-5">
                 <span className="inline-flex items-center justify-center w-12 h-12 lg:w-20 lg:h-20 rounded-full shrink-0"
@@ -144,6 +156,20 @@ export default function AwardsClient({
             </SectionCard>
           ))}
 
+          {data.season && data.dayBests.length > 0 && (
+            <section aria-label="하루 최다 기록" className="space-y-2">
+              <h3 className="font-black text-base px-1 whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>
+                하루 최다 기록{data.live && <span className="text-[12px] font-bold ml-1.5" style={{ color: 'var(--mm-muted)' }}>지금까지</span>}
+              </h3>
+              <p className="text-[12px] font-semibold break-keep px-1" style={{ color: 'var(--mm-muted)' }}>
+                그날 경기를 모두 더한 기록.<br />누르면 그날 박스스코어.
+              </p>
+              <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {data.dayBests.map(b => <DayBestCard key={b.key} best={b} base={base} />)}
+              </ul>
+            </section>
+          )}
+
           <SectionCard variant="standalone">
             <div className="flex items-center gap-2 mb-1">
               <CalendarCheck size={18} strokeWidth={2.4} style={{ color: 'var(--mm-ink)' }} aria-hidden />
@@ -154,7 +180,7 @@ export default function AwardsClient({
               {data.live ? '지금까지 ' : ''}열린 날 {data.totalRounds}일 모두 출석.
             </p>
             {data.perfect.length === 0 ? (
-              <p className="text-[13px] font-semibold" style={{ color: 'var(--mm-ink-soft)' }}>{data.live ? '지금까지 개근 없음.' : '이번 분기 개근 없음.'}</p>
+              <p className="text-[13px] font-semibold" style={{ color: 'var(--mm-ink-soft)' }}>{data.live ? '지금까지 개근 없음.' : data.season ? '이번 시즌 개근 없음.' : '이번 분기 개근 없음.'}</p>
             ) : (
               <ul className="flex flex-wrap gap-2">
                 {data.perfect.map(p => (
@@ -247,6 +273,109 @@ function AwardCard({ award, onOpen }: { award: Award; onOpen: (e: AwardEntry) =>
                       )}
                     </span>
                   </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </li>
+  )
+}
+
+const fmtDay = (d: string) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일`
+
+// 시즌 칩 머리 — 시즌 MVP(있으면) · 없으면 시즌 이름과 열린 날 수
+function SeasonHead({ data, onOpen }: { data: AwardsData; onOpen: (e: AwardEntry) => void }) {
+  const mvp = data.mvp
+  return (
+    <SectionCard variant="standalone" emphasized={!!mvp}>
+      {mvp ? (
+        <button type="button" onClick={() => onOpen({ player_id: mvp.player_id, name: mvp.name } as AwardEntry)}
+          className="w-full flex items-center gap-3 lg:gap-5 min-h-11 text-left">
+          <Avatar src={mvp.photo_url} name={mvp.name} size={56} decorative />
+          <span className="min-w-0">
+            <span className="flex items-center gap-1.5 text-[12px] lg:text-sm font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>
+              <Crown size={16} strokeWidth={2.4} style={{ color: 'var(--mm-ink)' }} aria-hidden />{data.title} MVP
+            </span>
+            <span className="block text-lg lg:text-3xl font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{mvp.name}</span>
+            <span className="block text-[13px] font-semibold break-keep" style={{ color: 'var(--mm-ink-soft)' }}>동호회가 뽑은 시즌 MVP.</span>
+          </span>
+        </button>
+      ) : (
+        <div className="flex items-center gap-3 lg:gap-5">
+          <span className="inline-flex items-center justify-center w-12 h-12 lg:w-20 lg:h-20 rounded-full shrink-0" style={{ background: 'var(--mm-yellow)' }} aria-hidden>
+            <Trophy className="w-6 h-6 lg:w-10 lg:h-10" strokeWidth={2.4} style={{ color: 'var(--mm-ink)' }} />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[12px] lg:text-sm font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{data.live ? '진행 중' : '시즌 전체'}</p>
+            <p className="text-lg lg:text-3xl font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{data.title}</p>
+            <p className="text-[13px] lg:text-base font-semibold tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
+              {data.live ? '지금까지 ' : ''}열린 날 {data.totalRounds}일
+            </p>
+          </div>
+        </div>
+      )}
+    </SectionCard>
+  )
+}
+
+// 하루 최다 한 부문 — 1위 크게 · 2·3위 줄. 줄을 누르면 그날 박스스코어 선수 기록 탭(그 선수 줄로)
+function DayBestCard({ best, base }: { best: DayBestRow; base: string }) {
+  const href = (e: DayBestEntry) => `${base}/boxscore/${e.date}?tab=players&player=${e.player_id}`
+  const go = () => track('awards_click', { what: 'day_best' })
+  const top = best.entries.filter(e => e.rank === 1)
+  const rest = best.entries.filter(e => e.rank > 1)
+  return (
+    <li className="p-4 min-w-0 flex flex-col"
+      style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }}>
+      <div className="flex items-center gap-2 mb-3">
+        <Flame size={18} strokeWidth={2.4} style={{ color: 'var(--mm-ink)' }} aria-hidden />
+        <h4 className="font-black text-[15px] whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{best.title}</h4>
+      </div>
+      {best.entries.length === 0 ? (
+        <p className="text-[13px] font-semibold" style={{ color: 'var(--mm-ink-soft)' }}>기록 없음.</p>
+      ) : (
+        <>
+          <ul className="space-y-2">
+            {top.map(e => (
+              <li key={`${e.player_id}-${e.date}`}>
+                <Link href={href(e)} onClick={go} className="w-full flex items-center gap-3 min-h-11 p-2"
+                  style={{ background: 'var(--mm-yellow-soft)', borderRadius: 'var(--mm-radius-ctl)' }}>
+                  <Avatar src={e.photo_url} name={e.name} size={56} decorative />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1.5">
+                      <RankDot rank={1} size={22} />
+                      <span className="font-black text-base break-keep" style={{ color: 'var(--mm-ink)' }}>{e.name}</span>
+                    </span>
+                    <span className="flex items-center text-[12px] font-bold whitespace-nowrap mt-0.5" style={{ color: 'var(--mm-ink-soft)' }}>
+                      {fmtDay(e.date)} 박스스코어<ChevronRight size={14} strokeWidth={2.6} aria-hidden />
+                    </span>
+                  </span>
+                  <span className="shrink-0 whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>
+                    <span className="text-2xl font-black tabular-nums">{e.value}</span>
+                    <span className="text-[13px] font-bold ml-0.5">{best.unit}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {rest.length > 0 && (
+            <ul className="mt-2 divide-y" style={{ borderColor: 'var(--mm-rule)' }}>
+              {rest.map(e => (
+                <li key={`${e.player_id}-${e.date}`} style={{ borderColor: 'var(--mm-rule)' }}>
+                  <Link href={href(e)} onClick={go} className="w-full flex items-center gap-2 min-h-11 px-2">
+                    <RankDot rank={e.rank} />
+                    <Avatar src={e.photo_url} name={e.name} size={32} decorative />
+                    <span className="min-w-0 flex-1 leading-tight">
+                      <span className="block font-bold text-sm break-keep" style={{ color: 'var(--mm-ink)' }}>{e.name}</span>
+                      <span className="block text-[12px] font-semibold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{fmtDay(e.date)}</span>
+                    </span>
+                    <span className="shrink-0 whitespace-nowrap tabular-nums text-sm font-black" style={{ color: 'var(--mm-ink)' }}>
+                      {e.value}<span className="text-[12px] font-bold ml-0.5">{best.unit}</span>
+                    </span>
+                    <ChevronRight size={16} strokeWidth={2.4} style={{ color: 'var(--mm-muted)' }} aria-hidden />
+                  </Link>
                 </li>
               ))}
             </ul>

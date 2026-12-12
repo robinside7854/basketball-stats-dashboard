@@ -8,7 +8,7 @@
 //   기록실(/records)은 운영진 전용으로 「영상」 탭 안에 →
 //   2026-11-04 운영진: 순위는 리더보드 한 곳 · 선수 탭은 「명단」(맨 왼쪽), 기록실은 다시 「기록」 탭 안(운영진만).
 //   2026-12-04 운영진: 첫 화면 = 리더보드(맨 왼쪽) · 기록실 삭제(한 달 8명 — 리더보드 「통산 + 누적」이 같은 숫자).
-//   2026-12-11 운영진: 「시상식」(끝난 분기 누적 기록 상 — /awards) 추가.
+//   2026-12-11 운영진: 「시상식」(끝난 분기 누적 기록 상 — /awards) 추가. 2026-12-12 이름을 「어워즈」로.
 import type { LeagueGroupTab } from './LeagueGroupTabs'
 
 export type StatsTabKey = 'players' | 'leaderboard' | 'teams' | 'awards'
@@ -18,6 +18,6 @@ export function getStatsGroupTabs(base: string, active: StatsTabKey): LeagueGrou
     { href: `${base}/stats`, label: '리더보드', active: active === 'leaderboard' },
     { href: `${base}/players`, label: '명단', active: active === 'players' },
     { href: `${base}/teams`, label: '팀', active: active === 'teams' },
-    { href: `${base}/awards`, label: '시상식', active: active === 'awards' },
+    { href: `${base}/awards`, label: '어워즈', active: active === 'awards' },
   ]
 }
