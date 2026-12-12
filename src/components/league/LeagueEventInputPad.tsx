@@ -953,7 +953,7 @@ export default function LeagueEventInputPad({
           맨 아래에 나와 「눌러도 반응 없다」로 보였다. 종류마다 색이 다르다. */}
       {tovKindFor && (() => {
         const opts: [string, string, string][] = tovKindFor.mode === 'steal'
-          ? [['pass', '패스', '#2563eb'], ['catch', '캐치', '#7c3aed']]
+          ? [['pass', '패스', '#2563eb'], ['catch', '캐치', '#7c3aed'], ['dribble', '드리블', '#0d9488']]
           : [['pass', '패스 미스', '#2563eb'], ['violation', '바이얼레이션', '#d97706'], ['offensive_foul', '공격자 파울', '#dc2626']]
         const save = (k: string | null) => tovKindFor.mode === 'steal'
           ? handleTovPair(tovKindFor.playerId, k)
@@ -969,7 +969,7 @@ export default function LeagueEventInputPad({
               <button onClick={() => setTovKindFor(null)}
                 className="text-xs text-[color:var(--mm-ink-soft)] hover:text-[color:var(--mm-ink)] cursor-pointer min-h-11 px-2">취소</button>
             </div>
-            <div className={`grid gap-1.5 ${opts.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            <div className={`grid gap-1.5 grid-cols-3`}>
               {opts.map(([k, l, c]) => (
                 <button key={k} onClick={() => save(k)} style={{ background: c, color: '#fff' }}
                   className="py-3 min-h-12 rounded-xl text-sm font-bold cursor-pointer active:scale-95 transition-all whitespace-nowrap px-1">
