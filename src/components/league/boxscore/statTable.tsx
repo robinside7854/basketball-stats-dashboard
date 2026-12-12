@@ -571,8 +571,10 @@ export function LineGrid({ r, view, dd, tovOpen = false, onTov }: { r: TotalLine
         return (
         <Cell key={label} {...(tovBtn ? { type: 'button' as const, 'aria-expanded': tovOpen, 'aria-label': `턴오버 ${v} · 종류 보기`,
             onClick: (e: React.MouseEvent) => { e.stopPropagation(); onTov!() }, onKeyDown: (e: React.KeyboardEvent) => e.stopPropagation() } : {})}
-          className={`text-center py-1.5 ${tovBtn ? 'w-full cursor-pointer' : ''}`} style={{ background: i === 0 ? 'var(--mm-yellow-soft)' : tovOpen && tovBtn ? 'var(--mm-yellow-soft)' : 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-chip)' }}>
+          className={`flex flex-col items-center justify-start text-center py-1.5 ${tovBtn ? 'w-full cursor-pointer' : ''}`} style={{ background: i === 0 ? 'var(--mm-yellow-soft)' : tovOpen && tovBtn ? 'var(--mm-yellow-soft)' : 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-chip)' }}>
           <div className="text-[12px] font-semibold" style={{ color: 'var(--mm-muted)' }}>{label}</div>
+          {/* 숫자 줄 높이 = 동그라미 높이로 고정 — 칸마다 이름·숫자 줄이 같은 높이에 선다(2026-12-12 운영진) */}
+          <div className="h-[1.9rem] flex items-center justify-center">
           {ring ? (
             <span className="t-num inline-flex items-center justify-center min-w-[1.9rem] h-[1.9rem] px-1 rounded-full font-black leading-none"
               title={dd === 'TD' ? '트리플더블' : '더블더블'}
@@ -580,6 +582,7 @@ export function LineGrid({ r, view, dd, tovOpen = false, onTov }: { r: TotalLine
           ) : (
           <div className={`t-num leading-tight ${i === 0 ? 'text-lg font-bold' : 'text-base font-semibold'} ${tovBtn ? 'underline decoration-dotted underline-offset-4' : ''}`} style={{ color: 'var(--mm-ink)' }}>{v}</div>
           )}
+          </div>
           {label === '리바' && <div className="t-num text-[12px] font-semibold leading-tight" style={{ color: 'var(--mm-muted)' }}><div className="whitespace-nowrap">공 {r.oreb ?? 0}</div><div className="whitespace-nowrap">수 {r.dreb ?? 0}</div></div>}
         </Cell>
         )
