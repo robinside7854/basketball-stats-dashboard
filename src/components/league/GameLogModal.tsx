@@ -47,7 +47,7 @@ const REB_TYPES  = ['oreb', 'dreb']
 const DEF_TYPES  = ['steal', 'block', 'turnover', 'foul']
 const FT_ALL     = ['free_throw', 'ft_2pt', 'ft_3pt_1', 'ft_3pt_2', 'and_one']
 
-const TOV_KIND_LABEL: Record<string, string> = { pass: '패스', catch: '캐치', violation: '바이얼레이션', offensive_foul: '공격자 파울' }
+const TOV_KIND_LABEL: Record<string, string> = { pass: '패스', catch: '캐치', dribble: '드리블', violation: '바이얼레이션', offensive_foul: '공격자 파울' }
 function getLabel(type: string, tovKind?: string | null) {
   const base = EVENT_OPTS.find(e => e.v === type)?.l ?? type
   return type === 'turnover' && tovKind && TOV_KIND_LABEL[tovKind] ? `${base} · ${TOV_KIND_LABEL[tovKind]}` : base

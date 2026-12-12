@@ -19,7 +19,7 @@ import { shortenUrl } from '@/lib/shortUrl'
 import ClipShareButton from './ClipShareButton'
 import CollectionShareButton from './CollectionShareButton'
 import { SHARE_CLIP_PARAM, sharedCategoryFor, collectionTitle, shareDateLabel } from './clipShare'
-import ShortformMarkButton from './ShortformMarkButton'
+import ShortformMarkButton, { useShortformMarks } from './ShortformMarkButton'
 import { FEED_LIST_COL, FEED_LIST_SCROLL, FEED_PLAYER_COL, replaceFeedUrl, scrollToPlayer, type HighlightsFeedOptions } from './feed'
 import type { HighlightClip, HighlightRoundDetail, HighlightGameQuarterOption } from '@/lib/highlights/types'
 
@@ -62,7 +62,8 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
       teamId: searchParams.get('team') || null,
       playerId: searchParams.get('player') || null,
       category: parseCategory(searchParams.get('type')),
-      quarter: Number.isFinite(q) && q > 0 ? q : null,
+      // 리그 피드에는 쿼터 필터가 없다(2026-12-12 운영진 삭제) — 옛 링크의 q= 도 무시
+      quarter: !feed && Number.isFinite(q) && q > 0 ? q : null,
     }
     let idx = Number.isFinite(n) && n > 0 ? n : 0
     const ev = searchParams.get(SHARE_CLIP_PARAM)
@@ -95,6 +96,7 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
 
   // 쿼터 옵션 — 클립에 game_quarter 가 있을 때만 생성 (리그는 미설정 → 빈 배열 → 섹션 숨김)
   const quarterOptions = useMemo<HighlightGameQuarterOption[]>(() => {
+    if (feed) return []   // 리그 피드 = 쿼터 필터 없음(2026-12-12 운영진)
     const seen = new Map<number, number>()
     for (const c of detail.clips) {
       if (c.game_quarter == null) continue
@@ -103,7 +105,7 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
     return [...seen.keys()]
       .sort((a, b) => a - b)
       .map(q => ({ quarter: q, label: gameQuarterLabel(q), count: seen.get(q) ?? 0 }))
-  }, [detail.clips])
+  }, [detail.clips, feed])
 
   // ── 교차 필터 개수 — 각 축은 자기 자신을 제외한 나머지 필터만 반영 ──
   const counts = useMemo<FilterCounts>(() => {
@@ -148,6 +150,7 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
   // 무대(fixed)가 하단 탭바·상단 바 위로 올라오게 한다 (z-[5] 칸이 쌓임 맥락을 만든다)
   const playerHandleRef = useRef<HighlightsPlayerHandle | null>(null)
   const [immersiveOpen, setImmersiveOpen] = useState(false)
+  const shortform = useShortformMarks()
 
   // 공유 링크 — 현재 필터/클립 상태가 반영된 페이지 URL 을 shortener 로 축약해 클립보드에 복사.
   // 카카오톡·SNS 공유 시 URL 이 짧아져 붙여넣기 편의성 향상.
@@ -224,6 +227,7 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
               onIndexChange={onSelectIdx}
               onImmersiveChange={setImmersiveOpen}
               autoStart={init.autoStart}
+              shortform={shortform}
             />
             <div className="grid grid-cols-2 gap-2 [&>*:first-child]:col-span-2 [&>*:nth-child(even):last-child]:col-span-2 sm:flex sm:flex-wrap sm:[&>*:first-child]:flex-1">
               <ImmersivePlayButton playerRef={playerHandleRef} disabled={!filteredClips[currentIdx]?.video_id} />
@@ -233,7 +237,7 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
                 count={filteredClips.length}
                 source="highlights_round"
               />
-              <ShortformMarkButton clip={filteredClips[currentIdx]} />
+              <ShortformMarkButton clip={filteredClips[currentIdx]} marks={shortform} />
             </div>
           </div>
           <div className={FEED_LIST_COL}>

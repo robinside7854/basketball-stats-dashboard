@@ -121,7 +121,7 @@ export default function ScoreStrip({
         <button type="button" role="menuitem" className={item} onClick={run(() => setShowGameLog(true))}><ClipboardList size={16} aria-hidden />기록 내역</button>
         <button type="button" role="menuitem" className={item} onClick={run(() => setShowBoxscoreModal(true))}><BarChart3 size={16} aria-hidden />이 경기 스탯</button>
         {hasPlusOne && <button type="button" role="menuitem" className={item} onClick={run(openPlusOne)}><Zap size={16} aria-hidden />+1 선수 설정</button>}
-        {canFlipSides && <button type="button" role="menuitem" className={item} onClick={run(() => { void toggleQuarterSides() })}><ArrowLeftRight size={16} aria-hidden />화면 좌우 반전{sidesFlipped ? ' · 켜짐' : ''}</button>}
+        {canFlipSides && <button type="button" role="menuitem" className={item} onClick={run(() => { void toggleQuarterSides() })}><ArrowLeftRight size={16} aria-hidden />좌우 바꾸기{sidesFlipped ? ' · 켜짐' : ''}</button>}
         <button type="button" role="menuitem" className={`${item} lg:hidden`} onClick={run(() => { void toggleLandscape() })}><Maximize2 size={16} aria-hidden />가로 전체화면</button>
         <div className="my-1 border-t border-[color:var(--mm-rule)]" />
         <button type="button" role="menuitem" className={item} style={{ color: 'var(--mm-live-bg)' }} onClick={run(() => { void openCompleteModal() })}><Flag size={16} aria-hidden />경기 마감</button>

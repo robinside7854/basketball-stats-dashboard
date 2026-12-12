@@ -32,7 +32,7 @@ export async function GET(
 }
 
 // 턴오버 종류(2026-12-09 운영진, 마이그레이션 152)
-const TOV_KINDS = new Set(['pass', 'catch', 'violation', 'offensive_foul'])
+const TOV_KINDS = new Set(['pass', 'catch', 'dribble', 'violation', 'offensive_foul'])
 
 export async function POST(
   req: Request,

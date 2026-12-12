@@ -83,22 +83,6 @@ export default function PrepCard({
         </div>
       ))}
       <div className="flex items-center gap-2 flex-wrap">
-        {/* 홈·원정 바꾸기 — 이 경기의 홈 팀과 원정 팀을 **저장값으로** 맞바꾼다(기록 시작 전만).
-            아래 영상 칸의 「N쿼터 화면 좌우 반전」과는 다른 일이다 — 그쪽은 화면 배치만 뒤집는다.
-            둘 다 ⇄ 아이콘이라 헷갈려서 2026-10-12 에 글자로 구분했다. */}
-        <button
-          onClick={() => swapSides(selectedSlot.id)}
-          disabled={gameStarted || swappingId === selectedSlot.id || !selectedSlot.home_team_id || !selectedSlot.away_team_id}
-          title="홈 팀과 원정 팀을 서로 바꿔 저장합니다 (기록 시작 전에만 가능)"
-          aria-label="홈 팀과 원정 팀 바꾸기"
-          className="shrink-0 inline-flex items-center justify-center gap-1 px-2 min-h-[44px] min-w-[44px] text-xs font-bold whitespace-nowrap cursor-pointer transition-colors disabled:opacity-30 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
-          style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink)', borderRadius: '4px' }}
-        >
-          {swappingId === selectedSlot.id
-            ? <Loader2 size={14} className="animate-spin" aria-hidden />
-            : <ArrowLeftRight size={14} aria-hidden />}
-          홈↔원정
-        </button>
         {/* 기록이 시작된 뒤에도 팀을 고칠 수 있어야 한다 — 잘못 지정한 채 마감하면
             지금까지는 되돌릴 방법이 아예 없었다. 기록은 서버가 함께 옮긴다. */}
         <button
@@ -116,26 +100,31 @@ export default function PrepCard({
         </button>
       </div>
 
-      {/* 화면 좌우 반전 — 영상 속 코트 방향이 화면과 반대일 때 화면 배치만 뒤집는다(홈·원정 저장값·점수는 그대로).
-          예전엔 「영상」 칸 안에 있었다. 그 칸은 2026-12-05 운영진 결정으로 지웠다(쿼터별 영상 붙이기·영상 바꾸기 —
-          영상 연동은 일정 탭 날짜 카드 「영상 연동」 하나). 기록 중에는 점수줄 「⋯」 메뉴에도 같은 단추가 있다. */}
-      {selectedSlot.home_team_id && selectedSlot.away_team_id && !isTournament && (
-        <button
-          type="button"
-          onClick={toggleQuarterSides}
-          aria-pressed={sidesFlipped}
-          title="화면의 왼쪽·오른쪽 팀 배치만 뒤집습니다 — 영상 속 코트 방향에 맞추는 용도입니다. 홈·원정과 기록·점수는 그대로입니다"
-          className="inline-flex items-center gap-1.5 px-3 min-h-11 text-xs font-bold cursor-pointer break-keep rounded-[var(--mm-radius-ctl)]"
-          style={{
-            background: sidesFlipped ? 'var(--mm-yellow)' : 'var(--mm-panel-alt)',
-            color: sidesFlipped ? 'var(--mm-black)' : 'var(--mm-ink-soft)',
-            border: `1px solid ${sidesFlipped ? 'var(--mm-yellow)' : 'var(--mm-rule)'}`,
-          }}
-        >
-          <ArrowLeftRight size={14} strokeWidth={2.5} aria-hidden />
-          {showQuarterUi ? `${currentQuarter}쿼터 화면만 좌우 반전` : '화면 좌우 반전'}{sidesFlipped ? ' · 켜짐' : ''}
-        </button>
-      )}
+      {/* 좌우 바꾸기 (2026-12-12 운영진 — 「홈↔원정」과 「화면 좌우 반전」을 하나로).
+          기록 시작 전 = 홈·원정 저장값을 맞바꾼다(swapSides) · 기록 시작 뒤(또는 이미 반전이 켜져 있으면) =
+          이 쿼터 화면 배치만 뒤집는다(toggleQuarterSides). 기록 중에는 점수줄 「⋯」 메뉴에도 있다. */}
+      {selectedSlot.home_team_id && selectedSlot.away_team_id && (() => {
+        const useSwap = !gameStarted && !sidesFlipped
+        if (!useSwap && isTournament) return null
+        const busy = swappingId === selectedSlot.id
+        return (
+          <button
+            type="button"
+            onClick={() => { if (useSwap) void swapSides(selectedSlot.id); else void toggleQuarterSides() }}
+            disabled={busy}
+            aria-pressed={sidesFlipped}
+            className="inline-flex items-center gap-1.5 px-3 min-h-11 text-xs font-bold cursor-pointer break-keep rounded-[var(--mm-radius-ctl)] disabled:opacity-50"
+            style={{
+              background: sidesFlipped ? 'var(--mm-yellow)' : 'var(--mm-panel-alt)',
+              color: sidesFlipped ? 'var(--mm-black)' : 'var(--mm-ink-soft)',
+              border: `1px solid ${sidesFlipped ? 'var(--mm-yellow)' : 'var(--mm-rule)'}`,
+            }}
+          >
+            {busy ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <ArrowLeftRight size={14} strokeWidth={2.5} aria-hidden />}
+            {!useSwap && showQuarterUi ? `${currentQuarter}쿼터 좌우 바꾸기` : '좌우 바꾸기'}{sidesFlipped ? ' · 켜짐' : ''}
+          </button>
+        )
+      })()}
 
       {advancedPanel}
 

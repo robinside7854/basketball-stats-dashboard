@@ -32,6 +32,7 @@
 //   (2026-11-05) `autoAdvance` — 게임 로그 플레이 뷰어의 「자동 넘김」 스위치 전용(기본 false = 위 동작 그대로).
 //     켜져 있으면 위 「한 번 멈춤」 자리에서 멈추는 대신 다음 클립으로 넘어간다. 같은 감시라 끝 지점을
 //     재생으로 자연스럽게 지날 때 클립당 한 번뿐 — 중간에 ▶ 를 눌러도 다시 멈추거나 튕기지 않는다(7/15 문제 없음).
+import type { ShortformMarks } from './ShortformMarkButton'
 import { whenYouTubeReady, preloadYouTubeIframeApi } from '@/lib/youtube/iframeApi'
 import { useEffect, useRef, useCallback, useImperativeHandle, useState, type Ref } from 'react'
 import { track } from '@vercel/analytics'
@@ -71,6 +72,8 @@ interface Props {
   /** 공유 링크로 들어왔을 때 — 화면이 열리자마자 소리 끈 채로 바로 재생한다(브라우저는 손대기 전 소리 재생을 막는다).
    *  영상 위 「소리 켜기」 단추로 소리를 켠다(2026-12-10 운영진). 안 넘기면 종전처럼 포스터 먼저 */
   autoStart?: boolean
+  /** 운영진 「숏폼에 담기」 — 넘기면 전체화면 띠에 ★ 아이콘(2026-12-12 운영진) */
+  shortform?: ShortformMarks | null
 }
 
 export type HighlightsPlayerHandle = {
@@ -106,7 +109,7 @@ const YT_API_SRC = 'https://www.youtube.com/iframe_api'
 /** iframe_api 스크립트를 한 번만 붙인다 — 포스터에 손이 닿을 때 미리 부르고, 재생기를 만들 때 다시 불러도 안전 */
 const preloadYouTubeApi = preloadYouTubeIframeApi
 
-export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, captionOverride, hideScoreboard, ref, onImmersiveChange, immersiveOnly = false, autoAdvance = false, autoStart = false }: Props) {
+export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, captionOverride, hideScoreboard, ref, onImmersiveChange, immersiveOnly = false, autoAdvance = false, autoStart = false, shortform = null }: Props) {
   // 재생기가 있는 화면에서만 유튜브 서버에 미리 연결해 둔다(첫 ▶ 가 덜 기다리게) — 같은 주소는 React 가 한 번만 넣는다
   preconnect('https://www.youtube.com')
   preconnect('https://i.ytimg.com')
@@ -870,6 +873,9 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
           rate={rate}
           onRate={cycleRate}
           onReplay={replay}
+          shortformOn={shortform ? shortform.isOn(clip) : undefined}
+          shortformCount={shortform ? shortform.dayCount(clip) : undefined}
+          onShortform={shortform && !shortform.busy ? () => shortform.toggle(clip) : undefined}
         />
       )}
       </div>
