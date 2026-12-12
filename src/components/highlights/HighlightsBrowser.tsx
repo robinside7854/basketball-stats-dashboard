@@ -19,7 +19,7 @@ import { shortenUrl } from '@/lib/shortUrl'
 import ClipShareButton from './ClipShareButton'
 import CollectionShareButton from './CollectionShareButton'
 import { SHARE_CLIP_PARAM, sharedCategoryFor, collectionTitle, shareDateLabel } from './clipShare'
-import ShortformMarkButton from './ShortformMarkButton'
+import ShortformMarkButton, { useShortformMarks } from './ShortformMarkButton'
 import { FEED_LIST_COL, FEED_LIST_SCROLL, FEED_PLAYER_COL, replaceFeedUrl, scrollToPlayer, type HighlightsFeedOptions } from './feed'
 import type { HighlightClip, HighlightRoundDetail, HighlightGameQuarterOption } from '@/lib/highlights/types'
 
@@ -148,6 +148,7 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
   // 무대(fixed)가 하단 탭바·상단 바 위로 올라오게 한다 (z-[5] 칸이 쌓임 맥락을 만든다)
   const playerHandleRef = useRef<HighlightsPlayerHandle | null>(null)
   const [immersiveOpen, setImmersiveOpen] = useState(false)
+  const shortform = useShortformMarks()
 
   // 공유 링크 — 현재 필터/클립 상태가 반영된 페이지 URL 을 shortener 로 축약해 클립보드에 복사.
   // 카카오톡·SNS 공유 시 URL 이 짧아져 붙여넣기 편의성 향상.
@@ -224,6 +225,7 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
               onIndexChange={onSelectIdx}
               onImmersiveChange={setImmersiveOpen}
               autoStart={init.autoStart}
+              shortform={shortform}
             />
             <div className="grid grid-cols-2 gap-2 [&>*:first-child]:col-span-2 [&>*:nth-child(even):last-child]:col-span-2 sm:flex sm:flex-wrap sm:[&>*:first-child]:flex-1">
               <ImmersivePlayButton playerRef={playerHandleRef} disabled={!filteredClips[currentIdx]?.video_id} />
@@ -233,7 +235,7 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
                 count={filteredClips.length}
                 source="highlights_round"
               />
-              <ShortformMarkButton clip={filteredClips[currentIdx]} />
+              <ShortformMarkButton clip={filteredClips[currentIdx]} marks={shortform} />
             </div>
           </div>
           <div className={FEED_LIST_COL}>

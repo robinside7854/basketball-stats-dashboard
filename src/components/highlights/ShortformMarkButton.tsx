@@ -1,7 +1,9 @@
 'use client'
 // 「숏폼에 담기」 (2026-11-24 운영진) — 하이라이트에서 지금 클립을 숏폼 후보로 켜고 끈다. 운영진에게만 보인다.
 // 기록 화면의 ★ 버튼(되돌릴 수 없었다)을 대신한다 — 다시 누르면 빠진다.
-import { useEffect, useState } from 'react'
+// (2026-12-12 운영진) 전체화면 연속 재생 띠에도 ★ 아이콘 — 담긴 목록은 `useShortformMarks` 한 벌을
+//   재생기 아래 단추와 전체화면 단추가 같이 쓴다(따로 받으면 한쪽에서 담은 게 다른 쪽에 안 보인다).
+import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { Star } from 'lucide-react'
 import { toast } from 'sonner'
@@ -9,7 +11,15 @@ import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { youtubeWatchUrl } from './YouTubeOpenLink'
 import type { HighlightClip } from '@/lib/highlights/types'
 
-export default function ShortformMarkButton({ clip }: { clip: HighlightClip | null | undefined }) {
+export interface ShortformMarks {
+  isOn: (clip: HighlightClip) => boolean
+  dayCount: (clip: HighlightClip) => number
+  toggle: (clip: HighlightClip) => void
+  busy: boolean
+}
+
+/** 운영진이 아니면(또는 아직 못 읽었으면) null */
+export function useShortformMarks(): ShortformMarks | null {
   const { leagueId } = useParams<{ leagueId: string }>()
   const { isEditMode } = useLeagueEditMode()
   // 담긴 장면 → 경기 날짜. 개수는 지금 클립 날짜 것만 센다(날짜가 바뀌면 처음부터, 2026-11-28 운영진)
@@ -25,15 +35,11 @@ export default function ShortformMarkButton({ clip }: { clip: HighlightClip | nu
     return () => { alive = false }
   }, [isEditMode, leagueId])
 
-  if (!isEditMode || !clip || !saved) return null
-  const on = saved.has(clip.event_id)
-  const day = clip.game_date ?? null
-  const dayCount = [...saved.values()].filter(d => d === day).length
-
-  async function toggle() {
-    if (!clip || busy) return
+  const toggle = useCallback(async (clip: HighlightClip) => {
+    if (!saved || busy) return
     setBusy(true)
     const id = clip.event_id
+    const on = saved.has(id)
     const r = on
       ? await fetch(`/api/leagues/${leagueId}/shortform-marks?eventId=${id}`, { method: 'DELETE' }).catch(() => null)
       : await fetch(`/api/leagues/${leagueId}/shortform-marks`, {
@@ -43,17 +49,29 @@ export default function ShortformMarkButton({ clip }: { clip: HighlightClip | nu
     setBusy(false)
     if (!r?.ok) { toast.error('숏폼 저장 실패'); return }
     setSaved(prev => { const n = new Map(prev); if (on) n.delete(id); else n.set(id, clip.game_date ?? null); return n })
-  }
+  }, [saved, busy, leagueId])
 
+  if (!isEditMode || !saved) return null
+  return {
+    isOn: clip => saved.has(clip.event_id),
+    dayCount: clip => { const day = clip.game_date ?? null; return [...saved.values()].filter(d => d === day).length },
+    toggle,
+    busy,
+  }
+}
+
+export default function ShortformMarkButton({ clip, marks }: { clip: HighlightClip | null | undefined; marks: ShortformMarks | null }) {
+  if (!marks || !clip) return null
+  const on = marks.isOn(clip)
   return (
-    <button type="button" onClick={toggle} disabled={busy} aria-pressed={on}
+    <button type="button" onClick={() => marks.toggle(clip)} disabled={marks.busy} aria-pressed={on}
       className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 text-sm font-bold whitespace-nowrap cursor-pointer disabled:opacity-60"
       style={{
         background: on ? 'var(--mm-yellow)' : 'var(--mm-panel)', color: on ? 'var(--mm-black)' : 'var(--mm-ink)',
         border: `1px solid ${on ? 'var(--mm-yellow)' : 'var(--mm-rule)'}`, borderRadius: 'var(--mm-radius-chip)',
       }}>
       <Star size={16} aria-hidden fill={on ? 'currentColor' : 'none'} />
-      {on ? `숏폼 담김 · ${dayCount}` : '숏폼에 담기'}
+      {on ? `숏폼 담김 · ${marks.dayCount(clip)}` : '숏폼에 담기'}
     </button>
   )
 }

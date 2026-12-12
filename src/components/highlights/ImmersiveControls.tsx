@@ -9,7 +9,7 @@
 //   늘 보이므로 「숨김·탭해서 보기」는 없앴다.
 //   누를 때 손맛: 눌림(작아짐) + 퍼지는 고리 + 짧은 진동(되는 폰만) — `TapButton`.
 import { useState, type ReactNode } from 'react'
-import { X, SkipBack, SkipForward, Play, Pause, RotateCcw } from 'lucide-react'
+import { X, SkipBack, SkipForward, Play, Pause, RotateCcw, Star } from 'lucide-react'
 
 interface Props {
   visible: boolean
@@ -32,6 +32,10 @@ interface Props {
   onReplay?: () => void
   /** 가로 화면에서만 — 스코어보드 세로형(세로 화면은 영상 아래 띠로 따로 그린다) */
   scoreBug?: ReactNode
+  /** 운영진 「숏폼에 담기」 ★(2026-12-12) — shortformOn 이 undefined 면 안 그린다. onShortform 없으면 저장 중(흐리게) */
+  shortformOn?: boolean
+  shortformCount?: number
+  onShortform?: () => void
 }
 
 function buzz() {
@@ -66,6 +70,7 @@ const ROUND = 'rounded-full'
 export default function ImmersiveControls({
   playing, finished, title, subtitle, index, total, showRotateHint,
   onClose, onPrev, onNext, onTogglePlay, onRestart, onDismissHint, rate = 1, onRate, onReplay, scoreBug,
+  shortformOn, shortformCount, onShortform,
 }: Props) {
   return (
     <div
@@ -111,18 +116,27 @@ export default function ImmersiveControls({
         </TapButton>
       </div>
 
-      {(onRate || onReplay) && (
-        <div className="flex justify-center gap-2">
+      {(onRate || onReplay || shortformOn !== undefined) && (
+        <div className="flex justify-center gap-2 landscape:gap-1.5">
           {onReplay && (
             <TapButton onClick={onReplay} label="이 장면 한 번 더" className={`${ROUND} h-10 landscape:h-9 px-3 gap-1 text-sm font-bold`} style={{ background: 'rgba(255,255,255,0.14)' }}>
               <RotateCcw size={15} aria-hidden />
               <span className="landscape:hidden">한 번 더</span>
             </TapButton>
           )}
-          {onRate && <TapButton onClick={onRate} label={`재생 속도 ${rate}배 — 누르면 바뀌어요`} className={`${ROUND} h-10 landscape:h-9 px-4 text-sm font-black tabular-nums`}
+          {onRate && <TapButton onClick={onRate} label={`재생 속도 ${rate}배 — 누르면 바뀌어요`} className={`${ROUND} h-10 landscape:h-9 px-4 landscape:px-3 text-sm font-black tabular-nums`}
             style={{ background: rate === 1 ? 'rgba(255,255,255,0.14)' : '#fff', color: rate === 1 ? '#fff' : '#111' }}>
             {rate}×
           </TapButton>}
+          {shortformOn !== undefined && (
+            <TapButton onClick={() => onShortform?.()} disabled={!onShortform}
+              label={shortformOn ? `숏폼 담김 ${shortformCount ?? 0}개 — 누르면 빼요` : '숏폼에 담기'}
+              className={`${ROUND} h-10 landscape:h-9 min-w-10 landscape:min-w-9 px-2.5 landscape:px-2 gap-1 text-sm font-black tabular-nums`}
+              style={{ background: shortformOn ? 'var(--mm-yellow)' : 'rgba(255,255,255,0.14)', color: shortformOn ? '#111' : '#fff' }}>
+              <Star size={17} fill={shortformOn ? 'currentColor' : 'none'} aria-hidden />
+              {shortformOn && <span>{shortformCount ?? 0}</span>}
+            </TapButton>
+          )}
         </div>
       )}
 
