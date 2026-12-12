@@ -136,6 +136,7 @@ export async function GET(
     { data: teams },
     { data: allOverridesData },
     { data: memberships },
+    { data: monthRowsRaw },
     { data: gpRows },
     playerEventsRaw,
     assistEventsRaw,
@@ -163,6 +164,12 @@ export async function GET(
     supabase
       .from('league_player_quarters')
       .select('quarter_id, team_id, is_regular')
+      .eq('league_player_id', playerId)
+      .eq('league_id', leagueId),
+    // 달별 정규 소속(120) — 분기 소속 행이 없어도 이 달 정규면 카드에 그 팀을 보인다(2026-12-11).
+    supabase
+      .from('league_player_months')
+      .select('month, team_id, is_regular')
       .eq('league_player_id', playerId)
       .eq('league_id', leagueId),
     // 게임별 비정규/타팀 임시 출전 배정 (정규 팀보다 우선 적용)
@@ -224,8 +231,32 @@ export async function GET(
   const leagueQuarters = quarterList.filter(q => q.kind !== 'tournament')
     .sort((a, b) => a.year - b.year || a.quarter - b.quarter)
   const qLabel = (q: { year: number; quarter: number }) => `${String(q.year).slice(2)}.${q.quarter}Q`
+  // 달별 정규(league_player_months)를 분기 소속 위에 덮는다(2026-12-11 운영진 — 4분기에 정규권을 사
+  //   12월 정규가 됐는데 분기 소속 행이 없어 카드에 4Q 가 비었다). 지금 분기 = 이 달 행이 먼저,
+  //   그 밖의 분기 = 분기 소속이 없거나 팀이 비었을 때만 그 기간의 마지막 정규 달 행.
+  type MonthRow = { month: string; team_id: string | null; is_regular: boolean | null }
+  const monthRows = ((monthRowsRaw ?? []) as MonthRow[])
+    .filter(r => r.team_id && r.is_regular !== false)
+    .sort((a, b) => a.month.localeCompare(b.month))
+  const thisMonth = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 7) + '-01'
+  const curQForMonth = pickCurrentQuarter(leagueQuarters)
+  const membershipFor = (q: QuarterRow): Membership | null => {
+    const base = memberRows.find(r => r.quarter_id === q.id) ?? null
+    const inQ = q.start_date
+      ? monthRows.filter(r => r.month >= q.start_date!.slice(0, 7) + '-01' && (!q.end_date || r.month <= q.end_date))
+      : []
+    if (curQForMonth?.id === q.id) {
+      const now = inQ.find(r => r.month === thisMonth)
+      if (now) return { quarter_id: q.id, team_id: now.team_id, is_regular: true }
+    }
+    if ((!base || !base.team_id) && inQ.length > 0) {
+      const last = inQ[inQ.length - 1]
+      return { quarter_id: q.id, team_id: last.team_id, is_regular: true }
+    }
+    return base
+  }
   const team_history = leagueQuarters.flatMap(q => {
-    const m = memberRows.find(r => r.quarter_id === q.id)
+    const m = membershipFor(q)
     if (!m) return []
     const ident = m.team_id ? resolveIdentity(m.team_id, q.id) : null
     return [{
