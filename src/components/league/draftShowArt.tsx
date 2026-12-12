@@ -13,9 +13,9 @@ export const PLAYER_ART = new Set([
   // 리허설 팀장(2026-12-04 운영진) — 몸·동작은 김로빈·박현욱 그림 그대로, 얼굴 색만 바꿈
   '7c229a37-5098-4c14-bc27-87d868a8bb4b',   // 김용운(김로빈 몸 + 밝은 피부)
   'a4fac217-ef5a-4fec-b7e0-ea1382642238',   // 홍상진(박현욱 몸 + 희끗한 머리)
-  // 27.1Q 팀장(2026-12-12 운영진 — 유승원·김성현·정경윤) · scripts/draft-character.py 로 피부·머리색만 바꿈
+  // 27.1Q 팀장(2026-12-12 운영진 — 유승원·김성현·정경윤) · 두 사람은 PixelLab 으로 새로 그림
   '060df61a-4c82-40e4-b483-a796dea75620',   // 김성현(2026-12-12 PixelLab 새로 — 두건·큰 코·수염 · 회색 정장 · 동작 17칸)
-  '7b8bafdd-c527-4567-9925-e641d5c28324',   // 정경윤(박현욱 몸 흰 정장 + 밝은 피부)
+  '7b8bafdd-c527-4567-9925-e641d5c28324',   // 정경윤(2026-12-12 PixelLab 새로 — 가르마 머리 · 남색 정장 · 동작 17칸, 입장·걷기는 144칸)
 ])
 /** 본인 캐릭터에만 있는 동작 — 기본 캐릭터는 가까운 동작으로 바꿔 그린다 */
 const GENERIC_FALLBACK: Record<string, string> = { think: 'nervous', fold: 'nervous', point: 'cheer', clap: 'cheer', clutch: 'slump' }
@@ -28,7 +28,7 @@ export function leaderArt(playerId: string | null | undefined, seatIdx: number, 
 
 const imgCache = new Map<string, HTMLImageElement>()
 // 그림을 고쳐 다시 올리면 숫자를 올린다 — 같은 이름이라 기기에 남은 옛 그림을 계속 쓰던 일(2026-12-06 팀장 머리 잘림)
-const ART_VER = '20261212b'
+const ART_VER = '20261212c'
 export function loadImg(url: string) {
   let im = imgCache.get(url)
   if (!im) { im = new Image(); im.src = url.includes('?') ? url : `${url}?v=${ART_VER}`; imgCache.set(url, im) }
