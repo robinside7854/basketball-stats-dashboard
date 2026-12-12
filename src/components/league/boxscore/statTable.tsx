@@ -64,6 +64,8 @@ export type PlayerRow = {
   fb_pts?: number
   /** 슛 종류별 성공·시도(2026-11-15) — 옛 캐시 응답엔 없을 수 있다 */
   lay_m?: number; lay_a?: number; post_m?: number; post_a?: number; mid_m?: number; mid_a?: number
+  /** 턴오버 종류별(2026-12-12) — 옛 캐시 응답엔 없을 수 있다 */
+  tov_pass?: number; tov_catch?: number; tov_dribble?: number; tov_viol?: number; tov_off?: number
   fg_pct: number | null; fg3_pct: number | null
 }
 
@@ -100,6 +102,8 @@ export type DailyStat = {
   fb_pts?: number
   /** 슛 종류별 성공·시도(2026-11-15) — 옛 캐시 응답엔 없을 수 있다 */
   lay_m?: number; lay_a?: number; post_m?: number; post_a?: number; mid_m?: number; mid_a?: number
+  /** 턴오버 종류별(2026-12-12) — 옛 캐시 응답엔 없을 수 있다 */
+  tov_pass?: number; tov_catch?: number; tov_dribble?: number; tov_viol?: number; tov_off?: number
   fg_pct: number | null; fg3_pct: number | null
 }
 
@@ -197,7 +201,7 @@ export const ftPct = (r: { ftm: number; fta: number }) => r.fta > 0 ? Math.round
 export type TotalLine = Omit<PlayerRow, 'player_id' | 'name' | 'number' | 'photo_url' | 'team_id' | 'team_name' | 'team_color'>
 
 export function sumLine(rows: PlayerRow[]): TotalLine {
-  const t = { pts: 0, fb_pts: 0, reb: 0, oreb: 0, dreb: 0, ast: 0, stl: 0, blk: 0, tov: 0, pf: 0, fgm: 0, fga: 0, fg3m: 0, fg3a: 0, ftm: 0, fta: 0, lay_m: 0, lay_a: 0, post_m: 0, post_a: 0, mid_m: 0, mid_a: 0 }
+  const t = { pts: 0, fb_pts: 0, reb: 0, oreb: 0, dreb: 0, ast: 0, stl: 0, blk: 0, tov: 0, pf: 0, fgm: 0, fga: 0, fg3m: 0, fg3a: 0, ftm: 0, fta: 0, lay_m: 0, lay_a: 0, post_m: 0, post_a: 0, mid_m: 0, mid_a: 0, tov_pass: 0, tov_catch: 0, tov_dribble: 0, tov_viol: 0, tov_off: 0 }
   for (const r of rows) for (const k of Object.keys(t) as (keyof typeof t)[]) t[k] += r[k] ?? 0
   const pct = (m: number, a: number) => a > 0 ? Math.round(m / a * 1000) / 10 : null
   return { ...t, fg_pct: pct(t.fgm, t.fga), fg3_pct: pct(t.fg3m, t.fg3a) }
@@ -229,6 +233,27 @@ export function RankBadge({ rank }: { rank: number }) {
 /** 리바 아래 「공 x · 수 y」 한 줄 */
 export function RebSplit({ r }: { r: TotalLine }) {
   return <span className="block text-[12px] font-semibold tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>공 {r.oreb ?? 0} · 수 {r.dreb ?? 0}</span>
+}
+
+/** 턴오버 종류 한 줄(2026-12-12 운영진) — 「턴오버」 값을 누르면 펼친다. 0개 종류는 숨기고, 종류 없이 기록된 것은 「종류 없음」 */
+const TOV_KIND_ROWS: [keyof TotalLine, string][] = [['tov_pass', '패스'], ['tov_catch', '캐치'], ['tov_dribble', '드리블'], ['tov_viol', '바이얼레이션'], ['tov_off', '공격자 파울']]
+export function TovKinds({ r }: { r: TotalLine }) {
+  const items: [string, number][] = []
+  let known = 0
+  for (const [k, label] of TOV_KIND_ROWS) { const v = Number(r[k] ?? 0); known += v; if (v > 0) items.push([label, v]) }
+  const rest = (r.tov ?? 0) - known
+  if (rest > 0) items.push(['종류 없음', rest])
+  return (
+    <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-semibold">
+      <span className="whitespace-nowrap font-bold" style={{ color: 'var(--mm-ink)' }}>턴오버 {r.tov ?? 0}</span>
+      {items.length === 0
+        ? <span className="whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>· 없음</span>
+        : items.map(([label, v]) => (
+          <span key={label} className="whitespace-nowrap px-2 py-0.5 tabular-nums"
+            style={{ boxShadow: 'inset 0 0 0 1px var(--mm-rule)', color: label === '종류 없음' ? 'var(--mm-muted)' : 'var(--mm-ink-soft)', borderRadius: 'var(--mm-radius-chip)' }}>{label} {v}</span>
+        ))}
+    </span>
+  )
 }
 
 // 성공/시도 칸 아래 성공률 한 줄 — 표에서 「~율」 칸을 따로 두지 않으려고(2026-11-03)
@@ -305,6 +330,7 @@ export function StatTable({ rows, showGP = false, ddKinds, onPlayerPick, total, 
   // 리바 값을 누르면 모든 줄에 공·수, 야투 값을 누르면 줄마다 슛 종류 펼침(2026-11-15 운영진)
   const [rebOpen, setRebOpen] = useState(false)
   const [shotOpen, setShotOpen] = useState(false)
+  const [tovOpen, setTovOpen] = useState(false)
 
   const COLS: ColDef[] = [
     ...(showGP ? [{ key: 'gp', label: '경기', sortKey: 'gp' }] : []),
@@ -447,10 +473,10 @@ export function StatTable({ rows, showGP = false, ddKinds, onPlayerPick, total, 
                           title={ddKinds.get(rr.player_id) === 'TD' ? '트리플더블' : '더블더블'}
                           style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)' }}>{cellVal(rr, c.key)}</span>
                       ) : <>
-                      {c.key === 'reb' || c.key === 'fgm_fga' ? (
-                        <button type="button" onClick={() => (c.key === 'reb' ? setRebOpen(o => !o) : setShotOpen(o => !o))}
-                          aria-expanded={c.key === 'reb' ? rebOpen : shotOpen}
-                          title={c.key === 'reb' ? '공격·수비 리바운드 보기' : '슛 종류별 보기'}
+                      {c.key === 'reb' || c.key === 'fgm_fga' || c.key === 'tov' ? (
+                        <button type="button" onClick={() => (c.key === 'reb' ? setRebOpen(o => !o) : c.key === 'tov' ? setTovOpen(o => !o) : setShotOpen(o => !o))}
+                          aria-expanded={c.key === 'reb' ? rebOpen : c.key === 'tov' ? tovOpen : shotOpen}
+                          title={c.key === 'reb' ? '공격·수비 리바운드 보기' : c.key === 'tov' ? '턴오버 종류 보기' : '슛 종류별 보기'}
                           className="w-full underline decoration-dotted underline-offset-4 cursor-pointer"
                           style={{ font: 'inherit', color: 'inherit', textDecorationColor: 'var(--mm-muted)' }}>
                           {withSlashBreak(cellVal(rr, c.key))}
@@ -466,10 +492,11 @@ export function StatTable({ rows, showGP = false, ddKinds, onPlayerPick, total, 
                   )
                 })}
               </tr>
-              {shotOpen && (
+              {(shotOpen || (tovOpen && rr.tov > 0)) && (
                 <tr style={{ borderBottom: '1px solid var(--mm-rule)' }}>
-                  <td colSpan={COLS.length + 2} className="px-3 py-2" style={{ background: 'var(--mm-panel)' }}>
-                    <ShotBreakdown r={rr} />
+                  <td colSpan={COLS.length + 2} className="px-3 py-2 space-y-2" style={{ background: 'var(--mm-panel)' }}>
+                    {shotOpen && <ShotBreakdown r={rr} />}
+                    {tovOpen && rr.tov > 0 && <TovKinds r={rr} />}
                   </td>
                 </tr>
               )}
@@ -489,6 +516,11 @@ export function StatTable({ rows, showGP = false, ddKinds, onPlayerPick, total, 
                 </td>
               ))}
             </tr>
+            {tovOpen && total.tov > 0 && (
+              <tr style={{ background: 'var(--mm-panel-alt)' }}>
+                <td colSpan={COLS.length + 2} className="px-3 pb-2"><TovKinds r={total} /></td>
+              </tr>
+            )}
           </tfoot>
         )}
       </table>
@@ -504,7 +536,7 @@ export function StatTable({ rows, showGP = false, ddKinds, onPlayerPick, total, 
 //   기본 = 득점·리바·어시·스틸·블록·턴오버 6칸. 기록 칸을 누르면 슈팅(야투·3점·자유투 성공/시도 + %)으로 바뀐다 —
 //   한 카드를 누르면 모든 카드가 같이 바뀐다(같은 줄끼리 비교하라고). 파울(PF)은 기록을 안 해 뺐고, 성공률 막대도 뺐다.
 export type LineView = 'basic' | 'shoot'
-export function LineGrid({ r, view, dd }: { r: TotalLine; view: LineView; dd?: 'DD' | 'TD' }) {
+export function LineGrid({ r, view, dd, tovOpen = false, onTov }: { r: TotalLine; view: LineView; dd?: 'DD' | 'TD'; tovOpen?: boolean; onTov?: () => void }) {
   if (view === 'shoot') {
     const cells: [string, number, number][] = [['야투', r.fgm, r.fga], ['3점', r.fg3m, r.fg3a], ['자유투', r.ftm, r.fta]]
     return (
@@ -524,24 +556,32 @@ export function LineGrid({ r, view, dd }: { r: TotalLine; view: LineView; dd?: '
   }
   const cells: [string, number][] = [['득점', r.pts], ['리바', r.reb], ['어시', r.ast], ['스틸', r.stl], ['블록', r.blk], ['턴오버', r.tov]]
   return (
+    <div className="space-y-1.5">
     <div className="grid grid-cols-6 gap-1">
       {cells.map(([label, v], i) => {
         // 더블더블 = 두 자릿수 칸을 노란 동그라미로(2026-11-27 운영진 — 칩 대신, PC 표와 같게 · 턴오버는 제외)
         const ring = !!dd && label !== '턴오버' && v >= 10
+        // 턴오버 칸은 누르면 종류 펼침(2026-12-12) — 카드 전체 누르기(슈팅 전환)와 겹치지 않게 전파를 막는다
+        const tovBtn = label === '턴오버' && !!onTov && v > 0
+        const Cell = tovBtn ? 'button' : 'div'
         return (
-        <div key={label} className="text-center py-1.5" style={{ background: i === 0 ? 'var(--mm-yellow-soft)' : 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-chip)' }}>
+        <Cell key={label} {...(tovBtn ? { type: 'button' as const, 'aria-expanded': tovOpen, 'aria-label': `턴오버 ${v} · 종류 보기`,
+            onClick: (e: React.MouseEvent) => { e.stopPropagation(); onTov!() }, onKeyDown: (e: React.KeyboardEvent) => e.stopPropagation() } : {})}
+          className={`text-center py-1.5 ${tovBtn ? 'w-full cursor-pointer' : ''}`} style={{ background: i === 0 ? 'var(--mm-yellow-soft)' : tovOpen && tovBtn ? 'var(--mm-yellow-soft)' : 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-chip)' }}>
           <div className="text-[12px] font-semibold" style={{ color: 'var(--mm-muted)' }}>{label}</div>
           {ring ? (
             <span className="t-num inline-flex items-center justify-center min-w-[1.9rem] h-[1.9rem] px-1 rounded-full font-black leading-none"
               title={dd === 'TD' ? '트리플더블' : '더블더블'}
               style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)' }}>{v}</span>
           ) : (
-          <div className={`t-num leading-tight ${i === 0 ? 'text-lg font-bold' : 'text-base font-semibold'}`} style={{ color: 'var(--mm-ink)' }}>{v}</div>
+          <div className={`t-num leading-tight ${i === 0 ? 'text-lg font-bold' : 'text-base font-semibold'} ${tovBtn ? 'underline decoration-dotted underline-offset-4' : ''}`} style={{ color: 'var(--mm-ink)' }}>{v}</div>
           )}
           {label === '리바' && <div className="t-num text-[12px] font-semibold leading-tight" style={{ color: 'var(--mm-muted)' }}><div className="whitespace-nowrap">공 {r.oreb ?? 0}</div><div className="whitespace-nowrap">수 {r.dreb ?? 0}</div></div>}
-        </div>
+        </Cell>
         )
       })}
+    </div>
+    {tovOpen && r.tov > 0 && <div className="px-1"><TovKinds r={r} /></div>}
     </div>
   )
 }
@@ -552,6 +592,8 @@ export function MobileStatCards({ rows, showGP = false, ddKinds, onPlayerPick, h
   type MobileSortKey = 'pts' | 'reb' | 'ast' | 'stl' | 'blk' | 'fg3m'
   const [sortKey, setSortKey] = useState<MobileSortKey>('pts')
   const [view, setView] = useState<LineView>('basic')
+  const [tovOpen, setTovOpen] = useState(false)
+  const toggleTov = () => setTovOpen(o => !o)
   const flip = () => setView(v => (v === 'basic' ? 'shoot' : 'basic'))
   const num = (r: unknown, k: string) => ((r as Record<string, unknown>)[k] as number) ?? 0
   const sorted = [...rows].sort((a, b) => num(b, sortKey) - num(a, sortKey) || num(b, 'pts') - num(a, 'pts'))
@@ -578,7 +620,7 @@ export function MobileStatCards({ rows, showGP = false, ddKinds, onPlayerPick, h
         style={{ color: 'var(--mm-ink-soft)', background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-chip)' }}>
         <Hand size={14} className="shrink-0 mt-px" aria-hidden />
         {view === 'basic'
-          ? <span className="break-keep">기록 칸 클릭 시 <b style={{ color: 'var(--mm-ink)' }}>슈팅 기록</b>·슛 종류로 전환.</span>
+          ? <span className="break-keep">기록 칸 클릭 시 <b style={{ color: 'var(--mm-ink)' }}>슈팅 기록</b>·슛 종류로 전환.<br />턴오버 칸 클릭 시 턴오버 종류.</span>
           : <span className="break-keep"><b style={{ color: 'var(--mm-ink)' }}>슈팅 기록</b> 보기 중. 다시 클릭 시 기본 기록.</span>}
       </p>
       {/* 선수마다 카드 한 장(2026-11-04) — 얇은 구분선만 있던 줄이 서로 섞여 보였다. 태블릿은 두 줄씩 */}
@@ -618,7 +660,7 @@ export function MobileStatCards({ rows, showGP = false, ddKinds, onPlayerPick, h
             {/* 기록 칸 아무 데나 누르면 기본 ↔ 슈팅 */}
             <div role="button" tabIndex={0} onClick={flip} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip() } }}
               aria-label={view === 'basic' ? '눌러서 슈팅 기록 보기' : '눌러서 기본 기록 보기'} className="cursor-pointer">
-              <LineGrid r={rr} view={view} dd={ddKinds?.get(rr.player_id)} />
+              <LineGrid r={rr} view={view} dd={ddKinds?.get(rr.player_id)} tovOpen={tovOpen} onTov={toggleTov} />
             </div>
           </div>
         )
@@ -632,7 +674,7 @@ export function MobileStatCards({ rows, showGP = false, ddKinds, onPlayerPick, h
             </span>
           </div>
           <div role="button" tabIndex={0} onClick={flip} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip() } }} className="cursor-pointer">
-            <LineGrid r={total} view={view} />
+            <LineGrid r={total} view={view} tovOpen={tovOpen} onTov={toggleTov} />
           </div>
         </div>
       )}

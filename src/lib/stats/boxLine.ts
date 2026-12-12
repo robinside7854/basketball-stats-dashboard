@@ -11,13 +11,21 @@ export interface BoxLine {
   fb_pts: number
   /** 슛 종류별 성공·시도(2026-11-15 운영진 — 박스스코어 「야투」 펼치기). 3점은 fg3m·fg3a */
   lay_m: number; lay_a: number; post_m: number; post_a: number; mid_m: number; mid_a: number
+  /** 턴오버 종류별(2026-12-12 운영진 — 박스스코어 「턴오버」 펼치기, 종류는 2026-12-09 부터 기록). 합이 tov 보다 작으면 나머지는 종류 없음 */
+  tov_pass: number; tov_catch: number; tov_dribble: number; tov_viol: number; tov_off: number
 }
 
 export const emptyBoxLine = (): BoxLine => ({
   pts: 0, reb: 0, oreb: 0, dreb: 0, ast: 0, stl: 0, blk: 0, tov: 0, pf: 0,
   fgm: 0, fga: 0, fg3m: 0, fg3a: 0, ftm: 0, fta: 0, fb_pts: 0,
   lay_m: 0, lay_a: 0, post_m: 0, post_a: 0, mid_m: 0, mid_a: 0,
+  tov_pass: 0, tov_catch: 0, tov_dribble: 0, tov_viol: 0, tov_off: 0,
 })
+
+/** 턴오버 종류(league_game_events.tov_kind) → BoxLine 칸 */
+export const TOV_KIND_FIELD: Record<string, 'tov_pass' | 'tov_catch' | 'tov_dribble' | 'tov_viol' | 'tov_off'> = {
+  pass: 'tov_pass', catch: 'tov_catch', dribble: 'tov_dribble', violation: 'tov_viol', offensive_foul: 'tov_off',
+}
 
 /** 야투(필드골) 이벤트 타입 — 자유투·앤드원 제외. 공격 유형 분석도 이 목록을 쓴다. */
 export const FIELD_SHOT_TYPES: readonly string[] = ['shot_3p', 'shot_2p_mid', 'shot_layup', 'shot_post']
@@ -29,7 +37,8 @@ export function isAssistEvent(type: string, result: string | null, relatedPlayer
 }
 
 /** fastBreak = 이 기록이 속공 득점인가(fastBreakIds 로 판정해 호출부가 넘긴다) */
-export function applyEventToBoxLine(s: BoxLine, type: string, result: string | null, pts: number, fastBreak = false): void {
+/** tovKind = 턴오버 종류(없으면 종류 없음으로 tov 만 센다) */
+export function applyEventToBoxLine(s: BoxLine, type: string, result: string | null, pts: number, fastBreak = false, tovKind: string | null = null): void {
   const made = result === 'made'
   if (made && fastBreak) s.fb_pts += pts
   switch (type) {
@@ -56,7 +65,7 @@ export function applyEventToBoxLine(s: BoxLine, type: string, result: string | n
     case 'dreb': s.dreb++; s.reb++; break
     case 'steal': s.stl++; break
     case 'block': s.blk++; break
-    case 'turnover': s.tov++; break
+    case 'turnover': { s.tov++; const f = tovKind ? TOV_KIND_FIELD[tovKind] : undefined; if (f) s[f]++; break }
     case 'foul': s.pf++; break
   }
 }

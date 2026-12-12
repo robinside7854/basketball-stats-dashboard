@@ -672,7 +672,7 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
               if (!opp) return []
               const photo = new Map(dailyStats.map(d => [d.player_id, d.photo_url]))
               const acc = new Map<string, DailyStat>()
-              const keys = ['pts','reb','oreb','dreb','ast','stl','blk','tov','pf','fgm','fga','fg3m','fg3a','ftm','fta','fb_pts'] as const
+              const keys = ['pts','reb','oreb','dreb','ast','stl','blk','tov','pf','fgm','fga','fg3m','fg3a','ftm','fta','fb_pts','lay_m','lay_a','post_m','post_a','mid_m','mid_a','tov_pass','tov_catch','tov_dribble','tov_viol','tov_off'] as const
               for (const g of vsGames) for (const p of g.players) {
                 if (p.team_id !== teamFilter) continue
                 let a = acc.get(p.player_id)
