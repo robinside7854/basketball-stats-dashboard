@@ -73,8 +73,12 @@ export default function LeagueDraftPage() {
   const loadDraft = useCallback(async () => {
     if (!qid) return
     const res = await fetch(`/api/leagues/${leagueId}/drafts/current?quarterId=${qid}`, { cache: 'no-store' }).catch(() => null)
-    setAccess(res?.status === 401 ? 'login' : res?.status === 403 ? 'forbidden' : 'ok')
-    const d = (res?.ok ? await res.json().catch(() => null) : null) as { draft?: { id: string; status?: string } | null; teams?: Team[] } | null
+    // 연결이 잠깐 끊기거나 서버가 한 번 삐끗하면(응답 없음·5xx) 지금 화면을 그대로 둔다(2026-12-12 점검) —
+    //   종전엔 진행 화면이 통째로 사라졌다가 15초 뒤 돌아와, 그 사이 차례인 팀장이 자동 지명을 당할 수 있었다.
+    if (!res || res.status >= 500) { setLoaded(true); return }
+    setAccess(res.status === 401 ? 'login' : res.status === 403 ? 'forbidden' : 'ok')
+    const d = (res.ok ? await res.json().catch(() => undefined) : null) as { draft?: { id: string; status?: string } | null; teams?: Team[] } | null | undefined
+    if (d === undefined) { setLoaded(true); return }   // 응답이 깨졌으면 이번 결과는 버린다
     setDraftId(d?.draft?.id ?? null)
     setDraftStatus(d?.draft?.status ?? null)
     setTeams(d?.teams ?? [])

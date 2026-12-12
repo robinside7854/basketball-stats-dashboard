@@ -25,6 +25,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ leagueI
   if (!d.is_test && await draftQuarterStarted(sb, d.quarter_id)) {
     return NextResponse.json({ error: '이미 시작한 분기의 드래프트는 되돌릴 수 없어요' }, { status: 409 })
   }
+  // 화면에 보인 지명 번호(2026-12-12 점검) — 메뉴를 보는 사이 새 지명이 들어왔으면 그것을 지우지 않는다
+  const body = await req.json().catch(() => ({})) as { expected_pick_number?: unknown }
+  if (typeof body.expected_pick_number === 'number' && body.expected_pick_number !== d.total_picks) {
+    return NextResponse.json({ error: '그사이 새 지명이 들어왔어요. 메뉴를 다시 열어 주세요' }, { status: 409 })
+  }
   const n = (d.draft_order ?? []).length
   if (!n) return NextResponse.json({ error: '지명 순서가 없어요' }, { status: 409 })
 

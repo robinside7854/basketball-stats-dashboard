@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createPortal } from 'react-dom'
+import { usePathname } from 'next/navigation'
 import { toast } from 'sonner'
 import { track } from '@vercel/analytics'
 import { Bell, BellOff, Copy } from 'lucide-react'
@@ -42,6 +43,8 @@ function when(iso: string) {
 }
 
 export default function NoticeBell({ leagueId }: { leagueId: string }) {
+  // 드래프트 화면에서는 「폰 알림 켜기」 카드를 띄우지 않는다(2026-12-12 — 추첨 단추·채팅 입력칸을 덮었다)
+  const onDraftScreen = /\/draft(\/|$)/.test(usePathname() ?? '')
   const api = `/api/leagues/${leagueId}/notices`
   const [data, setData] = useState<Res | null>(null)
   const [open, setOpen] = useState(false)
@@ -161,7 +164,7 @@ export default function NoticeBell({ leagueId }: { leagueId: string }) {
       )}
 
       {/* 머리 줄(흐림 효과)이 fixed 의 기준 상자가 돼 화면 위로 붙었다 — body 로 빼서 그린다 */}
-      {prompt && push === 'ask' && typeof document !== 'undefined' && createPortal(
+      {prompt && push === 'ask' && !onDraftScreen && typeof document !== 'undefined' && createPortal(
         <div role="dialog" aria-label="폰 알림 켜기"
           className="fixed z-[70] left-2 right-2 bottom-[calc(76px+env(safe-area-inset-bottom))] lg:bottom-4 lg:left-auto lg:right-4 lg:w-[360px] max-w-[calc(100vw-16px)] p-3 break-keep"
           style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)', boxShadow: 'var(--mm-shadow-lg)' }}>

@@ -189,24 +189,40 @@ export default function DraftPortalClient({
   const [loginState, setLoginState] = useState<'checking' | 'login' | 'viewer' | 'matched'>('checking')
   useEffect(() => {
     let cancelled = false
-    fetch(`/api/leagues/${leagueId}/drafts/${draftId}/me`, { cache: 'no-store' })
-      .then(r => (r.ok ? r.json() : null))
-      .then((d: { matched?: { code_id: string; role: 'manager' | 'supervisor'; team_id: string | null; label: string; plain: string } | null; reason?: string } | null) => {
-        if (cancelled) return
-        const m = d?.matched
-        if (!m) {
-          setLoginState(d?.reason === 'login' ? 'login' : 'viewer')
-          // 탭 안에서는 로그인만이 입장 수단 — 예전에 저장된 코드 입장은 걷어낸다
-          if (embedded) { setAuth(null); try { localStorage.removeItem(authKey) } catch { /* ignore */ } }
-          return
-        }
-        const sa: SessionAuth = { codeId: m.code_id, role: m.role, teamId: m.team_id, label: m.label, plain: m.plain }
-        setAuth(sa)
-        setLoginState('matched')
-        try { localStorage.setItem(authKey, JSON.stringify(sa)) } catch { /* ignore */ }
-      })
-      .catch(() => { if (!cancelled) setLoginState('viewer') })
-    return () => { cancelled = true }
+    let timer: number | undefined
+    // 서버가 한 번 삐끗하거나(5xx) 연결이 잠깐 끊기면 저장된 입장 정보를 지우지 않고 다시 묻는다(2026-12-12 점검) —
+    //   종전엔 팀장·총무가 「관전 중」으로 떨어져 새로고침해야 돌아왔다.
+    const ask = (tries: number) => {
+      fetch(`/api/leagues/${leagueId}/drafts/${draftId}/me`, { cache: 'no-store' })
+        .then(async r => {
+          if (r.status >= 500) throw new Error('server')
+          return (r.ok ? r.json() : r.json().catch(() => null)) as Promise<{ matched?: { code_id: string; role: 'manager' | 'supervisor'; team_id: string | null; label: string; plain: string } | null; reason?: string } | null>
+        })
+        .then(d => {
+          if (cancelled) return
+          const m = d?.matched
+          if (!m) {
+            setLoginState(d?.reason === 'login' ? 'login' : 'viewer')
+            // 탭 안에서는 로그인만이 입장 수단 — 예전에 저장된 코드 입장은 걷어낸다
+            if (embedded) { setAuth(null); try { localStorage.removeItem(authKey) } catch { /* ignore */ } }
+            return
+          }
+          const sa: SessionAuth = { codeId: m.code_id, role: m.role, teamId: m.team_id, label: m.label, plain: m.plain }
+          setAuth(sa)
+          setLoginState('matched')
+          try { localStorage.setItem(authKey, JSON.stringify(sa)) } catch { /* ignore */ }
+        })
+        .catch(() => {
+          if (cancelled) return
+          // 저장된 입장이 있으면 그대로 쓰고(화면은 「입장」 상태 유지), 몇 번 더 묻는다
+          let saved = false
+          try { saved = !!localStorage.getItem(authKey) } catch { /* ignore */ }
+          setLoginState(prev => (prev === 'matched' || saved ? 'matched' : 'viewer'))
+          if (tries < 10) timer = window.setTimeout(() => ask(tries + 1), 3000)
+        })
+    }
+    ask(0)
+    return () => { cancelled = true; if (timer) window.clearTimeout(timer) }
   }, [leagueId, draftId, authKey, embedded])
 
   // 마지막으로 받은 상태의 「판 번호」 — 가벼운 확인에 실어 보내 바뀌었을 때만 전체를 받는다(2026-12-04 점검 3단계)
@@ -690,6 +706,8 @@ export default function DraftPortalClient({
 
   // 지명부터 다시(2026-12-04 운영진) — 추첨 순서는 그대로, 픽만 지우고 1라운드 1픽으로
   const [confirmRepick, setConfirmRepick] = useState(false)
+  // 「다시 하기」에서 지우는 단추를 한 번 눌러 둔 상태 — 한 번 더 눌러야 지운다(2026-12-12 점검)
+  const [repickArmed, setRepickArmed] = useState<'full' | 'lottery' | 'picks' | null>(null)
   async function restartPicks(mode: 'full' | 'lottery' | 'picks') {
     setConfirmRepick(false)
     if (!auth || auth.role !== 'supervisor') return
@@ -698,20 +716,23 @@ export default function DraftPortalClient({
       headers: { 'Content-Type': 'application/json', 'X-Draft-Code': auth.plain },
       body: JSON.stringify({ mode }),
     }).catch(() => null)
-    const d = await r?.json().catch(() => ({}))
-    if (!r?.ok) { toast.error((d as { error?: string })?.error ?? '다시 시작 실패'); return }
+    if (!r) { toast.error('연결이 끊겼어요. 다시 눌러 주세요'); return }
+    const d = await r.json().catch(() => ({}))
+    if (!r.ok) { toast.error((d as { error?: string })?.error ?? '다시 시작 실패'); return }
     toast.success(mode === 'full' ? '세션 설정 단계로 돌아갔어요' : mode === 'lottery' ? '추첨 시작 전으로 돌아갔어요' : '지명을 처음부터 다시 시작해요')
   }
 
   // 마지막 지명 하나만 되돌리기(2026-12-04 운영진) — 잘못 누른 픽 하나 때문에 전부 지우지 않게
-  async function undoLastPick() {
+  async function undoLastPick(expected: number) {
     setConfirmRepick(false)
     if (!auth || auth.role !== 'supervisor') return
     const r = await fetch(`/api/leagues/${leagueId}/drafts/${draftId}/undo`, {
-      method: 'POST', headers: { 'X-Draft-Code': auth.plain },
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Draft-Code': auth.plain },
+      body: JSON.stringify({ expected_pick_number: expected }),
     }).catch(() => null)
-    const d = await r?.json().catch(() => ({})) as { error?: string; undone?: { pick_number: number; player_name: string } } | undefined
-    if (!r?.ok) { toast.error(d?.error ?? '되돌리기 실패'); return }
+    if (!r) { toast.error('연결이 끊겼어요. 다시 눌러 주세요'); return }
+    const d = await r.json().catch(() => ({})) as { error?: string; undone?: { pick_number: number; player_name: string } } | undefined
+    if (!r.ok) { toast.error(d?.error ?? '되돌리기 실패'); fetchState(); return }
     setPickReveal(null)
     toast.success(`${d?.undone?.pick_number ?? ''}픽 ${d?.undone?.player_name ?? ''} 지명을 되돌렸어요`)
     fetchState()
@@ -728,7 +749,7 @@ export default function DraftPortalClient({
         // 테스트 세션은 단장 준비 없이도 연다(혼자 테스트)
         body: JSON.stringify(state?.draft?.is_test ? { force: true } : {}),
       })
-      const data = await r.json()
+      const data = await r.json().catch(() => ({})) as { error?: string }
       if (!r.ok) { toast.error(data.error ?? '실패'); return }
       // 대기 화면을 따로 두지 않고 바로 순서를 뽑아 둔다 — 커튼(START)이 대기 화면을 대신한다(2026-12-04 점검 4단계).
       //   순서는 서버에만 있고 공개는 무대 위 「추첨 시작」 뒤다.
@@ -738,6 +759,8 @@ export default function DraftPortalClient({
       })
       if (!r2.ok) { const d2 = await r2.json().catch(() => ({})); toast.error((d2 as { error?: string }).error ?? '추첨 실패 · 「추첨 시작」 다시 누르기') }
       fetchState()
+    } catch {
+      toast.error('연결이 끊겼어요. 다시 눌러 주세요')
     } finally {
       setActingLottery(false)
     }
@@ -755,6 +778,8 @@ export default function DraftPortalClient({
       const data = await r.json()
       if (!r.ok) { toast.error(data.error ?? '추첨 실패'); return }
       fetchState()
+    } catch {
+      toast.error('연결이 끊겼어요. 다시 눌러 주세요')
     } finally {
       setActingLottery(false)
     }
@@ -822,9 +847,11 @@ export default function DraftPortalClient({
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Draft-Code': auth.plain },
       })
-      const data = await r.json()
+      const data = await r.json().catch(() => ({})) as { error?: string }
       if (!r.ok) { toast.error(data.error ?? '시작 실패'); return }
       fetchState()
+    } catch {
+      toast.error('연결이 끊겼어요. 다시 눌러 주세요')
     } finally {
       setActingLottery(false)
     }
@@ -847,9 +874,11 @@ export default function DraftPortalClient({
           body: JSON.stringify(b),
         })
         const data = await r.json().catch(() => ({}))
-        if (!r.ok) { toast.error((data as { error?: string }).error ?? 'READY 변경 실패'); return }
+        if (!r.ok) { toast.error((data as { error?: string }).error ?? '준비 변경 실패'); return }
       }
       fetchState()
+    } catch {
+      toast.error('연결이 끊겼어요. 다시 눌러 주세요')
     } finally {
       setTogglingReady(false)
     }
@@ -879,9 +908,11 @@ export default function DraftPortalClient({
         headers: { 'Content-Type': 'application/json', 'X-Draft-Code': auth.plain },
         body: JSON.stringify({ team_id: actTeam }),
       })
-      const data = await r.json()
+      const data = await r.json().catch(() => ({})) as { error?: string }
       if (!r.ok) { toast.error(data.error ?? '연장 실패'); return }
       fetchState()
+    } catch {
+      toast.error('연결이 끊겼어요. 다시 눌러 주세요')
     } finally {
       setExtending(false)
     }
@@ -903,9 +934,9 @@ export default function DraftPortalClient({
         },
         body: JSON.stringify({ team_id: actTeam, league_player_id: playerId }),
       })
-      const data = await r.json()
+      const data = await r.json().catch(() => ({})) as { error?: string }
       if (!r.ok) {
-        toast.error(data.error ?? '픽 실패', { position: 'bottom-center' })
+        toast.error(data.error ?? '지명 실패', { position: 'bottom-center' })
       } else {
         // 본 화면에서 폭죽 이팩트(DraftPickReveal)가 메인 피드백.
         // 단장 본인은 클릭 직후 빠른 확인용으로 작은 토스트만.
@@ -1055,8 +1086,10 @@ export default function DraftPortalClient({
   async function openReadyCheck() {
     if (!auth || !state?.draft) return
     setOpeningReady(true)
-    const res = await fetch(`/api/leagues/${leagueId}/drafts/${state.draft.id}/open-ready`, { method: 'POST', headers: { 'X-Draft-Code': auth.plain } })
+    // 통신 오류 한 번에 단추가 영영 잠기던 것(2026-12-12 점검) — 실패해도 잠금을 푼다
+    const res = await fetch(`/api/leagues/${leagueId}/drafts/${state.draft.id}/open-ready`, { method: 'POST', headers: { 'X-Draft-Code': auth.plain } }).catch(() => null)
     setOpeningReady(false)
+    if (!res) { toast.error('연결이 끊겼어요. 다시 눌러 주세요'); return }
     if (res.ok) { void fetchState() }
     else { const d = await res.json().catch(() => ({})); toast.error((d as { error?: string }).error ?? '시작 실패') }
   }
@@ -1075,6 +1108,8 @@ export default function DraftPortalClient({
         if (!r.ok) { const d = await r.json().catch(() => ({})); toast.error((d as { error?: string }).error ?? '시작 실패'); return }
       }
       // 추첨 연출은 보여 준다(2026-12-03 운영진) — 끝나면 「드래프트 시작」 단추로 1픽
+    } catch {
+      toast.error('연결이 끊겼어요. 다시 눌러 주세요')
     } finally {
       setOpeningReady(false)
       void fetchState()
@@ -1313,7 +1348,7 @@ export default function DraftPortalClient({
                 {myTeam && <span className="opacity-70 truncate hidden sm:inline">· {myTeam.name}</span>}
               </div>
               {canRedo && ['lottery_waiting', 'lottery_done', 'in_progress', 'completed'].includes(draft?.status ?? '') && !(draft as { applied_at?: string | null } | null)?.applied_at && (
-                <button type="button" onClick={() => setConfirmRepick(true)}
+                <button type="button" onClick={() => { setRepickArmed(null); setConfirmRepick(true) }}
                   className="mm-press shrink-0 min-h-11 px-3 inline-flex items-center gap-1.5 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] text-sm font-bold text-[var(--mm-ink)] whitespace-nowrap cursor-pointer">
                   <RotateCcw size={14} aria-hidden /><span className="hidden sm:inline">다시 하기</span>
                 </button>
@@ -1324,28 +1359,44 @@ export default function DraftPortalClient({
                     <div className="w-full max-w-sm rounded-xl bg-[var(--mm-panel)] p-4 space-y-3" onClick={e => e.stopPropagation()}>
                       <p className="text-lg font-black text-[var(--mm-ink)]">어디서부터 다시 할까요?</p>
                       {lastPick && (
-                        <button type="button" onClick={() => void undoLastPick()}
-                          className="mm-press w-full min-h-11 px-3 py-2 rounded-[var(--mm-radius-ctl)] border-2 border-[var(--mm-ink)] bg-[var(--mm-panel)] text-[var(--mm-ink)] text-left cursor-pointer">
+                        <button type="button" onClick={() => void undoLastPick(lastPick.pick_number)}
+                          className="mm-press w-full min-h-11 px-3 py-2 rounded-[var(--mm-radius-ctl)] bg-[var(--mm-yellow)] text-[var(--mm-black)] text-left cursor-pointer">
                           <span className="block text-base font-black">방금 지명만 되돌리기</span>
                           <span className="block text-xs font-bold break-keep"><span className="whitespace-nowrap">{lastPick.pick_number}픽</span> {lastPick.player_name} → 그 팀 차례로.</span>
                         </button>
                       )}
-                      <p className="text-sm text-[var(--mm-ink-soft)] break-keep">아래는 지명한 선수가 모두 지워져요.</p>
-                      <button type="button" onClick={() => void restartPicks('full')}
-                        className="mm-press w-full min-h-11 px-3 py-2 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] text-[var(--mm-ink)] text-left cursor-pointer">
-                        <span className="block text-base font-black">0. 세션 설정부터 다시 하기</span>
-                        <span className="block text-xs font-bold break-keep">팀장·참여 선수·추첨 확률을 다시 정해요. 준비 확인도 다시.</span>
-                      </button>
-                      <button type="button" onClick={() => void restartPicks('lottery')}
-                        className="mm-press w-full min-h-11 px-3 py-2 rounded-[var(--mm-radius-ctl)] bg-[var(--mm-yellow)] text-[var(--mm-black)] text-left cursor-pointer">
-                        <span className="block text-base font-black">1. 추첨부터 다시 하기</span>
-                        <span className="block text-xs font-bold break-keep">추첨 시작 전 화면으로. 지명 순서도 새로 뽑아요.</span>
-                      </button>
-                      <button type="button" onClick={() => void restartPicks('picks')} disabled={!draft?.draft_order?.length || !['in_progress', 'completed'].includes(draft?.status ?? '')}
-                        className="mm-press w-full min-h-11 px-3 py-2 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] text-[var(--mm-ink)] text-left cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
-                        <span className="block text-base font-black">2. 드래프트부터 다시 하기</span>
-                        <span className="block text-xs font-bold break-keep">추첨 순서는 그대로. 1라운드 1픽부터.</span>
-                      </button>
+                      {/* 전체를 지우는 셋(2026-12-12 점검) — 빨간 테두리 + 한 번 더 묻기. 종전엔 한 번 누르면 바로 지워졌다 */}
+                      <p className="pt-2 text-sm font-bold text-[var(--mm-negative)] break-keep">아래는 지명한 선수가 모두 지워져요.</p>
+                      {([
+                        ['full', '세션 설정부터 다시 하기', '팀장·참여 선수·추첨 확률을 다시 정함. 준비 확인도 다시.'],
+                        ['lottery', '추첨부터 다시 하기', '추첨 시작 전 화면으로. 지명 순서도 새로 뽑음.'],
+                        ['picks', '드래프트부터 다시 하기', '추첨 순서는 그대로. 1라운드 1픽부터.'],
+                      ] as const).map(([mode, title, sub]) => {
+                        const off = mode === 'picks' && (!draft?.draft_order?.length || !['in_progress', 'completed'].includes(draft?.status ?? ''))
+                        const armed = repickArmed === mode
+                        return (
+                          <div key={mode} className={`rounded-[var(--mm-radius-ctl)] border ${armed ? 'border-2 border-[var(--mm-negative)] bg-[var(--mm-negative-bg)] p-2 space-y-2' : 'border-[var(--mm-negative)]'}`}>
+                            <button type="button" disabled={off} onClick={() => setRepickArmed(armed ? null : mode)}
+                              className="mm-press w-full min-h-11 px-3 py-2 rounded-[var(--mm-radius-ctl)] bg-[var(--mm-panel)] text-[var(--mm-negative)] text-left cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+                              <span className="block text-base font-black">{title}</span>
+                              <span className="block text-xs font-bold text-[var(--mm-ink-soft)] break-keep">{sub}</span>
+                            </button>
+                            {armed && (
+                              <>
+                                <p className="text-sm font-black text-[var(--mm-negative)] break-keep">
+                                  정말 지울까요? <span className="whitespace-nowrap">지명 {state?.picks?.length ?? 0}명 삭제.</span>
+                                </p>
+                                <div className="mm-seg gap-2">
+                                  <button type="button" onClick={() => setRepickArmed(null)}
+                                    className="mm-press min-h-11 px-3 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel)] text-sm font-bold text-[var(--mm-ink)] cursor-pointer">아니요</button>
+                                  <button type="button" onClick={() => { setRepickArmed(null); void restartPicks(mode) }}
+                                    className="mm-press min-h-11 px-3 rounded-[var(--mm-radius-ctl)] bg-[var(--mm-negative)] text-sm font-black text-[#fff] cursor-pointer whitespace-nowrap">네, 지우기</button>
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        )
+                      })}
                       <button type="button" onClick={() => setConfirmRepick(false)} className="w-full min-h-11 text-sm font-bold text-[var(--mm-muted)] cursor-pointer">취소</button>
                     </div>
                   </div>
@@ -1761,7 +1812,7 @@ export default function DraftPortalClient({
           title={`${year ?? new Date().getFullYear()}${quarter ? ` Q${quarter}` : ''} DRAFT`}
           quarterLabel={year && quarter ? `${year}년 ${quarter}분기` : ''}
           // 같은 「다시 하기」 메뉴(z-200)를 무대 위에 띄운다 — 취소하면 무대가 그대로 남는다
-          onRedo={canRedo ? () => setConfirmRepick(true) : undefined}
+          onRedo={canRedo ? () => { setRepickArmed(null); setConfirmRepick(true) } : undefined}
           onResult={() => { if (state.draft?.status === 'lottery_done') { if (voiceOn) playSfx('lottery_result', 0.3); say('lottery_done') } }}
           onClose={() => {
             setShowLottery(false)

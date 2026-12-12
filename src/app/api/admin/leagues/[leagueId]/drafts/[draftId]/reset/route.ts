@@ -141,6 +141,12 @@ export async function POST(
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 
+  // 상태를 되돌린 뒤 픽을 한 번 더 지운다(2026-12-12 점검) — 위 삭제와 상태 되돌리기 사이(약 0.3초)에
+  //   손 지명·자동 지명이 끼어들면 「주인 없는 픽」이 남아 그 번호에서 드래프트가 멈췄다.
+  if (deletePicks) {
+    await supabase.from('league_draft_picks').delete().eq('draft_id', draftId)
+  }
+
   // 리셋은 픽·채팅·분기 멤버십을 함께 되돌린다 — 삭제만큼 되돌리기 어려운 행위다.
   await logAudit({
     req, action: 'draft.reset', targetTable: 'league_drafts', targetId: draftId,
