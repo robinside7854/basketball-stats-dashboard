@@ -1,6 +1,7 @@
 'use client'
 // 선수 카드 수상 알약 (2026-12-11 아이콘 → 2026-12-12 운영진 「아이콘 + 짧은 이름」, 4개 넘으면 +N 펼치기).
-//   · AwardShelf(머리 · 분기별 소속 아래) = 시즌 MVP + 기록상 1위(득점·리바·어시·스틸·블록·출석).
+//   · AwardShelf(머리 · 분기별 소속 아래) = 시즌 MVP → 시즌 뱃지 → 분기 기록상 1위(득점·리바·어시·스틸·블록·출석).
+//   · 시즌 뱃지(2026-12-13 운영진) = 끝난 시즌 누적 1위 — 남색 바탕 + 노란 아이콘 동그라미 + 「시즌 득점왕」(분기 뱃지는 크림 알약 그대로).
 //   · ZoneAwards(플레이스타일 · 코트 그림 아래) = 구역별 득점왕 3위까지(메달 색).
 //   같은 상을 여러 번 받으면 아이콘 하나 + 「×N」. 누르면(마우스는 올리면) 상 이름과 언제 받았는지 툴팁.
 //   재료 GET /awards?playerId=(정본 lib/stats/awardWinners) — 두 곳이 한 번 받은 것을 나눠 쓴다.
@@ -42,16 +43,19 @@ const MEDAL: Record<number, { bg: string; edge: string }> = {
   3: { bg: '#E4B48C', edge: '#B98157' },
 }
 
-type Bundle = { key: string; kind: string; rank: number; title: string; labels: string[] }
+type Bundle = { key: string; kind: string; rank: number; title: string; labels: string[]; season: boolean }
 function bundle(list: PlayerAward[]): Bundle[] {
   const m = new Map<string, Bundle>()
   for (const a of list) {
-    const key = `${a.kind}:${a.rank}`
-    const b = m.get(key) ?? { key, kind: a.kind, rank: a.rank, title: a.title, labels: [] }
+    const season = a.group === 'season'
+    const key = `${season ? 's' : 'q'}:${a.kind}:${a.rank}`
+    const b = m.get(key) ?? { key, kind: a.kind, rank: a.rank, title: a.title, labels: [], season }
     b.labels.push(a.label)
     m.set(key, b)
   }
-  return [...m.values()].sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind) || x.rank - y.rank)
+  // MVP → 시즌 뱃지 → 분기 뱃지
+  const tier = (b: Bundle) => b.kind === 'mvp' ? 0 : b.season ? 1 : 2
+  return [...m.values()].sort((x, y) => tier(x) - tier(y) || ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind) || x.rank - y.rank)
 }
 
 const SHORT: Record<string, string> = { lu: '레이업', ds: '골밑슛', md: '미드레인지', fg3: '3점슛' }
@@ -61,21 +65,22 @@ const LIMIT = 4
 function Badge({ b, zone }: { b: Bundle; zone?: boolean }) {
   const Icon = ICON[b.kind] ?? Flame
   const mvp = b.kind === 'mvp'
+  const season = b.season
   const md = MEDAL[b.rank] ?? MEDAL[3]
-  const name = zone ? `${SHORT[b.kind] ?? b.title} ${b.rank}위` : b.title
-  const full = zone ? `${b.title.replace(' 득점왕', ' 득점')} ${b.rank}위` : b.title
+  const name = zone ? `${SHORT[b.kind] ?? b.title} ${b.rank}위` : season ? `시즌 ${b.title}` : b.title
+  const full = zone ? `${b.title.replace(' 득점왕', ' 득점')} ${b.rank}위` : season ? `시즌 ${b.title} (시즌 누적 1위)` : b.title
   return (
     <li>
       <InfoTip label={`${full} ${b.labels.length}번`} lines={[full, b.labels.join(' · ')]}
         buttonClassName="inline-flex items-center min-h-11 cursor-pointer">
         <span className="inline-flex items-center gap-1.5 h-8 pl-1 pr-2.5 rounded-full whitespace-nowrap"
           style={{
-            background: mvp ? 'var(--mm-yellow)' : 'var(--mm-panel)',
-            boxShadow: `inset 0 0 0 1px ${mvp ? md.edge : 'var(--mm-rule)'}`,
-            color: 'var(--mm-ink)',
+            background: mvp ? 'var(--mm-yellow)' : season ? 'var(--mm-ink)' : 'var(--mm-panel)',
+            boxShadow: `inset 0 0 0 ${season ? 2 : 1}px ${mvp ? md.edge : season ? 'var(--mm-yellow)' : 'var(--mm-rule)'}`,
+            color: season ? 'var(--mm-panel)' : 'var(--mm-ink)',
           }}>
           <span className="inline-flex items-center justify-center rounded-full shrink-0"
-            style={{ width: 24, height: 24, background: mvp ? 'var(--mm-panel)' : md.bg, boxShadow: `0 0 0 1px ${md.edge}` }}>
+            style={{ width: 24, height: 24, background: mvp ? 'var(--mm-panel)' : md.bg, color: 'var(--mm-ink)', boxShadow: `0 0 0 1px ${season ? 'var(--mm-yellow)' : md.edge}` }}>
             <Icon size={14} strokeWidth={2.4} aria-hidden />
           </span>
           <span className="text-xs font-bold">{name}</span>

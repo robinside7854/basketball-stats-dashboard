@@ -5,7 +5,6 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { Jersey } from '@/components/league/ui/Jersey'
 import { teamChipName } from '@/lib/league/teamShortName'
 
 export type DailyLogRow = {
@@ -44,7 +43,6 @@ export function VsTeamsStrip({ vs = [] }: { vs?: VsTeamRow[] }) {
             <div key={`${t.id}::${t.name}`} className="snap-start shrink-0 w-[19rem] max-w-[calc(100vw-4rem)] flex flex-col gap-2 px-3 py-2.5 rounded-[var(--mm-radius-ctl)]"
               style={{ background: 'var(--mm-panel-alt)', boxShadow: 'inset 0 0 0 1px var(--mm-rule)' }}>
               <span className="flex items-center gap-2">
-                <Jersey color={t.color} />
                 <span className="font-bold text-sm whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>vs {t.name}</span>
                 <span className="ml-auto text-xs font-semibold tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{t.days}일 · {t.games}경기</span>
               </span>
