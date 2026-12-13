@@ -5,16 +5,86 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { Jersey } from '@/components/league/ui/Jersey'
+import { teamChipName } from '@/lib/league/teamShortName'
 
 export type DailyLogRow = {
   date?: string; pts: number; reb: number; ast: number; stl?: number; blk?: number
   fgm: number; fga: number; fg3m?: number; fg3a?: number
+  record?: { wins: number; losses: number; draws: number }
+  /** 그날 뛴 팀(2026-12-13) */
+  team?: { id: string; name: string; color: string } | null
+}
+
+const teamKey = (t: DailyLogRow['team']) => (t ? `${t.id}::${t.name}` : '')
+
+/** 팀별 일별 성적(2026-12-13 운영진) — 고른 기간(분기 칩) 안에서 그날 뛴 팀으로 묶는다.
+ *  팀 줄을 누르면 아래 일별 표가 그 팀 날만 · 다시 누르면 전체. */
+export function DailyByTeam({ rows, hrefOf, onNavigate }: { rows: DailyLogRow[]; hrefOf?: (date: string) => string; onNavigate?: () => void }) {
+  const [pick, setPick] = useState<string | null>(null)
+  type Agg = { key: string; name: string; color: string; days: number; w: number; l: number; d: number; pts: number; reb: number; ast: number; last: string }
+  const map = new Map<string, Agg>()
+  for (const r of rows) {
+    if (!r.team) continue
+    const k = teamKey(r.team)
+    const a = map.get(k) ?? { key: k, name: r.team.name, color: r.team.color, days: 0, w: 0, l: 0, d: 0, pts: 0, reb: 0, ast: 0, last: '' }
+    a.days++; a.pts += r.pts; a.reb += r.reb; a.ast += r.ast
+    a.w += r.record?.wins ?? 0; a.l += r.record?.losses ?? 0; a.d += r.record?.draws ?? 0
+    if ((r.date ?? '') > a.last) { a.last = r.date ?? ''; a.color = r.team.color }
+    map.set(k, a)
+  }
+  const teams = [...map.values()].sort((a, b) => b.last.localeCompare(a.last))
+  const cur = pick && map.has(pick) ? pick : null
+  const shown = cur ? rows.filter(r => teamKey(r.team) === cur) : rows
+  const avg = (v: number, n: number) => (n > 0 ? (v / n).toFixed(1) : '0.0')
+  return (
+    <>
+      {teams.length > 0 && (
+        <div className="px-5 pt-4">
+          <div className="flex items-baseline justify-between gap-2 mb-2">
+            <p className="t-label font-black" style={{ color: 'var(--mm-yellow-strong)' }}>팀별 성적</p>
+            {teams.length > 1 && <p className="text-[12px] font-semibold break-keep" style={{ color: 'var(--mm-muted)' }}>누르면 그 팀 날만</p>}
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {teams.map(t => {
+              const on = cur === t.key
+              const games = t.w + t.l + t.d
+              const rate = t.w + t.l > 0 ? Math.round(t.w / (t.w + t.l) * 100) : null
+              return (
+                <button key={t.key} type="button" aria-pressed={on} disabled={teams.length < 2}
+                  onClick={() => setPick(on ? null : t.key)}
+                  className="text-left min-h-11 px-3 py-2.5 rounded-[var(--mm-radius-ctl)] cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+                  style={{ background: on ? 'var(--mm-yellow-soft)' : 'var(--mm-panel-alt)', boxShadow: on ? 'inset 0 0 0 2px var(--mm-yellow)' : 'inset 0 0 0 1px var(--mm-rule)', opacity: cur && !on ? 0.55 : 1 }}>
+                  <span className="flex items-center gap-2">
+                    <Jersey color={t.color} />
+                    <span className="font-bold text-sm whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{t.name}</span>
+                    <span className="ml-auto text-xs font-semibold tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{t.days}일</span>
+                  </span>
+                  <span className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs tabular-nums">
+                    {games > 0 && (
+                      <span className="whitespace-nowrap font-bold" style={{ color: 'var(--mm-ink-soft)' }}>
+                        {t.w}승 {t.l}패{t.d > 0 ? ` ${t.d}무` : ''}{rate != null ? ` · ${rate}%` : ''}
+                      </span>
+                    )}
+                    <span className="whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>
+                      하루 득점 <b style={{ color: 'var(--mm-ink)' }}>{avg(t.pts, t.days)}</b> · 리바 <b style={{ color: 'var(--mm-ink)' }}>{avg(t.reb, t.days)}</b> · 어시 <b style={{ color: 'var(--mm-ink)' }}>{avg(t.ast, t.days)}</b>
+                    </span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+      <DailyLogTable key={cur ?? 'all'} rows={shown} hrefOf={hrefOf} onNavigate={onNavigate} showTeam={teams.length > 1 && !cur} />
+    </>
+  )
 }
 
 const PAGE = 5
 
 /** hrefOf 를 주면 줄을 눌러 그날 박스스코어로 간다(2026-11-11 운영진). onNavigate = 카드 닫기 */
-export default function DailyLogTable({ rows, hrefOf, onNavigate }: { rows: DailyLogRow[]; hrefOf?: (date: string) => string; onNavigate?: () => void }) {
+export default function DailyLogTable({ rows, hrefOf, onNavigate, showTeam = false }: { rows: DailyLogRow[]; hrefOf?: (date: string) => string; onNavigate?: () => void; showTeam?: boolean }) {
   const router = useRouter()
   const [page, setPage] = useState(0)
   const pages = Math.max(1, Math.ceil(rows.length / PAGE))
@@ -44,7 +114,7 @@ export default function DailyLogTable({ rows, hrefOf, onNavigate }: { rows: Dail
           <thead>
             <tr style={{ borderBottom: '1px solid var(--mm-rule)' }}>
               {['날짜', '득점', '리바', '어시', '스틸', '블록', '야투', '3점'].map(h => (
-                <th key={h} scope="col" className={`t-th ${h === '날짜' ? 'text-left w-11 sm:w-14' : h === '야투' || h === '3점' ? 'text-center w-12 sm:w-16' : 'text-center'}`} style={{ color: 'var(--mm-muted)' }}>{h}</th>
+                <th key={h} scope="col" className={`t-th ${h === '날짜' ? 'text-left w-12 sm:w-14' : h === '야투' || h === '3점' ? 'text-center w-12 sm:w-16' : 'text-center'}`} style={{ color: 'var(--mm-muted)' }}>{h}</th>
               ))}
             </tr>
           </thead>
@@ -60,6 +130,7 @@ export default function DailyLogTable({ rows, hrefOf, onNavigate }: { rows: Dail
                     {hrefOf && g.date
                       ? <Link href={hrefOf(g.date)} onClick={e => { e.stopPropagation(); onNavigate?.() }} className="underline underline-offset-2 decoration-[color:var(--mm-rule)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]" aria-label={`${g.date} 박스스코어 보기`}>{g.date.slice(5)}</Link>
                       : (g.date?.slice(5) ?? '—')}
+                    {showTeam && g.team && <span className="block text-[12px] font-semibold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{teamChipName(g.team.name)}</span>}
                   </td>
                   <td className="t-td-key text-center">{g.pts}</td>
                   <td className="t-td text-center" style={{ color: 'var(--mm-ink-soft)' }}>{g.reb}</td>

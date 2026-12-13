@@ -524,6 +524,24 @@ export async function GET(
   //   (2026-10-26) 종전엔 같은 하루 기록을 recent_games(최근 → 과거, 상대·점수 포함)와 game_log 로 두 번 보냈다.
   //   화면은 상대·점수를 쓰지 않아(하루에 상대가 여럿이다) game_log 하나로 합치고, 그날 팀 전적(record)만 얹는다.
   //   승패는 그 하루의 **모든 경기**를 합산해 판정한다 — 첫 경기 하나로 정하면 어긋난다(2026-08-09 사고).
+  // 그날 뛴 팀(2026-12-13 운영진 「팀별 일별 성적」) — 그날 경기마다 teamForGame 다수결.
+  //   이름 = 그 날짜가 든 분기의 정체성(분기마다 팀명이 바뀐다) · 색 = 그 달 유니폼 색.
+  const dayTeamOf = (unitKey: string, date: string | null): { id: string; name: string; color: string } | null => {
+    const cnt = new Map<string, number>()
+    for (const gId of playedGames) {
+      const g = gameMap[gId] as { id: string; date?: string; quarter_id?: string | null; home_team_id?: string; away_team_id?: string } | undefined
+      if (!g) continue
+      if ((unit === 'round' ? (g.date ?? gId) : gId) !== unitKey) continue
+      const tid = teamForGame(g)
+      if (tid) cnt.set(tid, (cnt.get(tid) ?? 0) + 1)
+    }
+    const tid = [...cnt.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
+    if (!tid) return null
+    const q = date ? leagueQuarters.find(q => q.start_date && q.start_date <= date && (!q.end_date || date <= q.end_date)) : undefined
+    const ident = resolveIdentity(tid, q?.id ?? null)
+    if (!ident) return null
+    return { id: tid, name: ident.display_name, color: teamColors.forDate(tid, date) }
+  }
   const gameLog = playedUnits.map(unitKey => {
     const s = aggregateMap[unitKey]
     const firstGId = unitToFirstGame[unitKey]
@@ -533,6 +551,7 @@ export async function GET(
       date: g?.date ?? unitKey,
       games: unitGames[unitKey] ?? 1,
       record: { wins: rec.wins, losses: rec.losses, draws: rec.draws },
+      team: dayTeamOf(unitKey, g?.date ?? null),
       pts: s.pts, reb: s.reb, ast: s.ast, stl: s.stl, blk: s.blk,
       fgm: s.fgm, fga: s.fga, fg3m: s.fg3m, fg3a: s.fg3a,
     }
