@@ -488,7 +488,7 @@ function StandardPickReveal({
             </p>
             {brief.gp ? (
               <>
-                <div className="mt-2 grid grid-cols-3 gap-2">
+                <div className="mt-2 grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(1, topBoxes.length)}, minmax(0, 1fr))` }}>
                   {topBoxes.map(b => (
                     <div key={b.key} className="flex flex-col items-center">
                       <span className="text-3xl sm:text-5xl font-black tabular-nums text-[#ffffff] leading-none whitespace-nowrap" style={{ fontFamily: 'var(--font-bebas, sans-serif)' }}>{b.value}</span>
@@ -670,8 +670,10 @@ function buildStatBoxes(brief: DraftPlayerBrief | null | undefined): StatBox[] {
     { key: 'fg3', label: '3점율', value: `${(brief.fg3_pct ?? 0).toFixed(1)}%`, rank: rank.fg3_pct },
   ]
   // 강점 = 참가 인원 중 순위가 가장 높은 셋(순위가 없으면 득점·리바·어시)
-  const ranked = all.filter(b => b.rank != null).sort((a, b) => (a.rank as number) - (b.rank as number))
-  const top = (ranked.length >= 3 ? ranked : [...ranked, ...all.filter(b => b.rank == null)]).slice(0, 3)
+  // 값이 0 인 칸은 강점이 아니다 — 0 끼리 공동 순위가 붙어 「블록 0.0 · 17위」가 나왔다(2026-12-13 운영진)
+  const nonZero = all.filter(b => parseFloat(b.value) > 0)
+  const ranked = nonZero.filter(b => b.rank != null).sort((a, b) => (a.rank as number) - (b.rank as number))
+  const top = (ranked.length >= 3 ? ranked : [...ranked, ...nonZero.filter(b => b.rank == null)]).slice(0, 3)
   return [...top, prev]
 }
 

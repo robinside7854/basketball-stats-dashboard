@@ -40,6 +40,8 @@ export function strengthLineOf(brief: DraftPlayerBrief | null | undefined, pool:
   for (const cat of CATS) {
     const r = cat.key === 'att' ? attendanceRank(brief, pool) : (brief.rank?.[cat.key] ?? null)
     if (r == null) continue
+    // 기록이 0 인 부문은 장점이 아니다(0 끼리 공동 순위가 붙는다, 2026-12-13)
+    if (cat.key !== 'att' && !((brief[cat.key] ?? 0) > 0)) continue
     if (!best || r < best.rank) best = { cat, rank: r }
   }
   if (!best) return { headline: own || '팀의 숨은 일꾼', detail: `출석 ${Math.round(brief.attendance_pct)}%` }

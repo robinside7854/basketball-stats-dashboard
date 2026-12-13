@@ -1,6 +1,7 @@
 'use client'
 // 팀별 픽 사이드바(2026-12-13 운영진) — 채팅을 끈 세션에서 PC(lg↑) 오른쪽에 붙는다.
 //   팀마다(지명 순서) 팀장 · 뽑은 선수(라운드 순) · 남은 자리 수. 폰은 그리지 않는다(아래 「기록표로 보기」가 맡는다).
+import { draftRounds } from '@/lib/draft/rounds'
 import { Crown } from 'lucide-react'
 import { positionShortOf } from '@/lib/league/positionGroup'
 import { DRAFT_TEAM_FONT } from '@/lib/league/teamShortName'
@@ -26,7 +27,9 @@ export default function DraftTeamSidebar({ teams, draftOrder, picks, poolSize, l
   // 팀당 자리 = 풀 인원을 팀 수로 나눈 올림(남는 선수가 있으면 앞 팀이 한 명 더)
   const n = Math.max(1, ordered.length)
   const pool = poolSize ?? picks.length
-  const slotsOf = (i: number) => Math.floor(pool / n) + (i < pool % n ? 1 : 0)
+  // 팀당 자리 = 풀 ÷ 팀 내림 — 남은 한 명은 직전 픽과 함께 붙으므로 빈 자리로 두지 않는다(2026-12-13)
+  const base = draftRounds(pool, n)
+  const slotsOf = (_i: number) => base
 
   return (
     <aside aria-label="팀별 픽"
@@ -57,7 +60,7 @@ export default function DraftTeamSidebar({ teams, draftOrder, picks, poolSize, l
                   const p = list[r]
                   return (
                     <li key={r} className={`flex items-center gap-2 min-h-8 px-2 rounded-md text-sm ${p ? 'bg-[var(--mm-panel)]' : 'border border-dashed border-[var(--mm-rule)]'}`}>
-                      <span className="w-7 shrink-0 text-xs font-black text-[var(--mm-muted)] whitespace-nowrap tabular-nums">{r + 1}R</span>
+                      <span className="w-7 shrink-0 text-xs font-black text-[var(--mm-muted)] whitespace-nowrap tabular-nums">{Math.min(r + 1, base)}R</span>
                       {p ? (
                         <>
                           <span className="min-w-0 flex-1 font-bold text-[var(--mm-ink)] break-keep">{p.player_name}</span>

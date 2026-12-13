@@ -1,4 +1,5 @@
 'use client'
+import { draftRounds } from '@/lib/draft/rounds'
 import { DRAFT_TEAM_FONT } from '@/lib/league/teamShortName'
 // 드래프트 무대(2026-12-03 운영진 · 2026-12-11 픽 자리 합침 · 2026-12-12 배경 전체 · 현수막 · 화살표)
 //   추첨 쇼의 팀장·총무가 드래프트 내내 화면 맨 위에 앉아 있다.
@@ -135,7 +136,9 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
   const byTeam: Record<string, BenchPick[]> = {}
   for (const p of picks) (byTeam[p.team_id] ||= []).push(p)
   for (const k of Object.keys(byTeam)) byTeam[k].sort((a, b) => a.pick_number - b.pick_number)
-  const rounds = Math.max(1, Math.ceil((poolSize ?? picks.length) / Math.max(1, teams.length)), ...Object.values(byTeam).map(l => l.length))
+  // 자리 줄 = 풀 ÷ 팀 내림(draftRounds) — 남은 한 명은 직전 픽과 함께 붙고 그 줄은 이름표만(빈 칸·「6R」 없음, 2026-12-13)
+  const baseRounds = draftRounds(poolSize ?? picks.length, teams.length)
+  const rounds = Math.max(baseRounds, ...Object.values(byTeam).map(l => l.length))
   const curTeam = teams.find(tm => tm.id === currentTeamId) ?? null
   const curRow = curTeam ? (byTeam[curTeam.id]?.length ?? 0) : -1
 
@@ -275,7 +278,8 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
         <div className="grid gap-y-1 sm:gap-y-1.5 items-stretch" style={{ gridTemplateColumns: cols }}>
           {Array.from({ length: rounds }).map((_, r) => {
             const reverse = snake && r % 2 === 1
-            const rowLive = !completed && r === curRow
+            const extra = r >= baseRounds
+            const rowLive = !completed && r === curRow && !extra
             return (
               <Fragment key={r}>
                 {teams.map((tm, i) => {
@@ -286,7 +290,7 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
                     <Fragment key={tm.id}>
                       {i > 0 && (
                         <div aria-hidden className={`flex items-center justify-center ${rowLive ? 'text-[#ffd23f]' : 'text-[#8a6a4a]'}`}>
-                          {!hideOrder && (reverse ? <ChevronLeft size={14} strokeWidth={3} /> : <ChevronRight size={14} strokeWidth={3} />)}
+                          {!hideOrder && !extra && (reverse ? <ChevronLeft size={14} strokeWidth={3} /> : <ChevronRight size={14} strokeWidth={3} />)}
                         </div>
                       )}
                       {p ? (
@@ -301,7 +305,7 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
                             <span className="block text-[12px] font-bold whitespace-nowrap opacity-75">{positionShortOf(p.player_position) || '—'}</span>
                           </span>
                         </div>
-                      ) : (
+                      ) : extra ? <div aria-hidden /> : (
                         <div className={`flex items-center justify-center min-h-11 ${fitViewport ? 'lg:min-h-7' : ''} rounded-md border border-dashed text-[12px] font-bold whitespace-nowrap ${next ? 'border-[#ffd23f] text-[#ffd23f] motion-safe:animate-pulse' : 'border-[#7a5a3a] text-[#a3866a]'}`}>
                           {next ? '지명 중' : ''}
                         </div>
@@ -311,7 +315,7 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
                 })}
                 {/* 줄 끝 = 라운드(옆 화살표는 2026-12-13 운영진 「헷갈린다」로 뺐다) */}
                 <div className={`flex items-center justify-center gap-0.5 text-[12px] font-black whitespace-nowrap ${rowLive ? 'text-[#ffd23f]' : 'text-[#a3866a]'}`}>
-                  {!hideOrder && `${r + 1}R`}
+                  {!hideOrder && !extra && `${r + 1}R`}
                 </div>
               </Fragment>
             )

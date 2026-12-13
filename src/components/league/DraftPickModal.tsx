@@ -47,6 +47,7 @@ export default function DraftPickModal({
   onExtend,
   extending,
   pickSeconds = null,
+  revealKey = null,
   team,
   captainName,
   captainPhoto = null,
@@ -82,6 +83,8 @@ export default function DraftPickModal({
   extensionsUsed: number
   /** 세션 픽 시간 — 연장해도 남은 시간이 이것을 넘지 않는다 */
   pickSeconds?: number | null
+  /** 지금 떠 있는 카드 공개의 픽 번호 — 바뀌면 작은 시즌 기록 창을 닫는다 */
+  revealKey?: number | null
   onExtend: () => void
   extending: boolean
   team: { id: string; name: string; color: string; banner_color?: string } | null
@@ -117,6 +120,8 @@ export default function DraftPickModal({
   const [confirmId, setConfirmId] = useState<string | null>(null)
   // 폰·태블릿 — 선수를 누르면 그 아래 시즌 기록 카드(PC 는 줄에 8칸이 이미 보인다, 2026-12-04 운영진)
   const [peekId, setPeekId] = useState<string | null>(null)
+  // 카드 공개가 뜨면 작은 시즌 기록 창을 닫는다(2026-12-13 운영진 — 이 창이 카드보다 위라 공개를 가렸다)
+  useEffect(() => { if (revealKey != null) setPeekId(null) }, [revealKey])
   const ranks = useMemo(() => participantRanks(seasonStats, participantIds ?? []), [seasonStats, participantIds])
 
   // Escape 로 닫기 — 확정 전송 중에는 무시(중복 제출/혼란 방지).
@@ -470,7 +475,7 @@ function MyTeamStrip({ teamColor, captainName, captainPhoto, myPicks, totalRound
   return (
     <div>
       <p className="text-xs sm:text-sm font-black text-[var(--mm-ink)] mb-1.5">
-        내 팀 <span className="text-[var(--mm-muted)] tabular-nums font-bold">· 뽑은 선수 {myPicks.length}/{totalRounds}</span>
+        내 팀 <span className="text-[var(--mm-muted)] tabular-nums font-bold">· 뽑은 선수 {myPicks.length}/{Math.max(totalRounds, myPicks.length)}</span>
       </p>
       <div className="flex flex-wrap gap-x-1.5 gap-y-2">
         {captainName && (

@@ -16,7 +16,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/admin'
 import { verifyDraftCode } from '@/lib/leagueDraftAuth'
 import { resolveTeamId } from '@/lib/league/teamScope'
-import { graceOver } from '@/lib/draft/autoPick'
+import { graceOver, attachLeftovers } from '@/lib/draft/autoPick'
 
 interface DraftRow {
   id: string
@@ -168,12 +168,21 @@ export async function POST(
   }
   const newTotalPicks = pickNumber
 
-  // 풀의 모든 선수가 픽되면 자동 완료
-  const { count: poolCount } = await supabase
-    .from('league_draft_pool')
-    .select('league_player_id', { count: 'exact', head: true })
-    .eq('draft_id', draftId)
-  const isComplete = typeof poolCount === 'number' && newTotalPicks >= poolCount
+  // 풀의 모든 선수가 픽되면 자동 완료 · 마지막 라운드가 팀 수보다 적게 남으면 남은 선수를 바로 붙인다(attachLeftovers)
+  const [{ data: poolRows }, { data: pickRows }] = await Promise.all([
+    supabase.from('league_draft_pool').select('league_player_id').eq('draft_id', draftId),
+    supabase.from('league_draft_picks').select('league_player_id').eq('draft_id', draftId),
+  ])
+  const poolIds = ((poolRows ?? []) as { league_player_id: string }[]).map(r => r.league_player_id)
+  const poolCount = poolIds.length
+  const lo = await attachLeftovers(supabase, d, { pickNumber, roundNumber, nextIndex, nextRound }, poolIds,
+    new Set(((pickRows ?? []) as { league_player_id: string }[]).map(r => r.league_player_id)))
+  if (!lo.ok) {
+    await supabase.from('league_draft_picks').delete().eq('draft_id', draftId).eq('pick_number', pickNumber)
+    return NextResponse.json({ error: lo.error }, { status: lo.status })
+  }
+  const lastPick = lo.last ?? newTotalPicks
+  const isComplete = poolCount > 0 && lastPick >= poolCount
 
   // 완료 픽이면 라운드를 올리지 않는다 — 올리면 완료 후 "6라운드"로 표시되고
   // 픽 기록표에 아무도 없는 마지막 줄이 하나 더 생긴다.
@@ -184,7 +193,7 @@ export async function POST(
     .update({
       current_pick_index: nextIndex,
       current_round: finalRound,
-      total_picks: newTotalPicks,
+      total_picks: lastPick,
       // 시계는 클라이언트가 공개 연출을 닫은 뒤 start-clock 으로 시작한다.
       // (여기서 마감을 걸면 4.5초~13.5초짜리 픽 공개가 도는 동안 다음 단장의 시간이 먼저 흐른다)
       ...(isComplete
@@ -198,7 +207,7 @@ export async function POST(
     .select()
     .maybeSingle()
   if (updErr || !updated) {
-    await supabase.from('league_draft_picks').delete().eq('draft_id', draftId).eq('pick_number', pickNumber)
+    await supabase.from('league_draft_picks').delete().eq('draft_id', draftId).gte('pick_number', pickNumber)
     return NextResponse.json({ error: updErr ? updErr.message : '동시 픽 충돌 — 다시 시도하세요' }, { status: updErr ? 500 : 409 })
   }
 

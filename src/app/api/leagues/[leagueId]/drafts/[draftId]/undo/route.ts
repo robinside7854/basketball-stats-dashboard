@@ -40,18 +40,21 @@ export async function POST(req: Request, { params }: { params: Promise<{ leagueI
   const p = last as { id: string; pick_number: number; round_number: number; team_id: string; league_player_id: string }
 
   // 그 픽을 하던 차례로 — 라운드마다 팀 수만큼 픽이 차므로 라운드 안 순번 = (픽 번호 − 1) % 팀 수
+  // 마지막 지명이 「남은 선수 자동 붙임」(attachLeftovers — 라운드보다 픽 번호가 크다)이면
+  // 그 바로 앞 진짜 지명(그 라운드 마지막 픽)부터 함께 되돌린다(2026-12-13) — 남은 선수만 빼면 6라운드가 열린다.
+  const base = p.pick_number > p.round_number * n ? p.round_number * n : p.pick_number
   const { data: upd, error: uErr } = await sb.from('league_drafts').update({
     status: 'in_progress',
     completed_at: null,
     current_round: p.round_number,
-    current_pick_index: (p.pick_number - 1) % n,
-    total_picks: p.pick_number - 1,
+    current_pick_index: (base - 1) % n,
+    total_picks: base - 1,
     pick_deadline: null,
   }).eq('id', draftId).eq('total_picks', d.total_picks).select('id').maybeSingle()
   if (uErr) return NextResponse.json({ error: uErr.message }, { status: 500 })
   if (!upd) return NextResponse.json({ error: '그사이 새 지명이 들어왔어요. 다시 눌러 주세요' }, { status: 409 })
 
-  const { error: dErr } = await sb.from('league_draft_picks').delete().eq('id', p.id)
+  const { error: dErr } = await sb.from('league_draft_picks').delete().eq('draft_id', draftId).gte('pick_number', base)
   if (dErr) {
     // 픽을 못 지웠으면 진행 칸을 원래대로 — 둘이 어긋나면 다음 픽이 같은 번호로 계속 막힌다
     await sb.from('league_drafts').update({ total_picks: d.total_picks, status: d.status, current_round: d.current_round, current_pick_index: d.current_pick_index, completed_at: d.completed_at }).eq('id', draftId)

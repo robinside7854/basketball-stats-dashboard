@@ -22,6 +22,7 @@ import DraftCharacterBench from '@/components/league/DraftCharacterBench'
 import DraftPickReveal, { type PickRevealData, type DraftPlayerBrief } from '@/components/league/DraftPickReveal'
 import DraftPickModal from '@/components/league/DraftPickModal'
 import DraftFinalResult from '@/components/league/DraftFinalResult'
+import { draftRounds } from '@/lib/draft/rounds'
 import DraftNextUpChips from '@/components/league/DraftNextUpChips'
 import DraftRoundSlate from '@/components/league/DraftRoundSlate'
 import DraftStealBanner, { type StealBannerData } from '@/components/league/DraftStealBanner'
@@ -410,7 +411,13 @@ export default function DraftPortalClient({
   // 연출 컴포넌트에 넘기는 닫기 콜백은 반드시 안정적이어야 한다.
   // 이 화면은 250ms 시계 tick 으로 상시 재렌더되는데, 인라인 화살표를 넘기면 자식의
   // "N초 뒤 닫기" effect 가 tick 마다 재실행되며 타이머가 영원히 다시 걸린다(2026-09-18 실측).
-  const closePickReveal = useCallback(() => setPickReveal(null), [])
+  // 한 번에 두 장 이상 들어오면(5라운드 마지막 픽 + 남은 선수 자동 붙임, 2026-12-13) 차례로 연다
+  const revealQueueRef = useRef<PickRevealData[]>([])
+  const closePickReveal = useCallback(() => {
+    setPickReveal(null)
+    const next = revealQueueRef.current.shift()
+    if (next) setTimeout(() => setPickReveal(next), 350)
+  }, [])
   const clearStealBanner = useCallback(() => setStealBanner(null), [])
   const clearSlateRound = useCallback(() => setSlateRound(null), [])
   useEffect(() => {
@@ -432,17 +439,21 @@ export default function DraftPortalClient({
     const latest = sorted[sorted.length - 1]
     if (latest.pick_number <= lastPickNumberRef.current) return
     const team = state.teams.find(t => t.id === latest.team_id)
-    const data: PickRevealData = {
-      pickNumber: latest.pick_number,
-      roundNumber: latest.round_number,
-      teamName: team?.name ?? '?',
+    const toReveal = (pk: typeof latest): PickRevealData => ({
+      pickNumber: pk.pick_number,
+      roundNumber: pk.round_number,
+      teamName: state.teams.find(t => t.id === pk.team_id)?.name ?? '?',
       teamColor: DRAFT_STAGE_ACCENT,
-      playerName: latest.player_name,
-      playerNumber: latest.player_number,
-      playerPosition: latest.player_position,
-      playerPhotoUrl: latest.player_photo_url ?? null,
-      playerId: latest.player_id,
-    }
+      playerName: pk.player_name,
+      playerNumber: pk.player_number,
+      playerPosition: pk.player_position,
+      playerPhotoUrl: pk.player_photo_url ?? null,
+      playerId: pk.player_id,
+    })
+    // 새로 들어온 픽 전부 — 첫 장을 지금 열고 나머지는 닫힐 때 차례로
+    const fresh = sorted.filter(p => p.pick_number > lastPickNumberRef.current).map(toReveal)
+    const data = fresh[0]
+    revealQueueRef.current = fresh.slice(1)
     lastPickNumberRef.current = latest.pick_number
     // 가로채기 판정 — 내가 찍어둔 선수를 다른 팀이 가져갔다. 고른 선수는 이미 사라졌으니
     // 선택도 함께 비운다(빈 선택 상태로 두면 픽 버튼이 없는 선수를 확정하려 든다).
@@ -746,6 +757,7 @@ export default function DraftPortalClient({
     if (!r) { toast.error('연결이 끊겼어요. 다시 눌러 주세요'); return }
     const d = await r.json().catch(() => ({})) as { error?: string; undone?: { pick_number: number; player_name: string } } | undefined
     if (!r.ok) { toast.error(d?.error ?? '되돌리기 실패'); fetchState(); return }
+    revealQueueRef.current = []
     setPickReveal(null)
     toast.success(`${d?.undone?.pick_number ?? ''}픽 ${d?.undone?.player_name ?? ''} 지명을 되돌렸어요`)
     fetchState()
@@ -1246,10 +1258,7 @@ export default function DraftPortalClient({
     say('clock_10')
   }, [voiceOn, remainingSeconds, draftRow?.status, draftRow?.pick_deadline])
   // 총 라운드 = 팀당 슬롯 수. TeamPickRoster 의 expectedRounds 와 같은 식이라 두 화면 숫자가 어긋나지 않는다.
-  const totalRounds = Math.max(
-    1,
-    Math.ceil((state?.pool_size ?? state?.picks?.length ?? 1) / Math.max(1, state?.teams?.length ?? 1)),
-  )
+  const totalRounds = draftRounds(state?.pool_size ?? state?.picks?.length ?? 1, state?.teams?.length ?? 1)
 
   // 2026-12-03 운영진: 내 차례에 팀 색으로 배경을 칠하지 않는다(글자 색 맞추기가 어려웠다) — 고정 바탕
   const outerStyle = {} as const
@@ -1706,6 +1715,7 @@ export default function DraftPortalClient({
           clockPending={clockPending}
           extensionsUsed={myTeamId ? (draft.extensions_used?.[myTeamId] ?? 0) : 0}
           pickSeconds={draft.pick_seconds ?? null}
+          revealKey={pickReveal?.pickNumber ?? null}
           onExtend={extendPick}
           extending={extending}
           team={myTeam ?? null}
@@ -1737,6 +1747,7 @@ export default function DraftPortalClient({
           inGrace={false}
           graceSeconds={0}
           extensionsUsed={0}
+          revealKey={pickReveal?.pickNumber ?? null}
           onExtend={() => {}}
           extending={false}
           team={myTeam ?? null}
@@ -2080,7 +2091,7 @@ export function TeamPickRoster({ teams, picks, draftOrder, poolSize, leaders }: 
 
   // 팀당 슬롯 수 = 예상 라운드 수. 빈 칸을 미리 그려두면 "몇 명 더 뽑나"가 눈에 보인다.
   const teamCount = Math.max(1, orderedTeams.length)
-  const expectedRounds = Math.max(1, Math.ceil((poolSize ?? picks.length) / teamCount))
+  const expectedRounds = draftRounds(poolSize ?? picks.length, teamCount)
 
   return (
     <div className="mt-4 sm:mt-6 space-y-3">

@@ -76,10 +76,16 @@ export async function runAutoPick(
   let nextIndex = d.current_pick_index + 1
   let nextRound = d.current_round
   if (nextIndex >= d.draft_order.length) { nextRound++; nextIndex = 0 }
-  const isComplete = pickNumber >= pool.length
+  const lo = await attachLeftovers(sb, d, { pickNumber, roundNumber: d.current_round, nextIndex, nextRound }, pool, new Set([...picked, chosen]))
+  if (!lo.ok) {
+    await sb.from('league_draft_picks').delete().eq('draft_id', d.id).eq('pick_number', pickNumber)
+    return { ok: false, status: lo.status, error: lo.error }
+  }
+  const lastPick = lo.last ?? pickNumber
+  const isComplete = lastPick >= pool.length
   const { data: updated, error: updErr } = await sb.from('league_drafts')
     .update({
-      current_pick_index: nextIndex, current_round: isComplete ? d.current_round : nextRound, total_picks: pickNumber,
+      current_pick_index: nextIndex, current_round: isComplete ? d.current_round : nextRound, total_picks: lastPick,
       ...(isComplete
         ? { status: 'completed', completed_at: new Date().toISOString(), pick_deadline: null }
         : { pick_deadline: null }),
@@ -87,8 +93,35 @@ export async function runAutoPick(
     .eq('id', d.id).eq('total_picks', d.total_picks).eq('status', 'in_progress')
     .select().maybeSingle()
   if (updErr || !updated) {
-    await sb.from('league_draft_picks').delete().eq('draft_id', d.id).eq('pick_number', pickNumber)
+    await sb.from('league_draft_picks').delete().eq('draft_id', d.id).gte('pick_number', pickNumber)
     return { ok: false, status: updErr ? 500 : 409, error: updErr ? updErr.message : '동시 픽 충돌 — 다시 시도하세요' }
   }
   return { ok: true, pickedPlayerId: chosen, teamId, draft: updated as Record<string, unknown> }
+}
+
+/**
+ * 마지막 라운드가 팀 수보다 적게 남으면(예: 16명 · 3팀 → 6라운드에 1명) 그 라운드를 따로 열지 않고
+ * 방금 픽과 함께 남은 선수를 차례 팀에 바로 붙인다(2026-12-13 운영진 — 「6라운드까지 안 뽑힌 선수」로
+ * 보이지 않게). 라운드 번호는 마지막 온전한 라운드로 적는다 — 화면 어디에도 6R 이 나오지 않는다.
+ * 반환 = 붙인 마지막 픽 번호(없으면 null). 붙이다 실패하면 붙인 것을 지우고 오류.
+ */
+export async function attachLeftovers(
+  sb: SupabaseClient,
+  d: Pick<AutoPickDraft, 'id' | 'draft_order' | 'method'>,
+  after: { pickNumber: number; roundNumber: number; nextIndex: number; nextRound: number },
+  poolIds: string[], pickedIds: Set<string>,
+): Promise<{ ok: true; last: number | null } | { ok: false; error: string; status: number }> {
+  const left = poolIds.filter(id => !pickedIds.has(id))
+  if (after.nextIndex !== 0 || left.length === 0 || left.length >= d.draft_order.length) return { ok: true, last: null }
+  const rows = left.map((pid, k) => ({
+    draft_id: d.id, pick_number: after.pickNumber + 1 + k, round_number: after.roundNumber,
+    team_id: teamOnTurn({ draft_order: d.draft_order, method: d.method, current_round: after.nextRound, current_pick_index: k })!,
+    league_player_id: pid, picked_by_code_id: null,
+  }))
+  const { error } = await sb.from('league_draft_picks').insert(rows)
+  if (error) {
+    await sb.from('league_draft_picks').delete().eq('draft_id', d.id).gt('pick_number', after.pickNumber)
+    return { ok: false, status: error.code === '23505' ? 409 : 500, error: error.code === '23505' ? '동시 픽 충돌 — 다시 시도하세요' : error.message }
+  }
+  return { ok: true, last: rows[rows.length - 1].pick_number }
 }
