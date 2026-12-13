@@ -52,7 +52,7 @@ interface DraftRow {
   test_leaders: Record<string, string> | null
 }
 
-const DRAFT_COLS = 'id, quarter_id, status, draft_order, current_pick_index, current_round, total_picks, method, started_at, completed_at, pick_seconds, ready_state, lottery_odds, lottery_done, race_started_at, draw_started_at, draw_next_at, pick_deadline, extensions_used, is_test, test_leaders, applied_at, voice_on'
+const DRAFT_COLS = 'id, quarter_id, status, draft_order, current_pick_index, current_round, total_picks, method, started_at, completed_at, pick_seconds, ready_state, lottery_odds, lottery_done, race_started_at, draw_started_at, draw_next_at, pick_deadline, extensions_used, is_test, test_leaders, applied_at, voice_on, chat_on'
 /** 서버 자동 지명은 화면들의 자동 지명(유예 끝 +0~2초)보다 조금 늦게 — 화면이 먼저 하면 그걸로 끝난다 */
 const SERVER_AUTOPICK_EXTRA_MS = 3_000
 
@@ -81,11 +81,11 @@ async function maintain(sb: SupabaseClient, leagueId: string, d: DraftRow): Prom
 /** 화면이 다시 받아야 하는지 가르는 값 — 진행에 쓰이는 칸이 하나라도 바뀌면 달라진다 */
 function versionOf(d: DraftRow | null): string {
   if (!d) return 'none'
-  const x = d as DraftRow & { applied_at?: string | null; voice_on?: boolean | null }
+  const x = d as DraftRow & { applied_at?: string | null; voice_on?: boolean | null; chat_on?: boolean | null }
   return [
     d.id, d.status, d.total_picks, d.current_pick_index, d.current_round, d.pick_deadline ?? '',
     JSON.stringify(d.ready_state ?? {}), d.lottery_done ? 1 : 0, d.race_started_at ?? '', d.draw_started_at ?? '', (d.draw_next_at ?? []).join(','),
-    d.completed_at ?? '', x.applied_at ?? '', x.voice_on ? 1 : 0, d.pick_seconds,
+    d.completed_at ?? '', x.applied_at ?? '', x.voice_on ? 1 : 0, x.chat_on ? 1 : 0, d.pick_seconds,
     JSON.stringify(d.extensions_used ?? {}), JSON.stringify(d.lottery_odds ?? {}), JSON.stringify(d.test_leaders ?? {}),
     (d.draft_order ?? []).join(','),
   ].join('|')

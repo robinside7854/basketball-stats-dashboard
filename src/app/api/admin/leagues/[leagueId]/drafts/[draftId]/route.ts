@@ -30,7 +30,7 @@ export async function PATCH(
   if (!await isDraftSessionControllerByDraftId(req, leagueId, draftId)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const body = await req.json().catch(() => null) as
-    | { leaders?: Record<string, string | null>; pool_player_ids?: string[]; voice_on?: boolean; lottery_odds?: unknown; settings_only?: boolean }
+    | { leaders?: Record<string, string | null>; pool_player_ids?: string[]; voice_on?: boolean; chat_on?: boolean; lottery_odds?: unknown; settings_only?: boolean }
     | null
   if (!body) return NextResponse.json({ error: '본문 누락' }, { status: 400 })
 
@@ -48,6 +48,7 @@ export async function PATCH(
   if (body.settings_only) {
     const patch: Record<string, unknown> = {}
     if (typeof body.voice_on === 'boolean') patch.voice_on = body.voice_on
+    if (typeof body.chat_on === 'boolean') patch.chat_on = body.chat_on
     if ('lottery_odds' in body) {
       if (!['setup', 'ready_check', 'lottery_waiting'].includes(d.status)) {
         return NextResponse.json({ error: '추첨 확률은 추첨 전까지만 바꿀 수 있어요' }, { status: 409 })

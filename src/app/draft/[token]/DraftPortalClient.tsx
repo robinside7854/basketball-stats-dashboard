@@ -2285,12 +2285,14 @@ export function PickSecondsCard({ currentSeconds, onChange }: { currentSeconds: 
 
 
 /** 운영 패널 — 사회자 목소리 · 추첨 확률(2026-12-04 운영진: 세션을 만든 뒤에도 여기서 바꾼다) */
-export function SessionSettingsCard({ voiceOn, odds, teams, oddsLocked, onSave }: {
+export function SessionSettingsCard({ voiceOn, chatOn = false, odds, teams, oddsLocked, onSave }: {
   voiceOn: boolean
+  /** 참가자 채팅(2026-12-13 운영진 — 기본 끔) */
+  chatOn?: boolean
   odds: Record<string, number> | null
   teams: { id: string; name: string }[]
   oddsLocked: boolean
-  onSave: (p: { voice_on?: boolean; lottery_odds?: Record<string, number> | null }) => Promise<void>
+  onSave: (p: { voice_on?: boolean; chat_on?: boolean; lottery_odds?: Record<string, number> | null }) => Promise<void>
 }) {
   const [mode, setMode] = useState<'equal' | 'weighted'>(odds ? 'weighted' : 'equal')
   const [w, setW] = useState<Record<string, string>>(() => Object.fromEntries(teams.map(t => [t.id, odds?.[t.id] != null ? String(Math.round(odds[t.id] * 100)) : String(Math.round(100 / Math.max(1, teams.length)))])))
@@ -2308,6 +2310,14 @@ export function SessionSettingsCard({ voiceOn, odds, teams, oddsLocked, onSave }
         <input type="checkbox" checked={voiceOn} onChange={e => void onSave({ voice_on: e.target.checked })}
           className="w-5 h-5 shrink-0 cursor-pointer accent-[var(--mm-yellow-strong)]" />
         <span className="text-base font-bold text-[var(--mm-ink)] break-keep">AI 사회자 목소리</span>
+      </label>
+      <label className="flex items-center gap-3 min-h-11 cursor-pointer">
+        <input type="checkbox" checked={chatOn} onChange={e => void onSave({ chat_on: e.target.checked })}
+          className="w-5 h-5 shrink-0 cursor-pointer accent-[var(--mm-yellow-strong)]" />
+        <span className="min-w-0">
+          <span className="block text-base font-bold text-[var(--mm-ink)] break-keep">참가자 채팅</span>
+          <span className="block text-sm text-[var(--mm-ink-soft)] break-keep">끄면 PC 오른쪽에 팀별 픽.</span>
+        </span>
       </label>
       <div className="space-y-2">
         <p className="text-base font-bold text-[var(--mm-ink)] break-keep">추첨 확률</p>
