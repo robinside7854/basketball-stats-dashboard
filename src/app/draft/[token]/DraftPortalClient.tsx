@@ -1182,7 +1182,7 @@ export default function DraftPortalClient({
   const poolKey = (state?.available_players ?? []).map(p => p.id).join(',')
   useEffect(() => {
     if (!voiceOn || liveStatus !== 'in_progress') return
-    prefetchVoice([...(state?.teams ?? []).map(t => `team_${t.id}`), ...poolKey.split(',').filter(Boolean).map(id => `player_${id}`), 'auto_pick', 'pick_made'])
+    prefetchVoice([...(state?.teams ?? []).map(t => teamClip(t.id, t.name)).filter((x): x is string => !!x), ...poolKey.split(',').filter(Boolean).map(id => `player_${id}`), 'auto_pick', 'pick_made'])
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [voiceOn, liveStatus, poolKey])
   const voicePrevRef = useRef<{ id: string; status: string; race: string | null; draw: string | null; next: number; deadline: string | null; picks: number; round: number; clockKey: string | null } | null>(null)

@@ -246,5 +246,13 @@
   {
     "id": "player_a4fac217-ef5a-4fec-b7e0-ea1382642238",
     "say": "홍상진 선수를 지명했습니다!"
+  },
+  {
+    "id": "team_goodmorning",
+    "say": "굿모닝 팀은,"
+  },
+  {
+    "id": "team_allstar",
+    "say": "올스타 팀은,"
   }
 ]

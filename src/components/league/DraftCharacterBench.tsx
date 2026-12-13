@@ -108,6 +108,7 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
 
   // 「지금 지명」 띠(2026-12-12 운영진 — 다 같이 보는 화면에서 누가 고르는지 · 남은 시간이 작았다)
   const showClock = !completed && !!curTeam && !celebrating
+  const focus = showClock
   const urgent = secondsLeft != null && !inGrace && secondsLeft <= 10
   const frac = secondsLeft != null && totalSeconds ? Math.max(0, Math.min(1, secondsLeft / totalSeconds)) : inGrace ? 0 : 1
   const leaderName = curTeam ? leaderNames?.[curTeam.id] ?? null : null
@@ -144,29 +145,54 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
       )}
       {/* 무대 — 그림 비율 그대로(잘리지 않게) */}
       <div className="relative w-full" style={{ aspectRatio: '1000 / 576', containerType: 'inline-size' }}>
+        {/* 클로즈업 때 배경·전광판을 같이 살짝 당긴다(전광판이 그림 화면 자리에서 어긋나지 않게 한 겹으로) */}
+        <div className="absolute inset-0 transition-transform duration-700 ease-out motion-reduce:transition-none"
+          style={{ transform: focus ? 'scale(1.1)' : 'none', transformOrigin: '50% 60%' }}>
         <div aria-hidden className="absolute inset-0"
-          style={{ backgroundImage: `url(${ART}/studio-clean.png)`, backgroundSize: '100% 100%', filter: 'brightness(.8)' }} />
-        {/* 전광판 — 그림의 흰 화면 자리(1000×576 기준 x 235~478 · y 190~358) */}
-        {(curTeam || completed) && (
-          <div className="absolute flex flex-col items-center justify-center text-center rounded-[2px] bg-[#0b1220] border-2 border-[#1f2a44] leading-none"
-            style={{ left: '23.5%', top: '33%', width: '24.3%', height: '29%', containerType: 'inline-size' }}>
-            {completed ? (
-              <p className="font-black text-[#ffd23f] whitespace-nowrap" style={{ fontSize: 'max(12px, 13cqw)' }}>드래프트 끝</p>
-            ) : curTeam && (
-              <>
-                <p className="font-black whitespace-nowrap" style={{ fontSize: 'max(12px, 11cqw)', color: teamAccentOnDark(curTeam.color), fontFamily: DRAFT_TEAM_FONT, fontWeight: 400 }}>{curTeam.name}</p>
-                <p className="font-black tabular-nums whitespace-nowrap text-[#ffd23f] my-[3%]" style={{ fontSize: 'max(18px, 28cqw)' }}>
-                  {inGrace ? '시간 끝' : secondsLeft != null ? `${secondsLeft}` : '—'}
-                </p>
-                {round != null && pickNo != null && (
-                  <p className="font-bold whitespace-nowrap text-[#d1d5db]" style={{ fontSize: 'max(12px, 9cqw)' }}>{round}R · {pickNo}픽</p>
-                )}
-              </>
+            style={{ backgroundImage: `url(${ART}/studio-clean.png)`, backgroundSize: '100% 100%', filter: 'brightness(.8)' }} />
+          {/* 전광판 — 그림의 흰 화면 자리(1000×576 기준 x 235~478 · y 190~358) */}
+          {(curTeam || completed) && (
+            <div className="absolute flex flex-col items-center justify-center text-center rounded-[2px] bg-[#0b1220] border-2 border-[#1f2a44] leading-none"
+              style={{ left: '23.5%', top: '33%', width: '24.3%', height: '29%', containerType: 'inline-size' }}>
+              {completed ? (
+                <p className="font-black text-[#ffd23f] whitespace-nowrap" style={{ fontSize: 'max(12px, 13cqw)' }}>드래프트 끝</p>
+              ) : curTeam && (
+                <>
+                  <p className="font-black whitespace-nowrap" style={{ fontSize: 'max(12px, 11cqw)', color: teamAccentOnDark(curTeam.color), fontFamily: DRAFT_TEAM_FONT, fontWeight: 400 }}>{curTeam.name}</p>
+                  <p className="font-black tabular-nums whitespace-nowrap text-[#ffd23f] my-[3%]" style={{ fontSize: 'max(18px, 28cqw)' }}>
+                    {inGrace ? '시간 끝' : secondsLeft != null ? `${secondsLeft}` : '—'}
+                  </p>
+                  {round != null && pickNo != null && (
+                    <p className="font-bold whitespace-nowrap text-[#d1d5db]" style={{ fontSize: 'max(12px, 9cqw)' }}>{round}R · {pickNo}픽</p>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </div>
+        {/* 지명 고민 중 = 그 팀장만 크게 클로즈업(2026-12-13 운영진) — 다른 팀장·총무·현수막은 숨긴다.
+            지명이 들어오면(환호) 다시 무대 전체로 돌아간다. */}
+        {focus && curTeam && (
+          <div key={curTeam.id} className="db-zoom absolute inset-0 pointer-events-none">
+            <div className="absolute top-[1%] h-[19%]" style={{ left: '51%', width: '42%' }}>
+              <TeamBanner name={curTeam.name} color={curTeam.banner_color ?? curTeam.color} />
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img aria-hidden src={`${ART}/spotlight.png`} alt=""
+              className="absolute bottom-0 h-[92%] w-auto max-w-none -translate-x-1/2"
+              style={{ left: '72%', imageRendering: 'pixelated', opacity: 0.7 }} />
+            <div className="absolute bottom-0 h-[80%] aspect-square -translate-x-1/2" style={{ left: '72%' }}>
+              <Sprite src={leaderArt(leaderIds[curTeam.id], Math.max(0, teams.findIndex(x => x.id === curTeam.id)), 'think')}
+                pick={n => pingpong(Math.floor(t / 85), 0, n - 1)} />
+            </div>
+            {leaderName && (
+              <span className="absolute bottom-[2%] -translate-x-1/2 px-2.5 py-0.5 rounded-md bg-[#ffd23f] text-[#111] font-black whitespace-nowrap"
+                style={{ left: '72%', fontSize: 'clamp(12px, 2.8cqw, 26px)' }}>팀장 {leaderName} · 고민 중</span>
             )}
           </div>
         )}
         {/* 팀장 · 현수막 · 총무 */}
-        <div className="absolute inset-0 grid" style={{ gridTemplateColumns: cols }}>
+        <div className={`absolute inset-0 grid ${focus ? 'invisible' : ''}`} style={{ gridTemplateColumns: cols }}>
           {teams.map((tm, i) => {
             const onClock = !completed && tm.id === currentTeamId && !celebrating
             const mine = celebrating && celebrate?.teamId === tm.id
@@ -256,9 +282,9 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
                     </Fragment>
                   )
                 })}
-                {/* 줄 끝 = 라운드 · 방향 */}
+                {/* 줄 끝 = 라운드(옆 화살표는 2026-12-13 운영진 「헷갈린다」로 뺐다) */}
                 <div className={`flex items-center justify-center gap-0.5 text-[12px] font-black whitespace-nowrap ${rowLive ? 'text-[#ffd23f]' : 'text-[#a3866a]'}`}>
-                  {!hideOrder && <>{reverse && <ChevronLeft size={12} strokeWidth={3} aria-hidden />}{r + 1}R{!reverse && <ChevronRight size={12} strokeWidth={3} aria-hidden />}</>}
+                  {!hideOrder && `${r + 1}R`}
                 </div>
               </Fragment>
             )
@@ -267,6 +293,9 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
       </div>
       <style jsx>{`
         .db-card { animation: db-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+        .db-zoom { animation: db-zoom 700ms ease-out both; transform-origin: 72% 100%; }
+        @keyframes db-zoom { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
+        @media (prefers-reduced-motion: reduce) { .db-zoom { animation: none; } }
         @keyframes db-in { from { opacity: 0; transform: translateY(-10px) scale(.96); } to { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .db-card { animation: none; } }
       `}</style>

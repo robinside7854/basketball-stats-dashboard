@@ -3,7 +3,6 @@ import { DRAFT_TEAM_FONT } from '@/lib/league/teamShortName'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Sprite, pingpong } from './draftShowArt'
 import type { DraftPlayerBrief } from './DraftPickReveal'
 
 import { X, Clock, AlertTriangle, Crown, ChevronDown, ChevronUp, ChevronsUpDown } from 'lucide-react'
@@ -221,17 +220,6 @@ export default function DraftPickModal({
               {roundNumber != null && pickInRound != null && (
                 <p className="text-xs sm:text-sm font-bold text-[#d1d5db] whitespace-nowrap"><span className="sm:hidden">{roundNumber}R · {pickInRound}번째</span><span className="hidden sm:inline">{roundNumber}라운드 {pickInRound}번째</span></p>
               )}
-              {!viewOnly && <button
-                type="button"
-                onClick={onExtend}
-                // 시계 시작 전 연장은 서버가 409 로 막는다 — 누를 수 있게 두면 실패 토스트만 뜬다
-                // 시간 초과 뒤 유예 10초에도 쓸 수 있다(2026-12-06 운영진) — 지금부터 15초가 붙는다
-                disabled={extLeft === 0 || extending || clockPending}
-                className="mm-press min-h-11 px-2.5 inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded-[var(--mm-radius-ctl)] bg-[#1f2937] text-[#ffffff] border border-[#4b5563] text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)]"
-                aria-label={`픽 시간 ${EXTENSION_SECONDS}초 연장, ${extLeft}회 남음`}
-              >
-                <Clock size={14} aria-hidden />+{EXTENSION_SECONDS}초<span className="tabular-nums whitespace-nowrap font-normal">· {extLeft}회</span>
-              </button>}
             </div>
           </div>
         </div>
@@ -246,35 +234,12 @@ export default function DraftPickModal({
         </button>
       </div>
 
-      {/* (b) 내 팀 지금까지 — 사진으로(2026-12-06 운영진 「글자만이라 안 보인다」). 팀장 → 뽑은 순서 → 남은 빈 자리.
-          폰·태블릿은 전광판 아래 한 줄, PC 는 아래쪽 빈 자리(왼쪽 아래)에 크게. */}
-      <div className="shrink-0 lg:hidden px-1 py-2 border-b border-[var(--mm-rule)] flex items-end gap-2">
-        <div className="flex-1 min-w-0">
-          <MyTeamStrip teamColor={team?.banner_color ?? null} captainName={captainName} captainPhoto={captainPhoto} myPicks={myPicks} totalRounds={totalRounds} size="sm" />
-        </div>
-        {/* 폰·태블릿 = 총무를 목록 위에 겹치지 않고 내 팀 줄 오른쪽에 작게(2026-12-12 운영진 「선수 이름을 가린다」) */}
-        {roundNumber != null && pickInRound != null && (() => {
-          const hint = !viewOnly && !clockPending && (inGrace || (remainingSeconds != null && remainingSeconds <= 10)) && extLeft > 0
-          return (
-            <div aria-live="polite" className="shrink-0 flex items-end gap-1">
-              <div key={hint ? 'hint' : 'pick'} className={`mb-6 rounded-lg px-2 py-1 text-xs font-black whitespace-nowrap ${hint ? 'bg-[var(--mm-yellow)] text-[var(--mm-black)]' : 'bg-[var(--mm-black)] text-[#ffffff]'}`}>
-                {hint ? `+${EXTENSION_SECONDS}초 · ${extLeft}회` : `${roundNumber}R ${pickInRound}번째`}
-              </div>
-              <div className="w-20 h-20"><HostTalk /></div>
-            </div>
-          )
-        })()}
-      </div>
-      <div className="hidden lg:block pointer-events-none absolute left-3 bottom-3 z-[1] max-w-[calc(100%-22rem)] rounded-xl bg-[var(--mm-panel)]/95 border border-[var(--mm-rule)] px-3 py-2" style={{ marginBottom: 'env(safe-area-inset-bottom)', boxShadow: 'var(--mm-shadow-md)' }}>
-        <MyTeamStrip teamColor={team?.banner_color ?? null} captainName={captainName} captainPhoto={captainPhoto} myPicks={myPicks} totalRounds={totalRounds} size="lg" />
-      </div>
-
       {/* (c) 포지션 그룹별 선수 목록 — 1280 에서는 전체가 한 화면. 390 에서는 이 영역만 스크롤한다
           (헤더·내 팀은 고정이라 남은 시간은 절대 사라지지 않는다).
           모바일은 **세로 스택**이다: 390px 을 3열로 쪼개면 한 칸이 약 120px 이라
           「홍길동 픽 확정」 인라인 버튼이 두 줄로 접히고 이름도 잘린다(실측). 그룹이 3개뿐이라
           스택해도 스크롤이 길지 않다. sm 이상부터 그룹 수만큼 열을 세운다. */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-1 pb-8 lg:pb-80">
+      <div className="flex-1 min-h-0 overflow-y-auto px-1 pb-2">
         {/* 길게 누르기는 폰의 글자 고르기와 겹쳐 뺐다(2026-12-04 운영진) — 기록은 「남은 선수 보기」에서 눌러 본다 */}
         <p className="lg:hidden pt-2 pb-1 text-sm font-bold text-[var(--mm-muted)] break-keep">{viewOnly ? '선수를 누르면 시즌 기록·순위.' : '시즌 기록은 「남은 선수 보기」에서.'}</p>
         {groups.length === 0 ? (
@@ -400,23 +365,35 @@ export default function DraftPickModal({
         )}
       </div>
 
-      {/* 총무 안내 — 오른쪽 아래 빈 자리에 김민수 총무 + 말풍선(2026-12-04 운영진). 누름은 통과
-          10초 남으면 「+15초」 연장을 소개한다(남은 횟수가 있을 때) */}
-      {roundNumber != null && pickInRound != null && (() => {
-        const hint = !viewOnly && !clockPending && (inGrace || (remainingSeconds != null && remainingSeconds <= 10)) && extLeft > 0
-        return (
-          <div aria-live="polite" className="hidden lg:flex pointer-events-none absolute right-2 bottom-2 flex-col items-end" style={{ marginBottom: 'env(safe-area-inset-bottom)' }}>
-            <div key={hint ? 'hint' : 'pick'} className={`relative mr-10 rounded-xl px-3 py-1.5 text-sm font-black whitespace-nowrap ${hint ? 'bg-[var(--mm-yellow)] text-[var(--mm-black)]' : 'bg-[var(--mm-black)] text-[#ffffff]'}`}>
-              {hint ? <>
-                <p>시간이 모자라면 「+{EXTENSION_SECONDS}초」!</p>
-                <p className="text-xs font-bold">남은 연장 {extLeft}회</p>
-              </> : <p>{roundNumber}라운드 {pickInRound}번째 픽{viewOnly ? '' : '!'}</p>}
-              <span aria-hidden className={`absolute right-6 -bottom-1.5 w-3 h-3 rotate-45 ${hint ? 'bg-[var(--mm-yellow)]' : 'bg-[var(--mm-black)]'}`} />
-            </div>
-            <div className="w-48 h-48 -mt-4"><HostTalk /></div>
-          </div>
-        )
-      })()}
+      {/* (b) 아래 줄 — 내 팀(팀장 → 뽑은 순서) + 오른쪽 아래 시간 연장(2026-12-13 운영진).
+          목록 위에 겹쳐 띄우지 않고 따로 된 줄이라 선수 목록이 가려지거나 스크롤이 생기지 않는다.
+          총무 캐릭터·말풍선은 뺐다(같은 날 운영진). */}
+      <div className="shrink-0 border-t border-[var(--mm-rule)] px-1 pt-2 flex items-end gap-2">
+        <div className="flex-1 min-w-0">
+          <div className="lg:hidden"><MyTeamStrip teamColor={team?.banner_color ?? null} captainName={captainName} captainPhoto={captainPhoto} myPicks={myPicks} totalRounds={totalRounds} size="sm" /></div>
+          <div className="hidden lg:block"><MyTeamStrip teamColor={team?.banner_color ?? null} captainName={captainName} captainPhoto={captainPhoto} myPicks={myPicks} totalRounds={totalRounds} size="lg" /></div>
+        </div>
+        {!viewOnly && (
+          <button
+            type="button"
+            onClick={onExtend}
+            // 시계 시작 전 연장은 서버가 409 로 막는다 · 시간 초과 뒤 유예 10초에도 쓸 수 있다(2026-12-06 운영진)
+            disabled={extLeft === 0 || extending || clockPending}
+            className={`mm-press shrink-0 min-w-16 min-h-16 lg:min-w-20 lg:min-h-20 px-1 inline-flex flex-col items-center justify-center gap-0.5 rounded-[var(--mm-radius-ctl)] border-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] ${
+              !clockPending && extLeft > 0 && (inGrace || (remainingSeconds != null && remainingSeconds <= 10))
+                ? 'bg-[var(--mm-yellow)] border-[var(--mm-yellow-strong)] text-[var(--mm-black)]'
+                : 'bg-[#0b0f17] border-[#3b3f4a] text-[#ffffff]'
+            }`}
+            aria-label={`픽 시간 ${EXTENSION_SECONDS}초 연장, ${extLeft}회 남음`}
+          >
+            <span className="relative inline-flex">
+              <Clock className="w-7 h-7 lg:w-9 lg:h-9" aria-hidden />
+              <span aria-hidden className="absolute -top-2 -right-3 min-w-6 h-6 px-1 rounded-full bg-[#ef4444] text-[#ffffff] text-[12px] font-black tabular-nums inline-flex items-center justify-center ring-2 ring-[#ffffff]">{extLeft}</span>
+            </span>
+            <span className="text-sm lg:text-base font-black tabular-nums whitespace-nowrap leading-none">+{EXTENSION_SECONDS}s</span>
+          </button>
+        )}
+      </div>
 
       {/* 지명 확인 — 되돌릴 수 없는 액션이므로 팀·포지션을 다시 읽히고 한 번 더 받는다.
           Esc·배경 탭은 취소(ConfirmModal 이 이미 둘 다 처리한다). */}
@@ -524,16 +501,6 @@ function PlayerPhoto({ url, name, className = '' }: { url?: string | null; name:
     // eslint-disable-next-line @next/next/no-img-element
     ? <img src={url} alt="" loading="lazy" className={`${className} rounded-full object-cover bg-[var(--mm-panel-alt)]`} />
     : <span aria-hidden className={`${className} rounded-full bg-[var(--mm-panel-alt)] text-[var(--mm-muted)] font-black flex items-center justify-center`}>{name.slice(0, 1)}</span>
-}
-/** 말하는 총무(그림 띠 왕복) */
-function HostTalk() {
-  const [t, setT] = useState(0)
-  useEffect(() => {
-    // 동작 줄이기 기기는 그림을 멈춘다(2026-12-04 5단계)
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    const id = window.setInterval(() => setT(x => x + 1), 110); return () => window.clearInterval(id)
-  }, [])
-  return <Sprite src="host-talk" pick={n => pingpong(t, 0, n - 1)} />
 }
 
 type SeasonLine = { gp: number; pts: number; reb: number; ast: number; stl: number; blk: number; tov: number; fgm: number; fga: number; fg3m: number; fg3a: number }

@@ -132,12 +132,17 @@ export function sayLater(ms: number, ...ids: (string | null | undefined)[]) {
   window.setTimeout(() => say(...ids), ms)
 }
 
-/** 팀 멘트는 그 팀 이름으로 녹음돼 있다 — 화면의 팀 이름이 녹음과 다르면(분기마다 이름이 바뀐다) 말하지 않는다 */
-export const RECORDED_TEAM_NAMES: Record<string, string> = {
-  '0f739dff-4298-4c6a-b36c-646557634b9e': '챗지피지기',
-  '75140c73-204c-47ee-9930-c69d56b20186': '락다운',
-  'b31ea3b1-c422-4cff-a188-4bb5587d7470': '빅현욱',
+/** 팀 멘트는 그 팀 「이름」으로 녹음돼 있다 — 분기마다 이름이 바뀌므로 팀 id 가 아니라 화면 이름으로 고른다.
+ *  (2026-12-13) 27.1Q 이름 굿모닝·올스타 추가 — 파일이 아직 없으면 그 조각만 건너뛴다(lines.json 에 문장 있음).
+ *  드래프트 화면은 짧은 이름(챗지피)을 쓰므로 짧은 이름도 같은 녹음에 잇는다. */
+export const TEAM_NAME_CLIPS: Record<string, string> = {
+  챗지피지기: 'team_0f739dff-4298-4c6a-b36c-646557634b9e',
+  챗지피: 'team_0f739dff-4298-4c6a-b36c-646557634b9e',
+  락다운: 'team_75140c73-204c-47ee-9930-c69d56b20186',
+  빅현욱: 'team_b31ea3b1-c422-4cff-a188-4bb5587d7470',
+  굿모닝: 'team_goodmorning',
+  올스타: 'team_allstar',
 }
-export function teamClip(teamId: string, shownName: string | null | undefined): string | null {
-  return RECORDED_TEAM_NAMES[teamId] && RECORDED_TEAM_NAMES[teamId] === shownName ? `team_${teamId}` : null
+export function teamClip(_teamId: string, shownName: string | null | undefined): string | null {
+  return (shownName && TEAM_NAME_CLIPS[shownName.trim()]) || null
 }
