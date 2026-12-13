@@ -2251,7 +2251,8 @@ export function PickSecondsCard({ currentSeconds, onChange }: { currentSeconds: 
       <p className="text-[var(--mm-ink)] text-base font-bold flex items-center gap-2">
         <Timer size={16} /> 픽 시간 (초)
       </p>
-      <p className="text-sm text-[var(--mm-ink-soft)] leading-relaxed">팀장들과 채팅 합의 후 변경. 기본은 다음 픽부터 적용.</p>
+      <p className="text-sm text-[var(--mm-ink-soft)] leading-relaxed break-keep">팀장들과 합의 후 변경.</p>
+      <p className="text-sm text-[var(--mm-ink-soft)] leading-relaxed break-keep">기본은 다음 픽부터 적용.</p>
       <div className="flex gap-2">
         <Input
           type="number"
@@ -2274,7 +2275,7 @@ export function PickSecondsCard({ currentSeconds, onChange }: { currentSeconds: 
           onChange={e => setApplyNow(e.target.checked)}
           className="w-4 h-4 rounded border-[var(--mm-rule)] bg-[var(--mm-panel)] cursor-pointer accent-[var(--mm-yellow-strong)]"
         />
-        <span>현재 픽에도 즉시 적용 (마감 시각 재계산)</span>
+        <span className="break-keep">지금 픽에도 바로 적용</span>
       </label>
     </div>
   )

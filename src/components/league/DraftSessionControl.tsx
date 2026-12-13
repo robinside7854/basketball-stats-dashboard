@@ -552,7 +552,10 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
           })}
         </div>
         {players.length === 0 && (
-          <p className="text-sm text-[var(--mm-yellow-strong)] mt-2 leading-relaxed">등록된 리그 선수가 없습니다. 선수단(로스터) 페이지에서 선수를 먼저 등록하세요.</p>
+          <div className="mt-2">
+            <p className="text-sm text-[var(--mm-yellow-strong)] leading-relaxed break-keep">등록된 선수 없음.</p>
+            <p className="text-sm text-[var(--mm-yellow-strong)] leading-relaxed break-keep">명단 탭에서 먼저 등록.</p>
+          </div>
         )}
       </div>
     </div>
@@ -616,7 +619,8 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
       <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-4 sm:p-5 space-y-5">
         <div>
           <h3 className="font-black text-[var(--mm-ink)] text-lg sm:text-xl mb-1.5">드래프트 세션 생성</h3>
-          <p className="text-sm text-[var(--mm-ink-soft)] leading-relaxed">팀장(단장)을 지정하고 드래프트 참여 선수를 선별하세요. 픽 순서는 추첨 · 스네이크 방식.</p>
+          <p className="text-sm text-[var(--mm-ink-soft)] leading-relaxed break-keep">팀장과 참여 선수 고르기.</p>
+          <p className="text-sm text-[var(--mm-ink-soft)] leading-relaxed break-keep">픽 순서 = 추첨 · 스네이크.</p>
         </div>
         {editorBlock}
 
@@ -632,10 +636,11 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
             />
             <span className="min-w-0">
               <span className="block text-base font-bold text-[var(--mm-ink)] break-keep">
-                테스트 세션 — 리그에 반영하지 않음 (리허설용)
+                테스트 세션 · 리허설용
               </span>
               <span className="block text-sm text-[var(--mm-ink-soft)] leading-relaxed mt-1 break-keep">
-                픽·추첨·채팅은 그대로 진행되지만 분기 소속과 팀장은 기록되지 않습니다. 끝나면 세션을 삭제하세요.
+                <span className="block">리그에 반영 안 됨.</span>
+                <span className="block">끝나면 세션 삭제.</span>
               </span>
             </span>
           </label>

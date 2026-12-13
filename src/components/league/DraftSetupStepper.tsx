@@ -6,7 +6,7 @@
 //   · 링크 칸을 없앴다 — 모두 같은 드래프트 탭에서 진행한다(옛 /draft/<token> 은 이 탭으로 보낸다).
 // 끝난 칸은 한 줄로 접고 지금 할 칸만 연다.
 
-import { useState, useEffect, useCallback, type ReactNode } from 'react'
+import { Fragment, useState, useEffect, useCallback, type ReactNode } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 import DraftSessionControl from './DraftSessionControl'
 import NextQuarterButton from './NextQuarterButton'
@@ -75,7 +75,8 @@ export default function DraftSetupStepper({
   const summary: Record<StepId, string> = {
     1: quarterLabel ? `${quarterLabel} 선택됨` : '분기를 고르세요',
     2: hasSession === null ? '확인 중' : hasSession ? '세션 준비됨' : '세션 없음',
-    3: '사회자 목소리 · 추첨 확률 · 픽 시간',
+    // 좁은 왼쪽 칸에서도 한 줄(2026-12-13 — 「픽 / 시간」으로 꺾였다) · 항목 가운데서는 안 꺾이게 그릴 때 덩어리로 묶는다
+    3: '목소리 · 채팅 · 확률 · 픽 시간',
   }
   const lockedNote = <p className="text-sm text-[var(--mm-ink-soft)] break-keep">진행 중에는 바꿀 수 없어요.</p>
 
@@ -138,7 +139,7 @@ export default function DraftSetupStepper({
               <StepBadge n={s.id} done={done[s.id]} current={isCurrent} />
               <span className="min-w-0 flex-1">
                 <span className="block text-base font-bold text-[var(--mm-ink)]">{s.title}</span>
-                <span className="block text-sm text-[var(--mm-ink-soft)] truncate">{summary[s.id]}</span>
+                <span className="block text-sm text-[var(--mm-ink-soft)]"><Summary text={summary[s.id]} /></span>
               </span>
             </button>
           )
@@ -163,7 +164,7 @@ export default function DraftSetupStepper({
                   <span className="min-w-0 flex-1">
                     <span className="block text-base font-bold text-[var(--mm-ink)]">{s.title}</span>
                     {!isOpen && (
-                      <span className="block text-sm text-[var(--mm-ink-soft)] truncate">{summary[s.id]}</span>
+                      <span className="block text-sm text-[var(--mm-ink-soft)]"><Summary text={summary[s.id]} /></span>
                     )}
                   </span>
                   <span className="shrink-0 flex items-center gap-1.5 text-sm font-bold text-[var(--mm-ink-soft)]">
@@ -179,6 +180,12 @@ export default function DraftSetupStepper({
       </div>
     </div>
   )
+}
+
+/** 요약 글 — 「·」 사이 항목은 한 덩어리(항목 가운데서 꺾이지 않게) */
+function Summary({ text }: { text: string }) {
+  const parts = text.split(' · ')
+  return <>{parts.map((p, i) => <Fragment key={i}>{i > 0 && ' · '}<span className="whitespace-nowrap">{p}</span></Fragment>)}</>
 }
 
 /** 단계 번호 원형 배지 — 끝난 칸은 체크, 지금 칸은 노랑, 나머지는 회색. 색만으로 구분하지 않는다. */

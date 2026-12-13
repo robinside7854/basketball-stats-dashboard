@@ -155,7 +155,8 @@ export default function LeagueDraftPage() {
                     {/* 참가 링크 — 테스트·실전 모두. 받은 사람은 로그인하면 팀장 = 단장, 어드민 = 총무로 들어온다(2026-12-04 운영진) */}
                     <div className="border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel-alt)] p-3 space-y-2">
                       <p className="text-sm text-[color:var(--mm-ink-soft)] break-keep">팀장·운영진에게 보낼 링크.</p>
-                      <p className="text-sm text-[color:var(--mm-ink-soft)] break-keep">로그인하면 팀장은 자기 팀으로, 운영진은 총무로 들어와요.</p>
+                      <p className="text-sm text-[color:var(--mm-ink-soft)] break-keep">팀장은 로그인하면 자기 팀으로.</p>
+                      <p className="text-sm text-[color:var(--mm-ink-soft)] break-keep">운영진은 총무로 입장.</p>
                       <button onClick={() => {
                         const url = `${window.location.origin}/league/${orgSlug}/${leagueId}/draft?q=${qid}`
                         void navigator.clipboard.writeText(url).then(() => toast.success('링크 복사됨'), () => toast.error('복사 실패 · ' + url))
