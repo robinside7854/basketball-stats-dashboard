@@ -19,56 +19,58 @@ export type DailyLogRow = {
 export type VsTeamRow = { id: string; name: string; color: string; games: number; wins: number; losses: number; draws: number; days: number; pts: number; reb: number; ast: number; stl: number; blk: number; tov: number; fgm: number; fga: number }
 
 /** 상대팀별 전적(2026-12-13 운영진 「내가 어느 팀에 강하고 약한지」) — 고른 기간(분기 칩) 안 마감된 정규전.
- *  (같은 날 2차 운영진) 강함·약함 표시 없음(승률만으로 못 가린다) · 카드 모양 통일(이름 / 전적 / 기록 칸 한 줄) ·
- *  기록 = 하루 평균(그 상대와 붙은 날 수로 나눔) 득점·리바·어시·스틸·블록·턴오버 + 야투율. 많이 만난 상대부터. */
-export function DailyByTeam({ rows, vs = [], hrefOf, onNavigate }: { rows: DailyLogRow[]; vs?: VsTeamRow[]; hrefOf?: (date: string) => string; onNavigate?: () => void }) {
+ *  (2차) 강함·약함 표시 없음(승률만으로 못 가린다) · 카드 모양 통일(이름 / 전적 / 기록 칸 한 줄) ·
+ *  기록 = 하루 평균(그 상대와 붙은 날 수로 나눔) 득점·리바·어시·스틸·블록·턴오버 + 야투율. 많이 만난 상대부터.
+ *  (3차) 자리 = 요약 탭 · 카드 줄은 가로로 밀어 넘긴다(운영진 요청 — 가로 밀기 금지 규칙의 예외). */
+export function VsTeamsStrip({ vs = [] }: { vs?: VsTeamRow[] }) {
   const list = [...vs].filter(t => t.games > 0).sort((a, b) => b.games - a.games || a.name.localeCompare(b.name))
-  const myTeams = new Set(rows.map(r => (r.team ? `${r.team.id}::${r.team.name}` : '')).filter(Boolean))
   const avg = (v: number, n: number) => (n > 0 ? (v / n).toFixed(1) : '0.0')
+  if (list.length === 0) return null
   return (
-    <>
-      {list.length > 0 && (
-        <div className="px-5 pt-4">
-          <div className="flex items-baseline justify-between gap-2 mb-2">
-            <p className="t-label font-black" style={{ color: 'var(--mm-yellow-strong)' }}>상대팀별 전적</p>
-            <p className="text-[12px] font-semibold break-keep" style={{ color: 'var(--mm-muted)' }}>기록은 하루 평균</p>
-          </div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {list.map(t => {
-              const rate = t.wins + t.losses > 0 ? `${Math.round(t.wins / (t.wins + t.losses) * 100)}%` : '—'
-              const cells: [string, string][] = [
-                ['득점', avg(t.pts, t.days)], ['리바', avg(t.reb, t.days)], ['어시', avg(t.ast, t.days)],
-                ['스틸', avg(t.stl, t.days)], ['블록', avg(t.blk, t.days)], ['턴오버', avg(t.tov, t.days)],
-                ['야투율', t.fga > 0 ? `${Math.round(t.fgm / t.fga * 100)}%` : '—'],
-              ]
-              return (
-                <div key={`${t.id}::${t.name}`} className="flex flex-col gap-2 px-3 py-2.5 rounded-[var(--mm-radius-ctl)]"
-                  style={{ background: 'var(--mm-panel-alt)', boxShadow: 'inset 0 0 0 1px var(--mm-rule)' }}>
-                  <span className="flex items-center gap-2">
-                    <Jersey color={t.color} />
-                    <span className="font-bold text-sm whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>vs {t.name}</span>
-                    <span className="ml-auto text-xs font-semibold tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{t.days}일 · {t.games}경기</span>
+    <section className="mt-4" aria-label="상대팀별 전적">
+      <div className="flex items-baseline justify-between gap-2 mb-2">
+        <p className="t-label font-black" style={{ color: 'var(--mm-yellow-strong)' }}>상대팀별 전적</p>
+        <p className="text-[12px] font-semibold break-keep" style={{ color: 'var(--mm-muted)' }}>기록은 하루 평균{list.length > 1 ? ' · 옆으로 넘겨 보기' : ''}</p>
+      </div>
+      <div className="-mx-4 sm:-mx-5 px-4 sm:px-5 flex gap-2 overflow-x-auto snap-x snap-mandatory scroll-px-4 sm:scroll-px-5 pb-2" tabIndex={0} role="region" aria-label="상대팀 카드 — 옆으로 넘겨 보기">
+        {list.map(t => {
+          const rate = t.wins + t.losses > 0 ? `${Math.round(t.wins / (t.wins + t.losses) * 100)}%` : '—'
+          const cells: [string, string][] = [
+            ['득점', avg(t.pts, t.days)], ['리바', avg(t.reb, t.days)], ['어시', avg(t.ast, t.days)],
+            ['스틸', avg(t.stl, t.days)], ['블록', avg(t.blk, t.days)], ['턴오버', avg(t.tov, t.days)],
+            ['야투율', t.fga > 0 ? `${Math.round(t.fgm / t.fga * 100)}%` : '—'],
+          ]
+          return (
+            <div key={`${t.id}::${t.name}`} className="snap-start shrink-0 w-[19rem] max-w-[calc(100vw-4rem)] flex flex-col gap-2 px-3 py-2.5 rounded-[var(--mm-radius-ctl)]"
+              style={{ background: 'var(--mm-panel-alt)', boxShadow: 'inset 0 0 0 1px var(--mm-rule)' }}>
+              <span className="flex items-center gap-2">
+                <Jersey color={t.color} />
+                <span className="font-bold text-sm whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>vs {t.name}</span>
+                <span className="ml-auto text-xs font-semibold tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{t.days}일 · {t.games}경기</span>
+              </span>
+              <span className="text-xs font-bold tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
+                {t.wins}승 {t.losses}패 {t.draws}무 · 승률 {rate}
+              </span>
+              <span className="grid grid-cols-7 gap-0.5 pt-2" style={{ borderTop: '1px solid var(--mm-rule)' }}>
+                {cells.map(([label, v]) => (
+                  <span key={label} className="flex flex-col items-center">
+                    <span className="text-[12px] font-semibold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{label}</span>
+                    <b className="text-sm tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{v}</b>
                   </span>
-                  <span className="text-xs font-bold tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
-                    {t.wins}승 {t.losses}패 {t.draws}무 · 승률 {rate}
-                  </span>
-                  <span className="grid grid-cols-7 gap-0.5 pt-2" style={{ borderTop: '1px solid var(--mm-rule)' }}>
-                    {cells.map(([label, v]) => (
-                      <span key={label} className="flex flex-col items-center">
-                        <span className="text-[12px] font-semibold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{label}</span>
-                        <b className="text-sm tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{v}</b>
-                      </span>
-                    ))}
-                  </span>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      )}
-      <DailyLogTable rows={rows} hrefOf={hrefOf} onNavigate={onNavigate} showTeam={myTeams.size > 1} />
-    </>
+                ))}
+              </span>
+            </div>
+          )
+        })}
+      </div>
+    </section>
   )
+}
+
+/** 일별 표 — 내가 뛴 팀이 둘 이상이면 날짜 아래 짧은 팀 이름. */
+export function DailyByTeam({ rows, hrefOf, onNavigate }: { rows: DailyLogRow[]; hrefOf?: (date: string) => string; onNavigate?: () => void }) {
+  const myTeams = new Set(rows.map(r => (r.team ? `${r.team.id}::${r.team.name}` : '')).filter(Boolean))
+  return <DailyLogTable rows={rows} hrefOf={hrefOf} onNavigate={onNavigate} showTeam={myTeams.size > 1} />
 }
 
 const PAGE = 5

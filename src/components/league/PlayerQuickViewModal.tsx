@@ -34,7 +34,7 @@ import type { HexRadarResult } from '@/lib/stats/hexRadar'
 import type { QuarterTableRow } from '@/lib/stats/quarterTable'
 import MonthTable from '@/components/league/player/MonthTable'
 import { PlayerLastDayCard, PlayerFormHeadline } from '@/components/league/player/PlayerFormCard'
-import { DailyByTeam } from '@/components/league/player/DailyLogTable'
+import { DailyByTeam, VsTeamsStrip } from '@/components/league/player/DailyLogTable'
 import NbaComps from '@/components/league/player/NbaComps'
 import { PlayStyleTags, PlayStyleDefense, PlayStyleScoring } from '@/components/league/player/PlayStyleCard'
 import type { PlayStyle } from '@/lib/stats/playStyle'
@@ -1211,7 +1211,8 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                   )
                 })()}
 
-
+                {/* 상대팀별 전적(2026-12-13 운영진 — 일별에서 요약으로 · 가로로 넘김) */}
+                <VsTeamsStrip vs={viewDetail.vs_teams} />
               </div>
             ) : (
               <div
@@ -1438,7 +1439,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                     <>
                       {/* 하루 기록 추세 꺾은선은 2026-12-06 운영진 결정으로 뺐다 — 일별 표만 */}
                       {/* 일별 기록 (하루 한 줄, 같은 날 여러 경기는 합산) — 최근 → 과거, 5일씩 쪽 넘김 */}
-                      {log.length > 0 && <DailyByTeam rows={[...log].reverse()} vs={viewDetail?.vs_teams} hrefOf={d => `/league/${orgSlug}/${leagueId}/boxscore/${d}`} onNavigate={onClose} />}
+                      {log.length > 0 && <DailyByTeam rows={[...log].reverse()} hrefOf={d => `/league/${orgSlug}/${leagueId}/boxscore/${d}`} onNavigate={onClose} />}
                     </>
                   )}
                   {view === 'quarter' && (
