@@ -1160,6 +1160,10 @@ html:has(.mm-shell) {
 html.mm-draft-focus .mm-rec-hide,
 html.mm-draft-focus .mm-draft-hide { display: none !important; }
 html.mm-draft-focus .mm-rec-nopad { padding-bottom: env(safe-area-inset-bottom, 0px) !important; }
+/* PC 는 한 화면에 다 보이게(2026-12-13 운영진) — 본문 폭 제한·위아래 큰 여백을 풀어 오른쪽 사이드바에 붙인다 */
+@media (min-width: 1024px) {
+  html.mm-draft-focus #mm-main { max-width: none; padding: 0; }
+}
 
 /* 페이지 큰 제목 한 벌(2026-12-03 운영진 「화면마다 제목 크기가 달라 통일감이 없다」) — 폰 28 · PC 32 */
 .mm-page-title { font-weight: 900; font-size: 28px; line-height: 1.1; letter-spacing: -0.01em; color: var(--mm-ink); word-break: keep-all; }

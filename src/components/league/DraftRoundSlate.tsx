@@ -3,7 +3,7 @@
 //
 // z-[95]: 픽 공개(DraftPickReveal, z-100) 아래에 깔린다. 픽 확정 직후 라운드가 오르므로
 // 두 연출이 겹칠 수 있는데, 주인공은 픽 공개다.
-// pointer-events-none: 단장의 탭을 절대 막지 않는다(0.9초 동안 픽 버튼이 죽으면 안 된다).
+// (2026-12-13 운영진) 떠 있는 동안 뒤 화면을 못 누르게 막는다 — 종전엔 탭을 통과시켰다.
 //
 // 색: 팀 중립이라 팀 컬러를 쓰지 않는다. 배경은 mm-ground 의 다크값을 직접 쓴다 —
 // 토큰(var(--mm-ground))은 라이트 테마에서 아이보리로 뒤집히는데 이 포털은 항상 어두운 화면이라
@@ -35,7 +35,7 @@ function RoundSlateInner({ round, onDone }: { round: number; onDone: () => void 
 
   return (
     <div
-      className="dp-slate fixed inset-0 z-[99] flex items-center justify-center pointer-events-none"
+      className="dp-slate fixed inset-0 z-[99] flex items-center justify-center"
       role="status"
       aria-live="polite"
     >

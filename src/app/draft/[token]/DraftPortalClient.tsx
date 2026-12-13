@@ -28,6 +28,7 @@ import DraftNextUpChips from '@/components/league/DraftNextUpChips'
 import DraftRoundSlate from '@/components/league/DraftRoundSlate'
 import DraftStealBanner, { type StealBannerData } from '@/components/league/DraftStealBanner'
 import DraftChat from '@/components/league/DraftChat'
+import DraftTeamSidebar from '@/components/league/DraftTeamSidebar'
 import BgmVolumeControl from '@/components/league/BgmVolumeControl'
 import { EXTENSION_SECONDS, AUTOPICK_GRACE_SECONDS } from '@/lib/draftTimer'
 import { primeAudio, playMyTurnBeep, playBeep } from '@/lib/draftSounds'
@@ -1260,8 +1261,12 @@ export default function DraftPortalClient({
   // 채팅 패널이 PC 에서 고정 사이드바로 떠 있는 동안에만 우측 360px 을 비운다.
   // 픽이 돌기 전(setup·준비·추첨)에는 채팅에 오갈 말이 없는데 340px 을 상시로 먹으면
   // 정작 봐야 할 준비 현황이 좁아진다 → 그 단계에서는 FAB 만 띄운다.
+  // 채팅은 세션 설정에서 켠 때만(2026-12-13 운영진 — 실시간 드래프트라 기본은 끔). 끄면 그 자리에 팀별 픽 사이드바.
+  const chatOn = (state?.draft as { chat_on?: boolean } | undefined)?.chat_on === true
   const chatPinned = !!(auth && state?.draft
     && (state.draft.status === 'in_progress' || state.draft.status === 'completed'))
+  const sidePinned = !!(state?.draft && (state.draft.status === 'in_progress' || state.draft.status === 'completed') && (state.teams?.length ?? 0) > 0)
+  const rightPinned = chatOn ? chatPinned : sidePinned
 
   // iOS 안전 영역 패딩 — 인라인 style 은 미디어쿼리를 못 써서 클래스 arbitrary value 로 준다.
   // (인라인으로 주면 sm:/lg: 패딩이 통째로 죽는다)
@@ -1269,8 +1274,9 @@ export default function DraftPortalClient({
     'pt-[max(0.5rem,env(safe-area-inset-top))] sm:pt-[max(0.75rem,env(safe-area-inset-top))] lg:pt-[max(1rem,env(safe-area-inset-top))]',
     'pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:pb-[max(1rem,env(safe-area-inset-bottom))]',
     'pl-[max(0.5rem,env(safe-area-inset-left))] sm:pl-[max(0.75rem,env(safe-area-inset-left))] lg:pl-[max(1rem,env(safe-area-inset-left))]',
-    chatPinned
-      ? 'pr-[max(0.5rem,env(safe-area-inset-right))] sm:pr-[max(0.75rem,env(safe-area-inset-right))] lg:pr-[360px]'
+    // 사이드바(채팅·팀별 픽 340px)와 사이 여백 없이 붙인다(2026-12-13 운영진)
+    rightPinned
+      ? 'pr-[max(0.5rem,env(safe-area-inset-right))] sm:pr-[max(0.75rem,env(safe-area-inset-right))] lg:pr-[340px]'
       : 'pr-[max(0.5rem,env(safe-area-inset-right))] sm:pr-[max(0.75rem,env(safe-area-inset-right))] lg:pr-[max(1rem,env(safe-area-inset-right))]',
   ].join(' ')
 
@@ -1282,7 +1288,7 @@ export default function DraftPortalClient({
       {/* 상단 고정 1줄 상태 바 — 스크롤해도 "지금 누구 차례, 몇 초 남았나"가 사라지지 않게 */}
       {draft?.status === 'in_progress' && (
         <div
-          className="sticky z-30 mb-2 rounded-lg px-3 py-2 min-h-11 flex flex-wrap items-center gap-x-2 gap-y-1 bg-[var(--mm-panel)] border border-[var(--mm-rule)]"
+          className="sticky z-30 mb-2 rounded-lg px-3 py-2 min-h-11 flex lg:hidden flex-wrap items-center gap-x-2 gap-y-1 bg-[var(--mm-panel)] border border-[var(--mm-rule)]"
           style={{ top: 'env(safe-area-inset-top, 0px)' }}
         >
           <span className="text-base font-bold text-[var(--mm-ink)] whitespace-nowrap">{currentTeam?.name ?? '대기 중'}</span>
@@ -1341,7 +1347,7 @@ export default function DraftPortalClient({
         `}</style>
       )}
       {/* 상단 헤더 */}
-      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 mb-3 sm:mb-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 mb-3 sm:mb-5 lg:mb-3">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 basis-auto">
           <div className="min-w-[7rem] flex-1">
             {draft && (draft.status === 'in_progress' || draft.status === 'completed') ? null : (
@@ -1439,6 +1445,8 @@ export default function DraftPortalClient({
         </div>
       ) : (
         <>
+          {/* PC 진행 중 = 왼쪽 무대 · 오른쪽 좁은 칸에 안내 카드·기록표(2026-12-13 운영진 — 세로 스크롤 없이 한 화면) */}
+          <div className={draft.status === 'in_progress' ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-4 lg:items-start' : ''}>
           {/* 드래프트 무대 — 화면 맨 위 · 팀장 앞 책상에 뽑은 선수 이름표(2026-12-11 운영진) */}
           {(draft?.status === 'in_progress' || draft?.status === 'completed') && (state?.teams?.length ?? 0) > 0 && (
             <DraftCharacterBench
@@ -1457,8 +1465,10 @@ export default function DraftPortalClient({
               leaderNames={Object.fromEntries((state?.leaders ?? []).map(l => [l.team_id, l.leader_player_name ?? null]))}
               snake={draft.method === 'snake'}
               hideOrder={draft.status === 'completed' && !auth}
+              fitViewport={draft.status === 'in_progress'}
             />
           )}
+          <div className="min-w-0">
           {/* ── Phase Hero — 모든 사용자에게 현재 단계와 다음 행동을 1줄로 명시 ── */}
           {(() => {
             const status = draft.status
@@ -1542,7 +1552,7 @@ export default function DraftPortalClient({
             return (
               <div className={`mb-3 sm:mb-4 rounded-2xl border-2 px-4 py-3 sm:px-5 sm:py-4 ${tint}`}>
                 {/* 빔 프로젝터에서 멀리서 읽혀야 한다 — lg 에서 5xl */}
-                <h2 className="text-xl sm:text-3xl lg:text-5xl font-black text-[var(--mm-ink)] leading-tight break-keep text-balance">{title}</h2>
+                <h2 className={`text-xl sm:text-3xl ${status === 'in_progress' ? 'lg:text-2xl' : 'lg:text-5xl'} font-black text-[var(--mm-ink)] leading-tight break-keep text-balance`}>{title}</h2>
                 {helper && <p className="text-sm sm:text-base text-[var(--mm-ink-soft)] mt-2 leading-relaxed break-keep">{helper}</p>}
                 {/* 이 카드의 유일한 주요 액션 */}
                 {action === 'open' && setupDirty && (
@@ -1682,6 +1692,8 @@ export default function DraftPortalClient({
               </div>
             )
           })()}
+          </div>
+          </div>
 
 
           {/* READY 진행 상황 패널 (ready_check 단계) — 모두 준비 시 감독관에게 '추첨 대기 화면 열기' 버튼 */}
@@ -1794,7 +1806,7 @@ export default function DraftPortalClient({
       {/* 참가자 채팅 — 코드 인증자(단장·감독관) 전용. 사람 메시지만 오간다.
           open/setOpen 을 부모가 들고 있어 열림 시 본문 컨테이너에 lg:pr-[360px] 가 붙고,
           데스크탑에서 패널이 본문을 덮지 않는다. 모바일은 FAB → 오버레이 슬라이드인. */}
-      {auth && state?.draft && (
+      {chatOn && auth && state?.draft && (
         <BodyPortal><DraftChat
           key={`draft-chat-${state.draft.id}`}
           leagueId={leagueId}
@@ -1814,6 +1826,23 @@ export default function DraftPortalClient({
           isMyTurn={isMyTurn}
           lastPick={lastPickLine}
         /></BodyPortal>
+      )}
+
+      {/* 채팅을 끈 세션 = PC 오른쪽에 팀별 픽(2026-12-13 운영진) */}
+      {!chatOn && sidePinned && state?.draft && (
+        <BodyPortal><DraftTeamSidebar
+          teams={state.teams ?? []}
+          draftOrder={state.draft.draft_order}
+          picks={state.picks ?? []}
+          poolSize={state.pool_size ?? null}
+          leaderNames={Object.fromEntries((state.leaders ?? []).map(l => [l.team_id, l.leader_player_name ?? null]))}
+          currentTeamId={state.draft.status === 'in_progress' ? (state.current_team_id ?? null) : null}
+        /></BodyPortal>
+      )}
+
+      {/* 지명 카드 공개·라운드 소개가 떠 있는 동안 뒤 화면을 아무것도 못 누르게 막는다(2026-12-13 운영진) */}
+      {(pickReveal || slateShown != null) && (
+        <BodyPortal><div aria-hidden className="fixed inset-0 z-[98]" onPointerDown={e => e.preventDefault()} onClick={e => e.stopPropagation()} /></BodyPortal>
       )}
 
       {/* 픽 이팩트 — 새 픽 들어올 때 3초간 전체화면 */}
@@ -1856,7 +1885,7 @@ export default function DraftPortalClient({
           onDraw={startDraw}
           drawNextAt={state.draft.draw_next_at ?? []}
           onDrawNext={startDrawNext}
-          chatSide={!!auth}
+          chatSide={chatOn && !!auth}
           title={`${year ?? new Date().getFullYear()}${quarter ? ` Q${quarter}` : ''} DRAFT`}
           quarterLabel={year && quarter ? `${year}년 ${quarter}분기` : ''}
           // 같은 「다시 하기」 메뉴(z-200)를 무대 위에 띄운다 — 취소하면 무대가 그대로 남는다

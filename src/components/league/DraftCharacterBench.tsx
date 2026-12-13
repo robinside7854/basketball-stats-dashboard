@@ -8,7 +8,7 @@ import { DRAFT_TEAM_FONT } from '@/lib/league/teamShortName'
 //     (팀 이름을 바꾸면 그대로 바뀐다 · 색 = 유니폼 색).
 //   · 무대 가운데 전광판에 지금 차례 팀 · 남은 초 · 라운드/픽.
 //   · 아래 책상 = 팀장 바로 앞에 그 팀이 뽑은 선수 이름표. 한 줄 = 한 라운드, 칸 사이 화살표 = 지명 순서(스네이크면 줄마다 방향이 바뀐다).
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { teamAccentOnDark, textOnBg } from '@/lib/util/contrastColor'
 import { positionShortOf } from '@/lib/league/positionGroup'
@@ -50,13 +50,45 @@ interface Props {
   snake?: boolean
   /** 순서를 감출 때(화살표·라운드 글자 숨김) */
   hideOrder?: boolean
+  /** PC(lg↑)에서 페이지가 세로로 넘치지 않게 무대 크기를 화면 높이에 맞춘다(2026-12-13 운영진) */
+  fitViewport?: boolean
 }
 
 const POINT_MS = 1000
 const CELEBRATE_MS = 4000
 const ARROW_W = '14px'
 
-export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, lastPick, completed, picks = [], poolSize, round, pickNo, secondsLeft, inGrace, snake = true, hideOrder, totalSeconds, leaderNames }: Props) {
+export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, lastPick, completed, picks = [], poolSize, round, pickNo, secondsLeft, inGrace, snake = true, hideOrder, totalSeconds, leaderNames, fitViewport = false }: Props) {
+  // PC 한 화면 맞춤 — 페이지가 넘친 만큼 무대(그림·시계 띠)를 줄인다. 책상 높이는 폭과 거의 무관해 빼고 계산한다.
+  const rootRef = useRef<HTMLDivElement>(null)
+  const deskRef = useRef<HTMLDivElement>(null)
+  const [fitW, setFitW] = useState<number | null>(null)
+  useLayoutEffect(() => {
+    if (!fitViewport) { setFitW(null); return }
+    const mq = window.matchMedia('(min-width: 1024px)')
+    let raf = 0
+    const run = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        const el = rootRef.current, desk = deskRef.current
+        if (!el || !desk) return
+        if (!mq.matches) { setFitW(null); return }
+        const parentW = el.parentElement?.clientWidth ?? el.offsetWidth
+        const W = el.offsetWidth, scalable = el.offsetHeight - desk.offsetHeight
+        const over = document.documentElement.scrollHeight - window.innerHeight
+        if (scalable <= 0) return
+        const next = Math.round(Math.max(420, Math.min(parentW, W * (scalable - over - 6) / scalable)))
+        // 넘치면 늘 줄이고, 남을 때만 작은 차이는 무시한다(왔다 갔다 하지 않게)
+        setFitW(prev => prev != null && over <= 0 && Math.abs(prev - next) < 12 ? prev : next)
+      })
+    }
+    run()
+    const ro = new ResizeObserver(run)
+    ro.observe(document.body)
+    window.addEventListener('resize', run)
+    mq.addEventListener('change', run)
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener('resize', run); mq.removeEventListener('change', run) }
+  }, [fitViewport])
   const [now, setNow] = useState(() => Date.now())
   const startRef = useRef(Date.now())
   // 새 픽이 들어온 시각 — 처음 열었을 때의 마지막 픽은 환호하지 않는다
@@ -114,7 +146,8 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
   const leaderName = curTeam ? leaderNames?.[curTeam.id] ?? null : null
 
   return (
-    <div className="mb-3 sm:mb-4 mx-auto w-full max-w-[46rem] xl:max-w-[58rem] overflow-hidden rounded-[var(--mm-radius-ctl)] bg-[#05060a]" aria-label="드래프트 무대">
+    <div ref={rootRef} className={`mb-3 sm:mb-4 mx-auto w-full overflow-hidden rounded-[var(--mm-radius-ctl)] bg-[#05060a] ${fitViewport ? 'max-w-[46rem] lg:max-w-none' : 'max-w-[46rem] xl:max-w-[58rem]'}`}
+      style={fitW != null ? { maxWidth: fitW } : undefined} aria-label="드래프트 무대">
       {showClock && curTeam && (
         <div className={`relative px-3 sm:px-5 pt-2.5 pb-3 ${urgent || inGrace ? 'bg-[#3a0d0d]' : 'bg-[#0b1220]'}`} style={{ containerType: 'inline-size' }}>
           <div className="flex items-center gap-3">
@@ -174,21 +207,11 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
             지명이 들어오면(환호) 다시 무대 전체로 돌아간다. */}
         {focus && curTeam && (
           <div key={curTeam.id} className="db-zoom absolute inset-0 pointer-events-none">
-            <div className="absolute top-[1%] h-[19%]" style={{ left: '51%', width: '42%' }}>
-              <TeamBanner name={curTeam.name} color={curTeam.banner_color ?? curTeam.color} />
-            </div>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img aria-hidden src={`${ART}/spotlight.png`} alt=""
-              className="absolute bottom-0 h-[92%] w-auto max-w-none -translate-x-1/2"
-              style={{ left: '72%', imageRendering: 'pixelated', opacity: 0.7 }} />
+            {/* 현수막·조명·「고민 중」 라벨은 뺐다(2026-12-13 운영진 — 팀 이름이 셋이나 보였다) */}
             <div className="absolute bottom-0 h-[80%] aspect-square -translate-x-1/2" style={{ left: '72%' }}>
               <Sprite src={leaderArt(leaderIds[curTeam.id], Math.max(0, teams.findIndex(x => x.id === curTeam.id)), 'think')}
                 pick={n => pingpong(Math.floor(t / 85), 0, n - 1)} />
             </div>
-            {leaderName && (
-              <span className="absolute bottom-[2%] -translate-x-1/2 px-2.5 py-0.5 rounded-md bg-[#ffd23f] text-[#111] font-black whitespace-nowrap"
-                style={{ left: '72%', fontSize: 'clamp(12px, 2.8cqw, 26px)' }}>팀장 {leaderName} · 고민 중</span>
-            )}
           </div>
         )}
         {/* 팀장 · 현수막 · 총무 */}
@@ -244,7 +267,7 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
       </div>
 
       {/* 책상 — 한 줄 = 한 라운드 · 팀장 바로 앞에 그 팀이 뽑은 선수 이름표 · 칸 사이 화살표 = 지명 순서 */}
-      <div className="relative border-t-4 border-[#7a4a22] bg-[#2a1a0e] px-1 sm:px-2 py-2 sm:py-3">
+      <div ref={deskRef} className="relative border-t-4 border-[#7a4a22] bg-[#2a1a0e] px-1 sm:px-2 py-2 sm:py-3">
         <div className="grid gap-y-1 sm:gap-y-1.5 items-stretch" style={{ gridTemplateColumns: cols }}>
           {Array.from({ length: rounds }).map((_, r) => {
             const reverse = snake && r % 2 === 1
@@ -263,19 +286,19 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
                         </div>
                       )}
                       {p ? (
-                        <div className={`db-card flex items-center gap-1.5 min-w-0 min-h-11 rounded-md px-1.5 py-1 sm:px-2 ${isNew ? 'ring-2 ring-[#ffd23f]' : ''}`}
+                        <div className={`db-card flex items-center gap-1.5 min-w-0 min-h-11 rounded-md px-1.5 py-1 sm:px-2 ${fitViewport ? 'lg:min-h-0 lg:py-0.5' : ''} ${isNew ? 'ring-2 ring-[#ffd23f]' : ''}`}
                           style={tagStyle(tm.banner_color ?? tm.color)}>
                           {p.player_photo_url
                             // eslint-disable-next-line @next/next/no-img-element
-                            ? <img src={p.player_photo_url} alt="" loading="lazy" className="hidden min-[400px]:block w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover shrink-0 bg-[#d9cbb0]" />
-                            : <span aria-hidden className="hidden min-[400px]:flex w-7 h-7 sm:w-8 sm:h-8 rounded-full shrink-0 bg-[#d9cbb0] items-center justify-center text-xs font-black">{p.player_name.slice(0, 1)}</span>}
-                          <span className="min-w-0 flex-1 leading-tight">
-                            <span className="block text-xs sm:text-sm font-black break-keep">{p.player_name}</span>
+                            ? <img src={p.player_photo_url} alt="" loading="lazy" className={`hidden min-[400px]:block ${fitViewport ? 'lg:hidden' : ''} w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover shrink-0 bg-[#d9cbb0]`} />
+                            : <span aria-hidden className={`hidden min-[400px]:flex ${fitViewport ? 'lg:hidden' : ''} w-7 h-7 sm:w-8 sm:h-8 rounded-full shrink-0 bg-[#d9cbb0] items-center justify-center text-xs font-black`}>{p.player_name.slice(0, 1)}</span>}
+                          <span className={`min-w-0 flex-1 leading-tight ${fitViewport ? 'lg:flex lg:items-baseline lg:gap-1.5' : ''}`}>
+                            <span className={`block text-xs sm:text-sm font-black ${fitViewport ? 'lg:whitespace-nowrap' : ''} break-keep`}>{p.player_name}</span>
                             <span className="block text-[12px] font-bold whitespace-nowrap opacity-75">{positionShortOf(p.player_position) || '—'}</span>
                           </span>
                         </div>
                       ) : (
-                        <div className={`flex items-center justify-center min-h-11 rounded-md border border-dashed text-[12px] font-bold whitespace-nowrap ${next ? 'border-[#ffd23f] text-[#ffd23f] motion-safe:animate-pulse' : 'border-[#7a5a3a] text-[#a3866a]'}`}>
+                        <div className={`flex items-center justify-center min-h-11 ${fitViewport ? 'lg:min-h-7' : ''} rounded-md border border-dashed text-[12px] font-bold whitespace-nowrap ${next ? 'border-[#ffd23f] text-[#ffd23f] motion-safe:animate-pulse' : 'border-[#7a5a3a] text-[#a3866a]'}`}>
                           {next ? '지명 중' : ''}
                         </div>
                       )}
