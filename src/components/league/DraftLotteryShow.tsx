@@ -655,29 +655,54 @@ function LotteryBox() {
  *  1라운드는 왼쪽→오른쪽, 2라운드는 꺾여 오른쪽→왼쪽(같은 칸 = 같은 팀). */
 function SnakeBoard({ order, names }: { order: string[]; names: Record<string, Team> }) {
   const n = order.length
-  const cell = (pick: number, col: number, first: boolean) => (
-    <div key={pick} className="dls-pop rounded-lg px-1 py-1 sm:py-1.5 text-center leading-tight"
-      style={{ background: 'rgba(255,255,255,0.92)', color: '#111827', boxShadow: first ? 'inset 0 0 0 3px #fbbf24' : undefined, animationDelay: `${(pick - 1) * 110}ms` }}>
-      <p className="text-[12px] sm:text-base lg:text-lg font-black whitespace-nowrap text-[#6b7280]">{pick}픽</p>
-      <p className="text-base sm:text-2xl whitespace-nowrap" style={{ fontFamily: DRAFT_TEAM_FONT }}>{names[order[col]]?.name ?? ''}</p>
-    </div>
+  // 3라운드까지 보이고 그 뒤는 「⋮」로 줄인다(2026-12-13 운영진 — 지그재그가 한 번 더 꺾여야 스네이크로 읽힌다)
+  const rows = [
+    { label: '1라운드', pickOf: (col: number) => col + 1 },
+    { label: '2라운드', pickOf: (col: number) => 2 * n - col },
+    { label: '3라운드', pickOf: (col: number) => 2 * n + col + 1 },
+  ]
+  const lbl = 'text-[12px] sm:text-base lg:text-lg font-bold text-[#d1d5db] whitespace-nowrap pr-0.5'
+  const turn = (side: 'right' | 'left', row: number) => (
+    <svg aria-hidden viewBox="0 0 12 40" preserveAspectRatio="none" className="w-3 sm:w-4 h-full self-stretch"
+      style={{ gridColumn: side === 'right' ? n + 3 : 2, gridRow: `${row} / span 2` }}>
+      {side === 'right' ? (<>
+        <path d="M1 10 H6 Q10 10 10 14 V26 Q10 30 6 30 H2" fill="none" stroke="#fcd34d" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+        <path d="M4.5 27.5 L1.5 30 L4.5 32.5" fill="none" stroke="#fcd34d" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      </>) : (<>
+        <path d="M11 10 H6 Q2 10 2 14 V26 Q2 30 6 30 H10" fill="none" stroke="#fcd34d" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+        <path d="M7.5 27.5 L10.5 30 L7.5 32.5" fill="none" stroke="#fcd34d" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      </>)}
+    </svg>
   )
   return (
-    <div className="dls-pop absolute z-[41] top-[14%] left-1/2 -translate-x-1/2 w-[72%] sm:w-[78%] lg:w-[70%] rounded-2xl p-2 sm:p-4 pointer-events-none"
+    <div className="dls-pop absolute z-[41] top-[14%] left-1/2 -translate-x-1/2 w-[76%] sm:w-[80%] lg:w-[72%] rounded-2xl p-2 sm:p-3 lg:p-4 pointer-events-none"
       style={{ background: 'rgba(5,6,10,0.78)', border: '2px solid rgba(251,191,36,0.7)' }}>
-      <p className="text-center text-sm sm:text-xl lg:text-2xl font-black text-[#fcd34d] whitespace-nowrap mb-1.5 sm:mb-3">스네이크 지명 순서</p>
-      <div className="flex items-stretch gap-1.5 sm:gap-2">
-        <div className="flex-1 grid gap-1.5 sm:gap-2 items-center" style={{ gridTemplateColumns: `auto repeat(${n}, minmax(0, 1fr))` }}>
-          <p className="text-[12px] sm:text-base lg:text-lg font-bold text-[#d1d5db] whitespace-nowrap pr-0.5">1라운드</p>
-          {order.map((_, col) => cell(col + 1, col, col === 0))}
-          <p className="text-[12px] sm:text-base lg:text-lg font-bold text-[#d1d5db] whitespace-nowrap pr-0.5">2라운드</p>
-          {order.map((_, col) => cell(2 * n - col, col, false))}
-        </div>
-        {/* 꺾이는 화살표 — 1라운드 끝에서 2라운드로 */}
-        <svg aria-hidden viewBox="0 0 12 40" className="w-3 sm:w-4 shrink-0" preserveAspectRatio="none">
-          <path d="M1 9 H6 Q10 9 10 13 V27 Q10 31 6 31 H2" fill="none" stroke="#fcd34d" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-          <path d="M4.5 28.5 L1.5 31 L4.5 33.5" fill="none" stroke="#fcd34d" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-        </svg>
+      <p className="text-center text-sm sm:text-xl lg:text-2xl font-black text-[#fcd34d] whitespace-nowrap mb-1.5 sm:mb-2">스네이크 지명 순서</p>
+      <div className="grid gap-x-1 sm:gap-x-1.5 gap-y-1 sm:gap-y-1.5 items-center"
+        style={{ gridTemplateColumns: `auto auto repeat(${n}, minmax(0, 1fr)) auto` }}>
+        {rows.map((r, ri) => (
+          <Fragment key={r.label}>
+            <p className={lbl} style={{ gridColumn: 1, gridRow: ri + 1 }}>{r.label}</p>
+            {order.map((_, col) => {
+              const pick = r.pickOf(col)
+              return (
+                <div key={pick} className="dls-pop rounded-lg px-1 py-0.5 sm:py-1 text-center leading-tight"
+                  style={{ gridColumn: col + 3, gridRow: ri + 1, background: 'rgba(255,255,255,0.92)', color: '#111827',
+                    boxShadow: pick === 1 ? 'inset 0 0 0 3px #fbbf24' : undefined, opacity: ri === 2 ? 0.8 : 1, animationDelay: `${(pick - 1) * 90}ms` }}>
+                  <p className="text-[12px] sm:text-sm lg:text-base font-black whitespace-nowrap text-[#6b7280]">{pick}픽</p>
+                  <p className="text-sm sm:text-xl lg:text-2xl whitespace-nowrap" style={{ fontFamily: DRAFT_TEAM_FONT }}>{names[order[col]]?.name ?? ''}</p>
+                </div>
+              )
+            })}
+          </Fragment>
+        ))}
+        {turn('right', 1)}
+        {turn('left', 2)}
+        {/* 그 뒤 라운드는 생략 — 흐려지는 점 세로줄 */}
+        <p className={`${lbl} text-[#9ca3af]`} style={{ gridColumn: 1, gridRow: 4 }}>4라운드~</p>
+        {order.map((_, col) => (
+          <p key={col} aria-hidden className="text-center text-lg sm:text-2xl font-black leading-none text-[#fcd34d] opacity-60" style={{ gridColumn: col + 3, gridRow: 4 }}>⋮</p>
+        ))}
       </div>
     </div>
   )
