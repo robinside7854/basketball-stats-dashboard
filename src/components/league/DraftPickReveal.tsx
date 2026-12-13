@@ -8,7 +8,7 @@ import { strengthLineOf } from '@/lib/draft/strengthLine'
 //   const [reveal, setReveal] = useState<PickRevealData | null>(null)
 //   <DraftPickReveal data={reveal} onClose={() => setReveal(null)} />
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Trophy, Zap, User } from 'lucide-react'
 import { teamInk, teamAccentOnDark, blendHex } from '@/lib/util/contrastColor'
 // 타입만 가져온다(SWC 가 지운다) — 라우트 모듈이 클라이언트 번들에 섞이지 않는다.
@@ -201,6 +201,11 @@ function StandardPickReveal({
   pool?: DraftPlayerBrief[]
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  // 카드가 화면보다 높으면 통째로 줄여 담는다(2026-12-13 운영진 「세로 스크롤 없게」) —
+  // 미디어 쿼리 단계만으로는 장점 한 줄·기록 칸이 붙은 카드가 폰·노트북에서 넘쳤다.
+  const overlayRef = useRef<HTMLDivElement | null>(null)
+  const stageRef = useRef<HTMLDivElement | null>(null)
+  const [fit, setFit] = useState<{ s: number; h: number }>({ s: 1, h: 0 })
   // onClose 는 부모가 인라인 화살표로 넘긴다 → 렌더마다 새 함수다. 이걸 effect deps 에 두면
   // 부모의 250ms 시계 tick 마다 effect 가 재실행되며 setTimeout 이 매번 새로 걸려
   // **자동 닫기가 영원히 오지 않았다**(2026-09-18 실측: 픽 공개가 전체화면으로 고정).
@@ -208,6 +213,27 @@ function StandardPickReveal({
   const onCloseRef = useRef(onClose)
   useEffect(() => { onCloseRef.current = onClose }, [onClose])
   const pickKey = data?.pickNumber ?? null
+  useLayoutEffect(() => {
+    const ov = overlayRef.current, st = stageRef.current
+    if (!ov || !st) return
+    const run = () => {
+      const cs = getComputedStyle(ov)
+      let used = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)
+      for (const c of Array.from(ov.children)) {
+        if (c === st.parentElement || !(c instanceof HTMLElement)) continue
+        if (getComputedStyle(c).position === 'absolute') continue
+        used += c.offsetHeight + parseFloat(getComputedStyle(c).marginBottom || '0')
+      }
+      const avail = ov.clientHeight - used - 4
+      const h = st.offsetHeight
+      const sNext = h > 0 ? Math.min(1, Math.max(0.4, avail / h)) : 1
+      setFit(prev => (Math.abs(prev.s - sNext) < 0.005 && prev.h === h ? prev : { s: sNext, h }))
+    }
+    run()
+    const ro = new ResizeObserver(run)
+    ro.observe(st); ro.observe(ov)
+    return () => ro.disconnect()
+  }, [pickKey, data != null])
 
   // 자동 닫기 — 이름은 마운트 즉시 보이므로 마운트에서 5초를 센다.
   // 카드가 열려 있는 중에 새 픽이 오면 pickKey 가 바뀌어 이 effect 가 다시 돌고,
@@ -269,9 +295,10 @@ function StandardPickReveal({
     // 세로 가운데 정렬이 아니라 **위에서 자란다**. 가운데 정렬은 카드가 화면보다 높아지는 순간
     // 머리와 꼬리를 동시에 잘라 먹었다(2026-09-19 실측 1506×775: top −79 · bottom 926).
     // 위 기준이면 잘리는 건 언제나 꼬리 쪽이고, 오너가 요청한 "화면 맨 위"와도 같다.
-    // overflow 는 hidden 이 아니라 auto — 혹시 넘쳐도 닿을 수 없는 상태는 만들지 않는다.
+    // 넘치면 스크롤 대신 카드를 통째로 줄인다(2026-12-13 운영진 · fit) — 그래서 overflow 는 hidden.
     <div
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-start bg-[#000000]/90 backdrop-blur-md cursor-pointer overflow-y-auto overflow-x-hidden"
+      ref={overlayRef}
+      className="fixed inset-0 z-[100] flex flex-col items-center justify-start bg-[#000000]/90 backdrop-blur-md cursor-pointer overflow-hidden"
       onClick={onClose}
       role="button"
       tabIndex={0}
@@ -329,7 +356,8 @@ function StandardPickReveal({
 
       {/* 메인 카드 — 카드 전체가 위에서 떨어진 뒤 뒤집힌다(2026-12-06 운영진).
           뒷면(먼저 보임) = 팀 이름 · 픽 번호 / 앞면(뒤집힌 뒤) = 선수 카드. */}
-      <div key={pickKey ?? 0} className="pr-stage relative shrink-0 w-[94vw] max-w-3xl" style={{ zIndex: 2 }}>
+      <div className="relative shrink-0 w-[94vw] max-w-3xl" style={{ zIndex: 2, transform: fit.s < 1 ? `scale(${fit.s})` : undefined, transformOrigin: 'top center', marginBottom: fit.s < 1 ? -(1 - fit.s) * fit.h : undefined }}>
+      <div key={pickKey ?? 0} ref={stageRef} className="pr-stage relative w-full">
       <div className={`pr-flip-inner relative ${flipped ? 'is-flipped' : ''}`}>
         <div
           className="pr-face pr-cover absolute inset-0 rounded-3xl overflow-hidden flex flex-col items-center justify-center gap-2 sm:gap-3 text-center px-4"
@@ -482,6 +510,7 @@ function StandardPickReveal({
           </div>
           <p className="text-sm text-[#e5e7eb] whitespace-nowrap">탭하여 닫기</p>
         </div>
+      </div>
       </div>
       </div>
       </div>

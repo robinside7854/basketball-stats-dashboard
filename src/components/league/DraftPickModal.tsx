@@ -46,6 +46,7 @@ export default function DraftPickModal({
   extensionsUsed,
   onExtend,
   extending,
+  pickSeconds = null,
   team,
   captainName,
   captainPhoto = null,
@@ -79,6 +80,8 @@ export default function DraftPickModal({
   /** 진행 중이지만 픽 마감이 아직 없음(공개 연출 대기) — 0초가 아니라 「곧 시작」으로 보여야 한다 */
   clockPending?: boolean
   extensionsUsed: number
+  /** 세션 픽 시간 — 연장해도 남은 시간이 이것을 넘지 않는다 */
+  pickSeconds?: number | null
   onExtend: () => void
   extending: boolean
   team: { id: string; name: string; color: string; banner_color?: string } | null
@@ -163,6 +166,9 @@ export default function DraftPickModal({
   const color = 'var(--mm-yellow)'
   const onColor = 'var(--mm-black)'
   const extLeft = Math.max(0, MAX_EXTENSIONS - extensionsUsed)
+  // 연장으로 채울 수 있는 초 — 처음 정한 픽 시간까지만(2026-12-13 운영진). 유예 중이면 0초부터
+  const extAdd = pickSeconds == null ? EXTENSION_SECONDS
+    : Math.max(0, Math.min(EXTENSION_SECONDS, pickSeconds - (inGrace ? 0 : (remainingSeconds ?? pickSeconds))))
 
   return (
     <div
@@ -378,19 +384,19 @@ export default function DraftPickModal({
             type="button"
             onClick={onExtend}
             // 시계 시작 전 연장은 서버가 409 로 막는다 · 시간 초과 뒤 유예 10초에도 쓸 수 있다(2026-12-06 운영진)
-            disabled={extLeft === 0 || extending || clockPending}
+            disabled={extLeft === 0 || extending || clockPending || extAdd < 1}
             className={`mm-press shrink-0 min-w-16 min-h-16 lg:min-w-20 lg:min-h-20 px-1 inline-flex flex-col items-center justify-center gap-0.5 rounded-[var(--mm-radius-ctl)] border-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] ${
               !clockPending && extLeft > 0 && (inGrace || (remainingSeconds != null && remainingSeconds <= 10))
                 ? 'bg-[var(--mm-yellow)] border-[var(--mm-yellow-strong)] text-[var(--mm-black)]'
                 : 'bg-[#0b0f17] border-[#3b3f4a] text-[#ffffff]'
             }`}
-            aria-label={`픽 시간 ${EXTENSION_SECONDS}초 연장, ${extLeft}회 남음`}
+            aria-label={`픽 시간 ${extAdd}초 연장, ${extLeft}회 남음`}
           >
             <span className="relative inline-flex">
               <Clock className="w-7 h-7 lg:w-9 lg:h-9" aria-hidden />
               <span aria-hidden className="absolute -top-2 -right-3 min-w-6 h-6 px-1 rounded-full bg-[#ef4444] text-[#ffffff] text-[12px] font-black tabular-nums inline-flex items-center justify-center ring-2 ring-[#ffffff]">{extLeft}</span>
             </span>
-            <span className="text-sm lg:text-base font-black tabular-nums whitespace-nowrap leading-none">+{EXTENSION_SECONDS}s</span>
+            <span className="text-sm lg:text-base font-black tabular-nums whitespace-nowrap leading-none">+{extAdd < 1 ? EXTENSION_SECONDS : extAdd}s</span>
           </button>
         )}
       </div>

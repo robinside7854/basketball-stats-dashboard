@@ -75,7 +75,11 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
         if (!mq.matches) { setFitW(null); return }
         const parentW = el.parentElement?.clientWidth ?? el.offsetWidth
         const W = el.offsetWidth, scalable = el.offsetHeight - desk.offsetHeight
-        const over = document.documentElement.scrollHeight - window.innerHeight
+        // 페이지 높이(scrollHeight)는 화면보다 작아지지 않아 남는 자리를 못 잰다 — 무대가 한 번 줄면 다시 안 커졌다(2026-12-13).
+        // 본문(#mm-main) 실제 아래 끝으로 잰다(없으면 페이지 높이)
+        const main = document.getElementById('mm-main')
+        const bottom = main ? main.getBoundingClientRect().bottom + window.scrollY : document.documentElement.scrollHeight
+        const over = bottom - window.innerHeight
         if (scalable <= 0) return
         const next = Math.round(Math.max(420, Math.min(parentW, W * (scalable - over - 6) / scalable)))
         // 넘치면 늘 줄이고, 남을 때만 작은 차이는 무시한다(왔다 갔다 하지 않게)

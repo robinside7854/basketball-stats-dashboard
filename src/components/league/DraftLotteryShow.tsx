@@ -78,7 +78,12 @@ const FIRST_EXTRA_MS = 2500
 // 추첨함(2026-12-13 운영진 「총무가 직접 손을 넣어 뽑는다」 — 추첨기·관을 뺐다)
 //   총무 그림 host-draw(PixelLab, 17칸): 0~3 손 넣기 · 3~9 휘젓기 · 10~16 공을 꺼내 머리 위로
 //   상자 = 총무 허리 앞(발~허리). 들어 올린 공 = 그림 칸의 (가로 0.75 · 위에서 0.10 · 크기 0.13) — 좌우 뒤집어 그린다
-const BOX_W = 7.5, BOX_H = 9
+// (2026-12-13 2차) 손(그림 칸 위에서 0.43~0.52 · 가로 0.38~0.55, 좌우 뒤집은 뒤)이 상자 윗면 구멍으로 들어가게 —
+//   상자 윗면 = 칸 위에서 0.45 · 밑면 = 발(칸 아래 0.04) · 가운데 = 몸 가운데(칸 가로 0.465). 종전엔 허리 아래·반 칸 오른쪽이라 주머니를 뒤지는 것처럼 보였다.
+const BOX_W = HOST_H * 0.75 * 0.46
+const BOX_BOTTOM = HOST_BOTTOM + HOST_H * 0.04
+const BOX_H = HOST_H * 0.51
+const BOX_X = HOST_TO + (0.465 - 0.5) * HOST_H * 0.75
 const HAND = { x: HOST_TO + (0.75 - 0.5) * HOST_H * 0.75, y: 100 - (HOST_BOTTOM + HOST_H * 0.9), size: HOST_H * 0.13 }
 
 type Phase = 'wait' | 'show' | 'list'
@@ -418,10 +423,14 @@ export default function DraftLotteryShow({
             {/* 추첨함 — 총무 허리 앞 · 휘젓는 동안 살짝 흔들린다 · 어둠보다 위 */}
             {/* 처음엔 총무만 안내하고, 「추첨 시작」을 누르는 순간 상자가 나타난다(2026-12-13 운영진) */}
             {drawMs != null && (phase === 'list' || t >= PAUSE_AT) && (
-              <div aria-hidden className="dls-pop absolute pointer-events-none"
-                style={{ zIndex: 23, width: `${BOX_W}%`, height: `${BOX_H}%`, bottom: `${HOST_BOTTOM}%`, left: `${HOST_TO}%`,
-                  transform: `translateX(-50%) rotate(${dark ? (Math.sin(rt / (shakeAmt > 0 ? 40 : 70)) * 2).toFixed(2) : 0}deg)`, transformOrigin: '50% 100%' }}>
-                <LotteryBox />
+              // 가운데 맞춤(translate)은 바깥 칸 · 튀어나오기(dls-pop)는 안쪽 — 한 칸에 같이 두면 애니메이션이 translate 를 덮어써 반 칸 오른쪽으로 밀렸다
+              <div aria-hidden className="absolute pointer-events-none"
+                style={{ zIndex: 23, width: `${BOX_W}%`, height: `${BOX_H}%`, bottom: `${BOX_BOTTOM}%`, left: `${BOX_X}%`, transform: 'translateX(-50%)' }}>
+                <div className="dls-pop w-full h-full">
+                  <div className="w-full h-full" style={{ transform: `rotate(${dark ? (Math.sin(rt / (shakeAmt > 0 ? 40 : 70)) * 2).toFixed(2) : 0}deg)`, transformOrigin: '50% 100%' }}>
+                    <LotteryBox />
+                  </div>
+                </div>
               </div>
             )}
             {/* 뽑힌 공 — 총무가 들어 올린 손에서 떠올라 가운데 크게 → 그 팀장에게 날아간다 */}

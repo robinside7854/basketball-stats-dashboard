@@ -19,10 +19,8 @@ import { KeyRound, Trophy, Crown, ShieldCheck, CheckCircle2, Circle, Timer, User
 import BodyPortal from '@/components/ui/BodyPortal'
 import DraftLotteryShow from '@/components/league/DraftLotteryShow'
 import DraftCharacterBench from '@/components/league/DraftCharacterBench'
-import Fold from '@/components/league/ui/Fold'
 import DraftPickReveal, { type PickRevealData, type DraftPlayerBrief } from '@/components/league/DraftPickReveal'
 import DraftPickModal from '@/components/league/DraftPickModal'
-import DraftScoreboard from '@/components/league/DraftScoreboard'
 import DraftFinalResult from '@/components/league/DraftFinalResult'
 import DraftNextUpChips from '@/components/league/DraftNextUpChips'
 import DraftRoundSlate from '@/components/league/DraftRoundSlate'
@@ -30,7 +28,7 @@ import DraftStealBanner, { type StealBannerData } from '@/components/league/Draf
 import DraftChat from '@/components/league/DraftChat'
 import DraftTeamSidebar from '@/components/league/DraftTeamSidebar'
 import BgmVolumeControl from '@/components/league/BgmVolumeControl'
-import { EXTENSION_SECONDS, AUTOPICK_GRACE_SECONDS } from '@/lib/draftTimer'
+import { AUTOPICK_GRACE_SECONDS } from '@/lib/draftTimer'
 import { primeAudio, playMyTurnBeep, playBeep } from '@/lib/draftSounds'
 import { useVisiblePolling } from '@/lib/hooks/useVisiblePolling'
 import { positionShortOf } from '@/lib/league/positionGroup'
@@ -313,8 +311,6 @@ export default function DraftPortalClient({
   // sessionStorage 가드로 새로고침/재방문 시 중복 노출 차단.
   // 상태 가드: setup/ready_check/lottery_waiting 단계에서는 절대 발화 금지.
   const [showLottery, setShowLottery] = useState(false)
-  const [boardTab, setBoardTab] = useState<'live' | 'team'>('live')
-  const [boardsOpen, setBoardsOpen] = useState(false)
   const lotteryShownRef = useRef<boolean>(false)
   const lastLotteryDoneRef = useRef<boolean | null>(null)
   useEffect(() => {
@@ -538,10 +534,10 @@ export default function DraftPortalClient({
     if (!draftRow?.pick_deadline) return null
     const diff = Math.max(0, Math.floor((new Date(draftRow.pick_deadline).getTime() - now) / 1000))
     // 연출 중에는 서버가 마감을 연출 끝 + 픽 시간으로 잡는다 — 그동안은 꽉 찬 시간에 멈춰 보이게
-    const ext = state?.current_team_id ? (draftRow.extensions_used?.[state.current_team_id] ?? 0) : 0
-    const cap = draftRow.pick_seconds != null ? draftRow.pick_seconds + ext * EXTENSION_SECONDS : diff
+    // 연장해도 처음 정한 픽 시간을 넘지 않는다(2026-12-13 운영진) — 막대 길이도 픽 시간 그대로
+    const cap = draftRow.pick_seconds != null ? draftRow.pick_seconds : diff
     return Math.min(diff, cap)
-  }, [draftRow?.pick_deadline, draftRow?.pick_seconds, draftRow?.extensions_used, state?.current_team_id, now])
+  }, [draftRow?.pick_deadline, draftRow?.pick_seconds, now])
 
   // 진행 중인데 마감이 아직 없음 = 공개 연출이 끝나기를 기다리는 구간.
   // 0초/만료로 보이면 안 된다 — 시계는 아직 시작조차 안 했다.
@@ -1461,7 +1457,7 @@ export default function DraftPortalClient({
               pickNo={draft.total_picks + 1}
               secondsLeft={remainingSeconds}
               inGrace={graceInfo.inGrace}
-              totalSeconds={draft.pick_seconds != null ? draft.pick_seconds + (state?.current_team_id ? (draft.extensions_used?.[state.current_team_id] ?? 0) : 0) * EXTENSION_SECONDS : null}
+              totalSeconds={draft.pick_seconds ?? null}
               leaderNames={Object.fromEntries((state?.leaders ?? []).map(l => [l.team_id, l.leader_player_name ?? null]))}
               snake={draft.method === 'snake'}
               hideOrder={draft.status === 'completed' && !auth}
@@ -1639,59 +1635,6 @@ export default function DraftPortalClient({
             )
           })()}
 
-          {/* NBA 스타일 메인 스코어보드 — 픽이 시작되면 상단에 큰 LED 보드로 표시 */}
-          {/* 라운드 보드 ↔ 팀별 누적 픽 — 한 자리에서 탭으로(2026-12-04 운영진 · 세로로 길어지지 않게).
-              팀별 픽은 완료 후 무인증 열람자에게 빼야 한다 — #번호·소요 초가 픽 순서를 드러낸다(2026-09-17). */}
-          {(draft.status === 'in_progress' || draft.status === 'completed') && draft.draft_order.length > 0 && (() => {
-            const rosterOk = draft.status === 'in_progress' || !!auth
-            const tab = rosterOk ? boardTab : 'live'
-            return (
-              <div className="mb-3 sm:mb-4">
-                {/* 무대 책상에 팀별 이름표가 있으니 표는 접어 둔다(2026-12-11 운영진) — 픽 걸린 시간·자동 픽 확인용 */}
-                <button type="button" onClick={() => setBoardsOpen(o => !o)} aria-expanded={boardsOpen}
-                  className="min-h-11 inline-flex items-center gap-1 text-sm font-bold text-[var(--mm-ink-soft)] underline underline-offset-4 cursor-pointer whitespace-nowrap">
-                  {boardsOpen ? '기록표 접기' : '기록표로 보기'}
-                </button>
-                <Fold open={boardsOpen}>
-                {rosterOk && (
-                  <div className="mm-seg gap-2 mb-2" role="tablist">
-                    {([['live', '라운드 보드'], ['team', '팀별 픽']] as const).map(([k, label]) => (
-                      <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setBoardTab(k)}
-                        className={`min-h-11 px-4 rounded-[var(--mm-radius-chip)] border text-sm font-bold cursor-pointer whitespace-nowrap ${tab === k ? 'bg-[var(--mm-ink)] text-[var(--mm-panel)] border-[var(--mm-ink)]' : 'bg-[var(--mm-panel)] text-[var(--mm-ink)] border-[var(--mm-rule)]'}`}>
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {tab === 'live' ? (
-            <DraftScoreboard
-              title={`${leagueName ? leagueName.toUpperCase() + ' ' : ''}DRAFT ${year ?? new Date().getFullYear()}.${quarter ?? Math.floor(new Date().getMonth() / 3) + 1}Q`}
-              teams={state?.teams ?? []}
-              picks={state?.picks ?? []}
-              draftOrder={draft.draft_order}
-              method={draft.method}
-              totalPicks={draft.total_picks}
-              currentPickIndex={draft.current_pick_index}
-              status={draft.status}
-              poolSize={state?.pool_size ?? null}
-              pickDurations={pickDurations}
-              autoPickNumbers={autoPickNumbers}
-              // 완료된 드래프트를 코드 없이 보는 사람(대외 열람)에게는 픽 순서를 감춘다.
-              hideOrder={draft.status === 'completed' && !auth}
-            />
-                ) : (
-              <TeamPickRoster
-              teams={state?.teams ?? []}
-              picks={state?.picks ?? []}
-              draftOrder={draft.draft_order}
-              poolSize={state?.pool_size ?? null}
-              leaders={state?.leaders ?? []}
-            />
-                )}
-                </Fold>
-              </div>
-            )
-          })()}
           </div>
           </div>
 
@@ -1762,6 +1705,7 @@ export default function DraftPortalClient({
           graceSeconds={graceInfo.remaining}
           clockPending={clockPending}
           extensionsUsed={myTeamId ? (draft.extensions_used?.[myTeamId] ?? 0) : 0}
+          pickSeconds={draft.pick_seconds ?? null}
           onExtend={extendPick}
           extending={extending}
           team={myTeam ?? null}

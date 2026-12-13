@@ -3,7 +3,7 @@
 // POST body: { team_id }
 //   - X-Draft-Code 로 해당 팀 단장 인증
 //   - 본인 팀 차례 + in_progress + 잔여 추가 횟수 확인
-//   - pick_deadline += 15초, extensions_used[team_id] += 1
+//   - pick_deadline += 15초(단, 남은 시간 ≤ 세션 픽 시간), extensions_used[team_id] += 1
 
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/admin'
@@ -20,6 +20,7 @@ interface DraftRow {
   method: 'snake' | 'linear'
   pick_deadline: string | null
   extensions_used: Record<string, number>
+  pick_seconds: number | null
 }
 
 function teamOnTurn(d: DraftRow): string | null {
@@ -42,7 +43,7 @@ export async function POST(
   const supabase = createClient()
   const { data: draft } = await supabase
     .from('league_drafts')
-    .select('id, quarter_id, status, draft_order, current_pick_index, current_round, method, pick_deadline, extensions_used')
+    .select('id, quarter_id, status, draft_order, current_pick_index, current_round, method, pick_deadline, extensions_used, pick_seconds')
     .eq('id', draftId)
     .eq('league_id', leagueId)
     .maybeSingle()
@@ -74,7 +75,13 @@ export async function POST(
     return NextResponse.json({ error: '시간이 지나 자동 픽 중입니다' }, { status: 409 })
   }
   const base = d.pick_deadline ? Math.max(new Date(d.pick_deadline).getTime(), now) : now
-  const nextDeadline = new Date(base + EXTENSION_SECONDS * 1000).toISOString()
+  // 연장해도 남은 시간이 처음 정한 픽 시간을 넘지 않게(2026-12-13 운영진) — 모자란 만큼만 채운다
+  const capMs = now + Math.max(EXTENSION_SECONDS, d.pick_seconds ?? EXTENSION_SECONDS) * 1000
+  const nextMs = Math.min(base + EXTENSION_SECONDS * 1000, capMs)
+  if (nextMs - base < 1000) {
+    return NextResponse.json({ error: '이미 최대 픽 시간이에요' }, { status: 409 })
+  }
+  const nextDeadline = new Date(nextMs).toISOString()
   const nextExt = { ...(d.extensions_used ?? {}), [body.team_id]: used + 1 }
 
   // extensions_used 는 read-modify-write 라, 같은 코드로 폰+PC 가 동시에 누르면
