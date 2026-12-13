@@ -18,7 +18,7 @@ import { createClient } from '@/lib/supabase/admin'
 import { draftViewAccess, draftViewDenied } from '@/lib/draft/viewGuard'
 import { resolveTeamId } from '@/lib/league/teamScope'
 import { newPickDeadline } from '@/lib/draftTimer'
-import { graceOver, runAutoPick } from '@/lib/draft/autoPick'
+import { graceOver, runAutoPick, isSweepPick } from '@/lib/draft/autoPick'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 /** 마감이 비어 있는 채로 이만큼 지나면 서버가 대신 시계를 건다(공개 연출 최장 13.5초 + 여유) */
@@ -245,7 +245,7 @@ export async function GET(
       .select('league_player_id')
       .eq('draft_id', d.id),
   ])
-  const picks = (picksRaw ?? []).map(p => ({
+  const picks = (picksRaw ?? []).map((p, i, arr) => ({
     pick_number: p.pick_number,
     round_number: p.round_number,
     team_id: p.team_id,
@@ -258,7 +258,9 @@ export async function GET(
     picked_at: p.picked_at,
     // 타이머 만료 자동픽은 코드 없이 들어온다(auto-pick 라우트가 picked_by_code_id=null 로 저장) —
     // 최속 픽 시상·"자동" 표시에 쓴다
-    is_auto: p.picked_by_code_id == null,
+    // 남은 선수 자동 붙임(attachLeftovers — 앞 픽과 같은 시각)은 시간 초과가 아니다(2026-12-13 — 「시간이 지나」 안내가 잘못 나왔다)
+    is_sweep: isSweepPick(p, i > 0 ? arr[i - 1] : null),
+    is_auto: p.picked_by_code_id == null && !isSweepPick(p, i > 0 ? arr[i - 1] : null),
   }))
 
   // 시계 안전망(30초)은 위 maintain() 이 맡는다.

@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/admin'
 import { isDraftSessionControllerByDraftId } from '@/lib/draftManagerAuth'
 import { draftQuarterStarted } from '@/lib/draft/quarterGuard'
 import { logAudit } from '@/lib/audit'
+import { isSweepPick } from '@/lib/draft/autoPick'
 
 export async function POST(req: Request, { params }: { params: Promise<{ leagueId: string; draftId: string }> }) {
   const { leagueId, draftId } = await params
@@ -33,16 +34,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ leagueI
   const n = (d.draft_order ?? []).length
   if (!n) return NextResponse.json({ error: '지명 순서가 없어요' }, { status: 409 })
 
-  const { data: last } = await sb.from('league_draft_picks')
-    .select('id, pick_number, round_number, team_id, league_player_id')
-    .eq('draft_id', draftId).eq('pick_number', d.total_picks).maybeSingle()
-  if (!last) return NextResponse.json({ error: '마지막 지명을 찾지 못했어요' }, { status: 409 })
-  const p = last as { id: string; pick_number: number; round_number: number; team_id: string; league_player_id: string }
-
-  // 그 픽을 하던 차례로 — 라운드마다 팀 수만큼 픽이 차므로 라운드 안 순번 = (픽 번호 − 1) % 팀 수
-  // 마지막 지명이 「남은 선수 자동 붙임」(attachLeftovers — 라운드보다 픽 번호가 크다)이면
-  // 그 바로 앞 진짜 지명(그 라운드 마지막 픽)부터 함께 되돌린다(2026-12-13) — 남은 선수만 빼면 6라운드가 열린다.
-  const base = p.pick_number > p.round_number * n ? p.round_number * n : p.pick_number
+  const { data: allPicks } = await sb.from('league_draft_picks')
+    .select('id, pick_number, round_number, team_id, league_player_id, picked_at, picked_by_code_id')
+    .eq('draft_id', draftId).order('pick_number', { ascending: true })
+  type Row = { id: string; pick_number: number; round_number: number; team_id: string; league_player_id: string; picked_at: string; picked_by_code_id: string | null }
+  const rows = (allPicks ?? []) as Row[]
+  const lastIdx = rows.findIndex(r => r.pick_number === d.total_picks)
+  if (lastIdx < 0) return NextResponse.json({ error: '마지막 지명을 찾지 못했어요' }, { status: 409 })
+  // 마지막 지명들이 「남은 선수 자동 붙임」(attachLeftovers — 앞 픽과 같은 시각)이면 그것을 부른
+  // 진짜 지명부터 함께 되돌린다(2026-12-13) — 붙임만 빼면 고를 의미 없는 차례가 다시 열린다.
+  let firstIdx = lastIdx
+  while (firstIdx > 0 && isSweepPick(rows[firstIdx], rows[firstIdx - 1])) firstIdx--
+  const p = rows[firstIdx]
+  const base = p.pick_number
   const { data: upd, error: uErr } = await sb.from('league_drafts').update({
     status: 'in_progress',
     completed_at: null,

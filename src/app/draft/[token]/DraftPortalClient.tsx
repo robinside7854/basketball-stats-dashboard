@@ -53,6 +53,8 @@ interface Pick {
   picked_at: string
   /** 타이머 만료 자동픽 (picked_by_code_id 없음) */
   is_auto?: boolean
+  /** 남은 선수 자동 붙임(고를 의미가 없어 서버가 바로 붙임) — 카드 한 화면에 함께 */
+  is_sweep?: boolean
 }
 interface DraftState {
   draft: {
@@ -450,10 +452,21 @@ export default function DraftPortalClient({
       playerPhotoUrl: pk.player_photo_url ?? null,
       playerId: pk.player_id,
     })
-    // 새로 들어온 픽 전부 — 첫 장을 지금 열고 나머지는 닫힐 때 차례로
-    const fresh = sorted.filter(p => p.pick_number > lastPickNumberRef.current).map(toReveal)
-    const data = fresh[0]
-    revealQueueRef.current = fresh.slice(1)
+    // 새로 들어온 픽 전부 — 첫 장을 지금 열고 나머지는 닫힐 때 차례로.
+    // 자동 붙임 픽(남은 선수 한 팀으로)은 한 화면에 카드 여러 장으로 함께(2026-12-13 운영진)
+    const freshPicks = sorted.filter(p => p.pick_number > lastPickNumberRef.current)
+    const groups: PickRevealData[] = []
+    for (const pk of freshPicks) {
+      const last = groups[groups.length - 1]
+      if (pk.is_sweep && last?.group && freshPicks.some(x => x.pick_number === pk.pick_number - 1 && x.is_sweep)) {
+        last.group.push(toReveal(pk)); continue
+      }
+      const one = toReveal(pk)
+      if (pk.is_sweep) one.group = [one]
+      groups.push(one)
+    }
+    const data = groups[0]
+    revealQueueRef.current = groups.slice(1)
     lastPickNumberRef.current = latest.pick_number
     // 가로채기 판정 — 내가 찍어둔 선수를 다른 팀이 가져갔다. 고른 선수는 이미 사라졌으니
     // 선택도 함께 비운다(빈 선택 상태로 두면 픽 버튼이 없는 선수를 확정하려 든다).
@@ -568,7 +581,7 @@ export default function DraftPortalClient({
   // 최속/최장 시상과 스코어보드 "자동" 표시에 쓴다. ②는 서버에 표시가 없어 "완료 + 풀 소진 + 마지막 픽"으로 판정.
   const autoPickNumbers = useMemo(() => {
     const picks = state?.picks ?? []
-    const out = picks.filter(p => p.is_auto).map(p => p.pick_number)
+    const out = picks.filter(p => p.is_auto || p.is_sweep).map(p => p.pick_number)
     if (state?.draft?.status === 'completed' && (state?.available_players?.length ?? 0) === 0 && picks.length > 0) {
       const last = Math.max(...picks.map(p => p.pick_number))
       if (!out.includes(last)) out.push(last)
@@ -1226,14 +1239,28 @@ export default function DraftPortalClient({
     if (cur.picks > prev.picks) {
       const latest = [...(state?.picks ?? [])].sort((a, b) => b.pick_number - a.pick_number)[0]
       if (latest) {
-        const team = state?.teams.find(t => t.id === latest.team_id)
         playSfx('pick', 0.5)
-        const head = [latest.is_auto ? 'auto_pick' : null, teamClip(latest.team_id, team?.name)]
-        // 1라운드는 이름을 감췄다가 약 8초 뒤에 공개한다 — 목소리도 그때 이름을 부른다
-        say(...head, `player_${latest.player_id}`)
+        // 사람(또는 시간 초과)이 뽑은 픽만 지금 부른다 — 남은 선수 자동 붙임은 그 카드 화면이 열릴 때 함께(아래 effect).
+        // 「시간이 지나」(auto_pick)는 진짜 시간 초과일 때만(2026-12-13 — 자동 붙임에서 잘못 나왔다)
+        const fresh = [...(state?.picks ?? [])].filter(p => p.pick_number > prev.picks && !p.is_sweep).sort((a, b) => a.pick_number - b.pick_number)
+        const ids: (string | null)[] = []
+        for (const pk of fresh) {
+          const tm = state?.teams.find(t => t.id === pk.team_id)
+          ids.push(pk.is_auto ? 'auto_pick' : null, teamClip(pk.team_id, tm?.name), `player_${pk.player_id}`)
+        }
+        if (ids.length) say(...ids)
       }
     }
   }, [state?.draft, state?.picks, state?.teams, voiceOn])
+  // 자동 붙임 카드 화면(여러 장 한 번에)이 열리는 순간 — 팀 이름 한 번 + 선수 이름 차례로(2026-12-13 운영진)
+  const sweepKey = pickReveal?.group ? pickReveal.pickNumber : null
+  useEffect(() => {
+    if (!voiceOn || sweepKey == null || !pickReveal?.group) return
+    const g = pickReveal.group
+    const tm = state?.teams.find(t => t.name === g[0].teamName)
+    say(teamClip(tm?.id ?? '', g[0].teamName), ...g.map(x => x.playerId ? `player_${x.playerId}` : null))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sweepKey, voiceOn])
   // 라운드 장면이 뜨는 순간 라운드 안내(장면이 목소리 길이만큼 머문다)
   const slateShown = pickReveal ? null : slateRound
   useEffect(() => {
@@ -1813,6 +1840,7 @@ export default function DraftPortalClient({
         prevQuarterLabel={briefsData?.prevQuarterLabel ?? null}
         seasonLabel={briefsData?.seasonLabel ?? null}
         pool={briefPool}
+        briefs={briefsData?.map ?? null}
       /></BodyPortal>
 
       {/* 라운드 슬레이트 — 라운드가 오를 때 0.9초. 픽 공개(z-100) 아래(z-95), 탭을 막지 않는다.

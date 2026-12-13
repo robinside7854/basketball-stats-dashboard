@@ -28,6 +28,8 @@ export interface PickRevealData {
   playerPhotoUrl?: string | null
   /** league_player_id — 드라마틱 공개에서 지난 분기 요약(briefs)을 찾는 키 */
   playerId?: string | null
+  /** 남은 선수 자동 붙임 — 한 화면에 함께 보일 카드 전부(첫 장 포함, 2026-12-13 운영진) */
+  group?: PickRevealData[]
 }
 
 type PhotoSize = 'md' | 'lg' | 'drama'
@@ -167,9 +169,12 @@ export default function DraftPickReveal({
   prevQuarterLabel = null,
   seasonLabel = null,
   pool = [],
+  briefs = null,
 }: {
   /** 참가자 전원 브리프 — 장점 한 줄의 출석 순위 */
   pool?: DraftPlayerBrief[]
+  /** 선수 id → 브리프 — 카드 여러 장(자동 붙임)일 때 장마다 찾는다 */
+  briefs?: Record<string, DraftPlayerBrief> | null
   data: PickRevealData | null
   onClose: () => void
   /** 이 픽 직후 화면 주인이 다음 차례인지 — 「지금 내 차례」 배지를 띄운다.
@@ -182,7 +187,7 @@ export default function DraftPickReveal({
   /** 집계 범위 라벨 — 예 "2026 시즌". 기록 헤더에 그대로 쓴다 */
   seasonLabel?: string | null
 }) {
-  return <StandardPickReveal data={data} onClose={onClose} isMyTurn={isMyTurn} brief={brief} seasonLabel={seasonLabel} pool={pool} />
+  return <StandardPickReveal data={data} onClose={onClose} isMyTurn={isMyTurn} brief={brief} seasonLabel={seasonLabel} pool={pool} briefs={briefs} />
 }
 
 function StandardPickReveal({
@@ -192,6 +197,7 @@ function StandardPickReveal({
   brief = null,
   seasonLabel = null,
   pool = [],
+  briefs = null,
 }: {
   data: PickRevealData | null
   onClose: () => void
@@ -199,6 +205,7 @@ function StandardPickReveal({
   brief?: DraftPlayerBrief | null
   seasonLabel?: string | null
   pool?: DraftPlayerBrief[]
+  briefs?: Record<string, DraftPlayerBrief> | null
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   // 카드가 화면보다 높으면 통째로 줄여 담는다(2026-12-13 운영진 「세로 스크롤 없게」) —
@@ -226,7 +233,10 @@ function StandardPickReveal({
       }
       const avail = ov.clientHeight - used - 4
       const h = st.offsetHeight
-      const sNext = h > 0 ? Math.min(1, Math.max(0.4, avail / h)) : 1
+      const w = st.offsetWidth
+      // 카드 여러 장이면 폭도 맞춘다(한 장은 폭이 늘 화면 안이다)
+      const byW = w > 0 ? (ov.clientWidth - 8) / w : 1
+      const sNext = h > 0 ? Math.min(1, byW, Math.max(0.4, avail / h)) : 1
       setFit(prev => (Math.abs(prev.s - sNext) < 0.005 && prev.h === h ? prev : { s: sNext, h }))
     }
     run()
@@ -279,9 +289,17 @@ function StandardPickReveal({
 
   // brief 가 없으면 빈 배열 → 요약 카드를 통째로 렌더하지 않는다(기존 화면 그대로).
   // 장점 한 줄 — 모든 선수에게 하나는(2026-12-12 운영진) · 카드 가운데 크게
-  const strength = useMemo(() => strengthLineOf(brief, pool), [brief, pool])
   // 큰 숫자 셋 = 참가 인원 중 순위가 가장 높은 셋(스틸·블록형 선수도 강점이 보이게, 2026-12-03 운영진)
-  const topBoxes = useMemo(() => buildStatBoxes(brief).filter(b => b.key !== 'prev'), [brief])
+  // 카드 여러 장(남은 선수 자동 붙임)이면 한 화면에 나란히(가로 화면) · 위아래로(세로 화면) 함께(2026-12-13 운영진)
+  const cards = useMemo(() => {
+    if (!data) return []
+    const list = data.group && data.group.length > 0 ? data.group : [data]
+    return list.map(c => {
+      const b = list.length === 1 ? brief : (c.playerId ? briefs?.[c.playerId] ?? null : null)
+      return { c, brief: b, strength: strengthLineOf(b, pool), topBoxes: buildStatBoxes(b).filter(x => x.key !== 'prev') }
+    })
+  }, [data, brief, briefs, pool])
+  const multi = cards.length > 1
 
   if (!data) return null
 
@@ -356,9 +374,16 @@ function StandardPickReveal({
 
       {/* 메인 카드 — 카드 전체가 위에서 떨어진 뒤 뒤집힌다(2026-12-06 운영진).
           뒷면(먼저 보임) = 팀 이름 · 픽 번호 / 앞면(뒤집힌 뒤) = 선수 카드. */}
-      <div className="relative shrink-0 w-[94vw] max-w-3xl" style={{ zIndex: 2, transform: fit.s < 1 ? `scale(${fit.s})` : undefined, transformOrigin: 'top center', marginBottom: fit.s < 1 ? -(1 - fit.s) * fit.h : undefined }}>
-      <div key={pickKey ?? 0} ref={stageRef} className="pr-stage relative w-full">
-      <div className={`pr-flip-inner relative ${flipped ? 'is-flipped' : ''}`}>
+      {multi && (
+        <p className="relative z-[2] shrink-0 mb-2 px-4 text-center text-lg sm:text-2xl font-black text-[#f5c95c] break-keep" style={{ fontFamily: DRAFT_TEAM_FONT }}>
+          {cards.every(x => x.c.teamName === data.teamName) ? `${data.teamName} · ` : ''}마지막 지명 {cards.length}명
+        </p>
+      )}
+      <div className={`relative shrink-0 ${multi ? 'w-max' : 'w-[94vw] max-w-3xl'}`} style={{ zIndex: 2, transform: fit.s < 1 ? `scale(${fit.s})` : undefined, transformOrigin: 'top center', marginBottom: fit.s < 1 ? -(1 - fit.s) * fit.h : undefined }}>
+      <div ref={stageRef} className={multi ? 'flex flex-col landscape:flex-row items-start gap-6' : 'w-full'}>
+      {cards.map(({ c: data, brief, strength, topBoxes }, ci) => (
+      <div key={`${pickKey ?? 0}-${ci}`} className="pr-stage relative" style={multi ? { width: 'min(94vw, 48rem)', animationDelay: `${ci * 250}ms` } : { width: '100%' }}>
+      <div className={`pr-flip-inner relative ${flipped ? 'is-flipped' : ''}`} style={multi ? { transitionDelay: `${ci * 350}ms` } : undefined}>
         <div
           className="pr-face pr-cover absolute inset-0 rounded-3xl overflow-hidden flex flex-col items-center justify-center gap-2 sm:gap-3 text-center px-4"
           style={{
@@ -512,6 +537,8 @@ function StandardPickReveal({
         </div>
       </div>
       </div>
+      </div>
+      ))}
       </div>
       </div>
 
