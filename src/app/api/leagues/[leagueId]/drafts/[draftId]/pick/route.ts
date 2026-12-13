@@ -16,7 +16,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/admin'
 import { verifyDraftCode } from '@/lib/leagueDraftAuth'
 import { resolveTeamId } from '@/lib/league/teamScope'
-import { graceOver, attachLeftovers } from '@/lib/draft/autoPick'
+import { graceOver } from '@/lib/draft/autoPick'
 
 interface DraftRow {
   id: string
@@ -168,20 +168,10 @@ export async function POST(
   }
   const newTotalPicks = pickNumber
 
-  // 풀의 모든 선수가 픽되면 자동 완료 · 마지막 라운드가 팀 수보다 적게 남으면 남은 선수를 바로 붙인다(attachLeftovers)
-  const [{ data: poolRows }, { data: pickRows }] = await Promise.all([
-    supabase.from('league_draft_pool').select('league_player_id').eq('draft_id', draftId),
-    supabase.from('league_draft_picks').select('league_player_id').eq('draft_id', draftId),
-  ])
-  const poolIds = ((poolRows ?? []) as { league_player_id: string }[]).map(r => r.league_player_id)
-  const poolCount = poolIds.length
-  const lo = await attachLeftovers(supabase, d, { pickNumber, roundNumber, nextIndex, nextRound }, poolIds,
-    new Set(((pickRows ?? []) as { league_player_id: string }[]).map(r => r.league_player_id)))
-  if (!lo.ok) {
-    await supabase.from('league_draft_picks').delete().eq('draft_id', draftId).eq('pick_number', pickNumber)
-    return NextResponse.json({ error: lo.error }, { status: lo.status })
-  }
-  const lastPick = lo.last ?? newTotalPicks
+  // 풀의 모든 선수가 픽되면 자동 완료. 남은 선수 자동 붙임은 이 카드 공개가 끝난 뒤 start-clock 이 한다(sweepIfDecided, 2026-12-13 운영진)
+  const { data: poolRows } = await supabase.from('league_draft_pool').select('league_player_id').eq('draft_id', draftId)
+  const poolCount = (poolRows ?? []).length
+  const lastPick = newTotalPicks
   const isComplete = poolCount > 0 && lastPick >= poolCount
 
   // 완료 픽이면 라운드를 올리지 않는다 — 올리면 완료 후 "6라운드"로 표시되고

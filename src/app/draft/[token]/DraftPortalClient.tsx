@@ -241,6 +241,13 @@ export default function DraftPortalClient({
     // 팀 이름은 짧은 이름(「챗지피지기」→「챗지피」, 2026-12-12 운영진 — 무대 도현체 글자가 커서)
     // 팀 색 개념 폐지(2026-12-04 운영진) — 드래프트 무대의 빛·테두리는 팀마다 다른 색 대신 리그 노랑 한 가지
     if (Array.isArray(d.teams)) d = { ...d, teams: (d.teams as Array<Record<string, unknown>>).map(t => ({ ...t, name: draftTeamName(t.name as string), banner_color: t.color as string, color: DRAFT_STAGE_ACCENT })) }
+    // 남은 선수 자동 붙임을 기다리는 사이(카드 공개 중) 서버 라운드가 6으로 올라 있어도 화면엔 5R 까지만 —
+    // 「6R」 글자·라운드 장면이 나오지 않게(2026-12-13 운영진)
+    const dr = d.draft as { current_round?: number } | undefined
+    if (dr && typeof dr.current_round === 'number' && typeof d.pool_size === 'number' && Array.isArray(d.teams)) {
+      const cap = draftRounds(d.pool_size as number, (d.teams as unknown[]).length)
+      if (dr.current_round > cap) d = { ...d, draft: { ...dr, current_round: cap } }
+    }
     setState(d as unknown as DraftState)
   }, [])
   /** 전체 받기 — 첫 화면·내가 무언가를 누른 뒤 */

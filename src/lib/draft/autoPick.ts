@@ -76,12 +76,8 @@ export async function runAutoPick(
   let nextIndex = d.current_pick_index + 1
   let nextRound = d.current_round
   if (nextIndex >= d.draft_order.length) { nextRound++; nextIndex = 0 }
-  const lo = await attachLeftovers(sb, d, { pickNumber, roundNumber: d.current_round, nextIndex, nextRound }, pool, new Set([...picked, chosen]))
-  if (!lo.ok) {
-    await sb.from('league_draft_picks').delete().eq('draft_id', d.id).eq('pick_number', pickNumber)
-    return { ok: false, status: lo.status, error: lo.error }
-  }
-  const lastPick = lo.last ?? pickNumber
+  // 남은 선수 자동 붙임은 여기서 하지 않는다 — 이 카드 공개가 끝난 뒤 start-clock 이(sweepIfDecided, 2026-12-13)
+  const lastPick = pickNumber
   const isComplete = lastPick >= pool.length
   const { data: updated, error: updErr } = await sb.from('league_drafts')
     .update({
@@ -167,4 +163,41 @@ export function isSweepPick(
   prev: { picked_at: string } | null | undefined,
 ): boolean {
   return p.picked_by_code_id == null && !!prev && new Date(prev.picked_at).getTime() === new Date(p.picked_at).getTime()
+}
+
+/**
+ * 남은 선수 자동 붙임은 **직전 카드 공개가 끝난 뒤**에 한다(2026-12-13 운영진 — 14번 카드가 닫힌 게
+ * 확정된 다음에 15·16번). 지명 라우트는 붙이지 않고, 화면이 카드를 닫고 부르는 start-clock(또는 멈춤
+ * 안전망)이 이 함수를 먼저 부른다. 붙였으면 드래프트를 끝내고 true — 그때는 시계를 걸지 않는다.
+ * 여러 기기가 함께 불러도 total_picks 조건부 갱신 + UNIQUE 로 한 번만 반영된다.
+ */
+export async function sweepIfDecided(
+  sb: SupabaseClient,
+  d: Pick<AutoPickDraft, 'id' | 'draft_order' | 'method' | 'status' | 'current_pick_index' | 'current_round' | 'total_picks'>,
+): Promise<boolean> {
+  if (d.status !== 'in_progress' || d.total_picks < 1 || !d.draft_order?.length) return false
+  const [{ data: poolRows }, { data: pickRows }] = await Promise.all([
+    sb.from('league_draft_pool').select('league_player_id').eq('draft_id', d.id),
+    sb.from('league_draft_picks').select('league_player_id').eq('draft_id', d.id),
+  ])
+  const pool = ((poolRows ?? []) as { league_player_id: string }[]).map(p => p.league_player_id)
+  const picked = new Set(((pickRows ?? []) as { league_player_id: string }[]).map(p => p.league_player_id))
+  const after = {
+    pickNumber: d.total_picks,
+    roundNumber: d.current_pick_index === 0 ? d.current_round - 1 : d.current_round,
+    nextIndex: d.current_pick_index, nextRound: d.current_round,
+  }
+  const left = pool.filter(id => !picked.has(id)).length
+  if (!sweepPlan(d, after, left)) return false
+  const lo = await attachLeftovers(sb, d, after, pool, picked)
+  if (!lo.ok || lo.last == null) return false
+  const { data: upd } = await sb.from('league_drafts').update({
+    total_picks: lo.last, current_round: after.roundNumber,
+    status: 'completed', completed_at: new Date().toISOString(), pick_deadline: null,
+  }).eq('id', d.id).eq('total_picks', d.total_picks).eq('status', 'in_progress').select('id')
+  if (!upd || upd.length === 0) {
+    await sb.from('league_draft_picks').delete().eq('draft_id', d.id).gt('pick_number', d.total_picks)
+    return false
+  }
+  return true
 }
