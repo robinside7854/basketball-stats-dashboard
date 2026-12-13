@@ -20,7 +20,6 @@ import { LEAGUE_BASELINE } from '@/lib/stats/shootingBaseline'
 type LeagueZone = { post: number; layup: number; mid: number; three: number }
 import PlayerMiniTabs, { PLAYER_TABS, type PlayerTabKey } from '@/components/league/player/PlayerMiniTabs'
 import { useOptionalCurrentUser } from '@/contexts/LeagueAuthContext'
-import { useClub } from '@/contexts/ClubContext'
 import { useLeagueQuarter } from '@/contexts/LeagueQuarterContext'
 import DynamicDuoPanel from '@/components/league/player/DynamicDuoPanel'
 import LastPlayedLine from '@/components/league/ui/LastPlayedLine'
@@ -34,7 +33,7 @@ import type { HexRadarResult } from '@/lib/stats/hexRadar'
 import type { QuarterTableRow } from '@/lib/stats/quarterTable'
 import MonthTable from '@/components/league/player/MonthTable'
 import { PlayerLastDayCard, PlayerFormHeadline } from '@/components/league/player/PlayerFormCard'
-import DailyLogTable from '@/components/league/player/DailyLogTable'
+import { DailyByTeam, VsTeamsStrip } from '@/components/league/player/DailyLogTable'
 import NbaComps from '@/components/league/player/NbaComps'
 import { PlayStyleTags, PlayStyleDefense, PlayStyleScoring } from '@/components/league/player/PlayStyleCard'
 import type { PlayStyle } from '@/lib/stats/playStyle'
@@ -111,7 +110,6 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
   // 「나와 비교」 — 로그인 회원이 남의 카드를 볼 때만 (프로바이더 밖이면 null)
   const me = useOptionalCurrentUser()?.user ?? null
   const isMine = !!me?.player_id && me.player_id === playerId
-  const { features: clubFeatures } = useClub()
   // 분기 칩 — 리그 레이아웃이 이미 받아 둔 분기 목록(LeagueQuarterContext). 종전엔 카드가 `/quarters` 를 또 받았다.
   const { quarters: ctxQuarters, currentQuarter } = useLeagueQuarter()
   const quarters: Quarter[] = ctxQuarters
@@ -796,17 +794,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                     <Film size={16} aria-hidden /> 하이라이트 보기
                   </Link>
                 )}
-                {/* AI 분석 바로 묻기(2026-12-05 운영진) — 남의 카드에서만 「막는 법」. 내 강점·약점은 프로필의 「AI 분석」·분석 첫 화면 카드가 맡는다(겹치지 않게) */}
-                {orgSlug && me && !isMine && clubFeatures.ai && (
-                  <Link
-                    href={`/league/${orgSlug}/${leagueId}/analysis?q=${encodeURIComponent(`${displayName} 막는 법`)}&from=card`}
-                    onClick={() => { track('ai_click', { what: 'card_stop' }); onClose() }}
-                    className="inline-flex items-center gap-1.5 text-sm font-bold px-3.5 py-1 rounded-[var(--mm-radius-ctl)] cursor-pointer min-h-11 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
-                    style={{ background: 'var(--mm-panel)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)' }}
-                  >
-                    <Sparkles size={16} aria-hidden style={{ color: 'var(--mm-yellow-strong)' }} /> AI 막는 법
-                  </Link>
-                )}
+                {/* 「AI 막는 법」 단추는 2026-12-13 운영진이 뺐다 — 되살리지 말 것 */}
                 {/* 「나와 비교」 단추는 2026-11-15 뺐다 — 선수 비교는 11-02 운영진 결정으로 없앤 기능 */}
                 {/* 베스트샷·인증 표시는 2026-12-03 운영진이 뺐다 — 베스트샷은 하이라이트 탭에서 본다 */}
               </div>
@@ -1211,7 +1199,8 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                   )
                 })()}
 
-
+                {/* 상대팀별 전적(2026-12-13 운영진 — 일별에서 요약으로 · 가로로 넘김) */}
+                <VsTeamsStrip vs={viewDetail.vs_teams} />
               </div>
             ) : (
               <div
@@ -1438,7 +1427,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                     <>
                       {/* 하루 기록 추세 꺾은선은 2026-12-06 운영진 결정으로 뺐다 — 일별 표만 */}
                       {/* 일별 기록 (하루 한 줄, 같은 날 여러 경기는 합산) — 최근 → 과거, 5일씩 쪽 넘김 */}
-                      {log.length > 0 && <DailyLogTable rows={[...log].reverse()} hrefOf={d => `/league/${orgSlug}/${leagueId}/boxscore/${d}`} onNavigate={onClose} />}
+                      {log.length > 0 && <DailyByTeam rows={[...log].reverse()} hrefOf={d => `/league/${orgSlug}/${leagueId}/boxscore/${d}`} onNavigate={onClose} />}
                     </>
                   )}
                   {view === 'quarter' && (

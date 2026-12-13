@@ -16,8 +16,8 @@ export type PlayerAward = {
   /** 「시즌 MVP」 · 「득점왕」 */
   title: string
   quarter_id: string | null
-  /** 'mvp' · 'record'(머리 수상 줄) · 'shot'(플레이스타일 구역별 득점왕) */
-  group: 'mvp' | 'record' | 'shot'
+  /** 'mvp' · 'season'(끝난 시즌 누적 1위 — 시즌 뱃지, 2026-12-13) · 'record'(분기 기록상) · 'shot'(플레이스타일 구역별 득점왕) */
+  group: 'mvp' | 'season' | 'record' | 'shot'
   rank: number
 }
 
@@ -31,8 +31,27 @@ export async function loadPlayerAwards(leagueId: string, playerId: string): Prom
   for (const m of (teamId ? SEASON_MVPS[teamId] ?? [] : []).filter(m => m.player_id === playerId).sort((a, b) => b.year - a.year)) {
     out.push({ kind: 'mvp', label: String(m.year), title: '시즌 MVP', quarter_id: null, group: 'mvp', rank: 1 })
   }
-  if (ended.length === 0) return out
-  const stats = await loadPeriodStatsMany(leagueId, ended.map(q => quarterPeriod({ id: q.id, start_date: q.start_date ?? null, end_date: q.end_date ?? null })))
+  // 끝난 시즌 = 분기가 있던 해 중 올해 이전(12월 31일이 지난 해) — 시즌 누적 기록상 1위가 시즌 뱃지(2026-12-13 운영진)
+  const curYear = Number(today.slice(0, 4))
+  const seasons = [...new Set((quarters ?? []).filter(q => q.kind !== 'tournament').map(q => q.year))]
+    .filter(y => y < curYear).sort((a, b) => b - a)
+  if (ended.length === 0 && seasons.length === 0) return out
+  // 분기 + 시즌 기간을 한 번에(캐시 읽기 1회)
+  const stats = await loadPeriodStatsMany(leagueId, [
+    ...ended.map(q => quarterPeriod({ id: q.id, start_date: q.start_date ?? null, end_date: q.end_date ?? null })),
+    ...seasons.map(y => ({ from: `${y}-01-01`, to: `${y}-12-31` })),
+  ])
+  seasons.forEach((y, j) => {
+    const st = stats[ended.length + j]
+    const built = buildQuarterAwards(st?.players ?? [], st?.total_rounds ?? 0, '시즌')
+    for (const g of built.groups) {
+      if (g.key === 'shot') continue
+      for (const a of g.awards) {
+        const e = a.entries.find(e => e.player_id === playerId && e.rank === 1)
+        if (e) out.push({ kind: a.key, label: `${y} 시즌`, title: a.title, quarter_id: null, group: 'season', rank: 1 })
+      }
+    }
+  })
   ended.forEach((q, i) => {
     const built = buildQuarterAwards(stats[i]?.players ?? [], stats[i]?.total_rounds ?? 0)
     for (const g of built.groups) for (const a of g.awards) {

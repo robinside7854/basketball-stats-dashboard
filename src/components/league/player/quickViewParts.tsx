@@ -36,8 +36,11 @@ export type Rankings = {
   min_rounds?: number
 }
 /** 일별 기록 한 줄 — 하루(같은 날 여러 경기 합산), 오래된 → 최근. record = 그날 내 팀 전적(하루 합산) */
+export type VsTeam = { id: string; name: string; color: string; games: number; wins: number; losses: number; draws: number; days: number; pts: number; reb: number; ast: number; stl: number; blk: number; tov: number; fgm: number; fga: number }
 export type DayLog = {
   date: string; games?: number; record?: { wins: number; losses: number; draws: number }
+  /** 그날 뛴 팀(2026-12-13) — 이름은 그 분기 정체성, 색은 그 달 유니폼 */
+  team?: { id: string; name: string; color: string } | null
   pts: number; reb: number; ast: number; stl: number; blk: number; fgm: number; fga: number; fg3m: number; fg3a: number
 }
 export type Detail = {
@@ -67,6 +70,8 @@ export type Detail = {
   form?: PlayerForm | null
   /** 일별 기록 — 추세 차트·일별 표·지난 경기일 카드가 같이 쓴다(2026-10-26 recent_games 와 합침) */
   game_log?: DayLog[]
+  /** 상대팀별 전적(2026-12-13) — 마감된 정규전 경기마다 */
+  vs_teams?: VsTeam[]
   win_loss?: {
     // draws — 짧은 쿼터 경기라 동점이 실제로 난다. 예전엔 무를 패로 세서
     //   전적과 승률이 둘 다 틀렸다(2026-08-09). 승률 분모에서는 제외한다.
