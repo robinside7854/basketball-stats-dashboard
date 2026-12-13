@@ -4,6 +4,7 @@ import { DRAFT_TEAM_FONT } from '@/lib/league/teamShortName'
 //   ① 커튼이 열리며 총무(정장)가 등장 · 앞줄 의자에 정장 차림 팀장들이 긴장한 채 앉아 있다
 //   ② 총무가 단상의 버튼을 누른다 → 불이 꺼지고 조명이 팀장들을 번갈아 비춘다(두구두구)
 //   ③ 조명이 멈춘 팀장 = 이번 순위, 환호 · 다시 버튼 → 다음 순위 · 마지막 남은 팀장은 좌절로 끝
+//   (2026-12-13 운영진) 추첨기 대신 총무가 단상 위 추첨함에 손을 넣어 공을 꺼낸다(클로즈업) · 공이 팀장에게 닿은 뒤 조명 · 스네이크 순서는 끝난 뒤 가운데 크게
 //   (2026-12-06 운영진) 1픽 뒤 2픽도 총무가 버튼을 다시 눌러야 돈다 — 누른 시각은 drawNextAt[0]·[1]…
 //   나레이션이 나오는 동안은 단추를 잠근다(누르면 다음 멘트가 줄 서서 밀렸다)
 // 순서는 서버가 이미 정했다(order). 화면은 「출발」 시각(raceStartedAt)부터 흐른 시간만 보고
@@ -44,7 +45,7 @@ const WALK_MS = 1800           // 왼쪽 밖에서 자기 의자까지 걷기
 const ARRIVE_MS = 3000         // 걷기 + 앉기
 const ODDS_AT = 13000          // 확률 안내
 const INTRO_MS = 18000         // PAUSE_AT + 「시작합니다!」·버튼 누르기
-const ROUND_MS = 7500          // 버튼 → 어둠 → 조명 돌기 → 멈춤 → 환호
+const ROUND_MS = 9500          // 버튼 → 어둠(총무가 상자 휘젓기) → 공 꺼냄 → 팀장에게 날아감 → 조명 · 환호(2026-12-13 운영진 — 조명을 공 뒤로 미뤄 2초 늘림)
 const PRESS_MS = 500           // 버튼 누르는 동안
 const DRUM_MS = 4000           // 조명이 도는 시간
 const END_MS = 3500            // 마지막 팀장 좌절
@@ -67,15 +68,16 @@ const seatX = (slot: number, n: number) => n === 1 ? 50 : 24 + (52 / (n - 1)) * 
 const BALL_SHOW_MS = 2900      // 뽑힌 공 — 관을 굴러 나와(ROLL_MS) 가운데 크게 보이는 시간(라운드 남은 3초 안)
 const FLY_AT_MS = 2000         // 가운데에서 잠깐 보인 뒤 팀장에게 날아가기 시작(2026-12-06 운영진)
 const FLY_MS = 700              // 팀장 자리까지 날아가는 시간
-const ROLL_MS = 700            // 공이 추첨기 관을 타고 굴러 나오는 시간(2026-12-04 5단계)
+// 조명 = 공이 팀장에게 닿은 뒤(2026-12-13 운영진 「추첨볼이 나오고 나서 조명」) — 환호·순위 확정도 이때
+const LIGHT_MS = FLY_AT_MS + FLY_MS
+const ROLL_MS = 700            // 총무가 상자에서 꺼낸 공을 머리 위로 드는 시간(host-draw 10~16칸)
 // 1픽만 더 오래 섞는다(2026-12-04 5단계 「긴장감」) — 모든 기기가 같은 시각표를 쓰도록 상수로 둔다
 const FIRST_EXTRA_MS = 2500
-// 추첨기 관 — 장면(4:3) 좌표 %: 추첨기 목(70.5,53) → 굽이(65,55) → 끝(60,64), 무대 바닥 앞
-const CHUTE = [[70.5, 53], [65, 55], [60, 64]] as const
-const chuteAt = (s: number) => {
-  const [a, b, c] = CHUTE, u = 1 - s
-  return [u * u * a[0] + 2 * u * s * b[0] + s * s * c[0], u * u * a[1] + 2 * u * s * b[1] + s * s * c[1]] as const
-}
+// 추첨함(2026-12-13 운영진 「총무가 직접 손을 넣어 뽑는다」 — 추첨기·관을 뺐다)
+//   총무 그림 host-draw(PixelLab, 17칸): 0~3 손 넣기 · 3~9 휘젓기 · 10~16 공을 꺼내 머리 위로
+//   상자 = 총무 허리 앞(발~허리). 들어 올린 공 = 그림 칸의 (가로 0.75 · 위에서 0.10 · 크기 0.13) — 좌우 뒤집어 그린다
+const BOX_W = 9, BOX_H = 9.5
+const HAND = { x: HOST_TO + (0.75 - 0.5) * HOST_H * 0.75, y: 100 - (HOST_BOTTOM + HOST_H * 0.9), size: HOST_H * 0.13 }
 
 type Phase = 'wait' | 'show' | 'list'
 
@@ -187,7 +189,7 @@ export default function DraftLotteryShow({
   const inRound = k >= 0 && k < rounds
   const rt = inRound ? t - roundStart(k) : 0
   const drum = inRound ? drumOf(k) : DRUM_MS
-  const decided = k < 0 ? 0 : inRound ? k + (rt >= PRESS_MS + drum ? 1 : 0) : order.length
+  const decided = k < 0 ? 0 : inRound ? k + (rt >= PRESS_MS + drum + LIGHT_MS ? 1 : 0) : order.length
   const dark = inRound && rt >= PRESS_MS && rt < PRESS_MS + drum
   const landed = inRound && rt >= PRESS_MS + drum
   // 1픽 마지막 2초 — 화면이 살짝 흔들린다(동작 줄이기 기기는 안 흔든다)
@@ -195,10 +197,13 @@ export default function DraftLotteryShow({
 
   // 조명이 비추는 팀장 — 아직 안 뽑힌 팀장 사이를 돈다. 마지막 칸이 이번 당첨자에 떨어지게 맞춘다.
   // 추첨기(2026-12-04 운영진 「NBA 처럼 추첨볼」) — 두구두구 동안 공이 섞이고, 공이 나오면 크게 보인 뒤 그 팀장에게 조명
-  const litId: string | null = landed ? order[k] : null
-  const machineOn = phase === 'show' && drawMs != null && (inRound || intro)
+  const lightOn = landed && rt - PRESS_MS - drum >= LIGHT_MS
+  const litId: string | null = lightOn ? order[k] : null
   const ballT = landed ? rt - PRESS_MS - drum : -1
   const ballTeam = landed ? teamMap[order[k]] : null
+  // 총무 클로즈업(2026-12-13 운영진) — 버튼을 누르면 총무·추첨함 쪽으로 당겼다가, 꺼낸 공이 손을 떠나면 무대 전체로
+  const ez = (x: number) => { const c = Math.max(0, Math.min(1, x)); return c * c * (3 - 2 * c) }
+  const zoom = reduced || !inRound ? 1 : 1 + 1.4 * (ez(rt / 700) - (landed ? ez((ballT - ROLL_MS) / 600) : 0))
 
   // 소리 — 장면마다 한 번
   useEffect(() => {
@@ -247,14 +252,16 @@ export default function DraftLotteryShow({
     : paused || roundPaused ? 'host-present'
     : pressing ? 'host-press'
     : intro ? 'host-talk'
-    : inRound ? (rt < 1200 ? 'host-press' : landed ? 'host-announce' : 'host-talk')
+    : inRound ? (!landed || rt - PRESS_MS - drum < ROLL_MS ? 'host-draw' : 'host-announce')
     : endT < 2400 ? 'host-clap' : 'host-present'
   const hostPick = (n: number) => {
     if (walking || phase === 'wait') return 0
     if (roundPaused) return pingpong(Math.floor(hostT / 70), 0, n - 1)
     if (pressing) return pressT / PRESS_SHOW_MS * n
-    if (inRound && rt < 1200) return rt / 1200 * n
-    if (inRound && landed) { const i = Math.floor((rt - PRESS_MS - drum) / 60); return i < n ? i : pingpong(i - n, Math.floor(n * 0.6), n - 1) }
+    // 추첨함 — 손 넣기(0~3) → 휘젓기(3~9 왕복, 1픽 마지막 2초는 빠르게) → 꺼내 들기(10~16)
+    if (inRound && !landed) return rt < PRESS_MS ? rt / PRESS_MS * 3 : pingpong(Math.floor((rt - PRESS_MS) / (shakeAmt > 0 ? 55 : 90)), 3, 9)
+    if (inRound && landed && rt - PRESS_MS - drum < ROLL_MS) return 10 + (rt - PRESS_MS - drum) / ROLL_MS * (n - 10)
+    if (inRound && landed) { const i = Math.floor((rt - PRESS_MS - drum - ROLL_MS) / 60); return i < n ? i : pingpong(i - n, Math.floor(n * 0.6), n - 1) }
     if (!intro && !inRound && endT >= 2400) { const i = Math.floor((endT - 2400) / 60); return i < n ? i : pingpong(i - n, Math.floor(n / 2), n - 1) }
     return pingpong(Math.floor(hostT / 70), 0, n - 1)
   }
@@ -269,11 +276,11 @@ export default function DraftLotteryShow({
     // 2픽부터 — 「이어서 N픽 추첨…버튼을 눌러 주십시오」(파일이 없으면 조용히 건너뜀)
     if (roundPaused && !voiced.current.has(`gate${pauseGate}`)) { voiced.current.add(`gate${pauseGate}`); say(`lottery_pick_${pauseGate + 1}`) }
   }, [t, paused, roundPaused, pauseGate, phase])
-  usePreload(['studio-core-clean', 'spotlight', 'chair', ...seats.flatMap(s => { const id = leaders[s.id]?.id; return id && PLAYER_ART.has(id) ? [`p-${id}-arrive`, `p-${id}-walk`] : [] }), 'host-idle', 'host-talk', 'host-press', 'host-announce', 'host-clap', 'host-present', 'lottery-machine',
+  usePreload(['studio-core-clean', 'spotlight', 'chair', ...seats.flatMap(s => { const id = leaders[s.id]?.id; return id && PLAYER_ART.has(id) ? [`p-${id}-arrive`, `p-${id}-walk`] : [] }), 'host-idle', 'host-talk', 'host-press', 'host-announce', 'host-clap', 'host-present', 'host-draw',
     ...seats.flatMap((s, i) => ['nervous', 'think', 'fold', 'cheer', 'clap', 'slump', 'clutch'].map(m => leaderArt(leaders[s.id]?.id, i, m)))])
   const lastId = order[order.length - 1]
   const endAt = roundStart(rounds)
-  const cheerAt = (rank: number) => roundStart(rank - 1) + PRESS_MS + drumOf(rank - 1)
+  const cheerAt = (rank: number) => roundStart(rank - 1) + PRESS_MS + drumOf(rank - 1) + LIGHT_MS
 
   // 총무 말풍선 — 추첨 확률은 세션에 정한 값 그대로(균등이면 한 줄)
   const pct = (v: number) => `${Math.round(v * 1000) / 10}%`
@@ -296,7 +303,7 @@ export default function DraftLotteryShow({
     : ['추첨 끝! 순서 확정']
 
   // 무대 아래 남길 높이 — 추첨 단추가 나오는 동안(첫 시작 대기부터 끝까지) 같은 크기로 둔다(라운드마다 무대가 들썩이지 않게)
-  const stageGap = phase === 'list' ? 330 : paused || (phase === 'show' && drawMs != null) ? 260 : 190
+  const stageGap = phase === 'list' ? 270 : paused || (phase === 'show' && drawMs != null) ? 260 : 190
   let headline = '추첨 대기'
   if (phase === 'show') {
     if (intro) headline = t < ARRIVE_AT ? '총무 입장' : t < ODDS_AT ? '팀장 입장' : '추첨 준비'
@@ -352,6 +359,7 @@ export default function DraftLotteryShow({
               배경 384×288(4:3) 기준 좌표: 무대 바닥 y≈0.66 · 단상 x≈0.50 · 앞쪽 빈 바닥 y≈0.95 */}
           <div className="relative w-full aspect-[4/3] mx-auto overflow-hidden rounded-2xl"
             style={{ transform: shakeAmt > 0 ? `translate(${(Math.sin(t / 27) * 0.5 * shakeAmt).toFixed(3)}%, ${(Math.cos(t / 21) * 0.4 * shakeAmt).toFixed(3)}%)` : undefined, maxWidth: `calc((100dvh - ${stageGap}px) * 4 / 3)` }}>
+            <div className="absolute inset-0" style={{ transform: zoom !== 1 ? `scale(${zoom.toFixed(4)})` : undefined, transformOrigin: `${HOST_TO}% ${100 - HOST_BOTTOM - HOST_H * 0.55}%` }}>
             {/* 배경 — 살짝 흐리고 어둡게(인물 4명이 앞으로 나오게) */}
             {/* 그림 양옆의 흐린 띠는 잘라 냈다(studio-core = 가운데 4:3, 2026-12-04 운영진 「경계선이 불편」) · 가장자리는 검정으로 부드럽게 */}
             <div aria-hidden className="absolute inset-0"
@@ -368,12 +376,13 @@ export default function DraftLotteryShow({
               )
             })}
             {/* 스네이크 순서 도식(2026-12-06 운영진) — 팀장 옆 「N픽」 표 대신 무대 위쪽에 2라운드까지 · 반투명이라 뒤 무대가 살짝 비친다 */}
-            {(phase === 'list' || (phase === 'show' && drawMs != null && !intro)) && order.length > 1 && (
-              <SnakeBoard order={order} names={teamMap} decided={decided} fresh={phase === 'show' && landed ? k : -1} />
+            {/* 스네이크 순서는 추첨이 다 끝난 뒤에만 — 가운데에 크게(2026-12-13 운영진 · 추첨 중엔 숨김) */}
+            {phase === 'list' && order.length > 1 && (
+              <SnakeBoard order={order} names={teamMap} />
             )}
             {/* 총무 — 무대 왼쪽에서 걸어 들어와(제자리 걷기 + 이동) 단상 옆에 선다 · 끝나면 결과 발표 */}
             <div className="absolute aspect-square"
-              style={{ height: `${HOST_H}%`, bottom: `${HOST_BOTTOM}%`, left: `${HOST_FROM + hostIn * (HOST_TO - HOST_FROM)}%`, transform: `translateX(-50%) translateY(${walking ? -Math.abs(Math.sin(t / 140)) * 3 : 0}%)`, opacity: hostIn > 0 ? 1 : 0, transition: 'opacity .3s' }}>
+              style={{ zIndex: inRound ? 22 : undefined, height: `${HOST_H}%`, bottom: `${HOST_BOTTOM}%`, left: `${HOST_FROM + hostIn * (HOST_TO - HOST_FROM)}%`, transform: `translateX(-50%) translateY(${walking ? -Math.abs(Math.sin(t / 140)) * 3 : 0}%)`, opacity: hostIn > 0 ? 1 : 0, transition: 'opacity .3s' }}>
               <div className="w-full h-full" style={{ transform: 'scaleX(-1)' }}><Sprite src={hostSrc} pick={hostPick} /></div>
               {t < SEAT_CALL_AT && <HostTag side />}
             </div>
@@ -400,49 +409,30 @@ export default function DraftLotteryShow({
             )}
             {/* 불 꺼짐 */}
             <div aria-hidden className="pointer-events-none absolute inset-0 z-20 transition-opacity duration-500"
-              style={{ background: '#000', opacity: dark ? 0.72 : 0 }} />
-            {/* 추첨기 — 팀장들 위 · 어둠 위에 보이게 */}
-            {machineOn && (
-              <div className="absolute z-[25] aspect-square pointer-events-none" style={{ height: '34%', left: '72%', bottom: '36%', transform: 'translateX(-50%)' }}>
-                <Sprite src="lottery-machine" pick={n => dark ? Math.floor((rt - PRESS_MS) / (shakeAmt > 0 ? 45 : 70)) % n : 0} />
+              style={{ background: '#000', opacity: dark ? 0.72 : lightOn ? 0.5 : 0 }} />
+            {/* 추첨함 — 총무 허리 앞 · 휘젓는 동안 살짝 흔들린다 · 어둠보다 위 */}
+            {phase !== 'wait' && hostIn > 0 && (
+              <div aria-hidden className="absolute pointer-events-none"
+                style={{ zIndex: 23, width: `${BOX_W}%`, height: `${BOX_H}%`, bottom: `${HOST_BOTTOM}%`, left: `${HOST_FROM + hostIn * (HOST_TO - HOST_FROM)}%`, opacity: hostIn >= 1 ? 1 : 0, transition: 'opacity .4s',
+                  transform: `translateX(-50%) rotate(${dark ? (Math.sin(rt / (shakeAmt > 0 ? 40 : 70)) * 2).toFixed(2) : 0}deg)`, transformOrigin: '50% 100%' }}>
+                <LotteryBox />
               </div>
             )}
-            {/* 추첨기 관 — 목에서 앞쪽으로 내려오는 투명 관(NBA 추첨기처럼 공이 굴러 나온다) */}
-            {machineOn && (
-              <svg aria-hidden className="absolute inset-0 w-full h-full z-[24] pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none">
-                <path d={`M${CHUTE[0][0]} ${CHUTE[0][1]} Q${CHUTE[1][0]} ${CHUTE[1][1]} ${CHUTE[2][0]} ${CHUTE[2][1]}`}
-                  fill="none" stroke="#1f2937" strokeWidth="4.2" strokeLinecap="round" />
-                <path d={`M${CHUTE[0][0]} ${CHUTE[0][1]} Q${CHUTE[1][0]} ${CHUTE[1][1]} ${CHUTE[2][0]} ${CHUTE[2][1]}`}
-                  fill="none" stroke="#cbd5e1" strokeOpacity="0.55" strokeWidth="3" strokeLinecap="round" />
-                <path d={`M${CHUTE[0][0]} ${CHUTE[0][1] - 0.8} Q${CHUTE[1][0]} ${CHUTE[1][1] - 0.8} ${CHUTE[2][0]} ${CHUTE[2][1] - 0.8}`}
-                  fill="none" stroke="#ffffff" strokeOpacity="0.7" strokeWidth="0.5" strokeLinecap="round" />
-                <ellipse cx={CHUTE[2][0]} cy={CHUTE[2][1]} rx="1.3" ry="2" fill="#0b1220" stroke="#e5e7eb" strokeWidth="0.5" />
-              </svg>
-            )}
-            {/* 뽑힌 공 — 추첨기 관을 굴러 나와 가운데 크게 */}
+            {/* 뽑힌 공 — 총무가 들어 올린 손에서 떠올라 가운데 크게 → 그 팀장에게 날아간다 */}
             {ballTeam && ballT >= 0 && ballT < BALL_SHOW_MS && (() => {
-              // ① 관을 타고 굴러 내려온다(점점 빨라짐) — 작은 공, 글자 없음
-              if (ballT < ROLL_MS) {
-                const s = (ballT / ROLL_MS) ** 1.7
-                const [x, y] = chuteAt(s)
-                return (
-                  <div aria-hidden className="absolute z-[42] pointer-events-none aspect-square"
-                    style={{ left: `${x}%`, top: `${y}%`, height: '4.5%', transform: `translate(-50%,-50%) rotate(${-ballT * 0.9}deg)`, filter: 'drop-shadow(0 0 6px #fde68a)' }}>
-                    <PixelBall className="w-full h-full" />
-                  </div>
-                )
-              }
-              // ② 관 끝에서 떠올라 가운데 크게
+              // ① 그동안은 총무 그림이 공을 든다(host-draw 10~16칸) — 화면 공은 그 뒤 손에서 떠오른다
+              if (ballT < ROLL_MS) return null
+              // ② 손에서 떠올라 가운데 크게
               const g = Math.min(1, (ballT - ROLL_MS) / 600)
               const e = 1 - (1 - g) ** 3
-              const [sx, sy] = CHUTE[2]
+              const sx = HAND.x, sy = HAND.y
               // ③ 잠깐 보인 뒤 그 팀장 품으로 날아가 작아진다(2026-12-06 운영진)
               const seatIdx = seats.findIndex(x => x.id === order[k])
               const tx = seatIdx >= 0 ? seatX(seatIdx, seats.length) : 50
               const f = Math.max(0, Math.min(1, (ballT - FLY_AT_MS) / FLY_MS))
               const fe = f * f * (3 - 2 * f)
               const fade = ballT > BALL_SHOW_MS - 200 ? (BALL_SHOW_MS - ballT) / 200 : 1
-              const cx = sx + (50 - sx) * e, cy = sy + (40 - sy) * e, size = 4.5 + 47.5 * e
+              const cx = sx + (50 - sx) * e, cy = sy + (40 - sy) * e, size = HAND.size + (52 - HAND.size) * e
               const left = cx + (tx - cx) * fe, top = cy + (78 - cy) * fe
               const sz = size + (5 - size) * fe
               return (
@@ -464,7 +454,7 @@ export default function DraftLotteryShow({
               const rank = rankOf(s.id)
               const winner = rank != null && !(rank === order.length && order.length > 1)
               const loser = rank === order.length && order.length > 1
-              const cheering = winner && (landed && order[k] === s.id || (!inRound && k >= 0 && rank != null && rank < order.length))
+              const cheering = winner && (lightOn && order[k] === s.id || (!inRound && k >= 0 && rank != null && rank < order.length))
               // 동작 고르기 — 사람마다 다른 기다림(긴장·생각·팔짱) · 당첨 = 환호 → 박수 · 마지막 = 좌절 → 머리 감싸기
               const idleMood = (['nervous', 'think', 'fold'] as const)[seatIdx % 3]
               const mood: string = loser ? (t - endAt < 1600 ? 'slump' : 'clutch')
@@ -518,6 +508,7 @@ export default function DraftLotteryShow({
                 </Fragment>
               )
             })}
+            </div>
           </div>
           {/* 이름표 — 의자와 같은 가로 위치 */}
           <div className="relative w-full h-14 mx-auto" style={{ maxWidth: `calc((100dvh - ${stageGap}px) * 4 / 3)` }}>
@@ -560,22 +551,12 @@ export default function DraftLotteryShow({
           </div>
 
           {phase === 'list' && (
-            <div className="dls-pop mx-auto mt-1 w-full max-w-xl px-3 grid grid-cols-3 gap-1.5">
-              {order.map((tid, idx) => {
-                const tm = teamMap[tid]
-                return (
-                  <div key={tid} className="rounded-xl px-1.5 py-1.5 flex items-baseline justify-center gap-1 whitespace-nowrap"
-                    style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink)', boxShadow: `inset 0 0 0 2px ${idx === 0 ? '#fbbf24' : 'rgba(255,255,255,0.45)'}`, animationDelay: `${idx * 120}ms` }}>
-                    <p className="text-base sm:text-2xl font-black leading-none">{idx + 1}<span className="text-sm">픽</span></p>
-                    <p className="text-[13px] sm:text-base font-black whitespace-nowrap">{tm?.name}</p>
-                  </div>
-                )
-              })}
+            <div className="dls-pop mx-auto mt-1 w-full max-w-xl px-3">
               {/* 남은 시간 막대 — 다 줄면 지명 화면으로 저절로 넘어간다 · 추첨 끝난 뒤 「다시 하기」는 뺐다(2026-12-06 운영진 — 헷갈린다) */}
-              <div className="col-span-3 mt-2 h-2 rounded-full bg-[#ffffff26] overflow-hidden" aria-hidden>
+              <div className="mt-2 h-2 rounded-full bg-[#ffffff26] overflow-hidden" aria-hidden>
                 <div className="h-full w-full rounded-full bg-[#fbbf24] origin-left" style={{ animation: `dlsDrain ${AUTO_CLOSE_MS}ms linear forwards` }} />
               </div>
-              <p className="col-span-3 text-center text-sm text-[#d1d5db] mt-1 break-keep">잠시 뒤 자동으로 넘어가요 · 탭하면 바로</p>
+              <p className="text-center text-sm text-[#d1d5db] mt-1 break-keep">잠시 뒤 자동으로 넘어가요 · 탭하면 바로</p>
             </div>
           )}
         </div>
@@ -613,38 +594,57 @@ export default function DraftLotteryShow({
   )
 }
 
-/** 스네이크 순서 도식 — 1라운드는 왼쪽→오른쪽, 2라운드는 꺾여 오른쪽→왼쪽(같은 칸 = 같은 팀).
- *  정해진 칸만 팀 이름이 보이고, 아직이면 「?」. 방금 뽑힌 칸은 노란 테. */
-function SnakeBoard({ order, names, decided, fresh }: { order: string[]; names: Record<string, Team>; decided: number; fresh: number }) {
-  const n = order.length
-  const cell = (pick: number, col: number) => {
-    const known = col < decided
-    const name = known ? names[order[col]]?.name ?? '' : '?'
-    return (
-      <div key={pick} className={`rounded-md px-0.5 py-0.5 sm:py-1 text-center leading-tight ${known && col === fresh ? 'dls-pop' : ''}`}
-        style={known
-          ? { background: 'rgba(255,255,255,0.86)', color: '#111827', boxShadow: col === fresh ? 'inset 0 0 0 2px #fbbf24' : undefined }
-          : { border: '1px dashed rgba(255,255,255,0.4)', color: '#e5e7eb' }}>
-        <p className="text-[12px] sm:text-sm font-black whitespace-nowrap">{pick}픽</p>
-        <p className="text-[12px] sm:text-sm font-bold whitespace-nowrap">{name}</p>
-      </div>
-    )
-  }
+/** 추첨함(픽셀 그림, 2026-12-13) — 남색 상자 · 노란 테 · 위에 손 넣는 구멍 · 앞에 농구공 표 */
+function LotteryBox() {
   return (
-    <div className="absolute z-[41] top-[19%] left-1/2 -translate-x-1/2 w-[64%] sm:w-[54%] lg:w-[46%] rounded-xl p-1.5 sm:p-2 pointer-events-none"
-      style={{ background: 'rgba(5,6,10,0.6)', border: '1px solid rgba(255,255,255,0.22)' }}>
-      <p className="text-center text-[12px] sm:text-sm font-black text-[#fcd34d] whitespace-nowrap mb-1">스네이크 지명 순서</p>
-      <div className="flex items-stretch gap-1">
-        <div className="flex-1 grid gap-1 items-center" style={{ gridTemplateColumns: `auto repeat(${n}, minmax(0, 1fr))` }}>
-          <p className="text-[12px] sm:text-sm font-bold text-[#d1d5db] whitespace-nowrap pr-0.5">1라운드</p>
-          {order.map((_, col) => cell(col + 1, col))}
-          <p className="text-[12px] sm:text-sm font-bold text-[#d1d5db] whitespace-nowrap pr-0.5">2라운드</p>
-          {order.map((_, col) => cell(2 * n - col, col))}
+    <svg viewBox="0 0 32 34" className="w-full h-full" shapeRendering="crispEdges" preserveAspectRatio="none">
+      {/* 뚜껑 */}
+      <rect x="0" y="0" width="32" height="5" fill="#fbbf24" />
+      <rect x="0" y="4" width="32" height="1" fill="#b45309" />
+      <rect x="8" y="1" width="16" height="2" fill="#111827" />
+      {/* 몸통 */}
+      <rect x="1" y="5" width="30" height="29" fill="#1d2738" />
+      <rect x="1" y="5" width="2" height="29" fill="#2b3d66" />
+      <rect x="29" y="5" width="2" height="29" fill="#111827" />
+      <rect x="1" y="32" width="30" height="2" fill="#0b0f17" />
+      {/* 앞 표 — 노란 테 안 농구공 */}
+      <rect x="8" y="11" width="16" height="16" fill="#fbbf24" />
+      <rect x="9" y="12" width="14" height="14" fill="#1d2738" />
+      <rect x="12" y="14" width="8" height="10" fill="#ea7a1f" />
+      <rect x="11" y="15" width="10" height="8" fill="#ea7a1f" />
+      <rect x="11" y="18" width="10" height="1" fill="#3a1606" />
+      <rect x="15" y="14" width="1" height="10" fill="#3a1606" />
+      <rect x="13" y="15" width="1" height="1" fill="#f6a65a" />
+    </svg>
+  )
+}
+
+/** 스네이크 순서 도식 — 추첨이 다 끝난 뒤 무대 가운데에 크게(2026-12-13 운영진).
+ *  1라운드는 왼쪽→오른쪽, 2라운드는 꺾여 오른쪽→왼쪽(같은 칸 = 같은 팀). */
+function SnakeBoard({ order, names }: { order: string[]; names: Record<string, Team> }) {
+  const n = order.length
+  const cell = (pick: number, col: number, first: boolean) => (
+    <div key={pick} className="dls-pop rounded-lg px-1 py-1 sm:py-1.5 text-center leading-tight"
+      style={{ background: 'rgba(255,255,255,0.92)', color: '#111827', boxShadow: first ? 'inset 0 0 0 3px #fbbf24' : undefined, animationDelay: `${(pick - 1) * 110}ms` }}>
+      <p className="text-[12px] sm:text-base lg:text-lg font-black whitespace-nowrap text-[#6b7280]">{pick}픽</p>
+      <p className="text-base sm:text-2xl whitespace-nowrap" style={{ fontFamily: DRAFT_TEAM_FONT }}>{names[order[col]]?.name ?? ''}</p>
+    </div>
+  )
+  return (
+    <div className="dls-pop absolute z-[41] top-[14%] left-1/2 -translate-x-1/2 w-[72%] sm:w-[78%] lg:w-[70%] rounded-2xl p-2 sm:p-4 pointer-events-none"
+      style={{ background: 'rgba(5,6,10,0.78)', border: '2px solid rgba(251,191,36,0.7)' }}>
+      <p className="text-center text-sm sm:text-xl lg:text-2xl font-black text-[#fcd34d] whitespace-nowrap mb-1.5 sm:mb-3">스네이크 지명 순서</p>
+      <div className="flex items-stretch gap-1.5 sm:gap-2">
+        <div className="flex-1 grid gap-1.5 sm:gap-2 items-center" style={{ gridTemplateColumns: `auto repeat(${n}, minmax(0, 1fr))` }}>
+          <p className="text-[12px] sm:text-base lg:text-lg font-bold text-[#d1d5db] whitespace-nowrap pr-0.5">1라운드</p>
+          {order.map((_, col) => cell(col + 1, col, col === 0))}
+          <p className="text-[12px] sm:text-base lg:text-lg font-bold text-[#d1d5db] whitespace-nowrap pr-0.5">2라운드</p>
+          {order.map((_, col) => cell(2 * n - col, col, false))}
         </div>
         {/* 꺾이는 화살표 — 1라운드 끝에서 2라운드로 */}
-        <svg aria-hidden viewBox="0 0 12 40" className="w-2.5 sm:w-3 shrink-0" preserveAspectRatio="none">
-          <path d="M1 9 H6 Q10 9 10 13 V27 Q10 31 6 31 H2" fill="none" stroke="#fcd34d" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
-          <path d="M4.5 28.5 L1.5 31 L4.5 33.5" fill="none" stroke="#fcd34d" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+        <svg aria-hidden viewBox="0 0 12 40" className="w-3 sm:w-4 shrink-0" preserveAspectRatio="none">
+          <path d="M1 9 H6 Q10 9 10 13 V27 Q10 31 6 31 H2" fill="none" stroke="#fcd34d" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+          <path d="M4.5 28.5 L1.5 31 L4.5 33.5" fill="none" stroke="#fcd34d" strokeWidth="2" vectorEffect="non-scaling-stroke" />
         </svg>
       </div>
     </div>
