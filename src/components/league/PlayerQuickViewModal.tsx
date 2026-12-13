@@ -1438,7 +1438,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                     <>
                       {/* 하루 기록 추세 꺾은선은 2026-12-06 운영진 결정으로 뺐다 — 일별 표만 */}
                       {/* 일별 기록 (하루 한 줄, 같은 날 여러 경기는 합산) — 최근 → 과거, 5일씩 쪽 넘김 */}
-                      {log.length > 0 && <DailyByTeam rows={[...log].reverse()} hrefOf={d => `/league/${orgSlug}/${leagueId}/boxscore/${d}`} onNavigate={onClose} />}
+                      {log.length > 0 && <DailyByTeam rows={[...log].reverse()} vs={viewDetail?.vs_teams} hrefOf={d => `/league/${orgSlug}/${leagueId}/boxscore/${d}`} onNavigate={onClose} />}
                     </>
                   )}
                   {view === 'quarter' && (

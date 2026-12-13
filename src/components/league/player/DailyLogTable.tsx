@@ -16,67 +16,61 @@ export type DailyLogRow = {
   team?: { id: string; name: string; color: string } | null
 }
 
-const teamKey = (t: DailyLogRow['team']) => (t ? `${t.id}::${t.name}` : '')
+export type VsTeamRow = { id: string; name: string; color: string; games: number; wins: number; losses: number; draws: number; pts: number; reb: number; ast: number }
 
-/** 팀별 일별 성적(2026-12-13 운영진) — 고른 기간(분기 칩) 안에서 그날 뛴 팀으로 묶는다.
- *  팀 줄을 누르면 아래 일별 표가 그 팀 날만 · 다시 누르면 전체. */
-export function DailyByTeam({ rows, hrefOf, onNavigate }: { rows: DailyLogRow[]; hrefOf?: (date: string) => string; onNavigate?: () => void }) {
-  const [pick, setPick] = useState<string | null>(null)
-  type Agg = { key: string; name: string; color: string; days: number; w: number; l: number; d: number; pts: number; reb: number; ast: number; last: string }
-  const map = new Map<string, Agg>()
-  for (const r of rows) {
-    if (!r.team) continue
-    const k = teamKey(r.team)
-    const a = map.get(k) ?? { key: k, name: r.team.name, color: r.team.color, days: 0, w: 0, l: 0, d: 0, pts: 0, reb: 0, ast: 0, last: '' }
-    a.days++; a.pts += r.pts; a.reb += r.reb; a.ast += r.ast
-    a.w += r.record?.wins ?? 0; a.l += r.record?.losses ?? 0; a.d += r.record?.draws ?? 0
-    if ((r.date ?? '') > a.last) { a.last = r.date ?? ''; a.color = r.team.color }
-    map.set(k, a)
-  }
-  const teams = [...map.values()].sort((a, b) => b.last.localeCompare(a.last))
-  const cur = pick && map.has(pick) ? pick : null
-  const shown = cur ? rows.filter(r => teamKey(r.team) === cur) : rows
+/** 상대팀별 전적(2026-12-13 운영진 「내가 어느 팀에 강하고 약한지」) — 고른 기간(분기 칩) 안 마감된 정규전.
+ *  승률 높은 상대부터(3경기 미만 상대는 맨 뒤) · 3경기 이상 상대가 둘 이상이면 가장 높은 쪽 「강함」, 가장 낮은 쪽 「약함」. 아래 일별 표는 그대로. */
+export function DailyByTeam({ rows, vs = [], hrefOf, onNavigate }: { rows: DailyLogRow[]; vs?: VsTeamRow[]; hrefOf?: (date: string) => string; onNavigate?: () => void }) {
+  const rateOf = (t: VsTeamRow) => (t.wins + t.losses > 0 ? t.wins / (t.wins + t.losses) : null)
+  const list = [...vs].filter(t => t.games > 0).sort((a, b) => Number(b.games >= 3) - Number(a.games >= 3) || (rateOf(b) ?? -1) - (rateOf(a) ?? -1) || b.games - a.games)
+  const tagged = list.filter(t => t.games >= 3 && rateOf(t) != null)
+  const best = tagged.length >= 2 ? tagged[0] : null
+  const worst = tagged.length >= 2 ? tagged[tagged.length - 1] : null
+  const showTags = !!best && !!worst && rateOf(best) !== rateOf(worst)
+  const myTeams = new Set(rows.map(r => (r.team ? `${r.team.id}::${r.team.name}` : '')).filter(Boolean))
   const avg = (v: number, n: number) => (n > 0 ? (v / n).toFixed(1) : '0.0')
   return (
     <>
-      {teams.length > 0 && (
+      {list.length > 0 && (
         <div className="px-5 pt-4">
           <div className="flex items-baseline justify-between gap-2 mb-2">
-            <p className="t-label font-black" style={{ color: 'var(--mm-yellow-strong)' }}>팀별 성적</p>
-            {teams.length > 1 && <p className="text-[12px] font-semibold break-keep" style={{ color: 'var(--mm-muted)' }}>누르면 그 팀 날만</p>}
+            <p className="t-label font-black" style={{ color: 'var(--mm-yellow-strong)' }}>상대팀별 전적</p>
+            <p className="text-[12px] font-semibold break-keep" style={{ color: 'var(--mm-muted)' }}>마감된 경기 · 경기당 기록</p>
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
-            {teams.map(t => {
-              const on = cur === t.key
-              const games = t.w + t.l + t.d
-              const rate = t.w + t.l > 0 ? Math.round(t.w / (t.w + t.l) * 100) : null
+            {list.map(t => {
+              const r = rateOf(t)
+              const tag = showTags ? (t === best ? 'good' : t === worst ? 'bad' : null) : null
               return (
-                <button key={t.key} type="button" aria-pressed={on} disabled={teams.length < 2}
-                  onClick={() => setPick(on ? null : t.key)}
-                  className="text-left min-h-11 px-3 py-2.5 rounded-[var(--mm-radius-ctl)] cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
-                  style={{ background: on ? 'var(--mm-yellow-soft)' : 'var(--mm-panel-alt)', boxShadow: on ? 'inset 0 0 0 2px var(--mm-yellow)' : 'inset 0 0 0 1px var(--mm-rule)', opacity: cur && !on ? 0.55 : 1 }}>
+                <div key={`${t.id}::${t.name}`} className="px-3 py-2.5 rounded-[var(--mm-radius-ctl)]"
+                  style={{ background: 'var(--mm-panel-alt)', boxShadow: tag === 'good' ? 'inset 0 0 0 2px var(--mm-positive)' : tag === 'bad' ? 'inset 0 0 0 2px var(--mm-negative)' : 'inset 0 0 0 1px var(--mm-rule)' }}>
                   <span className="flex items-center gap-2">
                     <Jersey color={t.color} />
-                    <span className="font-bold text-sm whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{t.name}</span>
-                    <span className="ml-auto text-xs font-semibold tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{t.days}일</span>
-                  </span>
-                  <span className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs tabular-nums">
-                    {games > 0 && (
-                      <span className="whitespace-nowrap font-bold" style={{ color: 'var(--mm-ink-soft)' }}>
-                        {t.w}승 {t.l}패{t.d > 0 ? ` ${t.d}무` : ''}{rate != null ? ` · ${rate}%` : ''}
+                    <span className="font-bold text-sm whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>vs {t.name}</span>
+                    {tag && (
+                      <span className="text-[12px] font-bold px-1.5 rounded-[var(--mm-radius-chip)] whitespace-nowrap"
+                        style={{ background: tag === 'good' ? 'var(--mm-positive-bg)' : 'var(--mm-negative-bg)', color: tag === 'good' ? 'var(--mm-positive-fg)' : 'var(--mm-negative-fg)' }}>
+                        {tag === 'good' ? '강함' : '약함'}
                       </span>
                     )}
+                    <span className="ml-auto text-xs font-semibold tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{t.games}경기</span>
+                  </span>
+                  <span className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs tabular-nums">
+                    <span className="whitespace-nowrap font-bold" style={{ color: 'var(--mm-ink-soft)' }}>
+                      {t.wins}승 {t.losses}패{t.draws > 0 ? ` ${t.draws}무` : ''}
+                      {r != null && <> · <span style={{ color: tag === 'good' ? 'var(--mm-positive)' : tag === 'bad' ? 'var(--mm-negative)' : 'var(--mm-ink)' }}>승률 {Math.round(r * 100)}%</span></>}
+                    </span>
                     <span className="whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>
-                      하루 득점 <b style={{ color: 'var(--mm-ink)' }}>{avg(t.pts, t.days)}</b> · 리바 <b style={{ color: 'var(--mm-ink)' }}>{avg(t.reb, t.days)}</b> · 어시 <b style={{ color: 'var(--mm-ink)' }}>{avg(t.ast, t.days)}</b>
+                      득점 <b style={{ color: 'var(--mm-ink)' }}>{avg(t.pts, t.games)}</b> · 리바 <b style={{ color: 'var(--mm-ink)' }}>{avg(t.reb, t.games)}</b> · 어시 <b style={{ color: 'var(--mm-ink)' }}>{avg(t.ast, t.games)}</b>
                     </span>
                   </span>
-                </button>
+                </div>
               )
             })}
           </div>
         </div>
       )}
-      <DailyLogTable key={cur ?? 'all'} rows={shown} hrefOf={hrefOf} onNavigate={onNavigate} showTeam={teams.length > 1 && !cur} />
+      <DailyLogTable rows={rows} hrefOf={hrefOf} onNavigate={onNavigate} showTeam={myTeams.size > 1} />
     </>
   )
 }

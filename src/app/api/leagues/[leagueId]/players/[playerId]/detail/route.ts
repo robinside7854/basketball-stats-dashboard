@@ -743,6 +743,35 @@ export async function GET(
     bucket.pts += s.pts; bucket.reb += s.reb; bucket.ast += s.ast
     bucket.stl += s.stl; bucket.blk += s.blk; bucket.gp++
   }
+  // 상대팀별 전적(2026-12-13 운영진 「내가 어느 팀에 강하고 약한지」) — 마감된 정규전 한 경기마다 상대 팀으로 묶는다.
+  //   상대 이름 = 그 날짜가 든 분기의 정체성(분기마다 팀명이 바뀐다) · 색 = 그 경기 달 유니폼 색. 고른 기간(분기 칩) 안 경기만.
+  type VsAgg = { id: string; name: string; color: string; last: string; games: number; wins: number; losses: number; draws: number; pts: number; reb: number; ast: number }
+  const vsMap = new Map<string, VsAgg>()
+  for (const gId of playedGames) {
+    const g = gameMap[gId] as { id: string; date?: string; quarter_id?: string | null; home_team_id?: string; away_team_id?: string; home_score?: number; away_score?: number; is_complete?: boolean } | undefined
+    if (!g || !countsForRecord(g)) continue
+    const tid = teamForGame(g)
+    if (!tid) continue
+    const oppTid = g.home_team_id === tid ? g.away_team_id : g.home_team_id
+    if (!oppTid) continue
+    const date = g.date ?? null
+    const q = date ? leagueQuarters.find(q => q.start_date && q.start_date <= date && (!q.end_date || date <= q.end_date)) : undefined
+    const ident = resolveIdentity(oppTid, q?.id ?? g.quarter_id ?? null)
+    if (!ident) continue
+    const key = `${oppTid}::${ident.display_name}`
+    const a = vsMap.get(key) ?? { id: oppTid, name: ident.display_name, color: '', last: '', games: 0, wins: 0, losses: 0, draws: 0, pts: 0, reb: 0, ast: 0 }
+    const isHome = g.home_team_id === tid
+    const my = isHome ? (g.home_score ?? 0) : (g.away_score ?? 0)
+    const opp = isHome ? (g.away_score ?? 0) : (g.home_score ?? 0)
+    a.games++
+    if (my > opp) a.wins++; else if (my < opp) a.losses++; else a.draws++
+    const s = perGame[gId]
+    a.pts += s.pts; a.reb += s.reb; a.ast += s.ast
+    if ((date ?? '') >= a.last) { a.last = date ?? ''; a.color = teamColors.forDate(oppTid, date) }
+    vsMap.set(key, a)
+  }
+  const vsTeams = [...vsMap.values()].map(({ last: _l, ...v }) => v)
+
   // 승/패 split 스탯(이길 때·질 때)은 2026-08-03 선수카드 개편에서 제거 — 전적/승률/기여도만 유지
   const winLoss = {
     wins: winS.gp, losses: lossS.gp, draws: drawS.gp,
@@ -887,6 +916,7 @@ export async function GET(
   return NextResponse.json({
     rankings, career_high: careerHigh, shot_breakdown: shotBreakdown,
     game_log: gameLog,
+    vs_teams: vsTeams,
     form: buildPlayerForm(gameLog.map(d => ({ date: d.date, games: d.games, pts: d.pts, reb: d.reb, ast: d.ast })), await formCompareP),
     win_loss: winLoss, player_stats, monthly_stats,
     active_streaks: await streaksP,
