@@ -36,7 +36,7 @@ export type Rankings = {
   min_rounds?: number
 }
 /** 일별 기록 한 줄 — 하루(같은 날 여러 경기 합산), 오래된 → 최근. record = 그날 내 팀 전적(하루 합산) */
-export type VsTeam = { id: string; name: string; color: string; games: number; wins: number; losses: number; draws: number; pts: number; reb: number; ast: number }
+export type VsTeam = { id: string; name: string; color: string; games: number; wins: number; losses: number; draws: number; days: number; pts: number; reb: number; ast: number; stl: number; blk: number; tov: number; fgm: number; fga: number }
 export type DayLog = {
   date: string; games?: number; record?: { wins: number; losses: number; draws: number }
   /** 그날 뛴 팀(2026-12-13) — 이름은 그 분기 정체성, 색은 그 달 유니폼 */
