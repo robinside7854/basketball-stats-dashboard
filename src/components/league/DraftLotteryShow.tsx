@@ -45,7 +45,7 @@ const WALK_MS = 1800           // 왼쪽 밖에서 자기 의자까지 걷기
 const ARRIVE_MS = 3000         // 걷기 + 앉기
 const ODDS_AT = 13000          // 확률 안내
 const INTRO_MS = 18000         // PAUSE_AT + 「시작합니다!」·버튼 누르기
-const ROUND_MS = 9500          // 버튼 → 어둠(총무가 상자 휘젓기) → 공 꺼냄 → 팀장에게 날아감 → 조명 · 환호(2026-12-13 운영진 — 조명을 공 뒤로 미뤄 2초 늘림)
+const ROUND_MS = 11500         // 버튼 → 어둠(총무가 상자 휘젓기) → 공 꺼냄 → 팀장에게 날아감 → 조명 · 환호(2026-12-13 운영진 — 조명을 공 뒤로 미뤄 2초 늘림)
 const PRESS_MS = 500           // 버튼 누르는 동안
 const DRUM_MS = 4000           // 조명이 도는 시간
 const END_MS = 3500            // 마지막 팀장 좌절
@@ -56,7 +56,7 @@ const PAUSE_AT = 15200
 const HOST_H = 21                // 키(칸 높이) — 13 은 난쟁이 같았다(운영진)
 const HOST_BOTTOM = 32            // 발 = 단상 받침 높이(그림이 칸 아래로 약 10% 삐져나온다)
 const HOST_FROM = 8             // 무대 왼쪽에서 걸어 들어와(운영진)
-const HOST_TO = 45              // 단상 왼쪽에 서서 오른쪽을 본다
+const HOST_TO = 37              // 왼쪽·가운데 팀장 사이 뒤쪽(2026-12-13 운영진 — 가운데 팀장 머리 위에 추첨함이 겹쳤다)
 const PRESS_SHOW_MS = 1200     // 두 번째 시작 뒤 총무가 버튼을 누르는 동작
 const AUTO_CLOSE_MS = 10_000
 /** 무대 그림 현수막 순서(왼쪽부터) — 그림을 바꾸면 같이 고친다 */
@@ -65,8 +65,10 @@ const BANNER_ORDER = ['락다운', '챗지피지기', '빅현욱']
 
 // 팀장 자리 가로 위치(%) — 2026-12-06 운영진 「조금 좁게」(종전 20~80% → 24~76%)
 const seatX = (slot: number, n: number) => n === 1 ? 50 : 24 + (52 / (n - 1)) * slot
-const BALL_SHOW_MS = 2900      // 뽑힌 공 — 관을 굴러 나와(ROLL_MS) 가운데 크게 보이는 시간(라운드 남은 3초 안)
-const FLY_AT_MS = 2000         // 가운데에서 잠깐 보인 뒤 팀장에게 날아가기 시작(2026-12-06 운영진)
+const BALL_SHOW_MS = 5000      // 뽑힌 공 — 손에서 떠올라 가운데 「?」로 버티다 이름 공개 → 팀장에게 날아감
+const FLY_AT_MS = 4100         // 이름을 보인 뒤 팀장에게 날아가기 시작
+// 이름 공개(2026-12-13 운영진 「더 긴장되게」) — 공이 가운데에서 「?」로 흔들리다 이 때 번쩍 하고 이름이 뒤집혀 나온다
+const REVEAL_AT_MS = 2900
 const FLY_MS = 700              // 팀장 자리까지 날아가는 시간
 // 조명 = 공이 팀장에게 닿은 뒤(2026-12-13 운영진 「추첨볼이 나오고 나서 조명」) — 환호·순위 확정도 이때
 const LIGHT_MS = FLY_AT_MS + FLY_MS
@@ -76,7 +78,7 @@ const FIRST_EXTRA_MS = 2500
 // 추첨함(2026-12-13 운영진 「총무가 직접 손을 넣어 뽑는다」 — 추첨기·관을 뺐다)
 //   총무 그림 host-draw(PixelLab, 17칸): 0~3 손 넣기 · 3~9 휘젓기 · 10~16 공을 꺼내 머리 위로
 //   상자 = 총무 허리 앞(발~허리). 들어 올린 공 = 그림 칸의 (가로 0.75 · 위에서 0.10 · 크기 0.13) — 좌우 뒤집어 그린다
-const BOX_W = 9, BOX_H = 9.5
+const BOX_W = 7.5, BOX_H = 9
 const HAND = { x: HOST_TO + (0.75 - 0.5) * HOST_H * 0.75, y: 100 - (HOST_BOTTOM + HOST_H * 0.9), size: HOST_H * 0.13 }
 
 type Phase = 'wait' | 'show' | 'list'
@@ -209,13 +211,15 @@ export default function DraftLotteryShow({
   useEffect(() => {
     if (phase !== 'show') return
     // 1픽은 두구두구가 길다 — 끝나기 4초 전에 한 번 더 울려 착지와 맞춘다
-    const key = dark ? (k === 0 && extra > 0 && rt >= PRESS_MS + extra ? 'drum0b' : `drum${k}`) : landed ? `land${k}` : !inRound && k === rounds ? 'end' : ''
+    const revealed = landed && rt - PRESS_MS - drum >= REVEAL_AT_MS
+    const key = dark ? (k === 0 && extra > 0 && rt >= PRESS_MS + extra ? 'drum0b' : `drum${k}`) : revealed ? `rev${k}` : landed ? `land${k}` : !inRound && k === rounds ? 'end' : ''
     if (!key || soundRef.current === key) return
     soundRef.current = key
     try {
       if (key.startsWith('drum')) playDrumroll()
       // 추첨 공이 나올 때 「또르르 · 띠링」(ElevenLabs, 2026-12-06 운영진)
-      else if (key.startsWith('land')) playSfx('lottery_ball', 0.6)
+      // 「띠링」은 이름이 공개되는 순간(2026-12-13 — 종전엔 공이 나올 때)
+      else if (key.startsWith('rev')) playSfx('lottery_ball', 0.6)
       // 공이 떨어질 때 「쨍」 팡파레는 뺐다(2026-12-05 운영진 — 추첨은 두구두구만)
       // 공이 떨어질 때·끝 째깍도 없음 — 끝 소리는 결과 목록이 뜰 때 한 번(2026-12-06 운영진, onResult 쪽 lottery_result)
     } catch { /* ignore */ }
@@ -299,7 +303,8 @@ export default function DraftLotteryShow({
       : t < ODDS_AT ? null
       : t < PAUSE_AT ? oddsLines : ['드래프트 순서 추첨, 시작합니다!'])
     : inRound && !landed ? [`${k + 1}픽 주인공은?`]
-    : landed ? [`${k + 1}픽 · ${teamMap[order[k]]?.name ?? ''}!`]
+    // 팀 공개 멘트는 뺐다(2026-12-13 운영진 — 공에 이름이 나오기 전에 말해 긴장이 풀렸다)
+    : landed ? null
     : ['추첨 끝! 순서 확정']
 
   // 무대 아래 남길 높이 — 추첨 단추가 나오는 동안(첫 시작 대기부터 끝까지) 같은 크기로 둔다(라운드마다 무대가 들썩이지 않게)
@@ -309,7 +314,7 @@ export default function DraftLotteryShow({
     if (intro) headline = t < ARRIVE_AT ? '총무 입장' : t < ODDS_AT ? '팀장 입장' : '추첨 준비'
     else if (roundPaused) headline = `${pauseGate + 1}픽 추첨 대기`
     else if (inRound && !landed) headline = `${k + 1}픽 추첨 중`
-    else if (landed) headline = `${k + 1}픽 · ${teamMap[order[k]]?.name ?? ''}`
+    else if (landed) headline = rt - PRESS_MS - drum >= REVEAL_AT_MS ? `${k + 1}픽 · ${teamMap[order[k]]?.name ?? ''}` : `${k + 1}픽 추첨 중`
     else headline = `${order.length}픽 · ${teamMap[lastId]?.name ?? ''}`
   }
 
@@ -409,11 +414,12 @@ export default function DraftLotteryShow({
             )}
             {/* 불 꺼짐 */}
             <div aria-hidden className="pointer-events-none absolute inset-0 z-20 transition-opacity duration-500"
-              style={{ background: '#000', opacity: dark ? 0.72 : lightOn ? 0.5 : 0 }} />
+              style={{ background: '#000', opacity: dark ? 0.72 : landed ? 0.5 : 0 }} />
             {/* 추첨함 — 총무 허리 앞 · 휘젓는 동안 살짝 흔들린다 · 어둠보다 위 */}
-            {phase !== 'wait' && hostIn > 0 && (
-              <div aria-hidden className="absolute pointer-events-none"
-                style={{ zIndex: 23, width: `${BOX_W}%`, height: `${BOX_H}%`, bottom: `${HOST_BOTTOM}%`, left: `${HOST_FROM + hostIn * (HOST_TO - HOST_FROM)}%`, opacity: hostIn >= 1 ? 1 : 0, transition: 'opacity .4s',
+            {/* 처음엔 총무만 안내하고, 「추첨 시작」을 누르는 순간 상자가 나타난다(2026-12-13 운영진) */}
+            {drawMs != null && (phase === 'list' || t >= PAUSE_AT) && (
+              <div aria-hidden className="dls-pop absolute pointer-events-none"
+                style={{ zIndex: 23, width: `${BOX_W}%`, height: `${BOX_H}%`, bottom: `${HOST_BOTTOM}%`, left: `${HOST_TO}%`,
                   transform: `translateX(-50%) rotate(${dark ? (Math.sin(rt / (shakeAmt > 0 ? 40 : 70)) * 2).toFixed(2) : 0}deg)`, transformOrigin: '50% 100%' }}>
                 <LotteryBox />
               </div>
@@ -435,15 +441,32 @@ export default function DraftLotteryShow({
               const cx = sx + (50 - sx) * e, cy = sy + (40 - sy) * e, size = HAND.size + (52 - HAND.size) * e
               const left = cx + (tx - cx) * fe, top = cy + (78 - cy) * fe
               const sz = size + (5 - size) * fe
+              // 버티기 — 가운데에서 「?」 공이 점점 세게 흔들리고 빛이 맥박 친다 · 공개 순간 번쩍 + 튀어 오름
+              const hold = ballT >= ROLL_MS + 600 && ballT < REVEAL_AT_MS ? (ballT - ROLL_MS - 600) / (REVEAL_AT_MS - ROLL_MS - 600) : 0
+              const revealed = ballT >= REVEAL_AT_MS
+              const rv = revealed ? Math.min(1, (ballT - REVEAL_AT_MS) / 350) : 0
+              const wob = reduced ? 0 : hold * (2 + 7 * hold) * Math.sin(ballT / (60 - 30 * hold))
+              const pop = revealed && !reduced ? 1 + 0.18 * Math.sin(Math.PI * rv) : 1
+              const glow = revealed ? 30 : 14 + 14 * hold * (0.5 + 0.5 * Math.sin(ballT / 90))
+              const flip = revealed ? Math.max(0, 90 - rv * 180) : hold > 0.85 && !reduced ? (hold - 0.85) / 0.15 * 90 : 0
               return (
+                <>
+                {revealed && rv < 1 && (
+                  <div aria-hidden className="absolute inset-0 z-[43] pointer-events-none bg-[#ffffff]" style={{ opacity: (1 - rv) * 0.75 }} />
+                )}
                 <div aria-live="polite" className="absolute z-[42] pointer-events-none flex items-center justify-center aspect-square"
-                  style={{ left: `${left}%`, top: `${top}%`, height: `${sz}%`, transform: 'translate(-50%,-50%)', opacity: fade, filter: 'drop-shadow(0 0 18px #fde68aaa)' }}>
+                  style={{ left: `${left}%`, top: `${top}%`, height: `${sz}%`, transform: `translate(-50%,-50%) rotate(${wob.toFixed(2)}deg) scale(${pop.toFixed(3)})`, opacity: fade, filter: `drop-shadow(0 0 ${glow.toFixed(0)}px #fde68a${revealed ? 'ff' : 'bb'})` }}>
                   <PixelBall className="absolute inset-0 w-full h-full" />
-                  {/* 팀 이름표 — 공 가운데 크림 띠(주황 공 위 글자가 잘 읽히게) */}
-                  <span className="relative font-black text-center leading-tight whitespace-nowrap px-2 py-0.5 rounded-md bg-[#fff7e6] border-2 border-[#3a1606]" style={{ color: '#1d2738', fontSize: `${(0.6 + 1.6 * e) * (1 - fe * 0.9)}rem`, opacity: 1 - fe }}>
-                    <span className="block" style={{ fontSize: '0.6em' }}>{k + 1}픽</span>{ballTeam.name}
+                  {/* 팀 이름표 — 공개 전엔 「?」, 공개 순간 카드처럼 뒤집혀 팀 이름 */}
+                  <span className="relative text-center leading-tight whitespace-nowrap px-2 py-0.5 rounded-md bg-[#fff7e6] border-2 border-[#3a1606]"
+                    style={{ color: '#1d2738', fontSize: `${(0.6 + 1.6 * e) * (1 - fe * 0.9)}rem`, opacity: 1 - fe, transform: `rotateY(${flip.toFixed(1)}deg)`, boxShadow: revealed ? '0 0 0 3px #fbbf24' : undefined }}>
+                    <span className="block font-black" style={{ fontSize: '0.6em' }}>{k + 1}픽</span>
+                    {revealed
+                      ? <span style={{ fontFamily: DRAFT_TEAM_FONT }}>{ballTeam.name}</span>
+                      : <span className="font-black inline-block min-w-[2.5em]">?</span>}
                   </span>
                 </div>
+                </>
               )
             })()}
             {/* 팀장 — 앞줄 의자 */}
