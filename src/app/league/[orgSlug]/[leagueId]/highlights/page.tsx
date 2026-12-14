@@ -65,7 +65,7 @@ const getRoundCached = (leagueId: string, date: string) =>
 const getPlayerCached = (leagueId: string, playerId: string) =>
   unstable_cache(
     async () => loadPlayerHighlights(createClient(), leagueId, playerId),
-    ['highlights-player-page-v3', leagueId, playerId],
+    ['highlights-player-page-v4', leagueId, playerId],
     { tags: [`league-${leagueId}`, `league-${leagueId}-events`, `league-${leagueId}-players-${playerId}`], revalidate: 3600 },
   )
 
@@ -82,7 +82,7 @@ const getBestCached = (leagueId: string) =>
       }
       return { ...detail, photoMap }
     },
-    ['highlights-best-shots-v3', leagueId],
+    ['highlights-best-shots-v4', leagueId],
     { tags: [`league-${leagueId}`, `league-${leagueId}-events`, `league-${leagueId}-pins`], revalidate: 3600 },
   )
 
@@ -113,7 +113,7 @@ const getViewCached = (leagueId: string, v: HighlightsView) =>
       // 「바로 재생」 장면 고르기(reel)는 2026-12-05 그 칸을 지우며 뺐다
       return { landing, playerData, roundDetail, best, classics, mine: summarizeMyClips(mineData) }
     },
-    ['highlights-view-v3', leagueId, v.kind, v.date ?? '', v.playerId ?? '', v.meId ?? ''],
+    ['highlights-view-v4', leagueId, v.kind, v.date ?? '', v.playerId ?? '', v.meId ?? ''],
     {
       tags: [
         `league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`, `league-${leagueId}-pins`,

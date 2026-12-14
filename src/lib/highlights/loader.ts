@@ -616,7 +616,8 @@ export async function loadPlayerHighlights(
         .from('league_game_events')
         .select('id, league_game_id, team_id, league_player_id, type, result, video_timestamp, quarter')
         .in('league_game_id', gameIdsWithPlayer)
-        .eq('result', 'made')
+        // 수비 장면(블록·스틸, result 비어 있음)도 같이 걸어 그 시점 점수를 얻는다(0점이라 다른 장면 점수는 그대로, 2026-12-14 운영진)
+        .or('result.eq.made,type.in.(block,steal)')
         .not('video_timestamp', 'is', null)
         .order('id', { ascending: true })
         .range(pg * PAGE, (pg + 1) * PAGE - 1)
@@ -925,7 +926,8 @@ export async function loadClipsByEventIds(
         .from('league_game_events')
         .select('id, league_game_id, team_id, league_player_id, type, result, video_timestamp, quarter')
         .in('league_game_id', gameIds)
-        .eq('result', 'made')
+        // 수비 장면(블록·스틸)도 같이 걸어 그 시점 점수를 얻는다(0점, 2026-12-14 운영진)
+        .or('result.eq.made,type.in.(block,steal)')
         // ⚠ 예전엔 .gt('points', 0) 로 "결정적 슛"을 DB 단에서 걸렀지만, 저장된 points 는
         // 룰 변경 이전 값일 수 있다. 여기서 잘못 잘리면(0/NULL 로 저장된 슛이 실은 득점인 경우)
         // 그 게임의 러닝 스코어 전체가 어긋난다 — scorePoints 로 재계산한 뒤 코드에서 걸러야
