@@ -122,7 +122,7 @@ export default function QuarterTable({ rows, total }: { rows: QuarterTableRow[];
       </div>
       <p className="text-xs mt-2" style={{ color: 'var(--mm-muted)' }}>
         {total && <>「전체」 = 전체 기간 하루 평균, 「합계」 = 전체 기간 누적(분기 밖 날짜 경기 포함 · 대회 미포함). </>}
-        「–」 = 시도가 적어 성공률을 매기지 않음(하루 평균 야투 {MIN_ATTEMPTS_PER_DAY.fg} · 3점 {MIN_ATTEMPTS_PER_DAY.fg3}개 미만)
+        「–」 = 시도가 적어 성공률을 매기지 않음 (하루 평균 야투 {MIN_ATTEMPTS_PER_DAY.fg} · 3점 {MIN_ATTEMPTS_PER_DAY.fg3}개 미만)
       </p>
     </div>
   )

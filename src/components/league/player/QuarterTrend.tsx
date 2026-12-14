@@ -34,10 +34,11 @@ export default function QuarterTrend({ rows }: { rows: QuarterTableRow[] }) {
     <div className="px-5 py-4 space-y-3">
       <div className="flex flex-wrap items-center gap-1.5">
         <p className="t-label font-black mr-1" style={{ color: 'var(--mm-yellow-strong)' }}>분기별 흐름</p>
-        <div className="mm-seg gap-1.5">
+        {/* 폰은 4칸 두 줄 — 7칸 한 줄이면 「득/점」처럼 한 글자씩 꺾였다(2026-12-14 실측 360·390) */}
+        <div className="grid grid-cols-4 w-full sm:w-auto sm:inline-grid sm:grid-flow-col sm:auto-cols-fr gap-1.5">
         {METRICS.map(c => (
           <button key={c.key} type="button" onClick={() => setKey(c.key)}
-            className="text-xs font-bold px-2.5 py-1 cursor-pointer"
+            className="text-xs font-bold px-2.5 py-1 cursor-pointer whitespace-nowrap text-center"
             style={{ borderRadius: 'var(--mm-radius-chip)', background: key === c.key ? 'var(--mm-yellow)' : 'var(--mm-panel-alt)', color: key === c.key ? 'var(--mm-black)' : 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)' }}>
             {c.label}
           </button>
