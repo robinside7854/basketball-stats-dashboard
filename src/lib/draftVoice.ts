@@ -89,6 +89,8 @@ function next() {
     if (name === 'AbortError') { if (!queue.length) duckBgm(false); emitSpeaking(); return }
     if (name === 'NotAllowedError') { onFail?.(id); queue.length = 0; duckBgm(false); emitSpeaking(); return }
     if (id.startsWith('player_')) queue.unshift('pick_made')
+    // 그 팀 타임아웃 녹음이 아직 없으면 팀 이름 없는 문장으로
+    if (id.startsWith('timeout_')) queue.unshift('timeout')
     next()
   }
   a.onended = done
@@ -142,7 +144,23 @@ export const TEAM_NAME_CLIPS: Record<string, string> = {
   빅현욱: 'team_b31ea3b1-c422-4cff-a188-4bb5587d7470',
   굿모닝: 'team_goodmorning',
   올스타: 'team_allstar',
+  // 27.1Q 실제 팀 이름(2026-12-14 운영진) — 녹음은 사용자 PC 에서 박현욱 님 목소리로 합성해 넣는다
+  훕모닝: 'team_hoopmorning',
+  스마일: 'team_smile',
+  낭만불패: 'team_nangmanbulpae',
 }
 export function teamClip(_teamId: string, shownName: string | null | undefined): string | null {
-  return (shownName && TEAM_NAME_CLIPS[shownName.trim()]) || null
+  return (shownName && TEAM_NAME_CLIPS[shownName.normalize('NFC').trim()]) || null
+}
+
+/** 타임아웃(+15초) 방송(2026-12-14 운영진) — 「OO팀이 타임아웃을 신청했습니다. 15초 추가 시간이 부여됩니다.」
+ *  팀마다 한 문장 통째 녹음(조각을 이으면 「팀은,」 녹음이라 말이 어색하다). 그 팀 녹음이 없으면 팀 이름 없는 문장(timeout). */
+export const TIMEOUT_CLIPS: Record<string, string> = {
+  훕모닝: 'timeout_hoopmorning',
+  스마일: 'timeout_smile',
+  낭만불패: 'timeout_nangmanbulpae',
+}
+export function timeoutClips(shownName: string | null | undefined): string[] {
+  const own = shownName ? TIMEOUT_CLIPS[shownName.normalize('NFC').trim()] : undefined
+  return own ? [own] : ['timeout']
 }

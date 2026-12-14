@@ -1,5 +1,5 @@
 'use client'
-import { draftTeamName } from '@/lib/league/teamShortName'
+import { draftTeamName, DRAFT_TEAM_FONT } from '@/lib/league/teamShortName'
 // 드래프트 공유 포털 클라이언트 — 방(/draft/[token]) 풀스크린 진입.
 //
 // 권한별 표시:
@@ -35,7 +35,8 @@ import { AUTOPICK_GRACE_SECONDS } from '@/lib/draftTimer'
 import { primeAudio, playMyTurnBeep, playBeep } from '@/lib/draftSounds'
 import { useVisiblePolling } from '@/lib/hooks/useVisiblePolling'
 import { positionShortOf } from '@/lib/league/positionGroup'
-import { prefetchVoice, say, setVoiceOn, stopVoice, teamClip, onVoiceFail, primeVoice } from '@/lib/draftVoice'
+import { prefetchVoice, say, setVoiceOn, stopVoice, teamClip, timeoutClips, onVoiceFail, primeVoice } from '@/lib/draftVoice'
+import { SegBoard } from '@/components/league/ui/SegBoard'
 import { playBgm, playSfx, resumeBgm } from '@/lib/draftSound'
 
 /** 드래프트 무대 강조색 — 팀 색 대신 한 가지(2026-12-04 운영진) */
@@ -139,7 +140,7 @@ export default function DraftPortalClient({
   onLogin?: () => void
 }) {
   const [state, setState] = useState<DraftState | null>(null)
-  const [auth, setAuth] = useState<SessionAuth | null>(null)
+  const [realAuth, setAuth] = useState<SessionAuth | null>(null)
   // 채팅 패널 열림 — 부모가 들고 있어야 본문 컨테이너의 우측 여백(lg:pr-[360px])을 같이 움직인다.
   const [chatOpen, setChatOpen] = useState(false)
   const [poolViewOpen, setPoolViewOpen] = useState(false)
@@ -192,7 +193,19 @@ export default function DraftPortalClient({
 
   // 로그인으로 자동 입장(2026-12-03 운영진) — 어드민 = 총무, 이 세션 팀장 = 단장.
   // 로그인 정보가 저장된 코드보다 우선한다(옛 코드는 서버가 이미 새 값으로 바꿨을 수 있다).
-  const [loginState, setLoginState] = useState<'checking' | 'login' | 'viewer' | 'matched'>('checking')
+  const [loginState0, setLoginState] = useState<'checking' | 'login' | 'viewer' | 'matched'>('checking')
+  // 테스트 세션 시점 바꾸기(2026-12-14 운영진 「혼자 테스트하면 팀장·총무·관중 시점을 다 볼 수 없다」) —
+  //   테스트 세션의 총무만. 화면만 그 역할처럼 그린다(같은 총무 코드를 쓰고, 서버는 테스트 분기에서 총무 코드로 모든 팀 몫을 받는다).
+  //   실전 세션에서는 늘 내 역할 그대로.
+  const [viewAs, setViewAs] = useState<string>('self') // 'self' | 'viewer' | `team:<id>`
+  const canSwitchView = realAuth?.role === 'supervisor' && !!state?.draft?.is_test
+  const viewAsTeamId = canSwitchView && viewAs.startsWith('team:') ? viewAs.slice(5) : null
+  const viewAsTeamName = viewAsTeamId ? (state?.teams.find(t => t.id === viewAsTeamId)?.name ?? null) : null
+  const auth: SessionAuth | null = !canSwitchView || viewAs === 'self' ? realAuth
+    : viewAs === 'viewer' ? null
+    : viewAsTeamId ? { ...realAuth!, role: 'manager', teamId: viewAsTeamId, label: '팀장 시점' }
+    : realAuth
+  const loginState = canSwitchView && viewAs === 'viewer' ? 'viewer' : loginState0
   useEffect(() => {
     let cancelled = false
     let timer: number | undefined
@@ -1270,6 +1283,35 @@ export default function DraftPortalClient({
     say(teamClip(tm?.id ?? '', g[0].teamName), ...g.map(x => x.playerId ? `player_${x.playerId}` : null))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sweepKey, voiceOn])
+  // 타임아웃(+15초) 알림(2026-12-14 운영진) — 어느 팀이든 연장하면 모든 화면에 크게 띄우고, 목소리 켠 기기는 방송한다.
+  //   팀별 연장 횟수(extensions_used)가 늘어난 순간을 잡는다(누른 기기만이 아니라 보는 사람 모두).
+  const extPrevRef = useRef<{ id: string; ext: Record<string, number>; deadline: string | null } | null>(null)
+  const [timeoutBanner, setTimeoutBanner] = useState<{ key: number; team: string; added: number } | null>(null)
+  useEffect(() => {
+    const d = state?.draft
+    if (!d) return
+    const cur = { id: d.id, ext: d.extensions_used ?? {}, deadline: d.pick_deadline ?? null }
+    const prev = extPrevRef.current
+    extPrevRef.current = cur
+    if (!prev || prev.id !== cur.id || d.status !== 'in_progress') return
+    const tid = Object.keys(cur.ext).find(k => (cur.ext[k] ?? 0) > (prev.ext[k] ?? 0))
+    if (!tid) return
+    const name = state?.teams.find(t => t.id === tid)?.name ?? ''
+    // 더해진 초 — 시간이 남아 있던 때는 마감 차이 그대로(픽 시간 상한에 걸리면 15초보다 적다) · 유예 중이면 15초
+    let added = 15
+    if (prev.deadline && cur.deadline) {
+      const before = new Date(prev.deadline).getTime()
+      if (before > getNow()) added = Math.max(1, Math.min(15, Math.round((new Date(cur.deadline).getTime() - before) / 1000)))
+    }
+    setTimeoutBanner({ key: Date.now(), team: name, added })
+    say(...timeoutClips(name))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state?.draft?.id, state?.draft?.extensions_used, state?.draft?.status])
+  useEffect(() => {
+    if (!timeoutBanner) return
+    const t = window.setTimeout(() => setTimeoutBanner(null), 4000)
+    return () => window.clearTimeout(t)
+  }, [timeoutBanner])
   // 라운드 장면이 뜨는 순간 라운드 안내(장면이 목소리 길이만큼 머문다)
   const slateShown = pickReveal ? null : slateRound
   useEffect(() => {
@@ -1398,8 +1440,42 @@ export default function DraftPortalClient({
           <span className="text-sm sm:text-base font-bold break-keep">테스트 세션 · 리그 미반영</span>
         </div>
       )}
+      {/* 테스트 시점 바꾸기(2026-12-14 운영진) — 혼자 테스트할 때 총무·팀장·관중 화면을 번갈아 본다 */}
+      {canSwitchView && state && (
+        <div className="mb-2 rounded-lg px-3 py-2 bg-[var(--mm-panel)] border border-[var(--mm-rule)]">
+          <p className="mb-1.5 text-xs font-bold text-[var(--mm-muted)] break-keep">시점 바꾸기 · 테스트 세션만</p>
+          <SegBoard ariaLabel="테스트 시점 바꾸기" wrap size="sm"
+            cols={(state.teams.length + 2) <= 5 ? 'grid-cols-3 sm:grid-cols-5' : 'grid-cols-3 sm:grid-cols-6'}
+            value={viewAs.startsWith('team:') && !viewAsTeamId ? 'self' : viewAs}
+            onChange={k => { setViewAs(k); setPickModalOpen(false) }}
+            items={[
+              { key: 'self', label: '총무' },
+              ...state.teams.map(t => ({ key: `team:${t.id}`, label: <span className="inline-flex items-center gap-1"><Crown size={12} aria-hidden className="shrink-0" />{t.name}</span>, title: `${t.name} 팀장 시점` })),
+              { key: 'viewer', label: '관중' },
+            ]} />
+        </div>
+      )}
       {/* 가로채기 배너 — 현황 바 바로 아래(z-20), 3초 후 스스로 사라진다 */}
       <DraftStealBanner data={stealBanner} onDone={clearStealBanner} />
+      {timeoutBanner && (
+        <BodyPortal>
+          <div key={timeoutBanner.key} role="status" aria-live="assertive"
+            className="mm-timeout-pop fixed inset-x-0 top-1/2 -translate-y-1/2 z-[97] pointer-events-none flex justify-center px-2">
+            <div className="w-full max-w-[min(46rem,calc(100vw-16px))] rounded-2xl bg-[#1d2738]/95 border-4 border-[#ffd23f] px-4 py-5 sm:py-7 text-center text-[#fff]">
+              <p className="text-[#ffd23f] font-black tracking-widest leading-none whitespace-nowrap" style={{ fontSize: 'clamp(40px, 9vw, 96px)' }}>TIME OUT</p>
+              <p className="mt-3 leading-tight whitespace-nowrap" style={{ fontFamily: DRAFT_TEAM_FONT, fontSize: 'clamp(28px, 6vw, 60px)' }}>{timeoutBanner.team || '팀장'}</p>
+              <p className="mt-2 font-black leading-tight break-keep" style={{ fontSize: 'clamp(18px, 3.4vw, 32px)' }}>
+                <span className="whitespace-nowrap">타임아웃 신청</span> · <span className="whitespace-nowrap text-[#ffd23f]">+{timeoutBanner.added}초</span>
+              </p>
+            </div>
+          </div>
+          <style>{`
+            .mm-timeout-pop > div { animation: mmTimeoutPop 4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+            @keyframes mmTimeoutPop { 0% { opacity: 0; transform: scale(.7); } 8% { opacity: 1; transform: scale(1.04); } 14% { transform: scale(1); } 88% { opacity: 1; } 100% { opacity: 0; } }
+            @media (prefers-reduced-motion: reduce) { .mm-timeout-pop > div { animation: none; } }
+          `}</style>
+        </BodyPortal>
+      )}
       {/* 내 차례 펄스 keyframes — 콜아웃 카드 + 외곽 래퍼에서 사용 */}
       {myTurnOn && (
         <style>{`
@@ -1447,7 +1523,7 @@ export default function DraftPortalClient({
               <div className={`px-2.5 sm:px-3 py-2 rounded-lg text-sm font-bold flex items-center gap-1.5 border min-w-0 max-w-[40vw] sm:max-w-[40vw] lg:max-w-none ${auth.role === 'supervisor' ? 'bg-[var(--mm-yellow-soft)] border-[var(--mm-yellow)] text-[var(--mm-yellow-strong)]' : 'bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)]'}`}>
                 {auth.role === 'supervisor' ? <ShieldCheck size={14} className="shrink-0" /> : <Crown size={14} className="shrink-0" />}
                 <span className="truncate min-w-0">{auth.label}</span>
-                {myTeam && <span className="opacity-70 truncate hidden sm:inline">· {myTeam.name}</span>}
+                {myTeam && <span className={`opacity-70 truncate ${viewAsTeamName ? '' : 'hidden sm:inline'}`}>· {myTeam.name}</span>}
               </div>
               {canRedo && ['lottery_waiting', 'lottery_done', 'in_progress', 'completed'].includes(draft?.status ?? '') && !(draft as { applied_at?: string | null } | null)?.applied_at && (
                 <button type="button" onClick={() => { setRepickArmed(null); setConfirmRepick(true) }}

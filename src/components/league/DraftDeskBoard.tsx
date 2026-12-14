@@ -2,6 +2,7 @@
 // 지명 순서판 — PC(lg↑) 진행 화면 오른쪽 칸(2026-12-14 운영진 「무대 아래 책상이 PC 에서 너무 작다 · 오른쪽 여백 활용」).
 //   무대 아래 책상과 같은 내용(한 줄 = 한 라운드 · 팀마다 뽑은 선수 · 칸 사이 화살표 = 지명 순서)을 크게.
 //   폰·태블릿은 그대로 무대 아래 책상(DraftCharacterBench)이 맡는다.
+//   뽑힌 선수 칸 글자는 가운데 정렬(2026-12-14 운영진).
 import { Fragment } from 'react'
 import { ChevronLeft, ChevronRight, Crown } from 'lucide-react'
 import { draftRounds } from '@/lib/draft/rounds'
@@ -76,9 +77,9 @@ export default function DraftDeskBoard({ teams, picks, poolSize, currentTeamId, 
                       </div>
                     )}
                     {p ? (
-                      <div className={`db-board-card flex items-center gap-2 min-w-0 rounded-md px-2 py-1 ${p.pick_number === latest && !completed ? 'ring-2 ring-[#ffd23f]' : ''}`}
+                      <div className={`db-board-card flex items-center justify-center text-center gap-2 min-w-0 rounded-md px-2 py-1 ${p.pick_number === latest && !completed ? 'ring-2 ring-[#ffd23f]' : ''}`}
                         style={{ background: bg || '#f6ecd8', color: textOnBg(bg || '#f6ecd8'), boxShadow: textOnBg(bg || '#f6ecd8') !== '#ffffff' ? 'inset 0 0 0 1px #1d2738' : 'inset 0 0 0 1px #f6ecd833' }}>
-                        <span className="min-w-0 flex-1 leading-tight">
+                        <span className="min-w-0 flex-1 leading-tight text-center">
                           <span className="block font-black whitespace-nowrap" style={{ fontSize: "clamp(15px, 1.25vw, 22px)" }}>{p.player_name}</span>
                           <span className="block text-xs xl:text-sm font-bold whitespace-nowrap opacity-75">{positionShortOf(p.player_position) || '—'}</span>
                         </span>

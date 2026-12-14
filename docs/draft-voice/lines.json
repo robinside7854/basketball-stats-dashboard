@@ -254,5 +254,33 @@
   {
     "id": "team_allstar",
     "say": "올스타 팀은,"
+  },
+  {
+    "id": "team_hoopmorning",
+    "say": "훕모닝 팀은,"
+  },
+  {
+    "id": "team_smile",
+    "say": "스마일 팀은,"
+  },
+  {
+    "id": "team_nangmanbulpae",
+    "say": "낭만불패 팀은,"
+  },
+  {
+    "id": "timeout",
+    "say": "타임아웃이 신청됐습니다. 15초 추가 시간이 부여됩니다."
+  },
+  {
+    "id": "timeout_hoopmorning",
+    "say": "훕모닝 팀이 타임아웃을 신청했습니다. 15초 추가 시간이 부여됩니다."
+  },
+  {
+    "id": "timeout_smile",
+    "say": "스마일 팀이 타임아웃을 신청했습니다. 15초 추가 시간이 부여됩니다."
+  },
+  {
+    "id": "timeout_nangmanbulpae",
+    "say": "낭만불패 팀이 타임아웃을 신청했습니다. 15초 추가 시간이 부여됩니다."
   }
 ]
