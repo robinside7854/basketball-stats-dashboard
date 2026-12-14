@@ -203,7 +203,7 @@ export default function DraftPortalClient({
   const viewAsTeamName = viewAsTeamId ? (state?.teams.find(t => t.id === viewAsTeamId)?.name ?? null) : null
   const auth: SessionAuth | null = !canSwitchView || viewAs === 'self' ? realAuth
     : viewAs === 'viewer' ? null
-    : viewAsTeamId ? { ...realAuth!, role: 'manager', teamId: viewAsTeamId, label: '팀장 시점' }
+    : viewAsTeamId ? { ...realAuth!, role: 'manager', teamId: viewAsTeamId, label: `${viewAsTeamName ?? ''} 팀장 시점` }
     : realAuth
   const loginState = canSwitchView && viewAs === 'viewer' ? 'viewer' : loginState0
   // 시점 바꾸기 판 — 본문 위와 추첨 무대(전체 화면 z-58) 머리 아래 두 곳에 같은 것을 그린다(2026-12-14 운영진 「추첨에서는 스위칭이 안 된다」)
@@ -1522,10 +1522,10 @@ export default function DraftPortalClient({
             ) : null
           ) : (
             <div className="flex items-center gap-2">
-              <div className={`px-2.5 sm:px-3 py-2 rounded-lg text-sm font-bold flex items-center gap-1.5 border min-w-0 max-w-[40vw] sm:max-w-[40vw] lg:max-w-none ${auth.role === 'supervisor' ? 'bg-[var(--mm-yellow-soft)] border-[var(--mm-yellow)] text-[var(--mm-yellow-strong)]' : 'bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)]'}`}>
+              <div className={`px-2.5 sm:px-3 py-2 rounded-lg text-sm font-bold flex items-center gap-1.5 border min-w-0 whitespace-nowrap ${auth.role === 'supervisor' ? 'bg-[var(--mm-yellow-soft)] border-[var(--mm-yellow)] text-[var(--mm-yellow-strong)]' : 'bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)]'}`}>
                 {auth.role === 'supervisor' ? <ShieldCheck size={14} className="shrink-0" /> : <Crown size={14} className="shrink-0" />}
-                <span className="truncate min-w-0">{auth.label}</span>
-                {myTeam && <span className={`opacity-70 truncate ${viewAsTeamName ? '' : 'hidden sm:inline'}`}>· {myTeam.name}</span>}
+                <span className="whitespace-nowrap">{auth.label}</span>
+                {myTeam && !viewAsTeamName && <span className="opacity-70 whitespace-nowrap hidden sm:inline">· {myTeam.name}</span>}
               </div>
               {canRedo && ['lottery_waiting', 'lottery_done', 'in_progress', 'completed'].includes(draft?.status ?? '') && !(draft as { applied_at?: string | null } | null)?.applied_at && (
                 <button type="button" onClick={() => { setRepickArmed(null); setConfirmRepick(true) }}
