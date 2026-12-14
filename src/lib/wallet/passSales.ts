@@ -3,6 +3,7 @@
 //   · 판매가 열려 있을 때만 회원이 정규권을 산다(정원 검사는 DB 함수 wallet_buy_regular_pass 가 판매 행을 잠그고 한다).
 //   · 산 사람이 **전 달 정규로 팀에 배정돼 있었으면 같은 팀으로 그 달 정규 자동 배정**(league_player_months).
 //     그 달 행이 이미 있으면(어드민이 정해 둠) 건드리지 않는다. 전 달 정규가 아니면 어드민이 달별 정규 멤버에서 정한다.
+//     ⚠ 분기 첫 달은 전 달 팀을 옮기지 않는다 — 그 분기 정규 소속(드래프트 반영)이 그 달 팀이다(2026-12-14).
 //   · 남은 비정규 티켓은 정규권 값에서 장당 비정규 가격만큼 깎는다(정규권 값을 넘지 않게).
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { loadMonthRoster } from '@/lib/league/monthlyRoster'
@@ -77,7 +78,19 @@ export async function autoAssignAfterPass(
 ): Promise<{ team_id: string | null; how: 'already' | 'auto' | 'none' }> {
   const existing = (await loadMonthRoster(sb, leagueId, month)).get(playerId)
   if (existing) return { team_id: existing.team_id && existing.is_regular ? existing.team_id : null, how: 'already' }
-  const prev = await regularTeamInMonth(sb, leagueId, playerId, addMonth(month, -1))
+  // (2026-12-14 운영진) 분기가 바뀌는 달(1·4·7·10월)은 드래프트로 팀이 새로 정해진다 —
+  //   그 분기 정규 소속(드래프트 「리그에 반영하기」)이 있으면 그것이 그 달 팀이다(달 행을 쓰지 않는다 — 분기 소속이 그대로 쓰인다).
+  //   전 달이 다른 분기면 전 달 팀을 옮겨 적지 않는다(옛 팀이 드래프트 결과를 덮었다).
+  const prevMonth = addMonth(month, -1)
+  const [q, prevQ] = await Promise.all([quarterOfMonth(sb, leagueId, month), quarterOfMonth(sb, leagueId, prevMonth)])
+  if (q) {
+    const { data } = await sb.from('league_player_quarters').select('team_id, is_regular')
+      .eq('quarter_id', q.id).eq('league_player_id', playerId).maybeSingle()
+    const m = data as { team_id: string | null; is_regular: boolean | null } | null
+    if (m?.team_id && m.is_regular !== false) return { team_id: m.team_id, how: 'already' }
+  }
+  if (!q || !prevQ || q.id !== prevQ.id) return { team_id: null, how: 'none' }
+  const prev = await regularTeamInMonth(sb, leagueId, playerId, prevMonth)
   if (!prev) return { team_id: null, how: 'none' }
   const { error } = await sb.from('league_player_months').upsert({
     league_id: leagueId, month, league_player_id: playerId, team_id: prev, is_regular: true, updated_at: new Date().toISOString(),
@@ -102,12 +115,18 @@ export async function loadPassBuyers(sb: SupabaseClient, leagueId: string, teamI
     ? await sb.from('league_team_quarter_leaders').select('leader_player_id').eq('quarter_id', q.id)
     : { data: [] as { leader_player_id: string }[] }
   const leaders = new Set(((lRows ?? []) as { leader_player_id: string }[]).map(l => l.leader_player_id))
+  // 그 달 행이 없으면 분기 정규 소속(드래프트 반영)으로 — 반영 전에 산 사람도 반영 뒤엔 팀이 보인다
+  const { data: qRows } = q
+    ? await sb.from('league_player_quarters').select('league_player_id, team_id, is_regular').eq('quarter_id', q.id)
+    : { data: [] as { league_player_id: string; team_id: string | null; is_regular: boolean | null }[] }
+  const qTeam = new Map(((qRows ?? []) as { league_player_id: string; team_id: string | null; is_regular: boolean | null }[])
+    .filter(r => r.team_id && r.is_regular !== false).map(r => [r.league_player_id, r.team_id as string]))
   const nm = new Map((pRes.data ?? []).map(p => [p.id as string, p.name as string]))
   const pos = new Map((pRes.data ?? []).map(p => [p.id as string, (p as { position?: string | null }).position ?? null]))
   const uni = new Map(((uRes.data ?? []) as { team_id: string; uniform: 'yellow' | 'white' | 'black' }[]).map(u => [u.team_id, u.uniform]))
   return ((tRes.data ?? []) as { league_player_id: string; created_at: string }[]).map(t => {
     const r = rows.get(t.league_player_id)
-    const team = r?.team_id && r.is_regular ? r.team_id : null
+    const team = r ? (r.team_id && r.is_regular ? r.team_id : null) : qTeam.get(t.league_player_id) ?? null
     return { player_id: t.league_player_id, name: nm.get(t.league_player_id) ?? '알 수 없음', team_id: team, team_name: team ? resolve(team, q?.id)?.display_name ?? null : null, bought_at: t.created_at,
       position: pos.get(t.league_player_id) ?? null, uniform: team ? uni.get(team) ?? null : null, is_leader: leaders.has(t.league_player_id) }
   })
