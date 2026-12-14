@@ -25,6 +25,7 @@ import { shortenUrl } from '@/lib/shortUrl'
 import ClipShareButton from './ClipShareButton'
 import CollectionShareButton from './CollectionShareButton'
 import { SHARE_CLIP_PARAM, sharedCategoryFor, collectionTitle } from './clipShare'
+import { DateOrderToggle, orderClipsByDate, orderParam, spansDays, useStoredOrder, type DateOrder } from './dateOrder'
 import { FEED_LIST_COL, FEED_LIST_SCROLL, FEED_PLAYER_COL, replaceFeedUrl, scrollToPlayer, type HighlightsFeedOptions } from './feed'
 import type {
   HighlightClip, HighlightQuarterOption, HighlightShotTypeOption, PlayerHighlightsInfo,
@@ -88,18 +89,25 @@ export default function PlayerHighlightsBrowser({
       gameQuarter: !feed && Number.isFinite(q) && q > 0 ? q : null,   // 리그 피드 = 쿼터 필터 없음(2026-12-12 운영진)
     }
     let idx = Number.isFinite(n) && n >= 0 ? n : 0
+    const order = feed ? orderParam(searchParams) : 'desc'
+    const list = orderClipsByDate(clips, order)
     const ev = searchParams.get(SHARE_CLIP_PARAM)
-    const shared = ev ? clips.find(c => String(c.event_id) === ev) : undefined
+    const shared = ev ? list.find(c => String(c.event_id) === ev) : undefined
     if (shared) {
       if (!passesPlayerFilter(shared, f)) f = { category: sharedCategoryFor(shared), quarterId: null, gameQuarter: null }
-      idx = Math.max(0, clips.filter(c => passesPlayerFilter(c, f)).findIndex(c => c === shared))
+      idx = Math.max(0, list.filter(c => passesPlayerFilter(c, f)).findIndex(c => c === shared))
     }
-    return { filter: f, idx, autoStart: !!shared }
+    return { filter: f, idx, autoStart: !!shared, order }
   })
   const [category, setCategory] = useState<HighlightFilterCategory | null>(init.filter.category)
   const [quarterId, setQuarterId] = useState<string | null>(init.filter.quarterId)
   const [gameQuarter, setGameQuarter] = useState<number | null>(init.filter.gameQuarter)
   const [currentIdx, setCurrentIdx] = useState<number>(init.idx)
+  // 날짜 순서(최신순 · 오래된순, 2026-12-14 운영진) — 바꾸면 첫 클립부터
+  const [order, setOrder] = useState<DateOrder>(init.order)
+  const changeOrder = useCallback((o: DateOrder) => { setOrder(o); setCurrentIdx(0) }, [])
+  useStoredOrder(searchParams, o => { if (feed) changeOrder(o) })
+  const orderedClips = useMemo(() => orderClipsByDate(clips, order), [clips, order])
 
   // ── 축별 술어 (교차 필터링의 기본 단위) ────────────────────────
   // 각 축의 선택지 개수는 "자기 축을 뺀 나머지 필터"만 적용해 센다.
@@ -114,8 +122,8 @@ export default function PlayerHighlightsBrowser({
     (c: HighlightClip) => gameQuarter == null || c.game_quarter === gameQuarter, [gameQuarter])
 
   const filteredClips = useMemo(
-    () => clips.filter(c => matchCategory(c) && matchGroup(c) && matchGameQuarter(c)),
-    [clips, matchCategory, matchGroup, matchGameQuarter],
+    () => orderedClips.filter(c => matchCategory(c) && matchGroup(c) && matchGameQuarter(c)),
+    [orderedClips, matchCategory, matchGroup, matchGameQuarter],
   )
 
   // 게임 쿼터 옵션 — 대회만 game_quarter 를 채우므로 리그에선 빈 배열 → 섹션 숨김
@@ -157,10 +165,11 @@ export default function PlayerHighlightsBrowser({
     if (quarterId) params.set('quarter', quarterId)
     if (gameQuarter != null) params.set('q', String(gameQuarter))
     if (currentIdx > 0) params.set('clip', String(currentIdx))
+    if (order === 'asc') params.set('order', 'asc')
     if (feed) { replaceFeedUrl(params, feed.preserveParams); return }
     const qs = params.toString()
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
-  }, [category, quarterId, gameQuarter, currentIdx, pathname, router, feed])
+  }, [category, quarterId, gameQuarter, currentIdx, order, pathname, router, feed])
 
   const onSelectIdx = useCallback((idx: number) => setCurrentIdx(idx), [])
   // 폰에서 목록의 클립을 누르면 재생기로 올라간다(2026-12-09 운영진 — 재생기가 위에 있어 눌러도 안 보였다)
@@ -405,6 +414,8 @@ export default function PlayerHighlightsBrowser({
           </div>
         )}
       </div>
+
+      {feed && spansDays(clips) && <DateOrderToggle order={order} onChange={changeOrder} />}
 
       {/* 플레이어 + 플레이리스트 */}
       <div className={`grid gap-3 lg:grid-cols-12 ${feed ? 'lg:items-start' : ''}`}>

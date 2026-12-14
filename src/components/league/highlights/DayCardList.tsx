@@ -14,6 +14,7 @@ import { EmptyState } from '@/components/league/ui'
 import { Pager } from '@/components/league/wallet/walletParts'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { formatFeedDate } from './feedFormat'
+import { DateOrderToggle, useDayListOrder } from '@/components/highlights/dateOrder'
 import { readSeen, writeSeen } from './MyClipsCard'
 import type { HighlightRound } from '@/lib/highlights/types'
 
@@ -72,7 +73,10 @@ export default function DayCardList({ hl, rounds, mine = null }: { hl: string; r
     setIsNew(seen !== undefined && (seen === null || seen < myHere.date))
   }, [myHere])
   // 회원 = 재생할 수 있는 날만 · 운영진 = 영상 없음·기록 대기 중인 날도(할 일이 보이게)
-  const rest = (isEditMode ? rounds : ready).filter(r => r !== latest)
+  const restDesc = (isEditMode ? rounds : ready).filter(r => r !== latest)
+  // 지난 경기 날짜 순서(2026-12-14 운영진) — 맨 위 「최근 경기」 큰 카드는 그대로
+  const [order, setOrder] = useDayListOrder()
+  const rest = order === 'asc' ? [...restDesc].sort((a, b) => a.date.localeCompare(b.date)) : restDesc
 
   if (!latest && rest.length === 0) {
     return <EmptyState icon={Film} title="아직 하이라이트가 없어요" description="경기 영상과 기록이 올라오면 날짜가 보여요" />
@@ -118,7 +122,10 @@ export default function DayCardList({ hl, rounds, mine = null }: { hl: string; r
 
       {rest.length > 0 && (
         <div>
-          <h2 className="text-sm font-black mb-2" style={{ color: 'var(--mm-ink-soft)' }}>지난 경기</h2>
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <h2 className="text-sm font-black whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>지난 경기</h2>
+            {rest.length > 1 && <DateOrderToggle order={order} onChange={o => { setOrder(o); setPage(0) }} />}
+          </div>
           <div className="grid gap-2 sm:gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {shown.map(r => {
               const isReady = r.status === 'ready'

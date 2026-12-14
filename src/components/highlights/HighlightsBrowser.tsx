@@ -20,6 +20,7 @@ import ClipShareButton from './ClipShareButton'
 import CollectionShareButton from './CollectionShareButton'
 import { SHARE_CLIP_PARAM, sharedCategoryFor, collectionTitle, shareDateLabel } from './clipShare'
 import ShortformMarkButton, { useShortformMarks } from './ShortformMarkButton'
+import { DateOrderToggle, orderClipsByDate, orderParam, spansDays, useStoredOrder, type DateOrder } from './dateOrder'
 import { FEED_LIST_COL, FEED_LIST_SCROLL, FEED_PLAYER_COL, replaceFeedUrl, scrollToPlayer, type HighlightsFeedOptions } from './feed'
 import type { HighlightClip, HighlightRoundDetail, HighlightGameQuarterOption } from '@/lib/highlights/types'
 
@@ -66,16 +67,24 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
       quarter: !feed && Number.isFinite(q) && q > 0 ? q : null,
     }
     let idx = Number.isFinite(n) && n > 0 ? n : 0
+    const order = feed ? orderParam(searchParams) : 'desc'
+    const list = orderClipsByDate(detail.clips, order)
     const ev = searchParams.get(SHARE_CLIP_PARAM)
-    const shared = ev ? detail.clips.find(c => String(c.event_id) === ev) : undefined
+    const shared = ev ? list.find(c => String(c.event_id) === ev) : undefined
     if (shared) {
       if (!passesFilter(shared, f)) f = { teamId: null, playerId: null, category: sharedCategoryFor(shared), quarter: null }
-      idx = Math.max(0, detail.clips.filter(c => passesFilter(c, f)).findIndex(c => c === shared))
+      idx = Math.max(0, list.filter(c => passesFilter(c, f)).findIndex(c => c === shared))
     }
-    return { filter: f, idx, autoStart: !!shared }
+    return { filter: f, idx, autoStart: !!shared, order }
   })
   const [filter, setFilter] = useState<FilterState>(init.filter)
   const [currentIdx, setCurrentIdx] = useState<number>(init.idx)
+  // 날짜 순서(여러 날이 섞인 베스트샷·숏폼 「전체」 — 2026-12-14 운영진) — 바꾸면 첫 클립부터
+  const [order, setOrder] = useState<DateOrder>(init.order)
+  const changeOrder = useCallback((o: DateOrder) => { setOrder(o); setCurrentIdx(0) }, [])
+  const multiDay = !!feed && spansDays(detail.clips)
+  useStoredOrder(searchParams, o => { if (multiDay) changeOrder(o) })
+  const orderedClips = useMemo(() => orderClipsByDate(detail.clips, order), [detail.clips, order])
 
   // ── 축별 술어 (교차 필터링의 기본 단위) ────────────────────────
   // 각 축의 선택지 개수를 셀 때 "자기 축"만 빼고 나머지를 적용한다.
@@ -90,8 +99,8 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
 
   // 필터 적용 — clutch 는 shot_type 무관 컨텍스트 필터 (is_clutch 체크)
   const filteredClips = useMemo(
-    () => detail.clips.filter(c => matchTeam(c) && matchPlayer(c) && matchCategory(c) && matchQuarter(c)),
-    [detail.clips, matchTeam, matchPlayer, matchCategory, matchQuarter],
+    () => orderedClips.filter(c => matchTeam(c) && matchPlayer(c) && matchCategory(c) && matchQuarter(c)),
+    [orderedClips, matchTeam, matchPlayer, matchCategory, matchQuarter],
   )
 
   // 쿼터 옵션 — 클립에 game_quarter 가 있을 때만 생성 (리그는 미설정 → 빈 배열 → 섹션 숨김)
@@ -136,10 +145,11 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
     if (filter.category) params.set('type', filter.category)
     if (filter.quarter != null) params.set('q', String(filter.quarter))
     if (currentIdx > 0) params.set('clip', String(currentIdx))
+    if (order === 'asc') params.set('order', 'asc')
     if (feed) { replaceFeedUrl(params, feed.preserveParams); return }
     const qs = params.toString()
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
-  }, [filter, currentIdx, pathname, router, feed])
+  }, [filter, currentIdx, order, pathname, router, feed])
 
   const onSelectIdx = useCallback((idx: number) => setCurrentIdx(idx), [])
   // 폰에서 목록의 클립을 누르면 재생기로 올라간다(2026-12-09 운영진 — 재생기가 위에 있어 눌러도 안 보였다)
@@ -216,6 +226,8 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
         hideCategories={hideCategories}
         clutchTitle={clutchTitle}
       />
+
+      {multiDay && <DateOrderToggle order={order} onChange={changeOrder} />}
 
       {feed ? (
         <div className="grid gap-3 lg:grid-cols-12 lg:items-start">
