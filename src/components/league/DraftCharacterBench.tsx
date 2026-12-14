@@ -74,16 +74,20 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
         const el = rootRef.current, desk = deskRef.current
         if (!el || !desk) return
         if (!mq.matches) { setFitW(null); return }
-        const parentW = el.parentElement?.clientWidth ?? el.offsetWidth
-        const W = el.offsetWidth, scalable = el.offsetHeight - desk.offsetHeight
-        // 페이지 높이(scrollHeight)는 화면보다 작아지지 않아 남는 자리를 못 잰다 — 무대가 한 번 줄면 다시 안 커졌다(2026-12-13).
-        // 본문(#mm-main) 실제 아래 끝으로 잰다(없으면 페이지 높이)
+        // PC = 그리드 [무대 auto | 오른쪽 칸 ≥ 18rem](2026-12-14 운영진 — 책상은 오른쪽 칸으로 옮겼다).
+        //   무대는 화면 높이에 맞춰 키우고(오른쪽 칸 22rem 은 남긴다), 남는 폭은 오른쪽 칸(안내 카드 + 지명 순서판)이 가진다.
+        const gridW = el.parentElement?.clientWidth ?? el.offsetWidth
+        const cap = Math.max(420, gridW - 22 * 16 - 16)
+        const W = el.offsetWidth > 50 ? el.offsetWidth : Math.round(cap * 0.7)
+        const H = el.offsetHeight - desk.offsetHeight
+        if (H <= 0) return
+        const top = el.getBoundingClientRect().top + window.scrollY
         const main = document.getElementById('mm-main')
-        const bottom = main ? main.getBoundingClientRect().bottom + window.scrollY : document.documentElement.scrollHeight
-        const over = bottom - window.innerHeight
-        if (scalable <= 0) return
-        const next = Math.round(Math.max(420, Math.min(parentW, W * (scalable - over - 6) / scalable)))
-        // 넘치면 늘 줄이고, 남을 때만 작은 차이는 무시한다(왔다 갔다 하지 않게)
+        const padB = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0
+        const mb = parseFloat(getComputedStyle(el).marginBottom) || 0
+        const avail = window.innerHeight - top - padB - mb - 6
+        const over = H - avail
+        const next = Math.round(Math.max(420, Math.min(cap, W * avail / H)))
         setFitW(prev => prev != null && over <= 0 && Math.abs(prev - next) < 12 ? prev : next)
       })
     }
@@ -153,8 +157,8 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
   const leaderName = curTeam ? leaderNames?.[curTeam.id] ?? null : null
 
   return (
-    <div ref={rootRef} className={`mb-3 sm:mb-4 mx-auto w-full overflow-hidden rounded-[var(--mm-radius-ctl)] bg-[#05060a] ${fitViewport ? 'max-w-[46rem] lg:max-w-none' : 'max-w-[46rem] xl:max-w-[58rem]'}`}
-      style={fitW != null ? { maxWidth: fitW } : undefined} aria-label="드래프트 무대">
+    <div ref={rootRef} className={`mb-3 sm:mb-4 mx-auto w-full overflow-hidden rounded-[var(--mm-radius-ctl)] bg-[#05060a] ${fitViewport ? 'max-w-[46rem] lg:max-w-none lg:self-start' : 'max-w-[46rem] xl:max-w-[58rem]'}`}
+      style={fitW != null ? { width: fitW, maxWidth: 'none' } : undefined} aria-label="드래프트 무대">
       {showClock && curTeam && (
         <div className={`relative px-3 sm:px-5 pt-2.5 pb-3 ${urgent || inGrace ? 'bg-[#3a0d0d]' : 'bg-[#0b1220]'}`} style={{ containerType: 'inline-size' }}>
           <div className="flex items-center gap-3">
@@ -274,7 +278,7 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
       </div>
 
       {/* 책상 — 한 줄 = 한 라운드 · 팀장 바로 앞에 그 팀이 뽑은 선수 이름표 · 칸 사이 화살표 = 지명 순서 */}
-      <div ref={deskRef} className="relative border-t-4 border-[#7a4a22] bg-[#2a1a0e] px-1 sm:px-2 py-2 sm:py-3">
+      <div ref={deskRef} className={`relative ${fitViewport ? 'lg:hidden' : ''} border-t-4 border-[#7a4a22] bg-[#2a1a0e] px-1 sm:px-2 py-2 sm:py-3`}>
         <div className="grid gap-y-1 sm:gap-y-1.5 items-stretch" style={{ gridTemplateColumns: cols }}>
           {Array.from({ length: rounds }).map((_, r) => {
             const reverse = snake && r % 2 === 1

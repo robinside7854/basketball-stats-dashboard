@@ -28,6 +28,7 @@ import DraftRoundSlate from '@/components/league/DraftRoundSlate'
 import DraftStealBanner, { type StealBannerData } from '@/components/league/DraftStealBanner'
 import DraftChat from '@/components/league/DraftChat'
 import DraftTeamSidebar from '@/components/league/DraftTeamSidebar'
+import DraftDeskBoard from '@/components/league/DraftDeskBoard'
 import BgmVolumeControl from '@/components/league/BgmVolumeControl'
 import { AUTOPICK_GRACE_SECONDS } from '@/lib/draftTimer'
 import { primeAudio, playMyTurnBeep, playBeep } from '@/lib/draftSounds'
@@ -1304,7 +1305,8 @@ export default function DraftPortalClient({
   const chatOn = (state?.draft as { chat_on?: boolean } | undefined)?.chat_on === true
   const chatPinned = !!(auth && state?.draft
     && (state.draft.status === 'in_progress' || state.draft.status === 'completed'))
-  const sidePinned = !!(state?.draft && (state.draft.status === 'in_progress' || state.draft.status === 'completed') && (state.teams?.length ?? 0) > 0)
+  // 진행 중에는 오른쪽 칸 지명 순서판이 같은 내용을 크게 보여 줘서 사이드바는 끝난 뒤에만(2026-12-14 운영진 — 여백 줄이기)
+  const sidePinned = !!(state?.draft && state.draft.status === 'completed' && (state.teams?.length ?? 0) > 0)
   const rightPinned = chatOn ? chatPinned : sidePinned
 
   // iOS 안전 영역 패딩 — 인라인 style 은 미디어쿼리를 못 써서 클래스 arbitrary value 로 준다.
@@ -1484,8 +1486,8 @@ export default function DraftPortalClient({
         </div>
       ) : (
         <>
-          {/* PC 진행 중 = 왼쪽 무대 · 오른쪽 좁은 칸에 안내 카드·기록표(2026-12-13 운영진 — 세로 스크롤 없이 한 화면) */}
-          <div className={draft.status === 'in_progress' ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-4 lg:items-start' : ''}>
+          {/* PC 진행 중 = 왼쪽 무대(화면 높이에 맞춤) · 오른쪽 칸 = 안내 카드 + 지명 순서판(2026-12-14 운영진 — 책상이 작았고 오른쪽이 비었다) */}
+          <div className={draft.status === 'in_progress' ? 'lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-4 lg:items-stretch' : ''}>
           {/* 드래프트 무대 — 화면 맨 위 · 팀장 앞 책상에 뽑은 선수 이름표(2026-12-11 운영진) */}
           {(draft?.status === 'in_progress' || draft?.status === 'completed') && (state?.teams?.length ?? 0) > 0 && (
             <DraftCharacterBench
@@ -1507,7 +1509,7 @@ export default function DraftPortalClient({
               fitViewport={draft.status === 'in_progress'}
             />
           )}
-          <div className="min-w-0">
+          <div className={`min-w-0 ${draft.status === 'in_progress' ? 'lg:flex lg:flex-col' : ''}`}>
           {/* ── Phase Hero — 모든 사용자에게 현재 단계와 다음 행동을 1줄로 명시 ── */}
           {(() => {
             const status = draft.status
@@ -1677,6 +1679,21 @@ export default function DraftPortalClient({
               </div>
             )
           })()}
+
+          {/* PC 지명 순서판 — 무대 아래 책상을 크게 오른쪽 칸으로(2026-12-14 운영진) */}
+          {draft.status === 'in_progress' && (state?.teams?.length ?? 0) > 0 && (
+            <div className="hidden lg:flex lg:flex-col lg:flex-1">
+              <DraftDeskBoard
+                teams={[...(state?.teams ?? [])].sort((a, b) => { const o = draft.draft_order; const ia = o.indexOf(a.id), ib = o.indexOf(b.id); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) })}
+                picks={state?.picks ?? []}
+                poolSize={state?.pool_size ?? null}
+                currentTeamId={state?.current_team_id ?? null}
+                completed={false}
+                snake={draft.method === 'snake'}
+                leaderNames={Object.fromEntries((state?.leaders ?? []).map(l => [l.team_id, l.leader_player_name ?? null]))}
+              />
+            </div>
+          )}
 
           </div>
           </div>
