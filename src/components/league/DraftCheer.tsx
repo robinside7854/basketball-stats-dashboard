@@ -49,14 +49,18 @@ function BubbleView({ b, areaW, areaH, onDone }: { b: Bubble; areaW: number; are
   useEffect(() => { const id = window.setTimeout(() => onDone(b.id), LIFE_MS); return () => window.clearTimeout(id) }, [b.id, onDone])
   const rise = Math.max(60, areaH - 48)
   return (
-    <div ref={ref} className="dch-rise absolute bottom-1 flex items-center gap-1.5 max-w-[calc(100%-16px)] rounded-full px-3 py-1.5 whitespace-nowrap"
-      style={{
-        left: left ?? -9999, ['--dch-rise' as string]: `-${rise}px`,
-        background: b.mine ? '#ffd23f' : '#ffffff', color: '#0f172a',
-        boxShadow: '0 2px 8px #0000004d', fontSize: 'clamp(12px, 1.3vw, 16px)',
-      }}>
-      <span className="font-black shrink-0" style={{ color: b.mine ? '#0f172a' : '#1d4ed8' }}>{b.sender_label}</span>
-      <span className="font-bold min-w-0">{b.message}</span>
+    // 보낸 사람 = 남색 이름표(노란 글자) · 메시지 = 그 아래 흰 말풍선(꼬리) — 둘이 한눈에 갈리게(2026-12-14 운영진 「이름과 메시지가 헷갈린다」)
+    <div ref={ref} className="dch-rise absolute bottom-1 flex flex-col items-start max-w-[calc(100%-16px)]"
+      style={{ left: left ?? -9999, ['--dch-rise' as string]: `-${rise}px`, filter: 'drop-shadow(0 2px 6px #00000066)' }}>
+      <span className="relative z-[1] -mb-1 ml-2 rounded-md px-2.5 py-0.5 font-black whitespace-nowrap"
+        style={{ background: b.mine ? '#0f172a' : '#1d2738', color: '#ffd23f', fontSize: 'clamp(12px, 1.15vw, 16px)', border: '1px solid #ffd23f88' }}>
+        {b.sender_label}{b.mine ? ' · 나' : ''}
+      </span>
+      <span className="relative rounded-2xl px-3.5 py-2 font-bold whitespace-nowrap"
+        style={{ background: b.mine ? '#ffd23f' : '#ffffff', color: '#0f172a', fontSize: 'clamp(14px, 1.6vw, 20px)' }}>
+        {b.message}
+        <span aria-hidden className="absolute -bottom-1.5 left-5 w-3 h-3 rotate-45" style={{ background: b.mine ? '#ffd23f' : '#ffffff' }} />
+      </span>
     </div>
   )
 }
