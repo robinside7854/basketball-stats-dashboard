@@ -77,11 +77,14 @@ export default function DraftNextUpChips({
   const ids = nextUpTeamIds({ draftOrder, method, currentRound, currentPickIndex, picksMade, poolSize })
   if (ids.length === 0) return null
   const byId = Object.fromEntries(teams.map(t => [t.id, t]))
+  // 스네이크 꺾이는 곳에서 같은 팀이 두 번 이어지면 「언더커버 › 언더커버」 대신 「언더커버 ×2」(2026-12-14 운영진 「헷갈림 정리」)
+  const runs: { id: string; n: number }[] = []
+  for (const id of ids) { const last = runs[runs.length - 1]; if (last && last.id === id) last.n += 1; else runs.push({ id, n: 1 }) }
 
   return (
     <div className="flex items-center gap-1 min-w-0 shrink-0 order-last basis-full sm:order-none sm:basis-auto" aria-label="다음 픽 순서">
       <span className="text-sm text-[var(--mm-muted)] font-bold shrink-0">다음</span>
-      {ids.map((id, i) => {
+      {runs.map(({ id, n }, i) => {
         const t = byId[id]
         return (
           <span
@@ -90,7 +93,7 @@ export default function DraftNextUpChips({
           >
             {i > 0 && <ChevronRight size={14} className="text-[var(--mm-muted)] shrink-0" aria-hidden />}
             <span className="text-sm font-bold text-[var(--mm-ink-soft)] whitespace-nowrap">
-              {t?.name ?? '?'}
+              {t?.name ?? '?'}{n > 1 ? ` ×${n}` : ''}
             </span>
           </span>
         )

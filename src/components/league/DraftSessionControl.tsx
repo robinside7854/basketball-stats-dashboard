@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { setDraftSetupDirty } from '@/lib/draft/setupDirty'
-import { Play, Square, RotateCcw, CheckCircle2, Circle, Crown, Users, RefreshCw, Trash2, Save, Link2, Copy, Check, X, Pencil, AlertTriangle, FlaskConical } from 'lucide-react'
+import { Square, RotateCcw, CheckCircle2, Circle, Crown, Users, RefreshCw, Trash2, Save, Link2, Copy, Check, X, Pencil, AlertTriangle, FlaskConical } from 'lucide-react'
 import ConfirmModal from './ConfirmModal'
 import { isGuestPlayer } from '@/lib/draft/guests'
 
@@ -283,15 +283,6 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
     if (!res.ok) { toast.error(d.error ?? '저장 실패'); return }
     toast.success('참여 설정 저장 완료')
     fetchData(true); onChanged?.()
-  }
-
-  async function openReady() {
-    if (!draft) return
-    setActing(true)
-    const res = await fetch(`/api/leagues/${leagueId}/drafts/${draft.id}/open-ready`, { method: 'POST', headers: authHeaders })
-    setActing(false)
-    if (res.ok) { toast.success('준비 체크 시작'); fetchData(true); onChanged?.() }
-    else { const d = await res.json(); toast.error(d.error ?? '실패') }
   }
 
   // ① 추첨 대기 화면 열기 — ready_check → lottery_waiting
@@ -686,21 +677,8 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
   if (draft.status === 'setup') {
     return (
       <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-4 sm:p-5 space-y-5">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          {/* 페이즈 이름은 상단 hero(포털) · 스테퍼 헤더(리그 페이지)가 이미 말한다.
-              여기서 또 「참여 설정 (준비 단계)」+「준비」 배지를 내면 한 화면에 3번이 된다. */}
-          <div className="flex items-center gap-2">{testBadge}</div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 w-full sm:w-auto">
-            {/* 진행(준비 체크)은 총무가 포털에서 한다 — 리그 페이지 스테퍼(section='editor')에서는 감춘다 */}
-            {section === 'all' && (
-              <Button onClick={openReady} disabled={acting} className="bg-[var(--mm-yellow)] text-[var(--mm-black)] hover:opacity-90 text-sm min-h-11 font-bold cursor-pointer"><Play size={16} className="mr-1" /> 준비 체크 시작</Button>
-            )}
-            {/* 세션 삭제만 negative — 나머지 두 버튼과 같은 톤이면 손이 안 멈춘다 */}
-            {showDelete && (
-              <Button onClick={requestDeleteSession} disabled={acting} variant="outline" className="text-sm min-h-11 border-[var(--mm-negative)]/40 bg-[var(--mm-negative-bg)] text-[var(--mm-negative)] hover:border-[var(--mm-negative)]/70 hover:text-[var(--mm-negative)] cursor-pointer"><Trash2 size={16} className="mr-1" /> 세션 삭제</Button>
-            )}
-          </div>
-        </div>
+        {/* 세션 삭제는 맨 아래로(2026-12-14 운영진 「실수 방지」 — 종전엔 칸 맨 위 오른쪽, 저장 단추보다 먼저 눈에 띄었다) */}
+        {testBadge && <div className="flex items-center gap-2">{testBadge}</div>}
         {isTest && (
           <p className="text-base text-[var(--mm-ink-soft)] leading-relaxed break-keep">
             <b className="text-[var(--mm-ink)]">테스트 세션</b>입니다. 팀장·픽 결과가 분기 소속에 반영되지 않습니다 — 진행은 실전과 똑같습니다.
@@ -712,6 +690,12 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
         {editorBlock}
         {saveBar}
         {section === 'all' && shareBlock}
+        {showDelete && (
+          <div className="pt-4 border-t border-[var(--mm-rule)] flex items-center justify-between gap-3 flex-wrap">
+            <p className="text-sm text-[var(--mm-ink-soft)] break-keep">세션을 지우면 팀장·선수 설정도 사라져요.</p>
+            <Button onClick={requestDeleteSession} disabled={acting} variant="outline" className="text-sm min-h-11 border-[var(--mm-negative)]/40 bg-[var(--mm-panel)] text-[var(--mm-negative)] hover:border-[var(--mm-negative)]/70 hover:text-[var(--mm-negative)] cursor-pointer whitespace-nowrap"><Trash2 size={16} className="mr-1" /> 세션 삭제</Button>
+          </div>
+        )}
         {confirmModal}
       </div>
     )
@@ -758,7 +742,8 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
                 className="w-full bg-[var(--mm-yellow)] text-[var(--mm-black)] hover:opacity-90 font-black text-lg py-3 min-h-[56px] cursor-pointer disabled:opacity-50">
                 리그에 반영하기
               </Button>
-              <p className="text-base text-[var(--mm-ink-soft)] text-center break-keep">결과를 확인한 뒤 눌러 주세요. 누르기 전에는 소속이 바뀌지 않아요.</p>
+              <p className="text-base text-[var(--mm-ink-soft)] text-center break-keep">결과 확인 뒤 누르기.</p>
+              <p className="text-base text-[var(--mm-ink-soft)] text-center break-keep">누르기 전엔 소속 그대로.</p>
             </div>
           ) : (
             <p className="text-base text-[var(--mm-ink-soft)] break-keep">운영진이 결과를 확인하고 리그에 반영하면 소속이 정해져요.</p>
@@ -767,7 +752,8 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
 
       </div>
 
-      {/* 위험 액션 격리 — details 로 접어둠 */}
+      {/* 위험 액션 격리 — details 로 접어둠 · 리그에 반영한 실전 세션은 지우지 않는다(기록 보존, 2026-12-14 운영진 「실수 방지」) */}
+      {!(draft.status === 'completed' && !draft.is_test && draft.applied_at) && (
       <details className="rounded-lg border border-[var(--mm-negative)]/30 bg-[var(--mm-negative-bg)] group">
         <summary className="cursor-pointer select-none px-3 py-2.5 min-h-11 text-sm font-bold text-[var(--mm-negative)] flex items-center gap-2 list-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-negative)] rounded-lg">
           <span className="inline-flex items-center justify-center text-[var(--mm-negative)]" aria-hidden><AlertTriangle size={16} /></span>
@@ -788,8 +774,10 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
           )}
         </div>
       </details>
+      )}
 
-      {/* ── 페이즈 세부 — 팀장 / 준비 / 추첨 결과 단일 카드 ── */}
+      {/* 팀장 라인업·추첨 결과는 아래 진행 화면(무대·팀별 픽)이 보여 줘서 여기선 뺐다(2026-12-14 운영진 「중복 정리」) — 전체 모드만 */}
+      {section === 'all' && (
       <div className="rounded-lg border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] p-3 sm:p-4 space-y-3">
         {/* 팀장 라인업 — 항상 표시 */}
         <div>
@@ -847,6 +835,8 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
           </div>
         )}
       </div>
+
+      )}
 
       {/* 공유 링크 — 정의는 위 shareBlock 한 곳. 모든 단계에서 같은 마크업이 나간다. */}
       {section === 'all' && shareBlock}

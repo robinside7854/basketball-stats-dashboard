@@ -36,9 +36,18 @@ export default function DraftOpsPanel({ leagueId, quarterId, teams, authHeaders 
   }
   return (
     <div className="space-y-3">
+      {/* 링크는 하나(2026-12-14 운영진 「정리」) — 팀장·운영진·참관인 모두 같은 주소, 로그인하면 역할대로 들어온다 */}
+      <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-2xl p-4 space-y-2">
+        <p className="text-base font-bold text-[var(--mm-ink)] break-keep">드래프트 링크</p>
+        <p className="text-sm text-[var(--mm-ink-soft)] break-keep">팀장·운영진은 로그인하면 자기 자리로.</p>
+        <p className="text-sm text-[var(--mm-ink-soft)] break-keep">{draft.observer_on ? '참관인도 같은 링크로 관람.' : '참관인 입장은 아래에서 켜요.'}</p>
+        <button type="button" onClick={() => {
+          const url = `${window.location.origin}${window.location.pathname}?q=${quarterId}`
+          void navigator.clipboard.writeText(url).then(() => toast.success('링크 복사됨'), () => toast.error('복사 실패 · ' + url))
+        }} className="w-full min-h-11 px-3 rounded-[var(--mm-radius-ctl)] text-sm font-bold bg-[var(--mm-yellow)] text-[var(--mm-black)] cursor-pointer whitespace-nowrap">드래프트 링크 복사</button>
+      </div>
       <SessionSettingsCard key={`${draft.id}:${JSON.stringify(draft.lottery_odds)}`} voiceOn={draft.voice_on === true} chatOn={draft.chat_on === true}
         observerOn={draft.observer_on === true}
-        observerLink={typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}?q=${quarterId}` : undefined}
         odds={draft.lottery_odds} teams={teams}
         oddsLocked={!['setup', 'ready_check', 'lottery_waiting'].includes(draft.status)} onSave={saveSettings} />
       {draft.status !== 'completed' && <PickSecondsCard currentSeconds={draft.pick_seconds ?? 80} onChange={savePick} />}

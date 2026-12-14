@@ -10,12 +10,13 @@
 // 옛 공유 링크(/draft/<token>)는 이 화면으로 보낸다.
 import { useState, useEffect, useCallback } from 'react'
 import { useParams } from 'next/navigation'
-import { toast } from 'sonner'
 import { Lock, Settings2, Sparkles } from 'lucide-react'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { useOptionalCurrentUser } from '@/contexts/LeagueAuthContext'
 import DraftSetupStepper from '@/components/league/DraftSetupStepper'
 import DraftOpsPanel from '@/components/league/DraftOpsPanel'
+import NextQuarterButton from '@/components/league/NextQuarterButton'
+import { SegBoard } from '@/components/league/ui/SegBoard'
 import NicknamePanel from '../teams/_components/NicknamePanel'
 import DraftPortalClient from '@/app/draft/[token]/DraftPortalClient'
 import { BasketballLoader } from '@/components/league/BasketballIcons'
@@ -105,29 +106,41 @@ export default function LeagueDraftPage() {
   }, [draftId, draftStatus, loadDraft])
 
   // 손대지 않았으면 세션이 있을 때 설정 칸을 접는다(진행 화면이 주인공)
-  const showSetup = showSetupRaw ?? !draftId
+  // 끝난 실전 드래프트는 펼친다 — 「리그에 반영하기」가 접힌 칸 안에 숨지 않게(2026-12-14 운영진 「실수 방지」)
+  const showSetup = showSetupRaw ?? (!draftId || draftStatus === 'completed')
 
   const q = quarters.find(x => x.id === qid)
 
   return (
-    <div className="space-y-4">
+    <div className="mm-draft-root space-y-4">
       <div className="mm-draft-hide flex items-center justify-between gap-3 flex-wrap">
         <h1 className="mm-page-title flex items-center gap-2">
-          <Sparkles size={24} className="text-[color:var(--mm-yellow-strong)]" aria-hidden /> 드래프트
+          <Sparkles size={24} className="text-[color:var(--mm-yellow-strong)]" aria-hidden />
+          {/* 분기를 제목에(2026-12-14 — 진행 화면 머리의 「27.1Q 드래프트」와 두 번 나왔다) */}
+          <span className="whitespace-nowrap">{q ? `${String(q.year).slice(2)}.${q.quarter}Q 드래프트` : '드래프트'}</span>
         </h1>
-        {isEditMode && quarters.length > 0 && (
-          <div className="flex gap-2 flex-wrap">
-            {quarters.map(x => (
-              <button key={x.id} onClick={() => { if (x.id !== qid) { setLoaded(false); setQid(x.id) } }}
-                className={`px-3.5 min-h-11 rounded-[var(--mm-radius-ctl)] text-sm font-bold border whitespace-nowrap cursor-pointer ${
-                  qid === x.id ? 'bg-[color:var(--mm-yellow)] border-[color:var(--mm-yellow)] text-[color:var(--mm-black)]' : 'bg-[color:var(--mm-panel-alt)] border-[color:var(--mm-rule)] text-[color:var(--mm-ink-soft)]'
-                }`}>
-                {String(x.year).slice(2)}.{x.quarter}Q
-              </button>
-            ))}
-          </div>
-        )}
       </div>
+      {/* 분기 고르기 — 운영진만 · 최근 3분기만(2026-12-14 운영진 「실수 방지」 — 지난 분기 칩이 줄줄이 있어 잘못 누를 수 있었다).
+          다음 분기가 아직 없으면 그 옆에 「다음 분기 추가」 */}
+      {isEditMode && quarters.length > 0 && (() => {
+        const lg = quarters.filter(x => x.kind !== 'tournament').sort((a, b) => a.year - b.year || a.quarter - b.quarter)
+        const shown = lg.slice(-3)
+        if (q && !shown.some(x => x.id === q.id)) shown.unshift(q)
+        const today = new Date().toISOString().slice(0, 10)
+        const last = lg[lg.length - 1]
+        const needNext = !!last && (!last.start_date || last.start_date <= today)
+        return (
+          <div className="mm-draft-hide flex items-center gap-2 flex-wrap">
+            <span className="text-sm font-bold text-[color:var(--mm-ink-soft)] whitespace-nowrap">분기</span>
+            {/* 추첨~지명 중에는 분기를 못 바꾼다(진행 화면이 다른 분기로 튀지 않게) */}
+            <SegBoard ariaLabel="드래프트 분기" value={qid}
+              disabled={['ready_check', 'lottery_waiting', 'lottery_done', 'in_progress'].includes(draftStatus ?? '')}
+              onChange={id => { if (id !== qid) { setLoaded(false); setQid(id) } }}
+              items={shown.map(x => ({ key: x.id, label: `${String(x.year).slice(2)}.${x.quarter}Q` }))} />
+            {needNext && <NextQuarterButton leagueId={leagueId} quarters={quarters} authHeaders={leagueHeaders} onCreated={id => { void loadQuarters(id) }} />}
+          </div>
+        )
+      })()}
 
       {/* 준비 체크~진행 중에는 설정을 아예 숨긴다(2026-12-03 운영진 — 진행 중 실수로 고치지 않게). 준비 단계·끝난 뒤에만 보인다 */}
       {isEditMode && qid && (
@@ -152,19 +165,7 @@ export default function LeagueDraftPage() {
                 onSessionChanged={loadDraft}
                 editLocked={!!draftStatus && draftStatus !== 'setup' && draftStatus !== 'completed'}
                 ops={draftId && draftStatus !== 'completed' ? (
-                  <div className="space-y-3">
-                    {/* 참가 링크 — 테스트·실전 모두. 받은 사람은 로그인하면 팀장 = 단장, 어드민 = 총무로 들어온다(2026-12-04 운영진) */}
-                    <div className="border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel-alt)] p-3 space-y-2">
-                      <p className="text-sm text-[color:var(--mm-ink-soft)] break-keep">팀장·운영진에게 보낼 링크.</p>
-                      <p className="text-sm text-[color:var(--mm-ink-soft)] break-keep">팀장은 로그인하면 자기 팀으로.</p>
-                      <p className="text-sm text-[color:var(--mm-ink-soft)] break-keep">운영진은 총무로 입장.</p>
-                      <button onClick={() => {
-                        const url = `${window.location.origin}/league/${orgSlug}/${leagueId}/draft?q=${qid}`
-                        void navigator.clipboard.writeText(url).then(() => toast.success('링크 복사됨'), () => toast.error('복사 실패 · ' + url))
-                      }} className="w-full min-h-11 px-3 rounded-[var(--mm-radius-ctl)] text-sm font-bold bg-[color:var(--mm-yellow)] text-[color:var(--mm-black)] cursor-pointer whitespace-nowrap">참가 링크 복사</button>
-                    </div>
-                    <DraftOpsPanel key={`${qid}:${draftId}:${draftStatus}`} leagueId={leagueId} quarterId={qid} teams={teams} authHeaders={leagueHeaders} />
-                  </div>
+                  <DraftOpsPanel key={`${qid}:${draftId}:${draftStatus}`} leagueId={leagueId} quarterId={qid} teams={teams} authHeaders={leagueHeaders} />
                 ) : undefined}
               />
               {/* 선수 별명 — 드래프트 지명 카드에만 쓰여 명단 편집에서 옮겼다(2026-12-08 운영진) */}

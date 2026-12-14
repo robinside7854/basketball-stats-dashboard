@@ -77,7 +77,8 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
         // PC = 그리드 [무대 auto | 오른쪽 칸 ≥ 18rem](2026-12-14 운영진 — 책상은 오른쪽 칸으로 옮겼다).
         //   무대는 화면 높이에 맞춰 키우고(오른쪽 칸 22rem 은 남긴다), 남는 폭은 오른쪽 칸(안내 카드 + 지명 순서판)이 가진다.
         const gridW = el.parentElement?.clientWidth ?? el.offsetWidth
-        const cap = Math.max(420, gridW - 22 * 16 - 16)
+        // 큰 화면(1920)에서 오른쪽 칸이 22rem 까지 줄어 순서판 팀 이름이 꺾였다 — 오른쪽 칸은 폭의 26% 이상(2026-12-14)
+        const cap = Math.max(420, gridW - Math.max(22 * 16, gridW * 0.26) - 16)
         const W = el.offsetWidth > 50 ? el.offsetWidth : Math.round(cap * 0.7)
         const H = el.offsetHeight - desk.offsetHeight
         if (H <= 0) return

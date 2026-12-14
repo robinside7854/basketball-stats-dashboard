@@ -1321,28 +1321,47 @@ export default function DraftPortalClient({
     return () => document.documentElement.classList.remove('mm-draft-wide')
   }, [rightPinned])
 
+  // 무대(시계)가 화면에 보이는지 — 보이면 위 고정 상태 바를 숨긴다
+  const [stageInView, setStageInView] = useState(true)
+  const liveNow = state?.draft?.status === 'in_progress'
+  useEffect(() => {
+    if (!liveNow) return
+    let io: IntersectionObserver | null = null
+    const t = window.setTimeout(() => {
+      const el = document.querySelector('[aria-label="드래프트 무대"]')
+      if (!el) { setStageInView(false); return }
+      io = new IntersectionObserver(([e]) => setStageInView(e.isIntersecting && e.intersectionRect.height > 80), { threshold: [0, 0.2, 0.5] })
+      io.observe(el)
+    }, 300)
+    return () => { window.clearTimeout(t); io?.disconnect() }
+  }, [liveNow])
+
   // iOS 안전 영역 패딩 — 인라인 style 은 미디어쿼리를 못 써서 클래스 arbitrary value 로 준다.
   // (인라인으로 주면 sm:/lg: 패딩이 통째로 죽는다)
   const safeAreaPadding = [
     'pt-[max(0.5rem,env(safe-area-inset-top))] sm:pt-[max(0.75rem,env(safe-area-inset-top))] lg:pt-[max(1rem,env(safe-area-inset-top))]',
     'pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:pb-[max(1rem,env(safe-area-inset-bottom))]',
-    'pl-[max(0.5rem,env(safe-area-inset-left))] sm:pl-[max(0.75rem,env(safe-area-inset-left))] lg:pl-[max(1rem,env(safe-area-inset-left))]',
+    // 사이드바가 붙으면 PC 좌우 여백은 본문(#mm-main, globals 의 mm-draft-wide)이 맡는다 — 위 설정 칸까지 같은 폭으로
+    rightPinned
+      ? 'pl-[max(0.5rem,env(safe-area-inset-left))] sm:pl-[max(0.75rem,env(safe-area-inset-left))] lg:pl-0'
+      : 'pl-[max(0.5rem,env(safe-area-inset-left))] sm:pl-[max(0.75rem,env(safe-area-inset-left))] lg:pl-[max(1rem,env(safe-area-inset-left))]',
     // 사이드바(채팅·팀별 픽 340px) 옆 여백 = 왼쪽과 같은 1rem(2026-12-14 운영진 「간격 통일」 — 12-13 의 0 은 왼쪽만 비어 보였다)
     rightPinned
-      ? 'pr-[max(0.5rem,env(safe-area-inset-right))] sm:pr-[max(0.75rem,env(safe-area-inset-right))] lg:pr-[356px]'
+      ? 'pr-[max(0.5rem,env(safe-area-inset-right))] sm:pr-[max(0.75rem,env(safe-area-inset-right))] lg:pr-0'
       : 'pr-[max(0.5rem,env(safe-area-inset-right))] sm:pr-[max(0.75rem,env(safe-area-inset-right))] lg:pr-[max(1rem,env(safe-area-inset-right))]',
   ].join(' ')
 
   return (
     <div
-      className={`max-w-screen-2xl mx-auto transition-[padding] duration-200 ${safeAreaPadding} ${myTurnOn ? 'is-my-turn' : ''}`}
+      className={`mm-draft-root max-w-screen-2xl mx-auto transition-[padding] duration-200 ${safeAreaPadding} ${myTurnOn ? 'is-my-turn' : ''}`}
       style={cheerSender ? { ...outerStyle, paddingBottom: CHEER_BAR_H + 12 } : outerStyle}
     >
-      {/* 상단 고정 1줄 상태 바 — 스크롤해도 "지금 누구 차례, 몇 초 남았나"가 사라지지 않게 */}
-      {draft?.status === 'in_progress' && (
+      {/* 상단 고정 1줄 상태 바 — 스크롤해도 "지금 누구 차례, 몇 초 남았나"가 사라지지 않게.
+          무대 시계가 화면에 보이는 동안에는 숨긴다(2026-12-14 운영진 「같은 시계가 두 번」 — 폰에서 무대 바로 위에 같은 팀·초가 또 있었다) */}
+      {draft?.status === 'in_progress' && !stageInView && (
         <div
-          className="sticky z-30 mb-2 rounded-lg px-3 py-2 min-h-11 flex lg:hidden flex-wrap items-center gap-x-2 gap-y-1 bg-[var(--mm-panel)] border border-[var(--mm-rule)]"
-          style={{ top: 'env(safe-area-inset-top, 0px)' }}
+          className="fixed inset-x-2 z-30 rounded-lg px-3 py-2 min-h-11 flex lg:hidden flex-wrap items-center gap-x-2 gap-y-1 bg-[var(--mm-panel)] border border-[var(--mm-rule)]"
+          style={{ top: 'max(0.5rem, env(safe-area-inset-top, 0px))' }}
         >
           <span className="text-base font-bold text-[var(--mm-ink)] whitespace-nowrap">{currentTeam?.name ?? '대기 중'}</span>
           {isMyTurn && (
@@ -1403,7 +1422,7 @@ export default function DraftPortalClient({
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 mb-3 sm:mb-5 lg:mb-3">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 basis-auto">
           <div className="min-w-[7rem] flex-1">
-            {draft && (draft.status === 'in_progress' || draft.status === 'completed') ? null : (
+            {embedded || (draft && (draft.status === 'in_progress' || draft.status === 'completed')) ? null : (
               <p className="text-lg font-black whitespace-nowrap" style={{ whiteSpace: 'nowrap', wordBreak: 'keep-all', overflowWrap: 'normal' }}>{year ? `${String(year).slice(2)}.${quarter}Q 드래프트` : '드래프트'}</p>
             )}
           </div>
@@ -1598,7 +1617,8 @@ export default function DraftPortalClient({
               }
             } else if (status === 'completed') {
               title = '드래프트 완료'
-              helper = draft.is_test ? '테스트 세션 — 리그에 반영되지 않았습니다.' : (draft as { applied_at?: string | null }).applied_at ? '리그에 반영됐어요.' : '운영진이 확인하고 리그에 반영하면 소속이 정해져요.'
+              // 역할마다 할 일 한 줄(2026-12-14 운영진 「헷갈림 정리」) — 총무는 위 설정 칸의 「리그에 반영하기」로 간다
+              helper = draft.is_test ? '테스트 세션 · 리그 미반영.' : (draft as { applied_at?: string | null }).applied_at ? '리그에 반영됐어요.' : isSupervisor ? '위 「리그에 반영하기」로 소속 확정.' : '운영진 확인 뒤 소속 확정.'
               tint = 'border-[var(--mm-positive)] bg-[var(--mm-positive-bg)]'
               action = 'final'
             }
@@ -2311,13 +2331,12 @@ export function PickSecondsCard({ currentSeconds, onChange }: { currentSeconds: 
 
 
 /** 운영 패널 — 사회자 목소리 · 추첨 확률(2026-12-04 운영진: 세션을 만든 뒤에도 여기서 바꾼다) */
-export function SessionSettingsCard({ voiceOn, chatOn = false, observerOn = false, observerLink, odds, teams, oddsLocked, onSave }: {
+export function SessionSettingsCard({ voiceOn, chatOn = false, observerOn = false, odds, teams, oddsLocked, onSave }: {
   voiceOn: boolean
   /** 참가자 채팅(2026-12-13 운영진 — 기본 끔) */
   chatOn?: boolean
-  /** 참관인 입장(2026-12-14 운영진 — 기본 끔) · 켜면 복사할 링크 */
+  /** 참관인 입장(2026-12-14 운영진 — 기본 끔) — 링크는 진행 설정 맨 위 「드래프트 링크 복사」 하나 */
   observerOn?: boolean
-  observerLink?: string
   odds: Record<string, number> | null
   teams: { id: string; name: string }[]
   oddsLocked: boolean
@@ -2355,13 +2374,9 @@ export function SessionSettingsCard({ voiceOn, chatOn = false, observerOn = fals
           <span className="block text-base font-bold text-[var(--mm-ink)] break-keep">참관인 입장</span>
           <span className="block text-sm text-[var(--mm-ink-soft)] break-keep">로그인한 회원 누구나 관람.</span>
           <span className="block text-sm text-[var(--mm-ink-soft)] break-keep">응원 한마디가 무대에 말풍선으로.</span>
+          <span className="block text-sm text-[var(--mm-ink-soft)] break-keep">링크는 위 드래프트 링크 그대로.</span>
         </span>
       </label>
-      {observerOn && observerLink && (
-        <button type="button" onClick={() => {
-          void navigator.clipboard.writeText(observerLink).then(() => toast.success('참관 링크 복사됨'), () => toast.error('복사 실패 · ' + observerLink))
-        }} className="w-full min-h-11 px-3 rounded-[var(--mm-radius-ctl)] text-sm font-bold bg-[var(--mm-yellow)] text-[var(--mm-black)] cursor-pointer whitespace-nowrap">참관 링크 복사</button>
-      )}
       <div className="space-y-2">
         <p className="text-base font-bold text-[var(--mm-ink)] break-keep">추첨 확률</p>
         {oddsLocked ? (

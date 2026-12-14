@@ -848,6 +848,9 @@
 .mm-shell ::selection { background: var(--mm-yellow-soft); color: var(--mm-ink); }
 .mm-shell :is(h1, h2, h3) { text-wrap: balance; }
 .mm-shell p { text-wrap: pretty; }
+/* ⚠ 위 text-wrap 은 줄임 속성이라 whitespace-nowrap(text-wrap-mode)까지 되돌려, 「한 줄로」 지정한 문단이 꺾였다(2026-12-14 발견 —
+   드래프트 순서판 「낭만불/패」). 드래프트 화면에서는 한 줄 지정을 살린다. 사이트 전체는 화면마다 넘침을 재고 따로 바꾼다. */
+.mm-draft-root :is(p, h1, h2, h3).whitespace-nowrap { text-wrap-mode: nowrap; }
 @media (prefers-reduced-motion: no-preference) {
   html:has(.mm-shell) { scroll-behavior: smooth; }
 }
@@ -1164,7 +1167,8 @@ html.mm-draft-focus .mm-rec-nopad { padding-bottom: env(safe-area-inset-bottom, 
 @media (min-width: 1024px) {
   html.mm-draft-focus #mm-main { max-width: none; padding: 0; }
   /* 오른쪽 고정 칸(팀별 픽·채팅)이 붙은 끝난 화면 — 좌우만 풀어 사이드바에 붙인다(2026-12-14) */
-  html.mm-draft-wide #mm-main { max-width: none; padding-left: 0; padding-right: 0; }
+  /* 여백은 본문 전체에 둔다 — 진행 화면 칸에만 두면 위 「리그에 반영하기」 칸이 사이드바 밑으로 들어갔다(2026-12-14) */
+  html.mm-draft-wide #mm-main { max-width: none; padding-left: 1rem; padding-right: calc(340px + 1rem); }
 }
 
 /* 페이지 큰 제목 한 벌(2026-12-03 운영진 「화면마다 제목 크기가 달라 통일감이 없다」) — 폰 28 · PC 32 */
