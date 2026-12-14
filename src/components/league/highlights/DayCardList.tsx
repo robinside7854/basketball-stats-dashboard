@@ -24,7 +24,7 @@ const hit = (latest: boolean) => { try { track('highlight_day_card', { latest: l
 
 function Thumb({ id, big, ready, clips, Icon }: { id: string | null; big?: boolean; ready: boolean; clips: number; Icon: typeof PlayCircle }) {
   return (
-    <div className={`relative aspect-video overflow-hidden shrink-0 self-center m-2 mr-0 ${big ? 'w-36 sm:w-56' : 'w-28'}`}
+    <div className={`relative aspect-video overflow-hidden shrink-0 self-center m-2 mr-0 ${big ? 'w-28 sm:w-56' : 'w-28'}`}
       style={{ background: 'var(--mm-panel-alt)', opacity: ready ? 1 : 0.6 }}>
       {id && (
         // eslint-disable-next-line @next/next/no-img-element -- YouTube 썸네일(외부 호스트)
@@ -48,7 +48,7 @@ function LatestText({ date, clips }: { date: string; clips: number }) {
   return (
     <div className="p-3 space-y-1 flex-1 min-w-0 self-center">
       <div className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>최근 경기</div>
-      <div className="font-black text-lg sm:text-xl leading-tight whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{formatFeedDate(date, true)}</div>
+      <div className="font-black text-base sm:text-xl leading-tight whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{formatFeedDate(date, true)}</div>
       <p className="text-xs font-semibold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>
         클립 <b className="tabular-nums" style={{ color: 'var(--mm-ink)' }}>{clips}개</b>
       </p>

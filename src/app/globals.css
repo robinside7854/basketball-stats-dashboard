@@ -846,11 +846,10 @@
   background-size: 160px 160px, 100% 100%, auto;
 }
 .mm-shell ::selection { background: var(--mm-yellow-soft); color: var(--mm-ink); }
-.mm-shell :is(h1, h2, h3) { text-wrap: balance; }
-.mm-shell p { text-wrap: pretty; }
-/* ⚠ 위 text-wrap 은 줄임 속성이라 whitespace-nowrap(text-wrap-mode)까지 되돌려, 「한 줄로」 지정한 문단이 꺾였다(2026-12-14 발견 —
-   드래프트 순서판 「낭만불/패」). 드래프트 화면에서는 한 줄 지정을 살린다. 사이트 전체는 화면마다 넘침을 재고 따로 바꾼다. */
-.mm-draft-root :is(p, h1, h2, h3).whitespace-nowrap { text-wrap-mode: nowrap; }
+/* ⚠ 줄임 속성 text-wrap 을 쓰지 말 것 — text-wrap-mode 까지 wrap 으로 되돌려 whitespace-nowrap(「한 줄로」)이 꺾였다
+   (2026-12-14 드래프트 순서판 「낭만불/패」). 모양(style)만 바꾸는 긴 이름으로 쓴다. */
+.mm-shell :is(h1, h2, h3) { text-wrap-style: balance; }
+.mm-shell p { text-wrap-style: pretty; }
 @media (prefers-reduced-motion: no-preference) {
   html:has(.mm-shell) { scroll-behavior: smooth; }
 }
