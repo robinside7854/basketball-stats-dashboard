@@ -88,6 +88,10 @@ const HAND = { x: HOST_TO + (0.75 - 0.5) * HOST_H * 0.75, y: 100 - (HOST_BOTTOM 
 
 type Phase = 'wait' | 'show' | 'list'
 
+const WIDE_Q = '(min-width: 1024px) and (min-aspect-ratio: 3/2)'
+function subscribeWide(cb: () => void) { const m = window.matchMedia(WIDE_Q); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb) }
+function readWide() { return window.matchMedia(WIDE_Q).matches }
+
 export default function DraftLotteryShow({
   order, odds, teams, onClose, onResult, raceStartedAt, canStart = false, onStart, leaders = {}, onRedo, title, chatSide = false, drawStartedAt = null, onDraw, quarterLabel = '', clockOffsetMs = 0,
   drawNextAt = [], onDrawNext, topSlot,
@@ -314,6 +318,12 @@ export default function DraftLotteryShow({
 
   // 무대 아래 남길 높이 — 추첨 단추가 나오는 동안(첫 시작 대기부터 끝까지) 같은 크기로 둔다(라운드마다 무대가 들썩이지 않게)
   const stageGap = phase === 'list' ? 270 : paused || (phase === 'show' && drawMs != null) ? 260 : 190
+  // PC 가로 화면은 무대를 가로 꽉(2026-12-14 운영진 「라이브 방송은 PC」) — 양옆을 이어 그린 2.4:1 배경(studio-ultra-clean, 1382×576),
+  //   인물·현수막 좌표는 가운데 4:3 칸(768×576) 그대로. 폰·세로 화면은 종전 4:3.
+  const wide = useSyncExternalStore(subscribeWide, readWide, () => false)
+  const ratio = wide ? '1382 / 576' : '4 / 3'
+  const INNER = { top: 0, bottom: 0, left: `${(307 / 1382) * 100}%`, width: `${(768 / 1382) * 100}%` } as const
+  const EXT = { left: `${(-307 / 768) * 100}%`, width: `${(1382 / 768) * 100}%`, top: 0, bottom: 0 } as const
   let headline = '추첨 대기'
   if (phase === 'show') {
     if (intro) headline = t < ARRIVE_AT ? '총무 입장' : t < ODDS_AT ? '팀장 입장' : '추첨 준비'
@@ -364,19 +374,19 @@ export default function DraftLotteryShow({
       {topSlot && <div className="shrink-0 relative z-[56] w-full max-w-xl mx-auto px-2 pb-2" onClick={e => e.stopPropagation()}>{topSlot}</div>}
 
       {(
-        <div data-cheer-stage="show" className="relative flex-1 min-h-0 flex flex-col justify-center mx-auto w-full max-w-4xl lg:max-w-7xl overflow-hidden">
+        <div data-cheer-stage="show" className="relative flex-1 min-h-0 flex flex-col justify-center mx-auto w-full max-w-4xl lg:max-w-none overflow-hidden">
           {/* 폰은 장면을 1.3배로 키워 가운데(팀장·총무)를 크게 — 양 끝 관중만 조금 잘린다 */}
           <div className="w-[130%] -ml-[15%] sm:w-full sm:ml-0">
           {/* ── 한 장면 — 드래프트 스튜디오 배경 위에 총무 · 팀장 · 관중 ──
               배경 384×288(4:3) 기준 좌표: 무대 바닥 y≈0.66 · 단상 x≈0.50 · 앞쪽 빈 바닥 y≈0.95 */}
-          <div className="relative w-full aspect-[4/3] mx-auto overflow-hidden rounded-2xl"
-            style={{ transform: shakeAmt > 0 ? `translate(${(Math.sin(t / 27) * 0.5 * shakeAmt).toFixed(3)}%, ${(Math.cos(t / 21) * 0.4 * shakeAmt).toFixed(3)}%)` : undefined, maxWidth: `calc((100dvh - ${stageGap}px) * 4 / 3)` }}>
-            <div className="absolute inset-0" style={{ transform: zoom !== 1 ? `scale(${zoom.toFixed(4)})` : undefined, transformOrigin: `${HOST_TO}% ${100 - HOST_BOTTOM - HOST_H * 0.55}%` }}>
+          <div className={`relative w-full mx-auto overflow-hidden ${wide ? '' : 'rounded-2xl'}`}
+            style={{ aspectRatio: ratio, transform: shakeAmt > 0 ? `translate(${(Math.sin(t / 27) * 0.5 * shakeAmt).toFixed(3)}%, ${(Math.cos(t / 21) * 0.4 * shakeAmt).toFixed(3)}%)` : undefined, maxWidth: `calc((100dvh - ${stageGap}px) * ${ratio})` }}>
+            <div className="absolute" style={{ ...(wide ? INNER : { inset: 0 }), transform: zoom !== 1 ? `scale(${zoom.toFixed(4)})` : undefined, transformOrigin: `${HOST_TO}% ${100 - HOST_BOTTOM - HOST_H * 0.55}%` }}>
             {/* 배경 — 살짝 흐리고 어둡게(인물 4명이 앞으로 나오게) */}
             {/* 그림 양옆의 흐린 띠는 잘라 냈다(studio-core = 가운데 4:3, 2026-12-04 운영진 「경계선이 불편」) · 가장자리는 검정으로 부드럽게 */}
-            <div aria-hidden className="absolute inset-0"
-              style={{ backgroundImage: `url(${ART}/studio-core-clean.png)`, backgroundSize: '100% 100%' }} />
-            <div aria-hidden className="absolute inset-0 pointer-events-none" style={{ boxShadow: 'inset 0 0 40px 18px #05060a' }} />
+            <div aria-hidden className="absolute"
+              style={{ ...(wide ? EXT : { inset: 0 }), backgroundImage: `url(${ART}/${wide ? 'studio-ultra-clean' : 'studio-core-clean'}.png)`, backgroundSize: '100% 100%' }} />
+            <div aria-hidden className="absolute pointer-events-none" style={{ ...(wide ? EXT : { inset: 0 }), boxShadow: 'inset 0 0 40px 18px #05060a' }} />
             {/* 팀 현수막(2026-12-12 운영진) — 그림에서 지우고 화면이 그린다: 팀 이름을 바꾸면 그대로 바뀌고, 추첨이 끝나 팀장이 자리를 옮기면 현수막도 따라간다 */}
             {seats.map((s, seatIdx) => {
               const slot = phase === 'list' ? Math.max(0, order.indexOf(s.id)) : seatIdx
@@ -420,8 +430,8 @@ export default function DraftLotteryShow({
               </div>
             )}
             {/* 불 꺼짐 */}
-            <div aria-hidden className="pointer-events-none absolute inset-0 z-20 transition-opacity duration-500"
-              style={{ background: '#000', opacity: dark ? 0.72 : landed ? 0.5 : 0 }} />
+            <div aria-hidden className="pointer-events-none absolute z-20 transition-opacity duration-500"
+              style={{ ...(wide ? EXT : { inset: 0 }), background: '#000', opacity: dark ? 0.72 : landed ? 0.5 : 0 }} />
             {/* 추첨함 — 총무 허리 앞 · 휘젓는 동안 살짝 흔들린다 · 어둠보다 위 */}
             {/* 처음엔 총무만 안내하고, 「추첨 시작」을 누르는 순간 상자가 나타난다(2026-12-13 운영진) */}
             {drawMs != null && (phase === 'list' || t >= PAUSE_AT) && (
@@ -545,7 +555,7 @@ export default function DraftLotteryShow({
             </div>
           </div>
           {/* 이름표 — 의자와 같은 가로 위치 */}
-          <div className="relative w-full h-14 mx-auto" style={{ maxWidth: `calc((100dvh - ${stageGap}px) * 4 / 3)` }}>
+          <div className="relative h-14 mx-auto" style={{ width: wide ? INNER.width : '100%', maxWidth: `calc((100dvh - ${stageGap}px) * 4 / 3)` }}>
             {seats.map((s, seatIdx) => {
               const slot = phase === 'list' ? Math.max(0, order.indexOf(s.id)) : seatIdx
               const x = seatX(slot, seats.length)
