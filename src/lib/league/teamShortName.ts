@@ -10,6 +10,6 @@ export function teamChipName(name: string | null | undefined): string {
   return SHORT[key] ?? name
 }
 
-/** 드래프트 무대 팀 이름 글꼴(2026-12-12 운영진 — 도현체) · 이름은 짧은 이름(「챗지피」) */
-export const DRAFT_TEAM_FONT = "var(--font-dohyeon), 'Pretendard Variable', Pretendard, sans-serif"
+/** 드래프트 무대 팀 이름 글꼴(2026-12-14 검은고딕 — 도현체는 「훕」 등 글자가 없었다) · 이름은 짧은 이름(「챗지피」) */
+export const DRAFT_TEAM_FONT = "var(--font-draft-team), 'Pretendard Variable', Pretendard, sans-serif"
 export const draftTeamName = teamChipName

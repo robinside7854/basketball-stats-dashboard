@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Fira_Sans, Bebas_Neue, Barlow_Condensed, Do_Hyeon } from 'next/font/google'
+import { Fira_Sans, Bebas_Neue, Barlow_Condensed, Black_Han_Sans } from 'next/font/google'
 import { ThemeProvider } from '@/components/ThemeProvider'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister'
@@ -30,11 +30,12 @@ const barlowCondensed = Barlow_Condensed({
   variable: '--font-barlow-condensed',
 })
 
-// 드래프트 무대 팀 이름(2026-12-12 운영진 — 도현체) · 한글 글자는 쓸 때만 받는다(preload 끔)
-const doHyeon = Do_Hyeon({
+// 드래프트 무대 팀 이름 = 검은고딕(2026-12-14 — 도현체에는 「훕」 같은 글자가 없어 그 글자만 다른 글꼴로 보였다.
+//   검은고딕은 한글 11,172자 전부) · 한글 글자는 쓸 때만 받는다(preload 끔)
+const draftTeamFont = Black_Han_Sans({
   subsets: ['latin'],
   weight: ['400'],
-  variable: '--font-dohyeon',
+  variable: '--font-draft-team',
   preload: false,
 })
 
@@ -112,7 +113,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         <script dangerouslySetInnerHTML={{ __html: INSTALL_PROMPT_CAPTURE }} />
       </head>
-      <body className={`${firaSans.variable} ${bebasNeue.variable} ${barlowCondensed.variable} ${doHyeon.variable} font-sans bg-gray-950 text-gray-300 min-h-screen`}>
+      <body className={`${firaSans.variable} ${bebasNeue.variable} ${barlowCondensed.variable} ${draftTeamFont.variable} font-sans bg-gray-950 text-gray-300 min-h-screen`}>
         <ThemeProvider
           attribute="class"
           // 2026-11-03 스킨 교체: 밝은 화면이 기본. storageKey 를 바꿔 예전에 저장된 「다크」 선택도 한 번 초기화한다(토글로 다시 고를 수 있다)

@@ -238,7 +238,7 @@ export default function DraftPortalClient({
     if (typeof d?.server_time_ms === 'number') serverOffsetMsRef.current = d.server_time_ms - Date.now()
     if (typeof d?.v === 'string') versionRef.current = d.v
     lastFullAtRef.current = Date.now()
-    // 팀 이름은 짧은 이름(「챗지피지기」→「챗지피」, 2026-12-12 운영진 — 무대 도현체 글자가 커서)
+    // 팀 이름은 짧은 이름(「챗지피지기」→「챗지피」, 2026-12-12 운영진 — 무대 팀 이름 글자가 커서)
     // 팀 색 개념 폐지(2026-12-04 운영진) — 드래프트 무대의 빛·테두리는 팀마다 다른 색 대신 리그 노랑 한 가지
     if (Array.isArray(d.teams)) d = { ...d, teams: (d.teams as Array<Record<string, unknown>>).map(t => ({ ...t, name: draftTeamName(t.name as string), banner_color: t.color as string, color: DRAFT_STAGE_ACCENT })) }
     // 남은 선수 자동 붙임을 기다리는 사이(카드 공개 중) 서버 라운드가 6으로 올라 있어도 화면엔 5R 까지만 —
