@@ -90,7 +90,8 @@ export default function LeagueDraftPage() {
 
   // 세션이 아직 없을 때만 가끔 다시 본다 — 어드민이 다른 기기에서 세션을 만들면 저절로 나타나게
   useEffect(() => {
-    if (draftId || access !== 'ok') return
+    // 막힌 회원도 가끔 다시 본다 — 운영진이 「참관인 입장」을 켜면 새로고침 없이 열리게(2026-12-14)
+    if (access === 'login' || (draftId && access === 'ok')) return
     const t = window.setInterval(() => { void loadDraft() }, 15_000)
     return () => window.clearInterval(t)
   }, [draftId, access, loadDraft])
@@ -178,9 +179,9 @@ export default function LeagueDraftPage() {
       ) : access !== 'ok' ? (
         <div className="text-center py-16 text-[color:var(--mm-ink-soft)] space-y-3">
           <Lock size={32} className="mx-auto text-[color:var(--mm-muted)]" aria-hidden />
-          <p className="text-lg font-bold break-keep">운영진·팀장 전용</p>
+          <p className="text-lg font-bold break-keep">{access === 'login' ? '로그인 후 입장' : '운영진·팀장 전용'}</p>
           <p className="text-sm text-[color:var(--mm-muted)] break-keep">
-            {access === 'login' ? '팀장·운영진은 로그인 후 입장.' : '드래프트는 운영진과 팀장만 볼 수 있어요.'}
+            {access === 'login' ? '팀장·운영진·참관인 모두 로그인.' : '참관인 입장이 꺼져 있어요.'}
           </p>
           {access === 'login' && (
             <button onClick={openLogin}

@@ -5,6 +5,8 @@
 //   · CEO · 리그 어드민(canEditLeague)
 //   · 그 분기의 팀장(league_team_quarter_leaders) — 실전 세션
 //   · 리허설 세션의 지정 팀장(league_drafts.test_leaders)
+//   · 참관인(2026-12-14 운영진) — 세션 설정에서 「참관인 입장」을 켠 세션이 있으면 로그인한 승인 회원 누구나
+//     (보기 + 응원 채팅만. 지명·준비 같은 버튼은 전부 드래프트 코드로 인가하므로 참관인은 못 누른다)
 // 화면만 막으면 주소(API)로 들어오므로 드래프트 데이터를 주는 라우트는 전부 이 함수를 거친다.
 import { createClient } from '@/lib/supabase/admin'
 import { canEditLeague } from '@/lib/auth/leagueAdmin'
@@ -17,15 +19,16 @@ export async function draftViewAccess(req: Request, leagueId: string, quarterId:
   const session = await getApprovedSession(leagueId)
   if (!session) return 'login'
   const sb = createClient()
-  const [{ data: lead }, { data: tests }] = await Promise.all([
+  const [{ data: lead }, { data: drafts }] = await Promise.all([
     sb.from('league_team_quarter_leaders').select('team_id')
       .eq('quarter_id', quarterId).eq('leader_player_id', session.pid).limit(1),
-    sb.from('league_drafts').select('test_leaders')
-      .eq('league_id', leagueId).eq('quarter_id', quarterId).eq('is_test', true),
+    sb.from('league_drafts').select('is_test, test_leaders, observer_on')
+      .eq('league_id', leagueId).eq('quarter_id', quarterId),
   ])
   if ((lead ?? []).length > 0) return 'ok'
-  for (const row of (tests ?? []) as { test_leaders: Record<string, string> | null }[]) {
-    if (Object.values(row.test_leaders ?? {}).includes(session.pid)) return 'ok'
+  for (const row of (drafts ?? []) as { is_test: boolean | null; test_leaders: Record<string, string> | null; observer_on: boolean | null }[]) {
+    if (row.observer_on) return 'ok'
+    if (row.is_test && Object.values(row.test_leaders ?? {}).includes(session.pid)) return 'ok'
   }
   return 'forbidden'
 }

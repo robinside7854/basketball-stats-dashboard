@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { PickSecondsCard, SessionSettingsCard } from '@/app/draft/[token]/DraftPortalClient'
 
 interface Team { id: string; name: string }
-interface DraftRow { id: string; status: string; voice_on?: boolean; chat_on?: boolean; lottery_odds: Record<string, number> | null; pick_seconds?: number }
+interface DraftRow { id: string; status: string; voice_on?: boolean; chat_on?: boolean; observer_on?: boolean; lottery_odds: Record<string, number> | null; pick_seconds?: number }
 
 export default function DraftOpsPanel({ leagueId, quarterId, teams, authHeaders }: {
   leagueId: string; quarterId: string; teams: Team[]; authHeaders: Record<string, string>
@@ -22,7 +22,7 @@ export default function DraftOpsPanel({ leagueId, quarterId, teams, authHeaders 
   useEffect(() => { void load() }, [load])
   if (!draft) return null
   const headers = { 'Content-Type': 'application/json', ...authHeaders }
-  async function saveSettings(patch: { voice_on?: boolean; chat_on?: boolean; lottery_odds?: Record<string, number> | null }) {
+  async function saveSettings(patch: { voice_on?: boolean; chat_on?: boolean; observer_on?: boolean; lottery_odds?: Record<string, number> | null }) {
     const r = await fetch(`/api/admin/leagues/${leagueId}/drafts/${draft!.id}`, { method: 'PATCH', headers, body: JSON.stringify({ settings_only: true, ...patch }) })
     const d = await r.json().catch(() => ({}))
     if (!r.ok) { toast.error((d as { error?: string }).error ?? '저장 실패'); return }
@@ -36,7 +36,10 @@ export default function DraftOpsPanel({ leagueId, quarterId, teams, authHeaders 
   }
   return (
     <div className="space-y-3">
-      <SessionSettingsCard key={`${draft.id}:${JSON.stringify(draft.lottery_odds)}`} voiceOn={draft.voice_on === true} chatOn={draft.chat_on === true} odds={draft.lottery_odds} teams={teams}
+      <SessionSettingsCard key={`${draft.id}:${JSON.stringify(draft.lottery_odds)}`} voiceOn={draft.voice_on === true} chatOn={draft.chat_on === true}
+        observerOn={draft.observer_on === true}
+        observerLink={typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}?q=${quarterId}` : undefined}
+        odds={draft.lottery_odds} teams={teams}
         oddsLocked={!['setup', 'ready_check', 'lottery_waiting'].includes(draft.status)} onSave={saveSettings} />
       {draft.status !== 'completed' && <PickSecondsCard currentSeconds={draft.pick_seconds ?? 80} onChange={savePick} />}
     </div>

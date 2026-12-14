@@ -85,7 +85,11 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
         const main = document.getElementById('mm-main')
         const padB = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0
         const mb = parseFloat(getComputedStyle(el).marginBottom) || 0
-        const avail = window.innerHeight - top - padB - mb - 6
+        // 무대와 본문 사이 감싼 칸들의 아래 여백도 뺀다(진행 화면 바깥 칸 lg:pb — 1280↑ 에서 11px 넘쳤다 ·
+        //   참관인 응원 입력 칸 자리도 바깥 칸 아래 여백으로 잡혀 있어 같이 빠진다)
+        let wrapPad = 0
+        for (let p = el.parentElement; p && p !== main && p !== document.body; p = p.parentElement) wrapPad += parseFloat(getComputedStyle(p).paddingBottom) || 0
+        const avail = window.innerHeight - top - padB - mb - wrapPad - 6
         const over = H - avail
         const next = Math.round(Math.max(420, Math.min(cap, W * avail / H)))
         setFitW(prev => prev != null && over <= 0 && Math.abs(prev - next) < 12 ? prev : next)
@@ -157,7 +161,7 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
   const leaderName = curTeam ? leaderNames?.[curTeam.id] ?? null : null
 
   return (
-    <div ref={rootRef} className={`mb-3 sm:mb-4 mx-auto w-full overflow-hidden rounded-[var(--mm-radius-ctl)] bg-[#05060a] ${fitViewport ? 'max-w-[46rem] lg:max-w-none lg:self-start' : 'max-w-[46rem] xl:max-w-[58rem]'}`}
+    <div ref={rootRef} className={`mb-3 sm:mb-4 mx-auto w-full overflow-hidden rounded-[var(--mm-radius-ctl)] bg-[#05060a] ${fitViewport ? 'max-w-[46rem] lg:max-w-none lg:self-start lg:mb-0' : 'max-w-[46rem] lg:max-w-none'}`}
       style={fitW != null ? { width: fitW, maxWidth: 'none' } : undefined} aria-label="드래프트 무대">
       {showClock && curTeam && (
         <div className={`relative px-3 sm:px-5 pt-2.5 pb-3 ${urgent || inGrace ? 'bg-[#3a0d0d]' : 'bg-[#0b1220]'}`} style={{ containerType: 'inline-size' }}>
@@ -188,7 +192,7 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
         </div>
       )}
       {/* 무대 — 그림 비율 그대로(잘리지 않게) */}
-      <div className="relative w-full" style={{ aspectRatio: '1000 / 576', containerType: 'inline-size' }}>
+      <div data-cheer-stage="bench" className="relative w-full" style={{ aspectRatio: '1000 / 576', containerType: 'inline-size' }}>
         {/* 클로즈업 때 배경·전광판을 같이 살짝 당긴다(전광판이 그림 화면 자리에서 어긋나지 않게 한 겹으로) */}
         <div className="absolute inset-0 transition-transform duration-700 ease-out motion-reduce:transition-none"
           style={{ transform: focus ? 'scale(1.1)' : 'none', transformOrigin: '50% 60%' }}>

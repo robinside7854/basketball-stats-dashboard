@@ -1163,6 +1163,8 @@ html.mm-draft-focus .mm-rec-nopad { padding-bottom: env(safe-area-inset-bottom, 
 /* PC 는 한 화면에 다 보이게(2026-12-13 운영진) — 본문 폭 제한·위아래 큰 여백을 풀어 오른쪽 사이드바에 붙인다 */
 @media (min-width: 1024px) {
   html.mm-draft-focus #mm-main { max-width: none; padding: 0; }
+  /* 오른쪽 고정 칸(팀별 픽·채팅)이 붙은 끝난 화면 — 좌우만 풀어 사이드바에 붙인다(2026-12-14) */
+  html.mm-draft-wide #mm-main { max-width: none; padding-left: 0; padding-right: 0; }
 }
 
 /* 페이지 큰 제목 한 벌(2026-12-03 운영진 「화면마다 제목 크기가 달라 통일감이 없다」) — 폰 28 · PC 32 */

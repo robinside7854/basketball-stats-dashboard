@@ -362,7 +362,7 @@ export default function DraftLotteryShow({
       </div>
 
       {(
-        <div className="relative flex-1 min-h-0 flex flex-col justify-center mx-auto w-full max-w-4xl lg:max-w-7xl overflow-hidden">
+        <div data-cheer-stage="show" className="relative flex-1 min-h-0 flex flex-col justify-center mx-auto w-full max-w-4xl lg:max-w-7xl overflow-hidden">
           {/* 폰은 장면을 1.3배로 키워 가운데(팀장·총무)를 크게 — 양 끝 관중만 조금 잘린다 */}
           <div className="w-[130%] -ml-[15%] sm:w-full sm:ml-0">
           {/* ── 한 장면 — 드래프트 스튜디오 배경 위에 총무 · 팀장 · 관중 ──

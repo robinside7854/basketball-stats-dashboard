@@ -27,6 +27,7 @@ import DraftNextUpChips from '@/components/league/DraftNextUpChips'
 import DraftRoundSlate from '@/components/league/DraftRoundSlate'
 import DraftStealBanner, { type StealBannerData } from '@/components/league/DraftStealBanner'
 import DraftChat from '@/components/league/DraftChat'
+import DraftCheer, { CHEER_BAR_H } from '@/components/league/DraftCheer'
 import DraftTeamSidebar from '@/components/league/DraftTeamSidebar'
 import DraftDeskBoard from '@/components/league/DraftDeskBoard'
 import BgmVolumeControl from '@/components/league/BgmVolumeControl'
@@ -1303,11 +1304,22 @@ export default function DraftPortalClient({
   // 정작 봐야 할 준비 현황이 좁아진다 → 그 단계에서는 FAB 만 띄운다.
   // 채팅은 세션 설정에서 켠 때만(2026-12-13 운영진 — 실시간 드래프트라 기본은 끔). 끄면 그 자리에 팀별 픽 사이드바.
   const chatOn = (state?.draft as { chat_on?: boolean } | undefined)?.chat_on === true
+  // 참관인 입장(2026-12-14 운영진) — 켜면 로그인한 회원이 보고 응원 한마디(무대 관중석 말풍선)
+  const observerOn = (state?.draft as { observer_on?: boolean } | undefined)?.observer_on === true
+  const cheerSender = observerOn && !auth && loginState === 'viewer'
   const chatPinned = !!(auth && state?.draft
     && (state.draft.status === 'in_progress' || state.draft.status === 'completed'))
   // 진행 중에는 오른쪽 칸 지명 순서판이 같은 내용을 크게 보여 줘서 사이드바는 끝난 뒤에만(2026-12-14 운영진 — 여백 줄이기)
   const sidePinned = !!(state?.draft && state.draft.status === 'completed' && (state.teams?.length ?? 0) > 0)
   const rightPinned = chatOn ? chatPinned : sidePinned
+
+  // PC 오른쪽 고정 칸(팀별 픽·채팅)이 있으면 본문 폭 제한·좌우 여백을 풀어 사이드바에 붙인다(2026-12-14 운영진 「간격 통일」 —
+  //   끝난 화면에서 본문이 1280 칸 가운데에 떠 왼쪽만 비었다). 진행 중 집중 화면(mm-draft-focus)과 같은 모양.
+  useEffect(() => {
+    if (!rightPinned) return
+    document.documentElement.classList.add('mm-draft-wide')
+    return () => document.documentElement.classList.remove('mm-draft-wide')
+  }, [rightPinned])
 
   // iOS 안전 영역 패딩 — 인라인 style 은 미디어쿼리를 못 써서 클래스 arbitrary value 로 준다.
   // (인라인으로 주면 sm:/lg: 패딩이 통째로 죽는다)
@@ -1315,16 +1327,16 @@ export default function DraftPortalClient({
     'pt-[max(0.5rem,env(safe-area-inset-top))] sm:pt-[max(0.75rem,env(safe-area-inset-top))] lg:pt-[max(1rem,env(safe-area-inset-top))]',
     'pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:pb-[max(1rem,env(safe-area-inset-bottom))]',
     'pl-[max(0.5rem,env(safe-area-inset-left))] sm:pl-[max(0.75rem,env(safe-area-inset-left))] lg:pl-[max(1rem,env(safe-area-inset-left))]',
-    // 사이드바(채팅·팀별 픽 340px)와 사이 여백 없이 붙인다(2026-12-13 운영진)
+    // 사이드바(채팅·팀별 픽 340px) 옆 여백 = 왼쪽과 같은 1rem(2026-12-14 운영진 「간격 통일」 — 12-13 의 0 은 왼쪽만 비어 보였다)
     rightPinned
-      ? 'pr-[max(0.5rem,env(safe-area-inset-right))] sm:pr-[max(0.75rem,env(safe-area-inset-right))] lg:pr-[340px]'
+      ? 'pr-[max(0.5rem,env(safe-area-inset-right))] sm:pr-[max(0.75rem,env(safe-area-inset-right))] lg:pr-[356px]'
       : 'pr-[max(0.5rem,env(safe-area-inset-right))] sm:pr-[max(0.75rem,env(safe-area-inset-right))] lg:pr-[max(1rem,env(safe-area-inset-right))]',
   ].join(' ')
 
   return (
     <div
       className={`max-w-screen-2xl mx-auto transition-[padding] duration-200 ${safeAreaPadding} ${myTurnOn ? 'is-my-turn' : ''}`}
-      style={outerStyle}
+      style={cheerSender ? { ...outerStyle, paddingBottom: CHEER_BAR_H + 12 } : outerStyle}
     >
       {/* 상단 고정 1줄 상태 바 — 스크롤해도 "지금 누구 차례, 몇 초 남았나"가 사라지지 않게 */}
       {draft?.status === 'in_progress' && (
@@ -1409,7 +1421,7 @@ export default function DraftPortalClient({
                 <KeyRound size={16} className="mr-1.5" /> 로그인
               </Button>
             ) : loginState === 'viewer' ? (
-              <span className="px-3 py-2 rounded-lg text-sm font-bold border border-[var(--mm-rule)] text-[var(--mm-muted)] whitespace-nowrap">관전 중</span>
+              <span className="px-3 py-2 rounded-lg text-sm font-bold border border-[var(--mm-rule)] text-[var(--mm-muted)] whitespace-nowrap">{observerOn ? '참관 중' : '관전 중'}</span>
             ) : null
           ) : (
             <div className="flex items-center gap-2">
@@ -1807,6 +1819,12 @@ export default function DraftPortalClient({
           myPicks={myPicks}
           totalRounds={totalRounds}
         /></BodyPortal>
+      )}
+
+      {/* 응원 말풍선 — 참관인 입장을 켠 세션: 모두가 보고, 참관인은 아래 칸으로 보낸다 */}
+      {observerOn && state?.draft && (
+        <DraftCheer key={`cheer-${state.draft.id}`} leagueId={leagueId} draftId={state.draft.id}
+          code={auth?.plain ?? null} canSend={cheerSender} />
       )}
 
       {/* 참가자 채팅 — 코드 인증자(단장·감독관) 전용. 사람 메시지만 오간다.
@@ -2293,14 +2311,17 @@ export function PickSecondsCard({ currentSeconds, onChange }: { currentSeconds: 
 
 
 /** 운영 패널 — 사회자 목소리 · 추첨 확률(2026-12-04 운영진: 세션을 만든 뒤에도 여기서 바꾼다) */
-export function SessionSettingsCard({ voiceOn, chatOn = false, odds, teams, oddsLocked, onSave }: {
+export function SessionSettingsCard({ voiceOn, chatOn = false, observerOn = false, observerLink, odds, teams, oddsLocked, onSave }: {
   voiceOn: boolean
   /** 참가자 채팅(2026-12-13 운영진 — 기본 끔) */
   chatOn?: boolean
+  /** 참관인 입장(2026-12-14 운영진 — 기본 끔) · 켜면 복사할 링크 */
+  observerOn?: boolean
+  observerLink?: string
   odds: Record<string, number> | null
   teams: { id: string; name: string }[]
   oddsLocked: boolean
-  onSave: (p: { voice_on?: boolean; chat_on?: boolean; lottery_odds?: Record<string, number> | null }) => Promise<void>
+  onSave: (p: { voice_on?: boolean; chat_on?: boolean; observer_on?: boolean; lottery_odds?: Record<string, number> | null }) => Promise<void>
 }) {
   const [mode, setMode] = useState<'equal' | 'weighted'>(odds ? 'weighted' : 'equal')
   const [w, setW] = useState<Record<string, string>>(() => Object.fromEntries(teams.map(t => [t.id, odds?.[t.id] != null ? String(Math.round(odds[t.id] * 100)) : String(Math.round(100 / Math.max(1, teams.length)))])))
@@ -2327,6 +2348,20 @@ export function SessionSettingsCard({ voiceOn, chatOn = false, odds, teams, odds
           <span className="block text-sm text-[var(--mm-ink-soft)] break-keep">끄면 PC 오른쪽에 팀별 픽.</span>
         </span>
       </label>
+      <label className="flex items-center gap-3 min-h-11 cursor-pointer">
+        <input type="checkbox" checked={observerOn} onChange={e => void onSave({ observer_on: e.target.checked })}
+          className="w-5 h-5 shrink-0 cursor-pointer accent-[var(--mm-yellow-strong)]" />
+        <span className="min-w-0">
+          <span className="block text-base font-bold text-[var(--mm-ink)] break-keep">참관인 입장</span>
+          <span className="block text-sm text-[var(--mm-ink-soft)] break-keep">로그인한 회원 누구나 관람.</span>
+          <span className="block text-sm text-[var(--mm-ink-soft)] break-keep">응원 한마디가 무대에 말풍선으로.</span>
+        </span>
+      </label>
+      {observerOn && observerLink && (
+        <button type="button" onClick={() => {
+          void navigator.clipboard.writeText(observerLink).then(() => toast.success('참관 링크 복사됨'), () => toast.error('복사 실패 · ' + observerLink))
+        }} className="w-full min-h-11 px-3 rounded-[var(--mm-radius-ctl)] text-sm font-bold bg-[var(--mm-yellow)] text-[var(--mm-black)] cursor-pointer whitespace-nowrap">참관 링크 복사</button>
+      )}
       <div className="space-y-2">
         <p className="text-base font-bold text-[var(--mm-ink)] break-keep">추첨 확률</p>
         {oddsLocked ? (
