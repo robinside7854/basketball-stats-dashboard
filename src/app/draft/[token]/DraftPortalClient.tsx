@@ -206,6 +206,21 @@ export default function DraftPortalClient({
     : viewAsTeamId ? { ...realAuth!, role: 'manager', teamId: viewAsTeamId, label: '팀장 시점' }
     : realAuth
   const loginState = canSwitchView && viewAs === 'viewer' ? 'viewer' : loginState0
+  // 시점 바꾸기 판 — 본문 위와 추첨 무대(전체 화면 z-58) 머리 아래 두 곳에 같은 것을 그린다(2026-12-14 운영진 「추첨에서는 스위칭이 안 된다」)
+  const viewSwitch = canSwitchView && state ? (
+        <div className="rounded-lg px-3 py-2 bg-[var(--mm-panel)] border border-[var(--mm-rule)]">
+          <p className="mb-1.5 text-xs font-bold text-[var(--mm-muted)] break-keep">시점 바꾸기 · 테스트 세션만</p>
+          <SegBoard ariaLabel="테스트 시점 바꾸기" wrap size="sm"
+            cols={(state.teams.length + 2) <= 5 ? 'grid-cols-3 sm:grid-cols-5' : 'grid-cols-3 sm:grid-cols-6'}
+            value={viewAs.startsWith('team:') && !viewAsTeamId ? 'self' : viewAs}
+            onChange={k => { setViewAs(k); setPickModalOpen(false) }}
+            items={[
+              { key: 'self', label: '총무' },
+              ...state.teams.map(t => ({ key: `team:${t.id}`, label: <span className="inline-flex items-center gap-1"><Crown size={12} aria-hidden className="shrink-0" />{t.name}</span>, title: `${t.name} 팀장 시점` })),
+              { key: 'viewer', label: '관중' },
+            ]} />
+        </div>
+  ) : null
   useEffect(() => {
     let cancelled = false
     let timer: number | undefined
@@ -1441,20 +1456,7 @@ export default function DraftPortalClient({
         </div>
       )}
       {/* 테스트 시점 바꾸기(2026-12-14 운영진) — 혼자 테스트할 때 총무·팀장·관중 화면을 번갈아 본다 */}
-      {canSwitchView && state && (
-        <div className="mb-2 rounded-lg px-3 py-2 bg-[var(--mm-panel)] border border-[var(--mm-rule)]">
-          <p className="mb-1.5 text-xs font-bold text-[var(--mm-muted)] break-keep">시점 바꾸기 · 테스트 세션만</p>
-          <SegBoard ariaLabel="테스트 시점 바꾸기" wrap size="sm"
-            cols={(state.teams.length + 2) <= 5 ? 'grid-cols-3 sm:grid-cols-5' : 'grid-cols-3 sm:grid-cols-6'}
-            value={viewAs.startsWith('team:') && !viewAsTeamId ? 'self' : viewAs}
-            onChange={k => { setViewAs(k); setPickModalOpen(false) }}
-            items={[
-              { key: 'self', label: '총무' },
-              ...state.teams.map(t => ({ key: `team:${t.id}`, label: <span className="inline-flex items-center gap-1"><Crown size={12} aria-hidden className="shrink-0" />{t.name}</span>, title: `${t.name} 팀장 시점` })),
-              { key: 'viewer', label: '관중' },
-            ]} />
-        </div>
-      )}
+      {viewSwitch && <div className="mb-2">{viewSwitch}</div>}
       {/* 가로채기 배너 — 현황 바 바로 아래(z-20), 3초 후 스스로 사라진다 */}
       <DraftStealBanner data={stealBanner} onDone={clearStealBanner} />
       {timeoutBanner && (
@@ -2007,6 +2009,7 @@ export default function DraftPortalClient({
           drawNextAt={state.draft.draw_next_at ?? []}
           onDrawNext={startDrawNext}
           chatSide={chatOn && !!auth}
+          topSlot={viewSwitch}
           title={`${year ?? new Date().getFullYear()}${quarter ? ` Q${quarter}` : ''} DRAFT`}
           quarterLabel={year && quarter ? `${year}년 ${quarter}분기` : ''}
           // 같은 「다시 하기」 메뉴(z-200)를 무대 위에 띄운다 — 취소하면 무대가 그대로 남는다

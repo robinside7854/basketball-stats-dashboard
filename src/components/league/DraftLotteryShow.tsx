@@ -9,7 +9,7 @@ import { DRAFT_TEAM_FONT } from '@/lib/league/teamShortName'
 //   나레이션이 나오는 동안은 단추를 잠근다(누르면 다음 멘트가 줄 서서 밀렸다)
 // 순서는 서버가 이미 정했다(order). 화면은 「출발」 시각(raceStartedAt)부터 흐른 시간만 보고
 // 그리므로 모든 기기에서 같은 장면이 같은 때 나온다.
-import { Fragment, useState, useEffect, useRef, useCallback, useMemo, useSyncExternalStore, type MouseEvent } from 'react'
+import React, { Fragment, useState, useEffect, useRef, useCallback, useMemo, useSyncExternalStore, type MouseEvent } from 'react'
 import { say, isSpeaking, subscribeSpeaking } from '@/lib/draftVoice'
 import { Loader2, Play } from 'lucide-react'
 import { playDrumroll, primeAudio } from '@/lib/draftSounds'
@@ -90,8 +90,8 @@ type Phase = 'wait' | 'show' | 'list'
 
 export default function DraftLotteryShow({
   order, odds, teams, onClose, onResult, raceStartedAt, canStart = false, onStart, leaders = {}, onRedo, title, chatSide = false, drawStartedAt = null, onDraw, quarterLabel = '', clockOffsetMs = 0,
-  drawNextAt = [], onDrawNext,
-}: Props & { clockOffsetMs?: number; quarterLabel?: string; onRedo?: () => void; title?: string; chatSide?: boolean; drawStartedAt?: string | null;  onDraw?: () => void | Promise<void>
+  drawNextAt = [], onDrawNext, topSlot,
+}: Props & { topSlot?: React.ReactNode; clockOffsetMs?: number; quarterLabel?: string; onRedo?: () => void; title?: string; chatSide?: boolean; drawStartedAt?: string | null;  onDraw?: () => void | Promise<void>
   /** 2픽부터 총무가 누른 시각(라운드 1 = [0]) */
   drawNextAt?: string[] | null
   /** 다음 픽 추첨 누르기 — round = 1(2픽) · 2(3픽) … */
@@ -360,6 +360,8 @@ export default function DraftLotteryShow({
           {phase === 'list' ? '추첨 결과' : headline}
         </h2>
       </div>
+      {/* 테스트 세션 시점 바꾸기(2026-12-14 운영진) — 무대가 화면을 덮어 본문 판이 안 보인다. 누름이 「결과 닫기」로 번지지 않게 막는다 */}
+      {topSlot && <div className="shrink-0 relative z-[56] w-full max-w-xl mx-auto px-2 pb-2" onClick={e => e.stopPropagation()}>{topSlot}</div>}
 
       {(
         <div data-cheer-stage="show" className="relative flex-1 min-h-0 flex flex-col justify-center mx-auto w-full max-w-4xl lg:max-w-7xl overflow-hidden">
