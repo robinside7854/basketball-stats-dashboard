@@ -97,7 +97,7 @@ function DailyLeaders({ stats, onPlayerPick }: { stats: DailyStat[]; onPlayerPic
   const leaders = [
     // 득점 아래는 경기 수 대신 야투 성공/시도(야투율) — 2026-11-04 운영진
     { Icon: Flame,     label: '득점',     p: byPts,   val: byPts ? `${byPts.pts}점` : null,     sub: byPts ? `야투 ${byPts.fgm}/${byPts.fga}` : '', sub2: byPts && byPts.fga > 0 ? `(${Math.round((byPts.fgm / byPts.fga) * 1000) / 10}%)` : '' },
-    { Icon: Hand,      label: '리바운드', p: byReb,   val: byReb ? `${byReb.reb}개` : null,     sub: byReb ? `공 ${byReb.oreb} · 수 ${byReb.dreb}` : '' },
+    { Icon: Hand,      label: '리바운드', p: byReb,   val: byReb ? `${byReb.reb}개` : null,     sub: byReb ? `공 ${byReb.oreb}` : '', sub2: byReb ? `· 수 ${byReb.dreb}` : '' },  // 두 덩어리 — 폰 칸에서 「공 14 · 수 31」이 칸을 넘쳤다(2026-12-15)
     { Icon: Handshake, label: '어시스트', p: byAst,   val: byAst ? `${byAst.ast}개` : null,     sub: gpSub(byAst) },
     { Icon: Zap,       label: '스틸',     p: byStl,   val: byStl ? `${byStl.stl}개` : null,     sub: gpSub(byStl) },
     { Icon: Shield,    label: '블록',     p: byBlk,   val: byBlk ? `${byBlk.blk}개` : null,     sub: gpSub(byBlk) },

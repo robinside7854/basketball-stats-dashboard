@@ -120,10 +120,11 @@ export default function QuarterTable({ rows, total }: { rows: QuarterTableRow[];
           )}
         </table>
       </div>
-      <p className="text-xs mt-2" style={{ color: 'var(--mm-muted)' }}>
-        {total && <>「전체」 = 전체 기간 하루 평균, 「합계」 = 전체 기간 누적(분기 밖 날짜 경기 포함 · 대회 미포함). </>}
-        「–」 = 시도가 적어 성공률을 매기지 않음 (하루 평균 야투 {MIN_ATTEMPTS_PER_DAY.fg} · 3점 {MIN_ATTEMPTS_PER_DAY.fg3}개 미만)
-      </p>
+      {/* (2026-12-15 사용자) 두 줄로 꺾이던 긴 설명을 짧은 줄 둘로 */}
+      <div className="text-xs mt-2 space-y-0.5 break-keep" style={{ color: 'var(--mm-muted)' }}>
+        {total && <p>「전체」 하루 평균 · 「합계」 누적 · 대회 제외</p>}
+        <p>「–」 시도 부족 · 하루 야투 {MIN_ATTEMPTS_PER_DAY.fg}개 · 3점 {MIN_ATTEMPTS_PER_DAY.fg3}개 미만</p>
+      </div>
     </div>
   )
 }
