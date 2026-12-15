@@ -714,7 +714,7 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
       <div className="space-y-3">
         {/* 메타 — 풀/팀장/픽 진행 수치만. phase 텍스트 중복 제거. */}
         <div className="flex items-start justify-between flex-wrap gap-3">
-          <p className="text-base text-[var(--mm-ink-soft)] leading-relaxed min-w-0 flex-1">
+          <p className="text-base text-[var(--mm-ink-soft)] leading-relaxed min-w-0 flex-[1_1_14rem] break-keep">
             풀 <b className="text-[var(--mm-ink)] tabular-nums">{pool.length}</b>명 · 팀장 <b className="text-[var(--mm-ink)] tabular-nums">{leaders.filter(l => l.leader_player_id).length}</b>명 · <b className="text-[var(--mm-ink)] tabular-nums">{draft.total_picks}</b>픽 완료
           </p>
           {testBadge}
