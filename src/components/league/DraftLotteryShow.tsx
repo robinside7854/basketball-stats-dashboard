@@ -15,7 +15,7 @@ import { Loader2, Play } from 'lucide-react'
 import { playDrumroll, primeAudio } from '@/lib/draftSounds'
 import { playSfx } from '@/lib/draftSound'
 import BgmVolumeControl from './BgmVolumeControl'
-import DraftCrowd, { CROWD_STRIP } from './DraftCrowd'
+import DraftCrowd, { crowdStripFor } from './DraftCrowd'
 import { HostTag, Sprite, usePreload, pingpong, leaderArt, ART, PLAYER_ART, TeamBanner, PixelBall } from './draftShowArt'
 
 interface Team { id: string; name: string; color: string; banner_color?: string }
@@ -92,6 +92,8 @@ type Phase = 'wait' | 'show' | 'list'
 const WIDE_Q = '(min-width: 1024px) and (min-aspect-ratio: 3/2)'
 function subscribeWide(cb: () => void) { const m = window.matchMedia(WIDE_Q); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb) }
 function readWide() { return window.matchMedia(WIDE_Q).matches }
+function subscribeSize(cb: () => void) { window.addEventListener('resize', cb); return () => window.removeEventListener('resize', cb) }
+function readSize() { return `${window.innerWidth}x${window.innerHeight}` }
 
 export default function DraftLotteryShow({
   order, odds, teams, onClose, onResult, raceStartedAt, canStart = false, onStart, leaders = {}, onRedo, title, chatSide = false, drawStartedAt = null, onDraw, quarterLabel = '', clockOffsetMs = 0,
@@ -318,15 +320,20 @@ export default function DraftLotteryShow({
     : ['추첨 끝! 순서 확정']
 
   // 무대 아래 남길 높이 — 추첨 단추가 나오는 동안(첫 시작 대기부터 끝까지) 같은 크기로 둔다(라운드마다 무대가 들썩이지 않게)
-  const stageGap0 = phase === 'list' ? 214 : paused || (phase === 'show' && drawMs != null) ? 204 : 134
+  // 머리 글을 뺀 만큼(약 76px) 줄였다(2026-12-15 운영진 「위쪽 검은 여백」) — 폰은 위 단추 자리(h-14)만 남긴다
+  const stageGap0 = phase === 'list' ? 160 : paused || (phase === 'show' && drawMs != null) ? 150 : 80
   // PC 가로 화면은 무대를 가로 꽉(2026-12-14 운영진 「라이브 방송은 PC」) — 양옆을 이어 그린 2.4:1 배경(studio-ultra-clean, 1382×576),
   //   인물·현수막 좌표는 가운데 4:3 칸(768×576) 그대로. 폰·세로 화면은 종전 4:3.
   const wide = useSyncExternalStore(subscribeWide, readWide, () => false)
   // 넓은 화면은 위아래 남는 여백을 조금 줄여 무대 폭을 지킨다(아래 관중 띠만큼 장면이 높아졌다)
   const stageGap = wide ? stageGap0 - 36 : stageGap0
   // 넓은 화면 = 무대 그림(1382×576)을 위로 올리고 아래에 관중 띠를 덧댄다(2026-12-15 운영진 — 가운데 관중 자리)
-  const ratio = wide ? `1382 / ${576 + CROWD_STRIP}` : '4 / 3'
-  const artFrac = wide ? 576 / (576 + CROWD_STRIP) : 1
+  // 관중 띠 높이 = 화면 높이에 맞춤(2026-12-15 운영진 5차 — 위로 붙이니 아래가 검게 남았다) · 단추 자리(150px)는 늘 남겨 단계마다 띠가 들썩이지 않게
+  const size = useSyncExternalStore(subscribeSize, readSize, () => '0x0')
+  const [vw, vh] = size.split('x').map(Number)
+  const strip = crowdStripFor(vw - (chatSide ? 340 : 0), vh - 150)
+  const ratio = wide ? `1382 / ${576 + strip}` : '4 / 3'
+  const artFrac = wide ? 576 / (576 + strip) : 1
   const INNER = { top: 0, height: `${artFrac * 100}%`, left: `${(307 / 1382) * 100}%`, width: `${(768 / 1382) * 100}%` } as const
   const EXT = { left: `${(-307 / 768) * 100}%`, width: `${(1382 / 768) * 100}%`, top: 0, bottom: 0 } as const
   let headline = '추첨 대기'
@@ -369,17 +376,14 @@ export default function DraftLotteryShow({
       )}
       {/* 배경음악 크기 — 사람마다(2026-12-04 운영진) */}
       <div className="absolute top-2 right-2 z-[55]" style={{ marginTop: 'env(safe-area-inset-top)' }}><BgmVolumeControl dark /></div>
-      <div className="shrink-0 px-14 pt-3 pb-2 text-center">
-        <p className="text-sm font-black tracking-[0.3em] text-amber-400">DRAFT LOTTERY</p>
-        <h2 key={headline} className="dls-pop text-xl sm:text-3xl font-black text-[#ffffff] leading-tight break-keep">
-          {phase === 'list' ? '추첨 결과' : headline}
-        </h2>
-      </div>
+      {/* 머리 글(「DRAFT LOTTERY」·「3픽 · 팀」)은 화면에서 뺐다(2026-12-15 운영진 「안내 문구 필요 없다」) — 화면 낭독용으로만 남김 */}
+      <h2 aria-live="polite" className="sr-only">{phase === 'list' ? '추첨 결과' : headline}</h2>
+      <div className="shrink-0 h-14 sm:h-2" />
       {/* 테스트 세션 시점 바꾸기(2026-12-14 운영진) — 무대가 화면을 덮어 본문 판이 안 보인다. 누름이 「결과 닫기」로 번지지 않게 막는다 */}
       {topSlot && <div className="shrink-0 relative z-[56] w-full max-w-xl mx-auto px-2 pb-2" onClick={e => e.stopPropagation()}>{topSlot}</div>}
 
       {(
-        <div data-cheer-stage="show" className="relative flex-1 min-h-0 flex flex-col justify-center mx-auto w-full max-w-4xl lg:max-w-none overflow-hidden">
+        <div data-cheer-stage="show" className={`relative flex-1 min-h-0 flex flex-col ${wide ? 'justify-start' : 'justify-center'} mx-auto w-full max-w-4xl lg:max-w-none overflow-hidden`}>
           {/* 폰은 장면을 1.3배로 키워 가운데(팀장·총무)를 크게 — 양 끝 관중만 조금 잘린다 */}
           <div className="w-[130%] -ml-[15%] sm:w-full sm:ml-0">
           {/* ── 한 장면 — 드래프트 스튜디오 배경 위에 총무 · 팀장 · 관중 ──
@@ -560,7 +564,7 @@ export default function DraftLotteryShow({
             </div>
             {/* 카메라 앞 관중(2026-12-15 운영진) — 넓은 화면에만 · 확대 층 밖(당겨도 그대로) · 이름이 뜨면 환호 · 끝나면 계속 환호 */}
             {wide && (
-              <DraftCrowd t={animT} reduced={reduced}
+              <DraftCrowd t={animT} reduced={reduced} strip={strip}
                 cheerFrom={phase === 'list' || (phase === 'show' && !inRound && k === rounds && rounds > 0) ? endAt
                   : inRound && landed ? roundStart(k) + PRESS_MS + drum + REVEAL_AT_MS : null}
                 loop={phase === 'list' || (!inRound && k === rounds && rounds > 0)} />

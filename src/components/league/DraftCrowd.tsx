@@ -12,31 +12,19 @@ import { Sprite, pingpong, usePreload } from './draftShowArt'
 
 /** 한 사람: 그림 번호 · 가로 가운데(%) · 바닥(%) · 크기(그림 높이 %) · 밝기 */
 interface Fan { art: number; x: number; bottom: number; h: number; dim: number }
-// 왼쪽 [가로 가운데, 머리 꼭대기 높이(%), 크기] — 오른쪽은 가로만 100 − x
-//   그림 안에서 머리 꼭대기 = 그림 위에서 31%(40/128) → 바닥 = 머리 높이 − 크기 × 0.69
-const HEAD_AT = 1 - 40 / 128
-const SEATS: [number, number, number][] = [
-  [13, 26, 54], [24.5, 22, 50],   // 뒷줄 — 조금 작게
-  [5, 30, 64], [18.5, 27, 62],    // 맨 앞줄 — 크게(화면 아래에서 잘림) · 가운데 줄과 크기 차이가 너무 나지 않게(2026-12-15 운영진)
-]
-// 가운데 = 팀장 바로 앞줄 — 팀장 사이 틈에 앉아 머리만(관중 띠 안) · 팔을 들어도 팀장 발 높이까지 · 이름표 자리(팀장 바로 아래)는 비운다
-const CENTER: [number, number, number, number][] = [
-  [29, 9, 54, 6], [42.8, 8, 56, 7], [57.2, 8, 56, 2], [71, 9, 54, 5],
-]
-const dimOf = (h: number) => (h >= 60 ? 0.45 : 0.6)
-// 그림 1~4 = 민소매(흰 티·헤어밴드) · 5~8 = 반팔·덩치 큰 선수(2026-12-15 운영진 「반팔도 · 여자 머리 X」)
-const LEFT_ART = [3, 8, 5, 1]
-const RIGHT_ART = [7, 4, 2, 6]
-function layout(arts: number[], right: boolean): Fan[] {
-  return SEATS.map(([x, top, h], n) => ({ art: arts[n], x: right ? 100 - x : x, bottom: top - h * HEAD_AT, h, dim: dimOf(h) }))
+// 그림 안에서 머리 꼭대기 = 그림 위에서 31%(40/128)
+// 한 줄로 같은 크기(2026-12-15 운영진 5차 「가운데만 밑으로 내리니 어색 · 일렬로 동일하게」) — 10명을 화면 폭에 고르게
+//   좌표는 장면 픽셀(가로 1382 · 무대 그림 576 + 관중 띠) — 관중 띠 높이는 화면 높이에 맞춰 바뀌므로(아래 여백을 채움) 그림 기준 픽셀로 둔다
+//   머리 꼭대기 = 무대 그림 바닥 바로 위(팀장 발 아래) · 이름표는 관중보다 위 층이라 가려지지 않는다
+const HEAD_Y = 571
+const ROW_H = 354
+// 그림 1~4 = 민소매(흰 티·헤어밴드) · 5~8 = 반팔·덩치 큰 선수(「반팔도 · 여자 머리 X」) — 옆사람끼리 겹치지 않게 섞음
+const ROW_ART = [3, 8, 5, 1, 7, 4, 2, 6, 5, 8]
+/** 무대 그림 아래 관중 띠 높이(장면 픽셀) — 화면이 세로로 남으면 늘려 아래 검은 여백을 채운다 */
+export function crowdStripFor(w: number, h: number): number {
+  if (!(w > 0 && h > 0)) return 80
+  return Math.max(40, Math.min(240, Math.round((1382 * h) / w - 576)))
 }
-const LEFT = layout(LEFT_ART, false)
-const RIGHT = layout(RIGHT_ART, true)
-const MID: Fan[] = CENTER.map(([x, top, h, art]) => ({ art, x, bottom: top - h * HEAD_AT, h, dim: 0.5 }))
-/** 무대 그림 아래 덧대는 관중 띠(그림 가로 1382 기준 높이) — 장면 = 1382 × (576 + 이 값) */
-export const CROWD_STRIP = 80
-/** 장면 가로:세로 — 정사각 그림의 폭(%) = 높이(%) × 이 값 */
-const W_PER_H = (576 + CROWD_STRIP) / 1382
 
 const RISE_F = 4          // 0~3 = 일어나며 팔 올림
 const HOLD_MS = 2600      // 팔 든 채 들썩(3~6 왕복)
@@ -52,7 +40,7 @@ function cheerFrame(d: number, loop: boolean): number {
   return e === 0 ? 7 : e === 1 ? 8 : 0
 }
 
-export default function DraftCrowd({ t, cheerFrom, loop, reduced }: {
+export default function DraftCrowd({ t, cheerFrom, loop, reduced, strip }: {
   /** 무대 시각(ms, 멈춤 동안에도 흐르는 시각) */
   t: number
   /** 이 시각부터 환호(같은 시각 축) — 없으면 가만히 */
@@ -60,13 +48,14 @@ export default function DraftCrowd({ t, cheerFrom, loop, reduced }: {
   /** 추첨이 끝난 뒤 — 환호를 멈추지 않는다 */
   loop: boolean
   reduced: boolean
+  /** 관중 띠 높이(장면 픽셀) */
+  strip: number
   }) {
   usePreload(['fan-1', 'fan-2', 'fan-3', 'fan-4', 'fan-5', 'fan-6', 'fan-7', 'fan-8'])
-  const fans: { f: Fan; side: 'L' | 'R' | 'M'; idx: number }[] = [
-    ...LEFT.map((f, idx) => ({ f, side: 'L' as const, idx })),
-    ...RIGHT.map((f, idx) => ({ f, side: 'R' as const, idx: idx + LEFT.length })),
-    ...MID.map((f, idx) => ({ f, side: 'M' as const, idx: idx + LEFT.length * 2 })),
-  ]
+  const T = 576 + strip
+  const top = HEAD_Y - ROW_H * (40 / 128)
+  const fans = ROW_ART.map((art, idx) => ({ side: 'R' as const, idx,
+    f: { art, x: 5 + idx * 10, bottom: ((T - top - ROW_H) / T) * 100, h: (ROW_H / T) * 100, dim: 0.55 } as Fan }))
   return (
     <div aria-hidden data-crowd className="absolute pointer-events-none" style={{ inset: 0, zIndex: 40 }}>
       {fans.map(({ f, side, idx }) => {
@@ -74,18 +63,20 @@ export default function DraftCrowd({ t, cheerFrom, loop, reduced }: {
         const frame = cheerFrom == null ? 0
           : reduced ? 5
           : cheerFrame(t - cheerFrom - delay, loop)
-        const w = f.h * W_PER_H
+        const w = (ROW_H / 1382) * 100
                 // 가만히 있을 땐 사람마다 다른 박자로 살짝 들썩(숨 쉬듯)
         const bob = reduced || frame !== 0 ? 0 : Math.sin((t + idx * 911) / (900 + (idx % 3) * 170)) * 0.6
         return (
           <div key={`${side}${idx}`} className="absolute"
             style={{ left: `${f.x}%`, bottom: `${f.bottom}%`, width: `${w}%`, height: `${f.h}%`,
               transform: `translate(-50%, ${bob.toFixed(2)}%)`,
-              filter: `brightness(${f.dim})`, zIndex: Math.round(f.h) }}>
+              filter: `brightness(${f.dim})`, zIndex: idx % 2 }}>
             <Sprite src={`fan-${f.art}`} pick={() => frame} />
           </div>
         )
       })}
+      {/* 그림 아래 끝이 칼같이 잘려 보이지 않게 — 맨 아래를 화면 바탕색으로 흐리게 */}
+      <div className="absolute inset-x-0 bottom-0" style={{ height: '9%', zIndex: 2, background: 'linear-gradient(to bottom, #05060a00, #05060a)' }} />
     </div>
   )
 }
