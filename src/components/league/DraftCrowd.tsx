@@ -5,8 +5,9 @@
 //   그림 = PixelLab 미라클 선수 뒷모습 6명(public/draft-show/fan-1~6.png · 128칸 × 9칸: 0 = 가만히 → 두 팔 들고 환호 → 다시 앉음,
 //   노란 유니폼·번호·헤어밴드·흰 티 등 각자 다르게). 뒷모습이라 좌우를 뒤집지 않는다(등 번호가 거꾸로 된다).
 //   · 평소 = 가만히(살짝 숨 쉬듯 들썩) · 공에 팀 이름이 뜨는 순간 = 다 같이 환호(사람마다 조금씩 늦게) · 추첨이 끝나면 = 계속 환호
-//   · 자리 = 넓은 장면(1382×576) 기준 % — 팀장 셋이 앉은 가운데(가로 28~72%)는 비우고 양쪽 앞에만(팀장·이름을 가리지 않게).
-//     맨 앞줄 = 가장 크고 어둡게(역광), 그 뒤 줄 = 조금 작고 덜 어둡게.
+//   · 장면 = 무대 그림(1382×576)을 위로 올리고 그 아래 관중 띠(CROWD_STRIP)를 덧댄 1382×646 — % 는 이 장면 기준.
+//     양쪽 = 맨 앞줄 크게·어둡게(역광), 그 뒤 줄 조금 작게 · 가운데(팀장 앞) = 머리만 관중 띠 안에 — 팔을 들어도
+//     팀장 발(장면 아래에서 약 8.4%)에 닿지 않는 높이까지(팀장·이름을 가리지 않게).
 import { Sprite, pingpong, usePreload } from './draftShowArt'
 
 /** 한 사람: 그림 번호 · 가로 가운데(%) · 바닥(%) · 크기(그림 높이 %) · 밝기 */
@@ -15,8 +16,12 @@ interface Fan { art: number; x: number; bottom: number; h: number; dim: number }
 //   그림 안에서 머리 꼭대기 = 그림 위에서 31%(40/128) → 바닥 = 머리 높이 − 크기 × 0.69
 const HEAD_AT = 1 - 40 / 128
 const SEATS: [number, number, number][] = [
-  [13, 25, 56], [25.5, 19, 50],   // 뒷줄 — 조금 작게
-  [5, 31, 82], [19.5, 27, 80],    // 맨 앞줄 — 크게(화면 아래에서 잘림)
+  [13, 27, 56], [25.5, 21, 50],   // 뒷줄 — 조금 작게
+  [5, 32, 82], [19.5, 28, 80],    // 맨 앞줄 — 크게(화면 아래에서 잘림)
+]
+// 가운데 = 팀장 바로 앞줄 — 머리 꼭대기만(관중 띠 안), 가로 대칭
+const CENTER: [number, number, number, number][] = [
+  [30.5, 4, 46, 2], [40, 3.6, 48, 4], [50, 4, 47, 5], [60, 3.6, 48, 3], [69.5, 4, 46, 6],
 ]
 const dimOf = (h: number) => (h >= 70 ? 0.42 : 0.62)
 const LEFT_ART = [3, 5, 1, 6]
@@ -26,8 +31,11 @@ function layout(arts: number[], right: boolean): Fan[] {
 }
 const LEFT = layout(LEFT_ART, false)
 const RIGHT = layout(RIGHT_ART, true)
-/** 장면 가로:세로 = 1382:576 — 정사각 그림의 폭(%) = 높이(%) × 이 값 */
-const W_PER_H = 576 / 1382
+const MID: Fan[] = CENTER.map(([x, top, h, art]) => ({ art, x, bottom: top - h * HEAD_AT, h, dim: 0.42 }))
+/** 무대 그림 아래 덧대는 관중 띠(그림 가로 1382 기준 높이) — 장면 = 1382 × (576 + 이 값) */
+export const CROWD_STRIP = 40
+/** 장면 가로:세로 — 정사각 그림의 폭(%) = 높이(%) × 이 값 */
+const W_PER_H = (576 + CROWD_STRIP) / 1382
 
 const RISE_F = 4          // 0~3 = 일어나며 팔 올림
 const HOLD_MS = 2600      // 팔 든 채 들썩(3~6 왕복)
@@ -53,9 +61,10 @@ export default function DraftCrowd({ t, cheerFrom, loop, reduced }: {
   reduced: boolean
   }) {
   usePreload(['fan-1', 'fan-2', 'fan-3', 'fan-4', 'fan-5', 'fan-6'])
-  const fans: { f: Fan; side: 'L' | 'R'; idx: number }[] = [
+  const fans: { f: Fan; side: 'L' | 'R' | 'M'; idx: number }[] = [
     ...LEFT.map((f, idx) => ({ f, side: 'L' as const, idx })),
     ...RIGHT.map((f, idx) => ({ f, side: 'R' as const, idx: idx + LEFT.length })),
+    ...MID.map((f, idx) => ({ f, side: 'M' as const, idx: idx + LEFT.length * 2 })),
   ]
   return (
     <div aria-hidden data-crowd className="absolute pointer-events-none" style={{ inset: 0, zIndex: 40 }}>

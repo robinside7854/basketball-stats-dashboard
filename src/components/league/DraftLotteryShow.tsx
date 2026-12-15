@@ -15,7 +15,7 @@ import { Loader2, Play } from 'lucide-react'
 import { playDrumroll, primeAudio } from '@/lib/draftSounds'
 import { playSfx } from '@/lib/draftSound'
 import BgmVolumeControl from './BgmVolumeControl'
-import DraftCrowd from './DraftCrowd'
+import DraftCrowd, { CROWD_STRIP } from './DraftCrowd'
 import { HostTag, Sprite, usePreload, pingpong, leaderArt, ART, PLAYER_ART, TeamBanner, PixelBall } from './draftShowArt'
 
 interface Team { id: string; name: string; color: string; banner_color?: string }
@@ -318,12 +318,16 @@ export default function DraftLotteryShow({
     : ['추첨 끝! 순서 확정']
 
   // 무대 아래 남길 높이 — 추첨 단추가 나오는 동안(첫 시작 대기부터 끝까지) 같은 크기로 둔다(라운드마다 무대가 들썩이지 않게)
-  const stageGap = phase === 'list' ? 270 : paused || (phase === 'show' && drawMs != null) ? 260 : 190
+  const stageGap0 = phase === 'list' ? 270 : paused || (phase === 'show' && drawMs != null) ? 260 : 190
   // PC 가로 화면은 무대를 가로 꽉(2026-12-14 운영진 「라이브 방송은 PC」) — 양옆을 이어 그린 2.4:1 배경(studio-ultra-clean, 1382×576),
   //   인물·현수막 좌표는 가운데 4:3 칸(768×576) 그대로. 폰·세로 화면은 종전 4:3.
   const wide = useSyncExternalStore(subscribeWide, readWide, () => false)
-  const ratio = wide ? '1382 / 576' : '4 / 3'
-  const INNER = { top: 0, bottom: 0, left: `${(307 / 1382) * 100}%`, width: `${(768 / 1382) * 100}%` } as const
+  // 넓은 화면은 위아래 남는 여백을 조금 줄여 무대 폭을 지킨다(아래 관중 띠만큼 장면이 높아졌다)
+  const stageGap = wide ? stageGap0 - 36 : stageGap0
+  // 넓은 화면 = 무대 그림(1382×576)을 위로 올리고 아래에 관중 띠를 덧댄다(2026-12-15 운영진 — 가운데 관중 자리)
+  const ratio = wide ? `1382 / ${576 + CROWD_STRIP}` : '4 / 3'
+  const artFrac = wide ? 576 / (576 + CROWD_STRIP) : 1
+  const INNER = { top: 0, height: `${artFrac * 100}%`, left: `${(307 / 1382) * 100}%`, width: `${(768 / 1382) * 100}%` } as const
   const EXT = { left: `${(-307 / 768) * 100}%`, width: `${(1382 / 768) * 100}%`, top: 0, bottom: 0 } as const
   let headline = '추첨 대기'
   if (phase === 'show') {
@@ -563,7 +567,7 @@ export default function DraftLotteryShow({
             )}
           </div>
           {/* 이름표 — 의자와 같은 가로 위치 */}
-          <div className="relative h-14 mx-auto" style={{ width: wide ? INNER.width : '100%', maxWidth: `calc((100dvh - ${stageGap}px) * 4 / 3)` }}>
+          <div className="relative h-14 mx-auto" style={{ width: wide ? INNER.width : '100%', maxWidth: `calc((100dvh - ${stageGap}px) * ${(artFrac * 4 / 3).toFixed(5)})` }}>
             {seats.map((s, seatIdx) => {
               const slot = phase === 'list' ? Math.max(0, order.indexOf(s.id)) : seatIdx
               const x = seatX(slot, seats.length)
