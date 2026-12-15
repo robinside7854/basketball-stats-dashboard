@@ -318,7 +318,7 @@ export default function DraftLotteryShow({
     : ['추첨 끝! 순서 확정']
 
   // 무대 아래 남길 높이 — 추첨 단추가 나오는 동안(첫 시작 대기부터 끝까지) 같은 크기로 둔다(라운드마다 무대가 들썩이지 않게)
-  const stageGap0 = phase === 'list' ? 270 : paused || (phase === 'show' && drawMs != null) ? 260 : 190
+  const stageGap0 = phase === 'list' ? 214 : paused || (phase === 'show' && drawMs != null) ? 204 : 134
   // PC 가로 화면은 무대를 가로 꽉(2026-12-14 운영진 「라이브 방송은 PC」) — 양옆을 이어 그린 2.4:1 배경(studio-ultra-clean, 1382×576),
   //   인물·현수막 좌표는 가운데 4:3 칸(768×576) 그대로. 폰·세로 화면은 종전 4:3.
   const wide = useSyncExternalStore(subscribeWide, readWide, () => false)
@@ -565,16 +565,17 @@ export default function DraftLotteryShow({
                   : inRound && landed ? roundStart(k) + PRESS_MS + drum + REVEAL_AT_MS : null}
                 loop={phase === 'list' || (!inRound && k === rounds && rounds > 0)} />
             )}
-          </div>
-          {/* 이름표 — 의자와 같은 가로 위치 */}
-          <div className="relative h-14 mx-auto" style={{ width: wide ? INNER.width : '100%', maxWidth: `calc((100dvh - ${stageGap}px) * ${(artFrac * 4 / 3).toFixed(5)})` }}>
+            {/* 팀장 이름표 — 팀장 바로 발밑(2026-12-15 운영진 「이름이 팀장과 떨어져 있다 · 팀 이름은 빼고 팀장 이름만」)
+                관중보다 위 · 확대 층 밖이라 총무 쪽으로 당기는 동안은 숨긴다 */}
             {seats.map((s, seatIdx) => {
               const slot = phase === 'list' ? Math.max(0, order.indexOf(s.id)) : seatIdx
               const x = seatX(slot, seats.length)
+              const left = wide ? (307 + (768 * x) / 100) / 1382 * 100 : x
               return (
-                <div key={s.id} className="absolute top-1 -translate-x-1/2 text-center" style={{ left: `${x}%`, transition: 'left 1.2s ease-in-out' }}>
-                  <p className="text-base sm:text-lg whitespace-nowrap text-[#fff]" style={{ fontFamily: DRAFT_TEAM_FONT }}>{s.name}</p>
-                  <p className="text-xs sm:text-sm text-[#d1d5db] whitespace-nowrap">{leaders[s.id]?.name ?? '팀장'}</p>
+                <div key={`name-${s.id}`} aria-hidden={zoom !== 1}
+                  className="absolute -translate-x-1/2 pointer-events-none rounded-md bg-[#0b1220e6] px-2 py-0.5 sm:px-3 sm:py-1 text-xs sm:text-base font-bold text-[#fff] whitespace-nowrap"
+                  style={{ left: `${left}%`, bottom: `${(1 - artFrac) * 100 + artFrac * 0.6}%`, zIndex: 45, boxShadow: '0 0 0 1px #ffffff33', opacity: zoom !== 1 ? 0 : 1, transition: 'left 1.2s ease-in-out, opacity .25s' }}>
+                  {leaders[s.id]?.name ?? '팀장'}
                 </div>
               )
             })}
