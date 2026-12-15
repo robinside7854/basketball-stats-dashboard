@@ -37,25 +37,49 @@ function stageRect(barH: number): { left: number; top: number; width: number; he
   return { left: 0, top: bottomLimit - h, width: vw, height: h }
 }
 
+/** 화면에 보이는 관중 캐릭터 중 하나(없으면 null) — seed 로 고른다 */
+function pickFan(seed: number): DOMRect | null {
+  const vw = window.innerWidth, vh = window.innerHeight
+  const fans = [...document.querySelectorAll<HTMLElement>('[data-crowd] [data-fan]')]
+    .map(e => e.getBoundingClientRect())
+    .filter(r => r.width > 0 && r.left + r.width / 2 > 0 && r.left + r.width / 2 < vw && r.top < vh)
+  if (!fans.length) return null
+  return fans[Math.min(fans.length - 1, Math.floor(seed * fans.length))]
+}
+
 function BubbleView({ b, areaW, areaH, onDone }: { b: Bubble; areaW: number; areaH: number; onDone: (id: string) => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const [left, setLeft] = useState<number | null>(null)
   const [h, setH] = useState(0)
+  // 관중 캐릭터가 있으면(PC 추첨 화면) 그중 한 명 머리 위에서 말풍선이 나온다(2026-12-15 운영진 「관중에서 랜덤으로」)
+  const [lift, setLift] = useState(0)
   useLayoutEffect(() => {
     const w = ref.current?.offsetWidth ?? 0
     const room = Math.max(0, areaW - w - 16)
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 그린 뒤 폭을 재야 자리를 정할 수 있다
-    setLeft(8 + room * b.seed)
+    const fan = pickFan(b.seed)
+    const box = ref.current?.offsetParent?.getBoundingClientRect()
+    if (fan && box) {
+      // 말풍선 꼬리(왼쪽 26px)가 그 관중 머리 가운데를 가리키게 · 칸 밖으로는 안 나가게
+      const cx = fan.left + fan.width / 2 - box.left
+      // 머리 꼭대기보다 조금 아래(머리에서 솟아오르듯) — 바로 위 팀장 이름표를 오래 가리지 않게
+      const headTop = fan.top + fan.height * (40 / 128 + 0.1) - box.top
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- 그린 뒤 폭을 재야 자리를 정할 수 있다
+      setLeft(Math.min(Math.max(8, cx - 26), Math.max(8, areaW - w - 8)))
+      setLift(Math.max(0, box.height - headTop))
+    } else {
+      setLeft(8 + room * b.seed)
+      setLift(0)
+    }
     setH(ref.current?.offsetHeight ?? 0)
   }, [areaW, b.seed])
   useEffect(() => { const id = window.setTimeout(() => onDone(b.id), LIFE_MS); return () => window.clearTimeout(id) }, [b.id, onDone])
   // 칸 위 끝에 닿기 전에 다 사라지게 — 칸 테두리에 잘려 네모나게 끊기던 것(2026-12-15 운영진 「공중에서 서서히」).
   //   칸을 자르지 않고(overflow 없음), 오르는 거리는 칸 높이 − 말풍선 높이의 75% 까지만.
-  const rise = Math.max(50, (areaH - h - 8) * 0.75)
+  const rise = Math.max(50, (areaH - lift - h - 8) * 0.75)
   return (
     // 보낸 사람 = 남색 이름표(노란 글자) · 메시지 = 그 아래 흰 말풍선(꼬리) — 둘이 한눈에 갈리게(2026-12-14 운영진 「이름과 메시지가 헷갈린다」)
     <div ref={ref} className="dch-rise absolute bottom-1 flex flex-col items-start max-w-[calc(100%-16px)]"
-      style={{ left: left ?? -9999, ['--dch-rise' as string]: `-${rise}px`, filter: 'drop-shadow(0 2px 6px #00000066)' }}>
+      style={{ left: left ?? -9999, bottom: lift ? lift + 4 : undefined, ['--dch-rise' as string]: `-${rise}px`, filter: 'drop-shadow(0 2px 6px #00000066)' }}>
       <span className="relative z-[1] -mb-1 ml-2 rounded-md px-2.5 py-0.5 font-black whitespace-nowrap"
         style={{ background: b.mine ? '#0f172a' : '#1d2738', color: '#ffd23f', fontSize: 'clamp(12px, 1.15vw, 16px)', border: '1px solid #ffd23f88' }}>
         {b.sender_label}{b.mine ? ' · 나' : ''}

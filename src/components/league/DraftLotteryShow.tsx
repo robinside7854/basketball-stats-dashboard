@@ -563,12 +563,17 @@ export default function DraftLotteryShow({
               )
             })}
             </div>
-            {/* 카메라 앞 관중(2026-12-15 운영진) — 넓은 화면에만 · 확대 층 밖(당겨도 그대로) · 이름이 뜨면 환호 · 끝나면 계속 환호 */}
+            {/* 카메라 앞 관중(2026-12-15 운영진) — 넓은 화면에만 · 이름이 뜨면 환호 · 끝나면 계속 환호 */}
+            {/* 총무 쪽으로 당길 때 관중도 같은 카메라로 같이 당긴다(2026-12-15 운영진 「원근법 — 관중도 같이 줌」) — 확대 층과 같은 중심을 장면 좌표로 옮김 */}
             {wide && (
+              <div aria-hidden className="absolute inset-0 pointer-events-none" style={{ zIndex: 40,
+                transform: zoom !== 1 ? `scale(${zoom.toFixed(4)})` : undefined,
+                transformOrigin: `${((307 + (768 * HOST_TO) / 100) / 1382) * 100}% ${artFrac * (100 - HOST_BOTTOM - HOST_H * 0.55)}%` }}>
               <DraftCrowd t={animT} reduced={reduced} strip={strip}
                 cheerFrom={phase === 'list' || (phase === 'show' && !inRound && k === rounds && rounds > 0) ? endAt
                   : inRound && landed ? roundStart(k) + PRESS_MS + drum + REVEAL_AT_MS : null}
                 loop={phase === 'list' || (!inRound && k === rounds && rounds > 0)} />
+              </div>
             )}
             {/* 팀장 이름표 — 팀장 바로 발밑(2026-12-15 운영진 「이름이 팀장과 떨어져 있다 · 팀 이름은 빼고 팀장 이름만」)
                 관중보다 위 · 확대 층 밖이라 총무 쪽으로 당기는 동안은 숨긴다 */}

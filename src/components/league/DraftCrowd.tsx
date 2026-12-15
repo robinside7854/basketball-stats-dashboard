@@ -67,7 +67,7 @@ export default function DraftCrowd({ t, cheerFrom, loop, reduced, strip }: {
                 // 가만히 있을 땐 사람마다 다른 박자로 살짝 들썩(숨 쉬듯)
         const bob = reduced || frame !== 0 ? 0 : Math.sin((t + idx * 911) / (900 + (idx % 3) * 170)) * 0.6
         return (
-          <div key={`${side}${idx}`} className="absolute"
+          <div key={`${side}${idx}`} data-fan className="absolute"
             style={{ left: `${f.x}%`, bottom: `${f.bottom}%`, width: `${w}%`, height: `${f.h}%`,
               transform: `translate(-50%, ${bob.toFixed(2)}%)`,
               filter: `brightness(${f.dim})`, zIndex: idx % 2 }}>
