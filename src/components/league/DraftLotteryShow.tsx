@@ -15,6 +15,7 @@ import { Loader2, Play } from 'lucide-react'
 import { playDrumroll, primeAudio } from '@/lib/draftSounds'
 import { playSfx } from '@/lib/draftSound'
 import BgmVolumeControl from './BgmVolumeControl'
+import DraftCrowd from './DraftCrowd'
 import { HostTag, Sprite, usePreload, pingpong, leaderArt, ART, PLAYER_ART, TeamBanner, PixelBall } from './draftShowArt'
 
 interface Team { id: string; name: string; color: string; banner_color?: string }
@@ -387,6 +388,13 @@ export default function DraftLotteryShow({
             <div aria-hidden className="absolute"
               style={{ ...(wide ? EXT : { inset: 0 }), backgroundImage: `url(${ART}/${wide ? 'studio-ultra-clean' : 'studio-core-clean'}.png)`, backgroundSize: '100% 100%' }} />
             <div aria-hidden className="absolute pointer-events-none" style={{ ...(wide ? EXT : { inset: 0 }), boxShadow: 'inset 0 0 40px 18px #05060a' }} />
+            {/* 양옆 관중석(2026-12-15 운영진) — 넓은 화면에만 · 이름이 뜨면 환호 · 끝나면 계속 환호 */}
+            {wide && (
+              <DraftCrowd t={animT} reduced={reduced} ext={EXT}
+                cheerFrom={phase === 'list' || (phase === 'show' && !inRound && k === rounds && rounds > 0) ? endAt
+                  : inRound && landed ? roundStart(k) + PRESS_MS + drum + REVEAL_AT_MS : null}
+                loop={phase === 'list' || (!inRound && k === rounds && rounds > 0)} />
+            )}
             {/* 팀 현수막(2026-12-12 운영진) — 그림에서 지우고 화면이 그린다: 팀 이름을 바꾸면 그대로 바뀌고, 추첨이 끝나 팀장이 자리를 옮기면 현수막도 따라간다 */}
             {seats.map((s, seatIdx) => {
               const slot = phase === 'list' ? Math.max(0, order.indexOf(s.id)) : seatIdx
