@@ -157,10 +157,10 @@ function Matchups({ teams, games }: { teams: BoardTeam[]; games: BoardGame[] }) 
         const lead = aw > bw ? a : bw > aw ? b : null
         return (
           <div key={`${a.key}|${b.key}`} className="break-keep">
+            {/* 양 끝 = 팀 이름 + 승수 한 덩어리, 「OO 우위 · N무」는 막대 아래 가운데(2026-12-15 — 폰 360 에서 세 덩어리가 제각각 두 줄로 꺾였다) */}
             <div className="flex items-center justify-between gap-2 text-sm">
-              <span className="inline-flex items-center gap-1.5 font-black" style={{ color: lead === a ? 'var(--mm-ink)' : 'var(--mm-muted)' }}><Dot color={a.color} />{a.name} {aw}승</span>
-              <span className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>{lead ? `${lead.name} 우위` : '팽팽'}{d ? ` · ${d}무` : ''}</span>
-              <span className="inline-flex items-center gap-1.5 font-black" style={{ color: lead === b ? 'var(--mm-ink)' : 'var(--mm-muted)' }}>{bw}승 {b.name}<Dot color={b.color} /></span>
+              <span className="inline-flex items-center gap-1.5 font-black whitespace-nowrap" style={{ color: lead === a ? 'var(--mm-ink)' : 'var(--mm-muted)' }}><Dot color={a.color} />{a.name} {aw}승</span>
+              <span className="inline-flex items-center gap-1.5 font-black whitespace-nowrap" style={{ color: lead === b ? 'var(--mm-ink)' : 'var(--mm-muted)' }}>{bw}승 {b.name}<Dot color={b.color} /></span>
             </div>
             <div className="mt-1.5 flex h-3 rounded-full overflow-hidden" style={{ background: 'var(--mm-panel-alt)' }}>
               <span style={{ width: `${aw / n * 100}%`, background: a.color, boxShadow: swatchEdge(a.color), opacity: lead === b ? 0.45 : 1 }} />
@@ -168,6 +168,7 @@ function Matchups({ teams, games }: { teams: BoardTeam[]; games: BoardGame[] }) 
               <span title={`${d}무`} style={{ width: `${d / n * 100}%`, background: 'repeating-linear-gradient(135deg, var(--mm-rule) 0 3px, var(--mm-muted) 3px 6px)' }} />
               <span style={{ width: `${bw / n * 100}%`, background: b.color, boxShadow: swatchEdge(b.color), opacity: lead === a ? 0.45 : 1 }} />
             </div>
+            <p className="mt-1 text-center text-xs font-bold" style={{ color: 'var(--mm-muted)' }}><span className="whitespace-nowrap">{lead ? `${lead.name} 우위` : '팽팽'}</span>{d ? <>{' '}<span className="whitespace-nowrap">· {d}무</span></> : null}</p>
           </div>
         )
       })}
