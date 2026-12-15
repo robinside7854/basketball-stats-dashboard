@@ -27,6 +27,9 @@ import { formatFeedDate } from './feedFormat'
 import { useOptionalCurrentUser } from '@/contexts/LeagueAuthContext'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 
+/** 선수 고르기 = 얼굴 칸 격자(2026-12-15 운영진 「세로로 길어지지 않게」) — 폰 4칸 · 태블릿 6칸 · PC 넓은 창 8칸 */
+const GRID = 'grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-1'
+
 /** '2026-12-05' → '12.5' — 「보기」 판의 좁은 칸용 */
 const shortDate = (iso: string) => `${Number(iso.slice(5, 7))}.${Number(iso.slice(8, 10))}`
 
@@ -232,7 +235,7 @@ export default function HighlightsFeedChips({ leagueId, days: allDays, knownPlay
       </Sheet>
 
       {/* 선수 — 얼굴로 찾는다(이름 검색 + 사진). 고르면 그 선수 클립(베스트샷이면 그 선수의 핀) */}
-      <Sheet open={playerOpen} onClose={() => setPlayerOpen(false)} title="선수 고르기" width="md">
+      <Sheet open={playerOpen} onClose={() => setPlayerOpen(false)} title="선수 고르기" width="wide">
         <div className="pb-2 space-y-2">
           <label className="relative block">
             <span className="sr-only">이름·등번호 검색</span>
@@ -274,18 +277,18 @@ export default function HighlightsFeedChips({ leagueId, days: allDays, knownPlay
               </button>
             </div>
           ) : players == null ? (
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1" aria-busy="true" aria-label="선수 목록 불러오는 중">
-              {Array.from({ length: 6 }, (_, i) => (
-                <li key={i} className="flex items-center gap-2.5 min-h-12 px-2" aria-hidden>
-                  <span className="mm-shimmer shrink-0 rounded-full" style={{ width: 32, height: 32 }} />
-                  <span className="mm-shimmer h-3.5 rounded-full" style={{ width: `${40 + ((i * 17) % 35)}%` }} />
+            <ul className={GRID} aria-busy="true" aria-label="선수 목록 불러오는 중">
+              {Array.from({ length: 12 }, (_, i) => (
+                <li key={i} className="flex flex-col items-center gap-1.5 py-2" aria-hidden>
+                  <span className="mm-shimmer rounded-full w-12 h-12 lg:w-14 lg:h-14" />
+                  <span className="mm-shimmer h-3 w-10 rounded-full" />
                 </li>
               ))}
             </ul>
           ) : filteredPlayers.length === 0 ? (
             <p className="text-sm py-4 text-center" style={{ color: 'var(--mm-muted)' }}>맞는 선수가 없어요</p>
           ) : (
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1">
+            <ul className={GRID}>
               {filteredPlayers.map(p => {
                 const active = p.id === playerId
                 return (
@@ -298,14 +301,13 @@ export default function HighlightsFeedChips({ leagueId, days: allDays, knownPlay
                         go({ f: kind === 'best' ? 'best' : 'all', player: p.id })
                       }}
                       aria-current={active || undefined}
-                      className="mm-press w-full flex items-center gap-2.5 min-h-12 px-2 text-left cursor-pointer rounded-[var(--mm-radius-ctl)] hover:bg-[color:var(--mm-panel-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+                      aria-label={p.number != null ? `#${p.number} ${p.name}` : p.name}
+                      className="mm-press w-full flex flex-col items-center gap-1 py-2 px-0.5 cursor-pointer rounded-[var(--mm-radius-ctl)] hover:bg-[color:var(--mm-panel-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
                       style={active ? { background: 'var(--mm-yellow-soft)' } : undefined}
                     >
-                      <Avatar src={p.photo_url} name={p.name} size={32} decorative />
-                      <span className="min-w-0 truncate text-sm font-bold" style={{ color: 'var(--mm-ink)' }}>
-                        {p.number != null && <span className="tabular-nums mr-1" style={{ color: 'var(--mm-muted)' }}>#{p.number}</span>}
-                        {p.name}
-                      </span>
+                      <span className="lg:hidden"><Avatar src={p.photo_url} name={p.name} size={48} decorative /></span>
+                      <span className="hidden lg:inline-flex"><Avatar src={p.photo_url} name={p.name} size={56} decorative /></span>
+                      <span className="text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{p.name}</span>
                     </button>
                   </li>
                 )
