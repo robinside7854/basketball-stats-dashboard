@@ -19,7 +19,8 @@ import { KeyRound, Trophy, Crown, ShieldCheck, CheckCircle2, Circle, Timer, User
 import BodyPortal from '@/components/ui/BodyPortal'
 import DraftLotteryShow from '@/components/league/DraftLotteryShow'
 import DraftCharacterBench from '@/components/league/DraftCharacterBench'
-import DraftPickReveal, { type PickRevealData, type DraftPlayerBrief } from '@/components/league/DraftPickReveal'
+import DraftPickReveal, { type PickRevealData, type DraftPlayerBrief, FIRST_PICK_INTRO_MS } from '@/components/league/DraftPickReveal'
+import { leaderArt } from '@/components/league/draftShowArt'
 import DraftPickModal from '@/components/league/DraftPickModal'
 import DraftFinalResult from '@/components/league/DraftFinalResult'
 import { draftRounds } from '@/lib/draft/rounds'
@@ -491,6 +492,12 @@ export default function DraftPortalClient({
       playerPosition: pk.player_position,
       playerPhotoUrl: pk.player_photo_url ?? null,
       playerId: pk.player_id,
+      ...(pk.round_number === 1 ? (() => {
+        // 팀 첫 픽 암전 연출에 세울 팀장 — 무대(DraftCharacterBench)와 같은 그림·자리 번호
+        const ld = (state.leaders ?? []).find(l => l.team_id === pk.team_id)
+        const seat = Math.max(0, (state.draft?.draft_order ?? []).indexOf(pk.team_id))
+        return { leaderArt: leaderArt(ld?.leader_player_id, seat, 'think'), leaderName: ld?.leader_player_name ?? null }
+      })() : {}),
     })
     // 새로 들어온 픽 전부 — 첫 장을 지금 열고 나머지는 닫힐 때 차례로.
     // 자동 붙임 픽(남은 선수 한 팀으로)은 한 화면에 카드 여러 장으로 함께(2026-12-13 운영진)
@@ -1279,16 +1286,29 @@ export default function DraftPortalClient({
     if (cur.picks > prev.picks) {
       const latest = [...(state?.picks ?? [])].sort((a, b) => b.pick_number - a.pick_number)[0]
       if (latest) {
-        playSfx('pick', 0.5)
         // 사람(또는 시간 초과)이 뽑은 픽만 지금 부른다 — 남은 선수 자동 붙임은 그 카드 화면이 열릴 때 함께(아래 effect).
         // 「시간이 지나」(auto_pick)는 진짜 시간 초과일 때만(2026-12-13 — 자동 붙임에서 잘못 나왔다)
         const fresh = [...(state?.picks ?? [])].filter(p => p.pick_number > prev.picks && !p.is_sweep).sort((a, b) => a.pick_number - b.pick_number)
-        const ids: (string | null)[] = []
-        for (const pk of fresh) {
+        // 팀 첫 픽(1라운드) = 암전 연출(2026-12-15 운영진) — 북소리 + 팀 이름만 먼저, 지명 소리·선수 이름은 카드가 뒤집힐 때
+        const reduced = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+        const firstPick = fresh.length === 1 && fresh[0].round_number === 1 && !reduced
+        if (firstPick) {
+          const pk = fresh[0]
           const tm = state?.teams.find(t => t.id === pk.team_id)
-          ids.push(pk.is_auto ? 'auto_pick' : null, teamClip(pk.team_id, tm?.name), `player_${pk.player_id}`)
+          playSfx('drumroll_only', 0.55)
+          say(pk.is_auto ? 'auto_pick' : null, teamClip(pk.team_id, tm?.name))
+          const id = cur.id
+          window.setTimeout(() => { if (voicePrevRef.current?.id === id) playSfx('pick', 0.5) }, FIRST_PICK_INTRO_MS)
+          window.setTimeout(() => { if (voicePrevRef.current?.id === id) say(`player_${pk.player_id}`) }, FIRST_PICK_INTRO_MS + 1600)
+        } else {
+          playSfx('pick', 0.5)
+          const ids: (string | null)[] = []
+          for (const pk of fresh) {
+            const tm = state?.teams.find(t => t.id === pk.team_id)
+            ids.push(pk.is_auto ? 'auto_pick' : null, teamClip(pk.team_id, tm?.name), `player_${pk.player_id}`)
+          }
+          if (ids.length) say(...ids)
         }
-        if (ids.length) say(...ids)
       }
     }
   }, [state?.draft, state?.picks, state?.teams, voiceOn])

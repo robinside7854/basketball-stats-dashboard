@@ -11,6 +11,7 @@ import { strengthLineOf } from '@/lib/draft/strengthLine'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Trophy, Zap, User } from 'lucide-react'
 import { teamInk, teamAccentOnDark, blendHex } from '@/lib/util/contrastColor'
+import { Sprite, pingpong } from '@/components/league/draftShowArt'
 // 타입만 가져온다(SWC 가 지운다) — 라우트 모듈이 클라이언트 번들에 섞이지 않는다.
 import type { DraftPlayerBrief } from '@/app/api/leagues/[leagueId]/drafts/[draftId]/briefs/route'
 
@@ -30,6 +31,9 @@ export interface PickRevealData {
   playerId?: string | null
   /** 남은 선수 자동 붙임 — 한 화면에 함께 보일 카드 전부(첫 장 포함, 2026-12-13 운영진) */
   group?: PickRevealData[]
+  /** 팀 첫 픽(1라운드) 암전 연출에 세울 팀장 그림 이름(draftShowArt 의 leaderArt) · 팀장 이름 */
+  leaderArt?: string | null
+  leaderName?: string | null
 }
 
 type PhotoSize = 'md' | 'lg' | 'drama'
@@ -91,6 +95,12 @@ const FLIP_MS = 900
 const FLIP_AT_MS = DROP_MS + HOLD_MS
 /** 뒤집기가 절반쯤 지나 선수 면이 보이기 시작하는 때 */
 const FACE_AT_MS = FLIP_AT_MS + FLIP_MS / 2
+/**
+ * 팀 첫 픽(1라운드) 암전 스포트라이트(2026-12-15 운영진 A안) — 무대가 꺼지고 북소리 속에 그 팀 팀장에게만 조명 →
+ * 「FIRST PICK」 → 그다음 평소 카드. 이 시간만큼 카드·폭죽·자동 닫기가 뒤로 밀린다.
+ * ⚠ 서버 start-clock 의 REVEAL_MS_ROUND1 · 화면의 목소리 지연(DraftPortalClient)도 이 숫자와 같이 고친다.
+ */
+export const FIRST_PICK_INTRO_MS = 3600
 const prefersReduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 /** 폭죽 1발 — 캔버스에 즉시 발사하고 정리 함수를 돌려준다. 일반 공개/드라마틱 공개가 함께 쓴다. */
@@ -221,6 +231,18 @@ function StandardPickReveal({
   const onCloseRef = useRef(onClose)
   useEffect(() => { onCloseRef.current = onClose }, [onClose])
   const pickKey = data?.pickNumber ?? null
+  // 팀 첫 픽 암전 연출 — 1라운드 한 장(자동 붙임 아님)만 · 동작 줄이기 기기는 건너뜀
+  const isFirst = !!data && data.roundNumber === 1 && !data.group && !prefersReduced()
+  const introMs = isFirst ? FIRST_PICK_INTRO_MS : 0
+  const [introDoneKey, setIntroDoneKey] = useState<number | null>(null)
+  useEffect(() => {
+    if (pickKey == null || !introMs) return
+    const t = window.setTimeout(() => setIntroDoneKey(pickKey), introMs)
+    return () => window.clearTimeout(t)
+  }, [pickKey, introMs])
+  const inIntro = introMs > 0 && introDoneKey !== pickKey
+  // 암전 중에 누르면 연출만 건너뛰고 카드로(닫히지 않는다)
+  const skipIntro = () => setIntroDoneKey(pickKey)
   useLayoutEffect(() => {
     const ov = overlayRef.current, st = stageRef.current
     if (!ov || !st) return
@@ -244,7 +266,7 @@ function StandardPickReveal({
     const ro = new ResizeObserver(run)
     ro.observe(st); ro.observe(ov)
     return () => ro.disconnect()
-  }, [pickKey, data != null])
+  }, [pickKey, data != null, inIntro])
 
   // 자동 닫기 — 이름은 마운트 즉시 보이므로 마운트에서 5초를 센다.
   // 카드가 열려 있는 중에 새 픽이 오면 pickKey 가 바뀌어 이 effect 가 다시 돌고,
@@ -255,18 +277,18 @@ function StandardPickReveal({
   // 2026-12-06 운영진: 「그대로 보기」(자동 닫기 멈춤)는 뜻이 안 읽혀 뺐다 — 되살리지 말 것.
   // 2026-12-06 운영진: 카드가 떨어져 뒤집힌 뒤(선수 면이 보인 때)부터 6초를 센다.
   useEffect(() => {
-    if (pickKey == null) return
+    if (pickKey == null || inIntro) return
     const t = window.setTimeout(() => onCloseRef.current(), (prefersReduced() ? 0 : FACE_AT_MS) + AUTO_CLOSE_MS)
     return () => window.clearTimeout(t)
-  }, [pickKey])
+  }, [pickKey, inIntro])
 
   // 카드 뒤집기 — 픽마다 「떨어짐 → 머묾 → 뒤집힘」. 픽 번호로 기억해 새 픽이면 다시 뒷면부터.
   const [flippedKey, setFlippedKey] = useState<number | null>(null)
   useEffect(() => {
-    if (pickKey == null) return
+    if (pickKey == null || inIntro) return
     const t = window.setTimeout(() => setFlippedKey(pickKey), prefersReduced() ? 0 : FLIP_AT_MS)
     return () => window.clearTimeout(t)
-  }, [pickKey])
+  }, [pickKey, inIntro])
   const flipped = pickKey != null && flippedKey === pickKey
 
   // 어떤 오버레이든 Esc 로 닫힌다 — 탭이 먹히지 않는 상황(빔 노트북, 포인터 없는 기기)의 탈출구.
@@ -279,14 +301,14 @@ function StandardPickReveal({
 
   // 폭죽 (캔버스) — data 변경 시 발사
   useEffect(() => {
-    if (!data) return
+    if (!data || inIntro) return
     const canvas = canvasRef.current
     if (!canvas) return
     // 폭죽은 선수 면이 보이는 순간에
     let stop: (() => void) | null = null
     const t = window.setTimeout(() => { stop = runConfetti(canvas, data.teamColor, DURATION_MS) }, prefersReduced() ? 0 : FLIP_AT_MS + FLIP_MS)
     return () => { window.clearTimeout(t); stop?.() }
-  }, [data])
+  }, [data, inIntro])
 
   // brief 가 없으면 빈 배열 → 요약 카드를 통째로 렌더하지 않는다(기존 화면 그대로).
   // 장점 한 줄 — 모든 선수에게 하나는(2026-12-12 운영진) · 카드 가운데 크게
@@ -318,13 +340,15 @@ function StandardPickReveal({
     <div
       ref={overlayRef}
       className="fixed inset-0 z-[100] flex flex-col items-center justify-start bg-[#000000]/90 cursor-pointer overflow-hidden"
-      onClick={onClose}
+      onClick={inIntro ? skipIntro : onClose}
       role="button"
       tabIndex={0}
       aria-label="탭하여 닫기"
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClose() } }}
       style={{
         animation: 'pickFadeIn 0.35s ease-out',
+        background: inIntro ? '#000000' : undefined,
+        transition: 'background-color 400ms ease-out',
         paddingTop: 'max(0.5rem, env(safe-area-inset-top))',
         paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))',
       }}
@@ -332,6 +356,8 @@ function StandardPickReveal({
       {/* 스포트라이트 회전 빔 — overflow-hidden 필수. 안쪽 빔이 300vmax × 60vh 라
           오버레이가 스크롤 가능해진 뒤로는 이 장식 하나가 152px 짜리 스크롤바를 만들었다
           (2026-09-19 실측 1506×775). 잘라 두면 스크롤 영역에 기여하지 않는다. */}
+      {inIntro && <FirstPickIntro data={data} />}
+      {!inIntro && <>
       <div className="absolute inset-0 pointer-events-none opacity-40 overflow-hidden">
         <div
           className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300vmax] h-[60vh]"
@@ -542,6 +568,7 @@ function StandardPickReveal({
       ))}
       </div>
       </div>
+      </>}
 
       <style jsx>{`
         .pr-countdown { width: 100%; animation: prCountdown 6000ms linear 2050ms both; }
@@ -650,6 +677,57 @@ function StandardPickReveal({
         @media (prefers-reduced-motion: reduce) {
           .pick-reveal-card { animation: none !important; }
           .pick-reveal-number { animation: none !important; }
+        }
+      `}</style>
+    </div>
+  )
+}
+
+// ── 팀 첫 픽 암전 스포트라이트(2026-12-15 운영진 A안) ─────────────────────────────
+// 0.0초 암전 → 0.5초 위에서 조명 한 줄기가 그 팀 팀장에게 떨어짐 · 팀 이름 → 1.9초 「FIRST PICK」 쾅
+// → 3.6초 평소 카드. 소리(북소리)·목소리 지연은 DraftPortalClient 가 맡는다.
+function FirstPickIntro({ data }: { data: PickRevealData }) {
+  const [t, setT] = useState(0)
+  useEffect(() => {
+    const t0 = performance.now()
+    const id = window.setInterval(() => setT(performance.now() - t0), 80)
+    return () => window.clearInterval(id)
+  }, [])
+  return (
+    <div className="absolute inset-0 overflow-hidden flex flex-col items-center justify-center px-4" aria-live="polite">
+      {/* 조명 줄기 — 화면 위에서 팀장 쪽으로 퍼지는 빛 */}
+      <div aria-hidden className="fp-beam absolute left-1/2 -translate-x-1/2 top-0 h-full w-[min(92vw,40rem)] pointer-events-none"
+        style={{ clipPath: 'polygon(44% 0, 56% 0, 100% 100%, 0 100%)', background: 'linear-gradient(to bottom, rgba(255,236,190,0.55), rgba(255,236,190,0.12) 75%, rgba(255,236,190,0.02))' }} />
+      {/* 바닥 빛 동그라미 */}
+      <div aria-hidden className="fp-beam absolute left-1/2 -translate-x-1/2 bottom-[4%] w-[min(80vw,34rem)] h-[9vh] rounded-[50%] pointer-events-none"
+        style={{ background: 'radial-gradient(ellipse at center, rgba(255,236,190,0.45), transparent 70%)' }} />
+      <div className="relative z-[1] flex flex-col items-center text-center">
+        <p className="fp-team text-[#f6ecd8] text-sm sm:text-lg font-black tracking-[0.3em] pl-[0.3em] whitespace-nowrap">ROUND 1</p>
+        <p className="fp-team mt-1 text-4xl sm:text-6xl whitespace-nowrap" style={{ fontFamily: DRAFT_TEAM_FONT, color: '#ffd23f' }}>{data.teamName}</p>
+        <p className="fp-slam mt-2 text-6xl sm:text-8xl font-black leading-none whitespace-nowrap text-[#ffffff]"
+          style={{ fontFamily: 'var(--font-bebas, sans-serif)', textShadow: '0 0 30px rgba(255,210,63,0.8)' }}>FIRST PICK</p>
+      </div>
+      <div className="fp-leader relative z-[1] mt-[3vh] w-[min(60vw,38vh)] aspect-square">
+        {data.leaderArt && <Sprite src={data.leaderArt} pick={n => pingpong(Math.floor(t / 85), 0, n - 1)} />}
+      </div>
+      {data.leaderName && (
+        <p className="fp-team relative z-[1] -mt-1 px-3 py-1 rounded-md bg-[#1d2738] text-[#ffd23f] text-sm sm:text-base font-black whitespace-nowrap">팀장 {data.leaderName}</p>
+      )}
+      <p className="fp-team relative z-[1] mt-3 text-xs sm:text-sm text-[#a1a1aa] whitespace-nowrap">누르면 바로 공개</p>
+      <style jsx>{`
+        .fp-beam { animation: fpBeam 700ms ease-out 450ms both; transform-origin: top center; }
+        .fp-leader { animation: fpLeader 600ms ease-out 500ms both; }
+        .fp-team { animation: fpFade 600ms ease-out 900ms both; }
+        .fp-slam { animation: fpSlam 450ms cubic-bezier(0.2, 1.4, 0.4, 1) 1900ms both; }
+        @keyframes fpBeam {
+          0% { opacity: 0; } 30% { opacity: 1; } 45% { opacity: 0.35; } 60% { opacity: 1; } 100% { opacity: 1; }
+        }
+        @keyframes fpLeader { from { opacity: 0; filter: brightness(0.2); } to { opacity: 1; filter: brightness(1); } }
+        @keyframes fpFade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+        @keyframes fpSlam {
+          0% { opacity: 0; transform: scale(2.6); }
+          70% { opacity: 1; transform: scale(0.94); }
+          100% { opacity: 1; transform: scale(1); }
         }
       `}</style>
     </div>
