@@ -1,7 +1,7 @@
 'use client'
 // 어드민 대시보드 · 리그 회원 편집 권한(어드민 role) 관리
 //   · 승인된 회원에게 어드민 권한을 주면 그 사람은 로그인만으로 편집 모드가 켜진다
-//     (기존 리그 편집 PIN 과 동일한 권한).
+//     (리그 편집 권한).
 //   · 인가는 NextAuth 어드민 세션 — /api/admin/leagues/[leagueId]/accounts 사용.
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
@@ -70,7 +70,7 @@ export default function LeagueAdminRolePanel({ leagueId }: { leagueId: string })
         <div>
           <h2 className="font-semibold text-[var(--mm-ink)] text-sm">어드민 권한 관리</h2>
           <p className="text-xs text-[var(--mm-muted)] mt-1">
-            어드민으로 지정된 회원은 로그인만으로 편집 모드가 켜집니다 (PIN 과 동일 권한).
+            어드민으로 지정된 회원은 로그인만으로 편집 모드가 켜집니다.
           </p>
         </div>
         <button
@@ -96,7 +96,7 @@ export default function LeagueAdminRolePanel({ leagueId }: { leagueId: string })
 
       {adminCount === 0 && !loading && (
         <p className="text-xs text-[var(--mm-yellow-strong)] border border-[var(--mm-rule)] rounded-lg px-3 py-2">
-          아직 어드민이 없습니다. 편집은 현재 PIN 으로만 가능합니다 — 최소 1명을 지정하세요.
+          아직 어드민이 없어요. 회원이 가입한 뒤 최소 1명을 지정해 주세요.
         </p>
       )}
 

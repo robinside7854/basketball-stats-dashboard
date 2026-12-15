@@ -18,7 +18,7 @@ export default function ClubList() {
   const [err, setErr] = useState<string | null>(null)
   useEffect(() => {
     fetch('/api/admin/clubs', { cache: 'no-store' })
-      .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error ?? '불러오지 못했어요'); setClubs(j.clubs) })
+      .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error ?? '불러오지 못했어요'); setClubs((j.clubs as ClubItem[]).filter(c => c.system === 'league')) })
       .catch(e => setErr(e instanceof Error ? e.message : '불러오지 못했어요'))
   }, [])
 
