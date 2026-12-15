@@ -13,11 +13,13 @@ import type { LeagueGroupTab } from './LeagueGroupTabs'
 
 export type StatsTabKey = 'players' | 'leaderboard' | 'teams' | 'awards'
 
-export function getStatsGroupTabs(base: string, active: StatsTabKey): LeagueGroupTab[] {
-  return [
+export function getStatsGroupTabs(base: string, active: StatsTabKey, show: { teams?: boolean; awards?: boolean } = {}): LeagueGroupTab[] {
+  const tabs: LeagueGroupTab[] = [
     { href: `${base}/stats`, label: '리더보드', active: active === 'leaderboard' },
     { href: `${base}/players`, label: '명단', active: active === 'players' },
     { href: `${base}/teams`, label: '팀', active: active === 'teams' },
     { href: `${base}/awards`, label: '어워즈', active: active === 'awards' },
   ]
+  // 동호회 기능 스위치(2026-12-15) — 꺼진 탭은 빼되, 지금 보고 있는 탭은 남긴다
+  return tabs.filter(t => (t.href.endsWith('/teams') ? show.teams !== false || active === 'teams' : t.href.endsWith('/awards') ? show.awards !== false || active === 'awards' : true))
 }

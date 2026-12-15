@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { LayoutDashboard, LogOut, Medal, Menu, UserCog, X } from 'lucide-react'
+import { LayoutDashboard, LogOut, Menu, UserCog, X } from 'lucide-react'
 import { Basketball } from '@/components/league/BasketballIcons'
 
 interface Props {
@@ -73,17 +73,6 @@ export default function AdminShell({ pending, signOutAction, children }: Props) 
           동호회
         </Link>
 
-        {/* 조직(org)과 팀은 더 이상 구분되지 않는다 — 팀이 최상위 단위이고 그 아래
-            리그·대회가 있을 뿐이다 (2026-08-06). 예전엔 "조직" 섹션(Org 관리)과
-            "운영" 섹션(팀 관리)이 나뉘어 있었지만, 이제 실제로 가리키는 대상이
-            하나(팀)라 섹션을 나눌 근거가 없다 — 링크 하나로 합친다. */}
-        <div className="mt-4 mb-1 px-3">
-          <p className="text-xs font-semibold text-[var(--mm-muted)] uppercase tracking-wider">관리</p>
-        </div>
-        <Link href="/admin/leagues" onClick={closeOnNavigate} className={linkClass}>
-          <Medal size={16} />
-          팀 관리
-        </Link>
         <Link href="/admin/admins" onClick={closeOnNavigate} className={linkClass}>
           <UserCog size={16} />
           <span className="flex-1">공동관리자</span>

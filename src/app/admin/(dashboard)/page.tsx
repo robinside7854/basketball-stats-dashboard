@@ -9,7 +9,7 @@ export default function AdminDashboardPage() {
     <div className="space-y-10">
       <div>
         <h1 className="text-2xl font-bold text-[var(--mm-ink)]">동호회</h1>
-        <p className="text-[var(--mm-muted)] text-sm mt-1 break-keep">온볼에 있는 동호회 전체예요. 누르면 설정·기능·시즌·어드민을 한 화면에서 봐요.</p>
+        <p className="text-[var(--mm-muted)] text-sm mt-1 break-keep">온볼을 쓰는 동호회예요. 누르면 기능 켜기·끄기와 어드민 지정을 해요.</p>
       </div>
 
       <ClubList />
@@ -28,7 +28,6 @@ export default function AdminDashboardPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {[
             { source: 'league', title: '리그 시스템', desc: '리그 시스템을 쓰는 동호회 전체' },
-            { source: 'team', title: '옛 팀 시스템', desc: '편집 PIN 으로 운영하는 동호회 전체' },
           ].map(x => (
             <div key={x.source} className="p-4 rounded-xl border border-[var(--mm-rule)] bg-[var(--mm-panel)] space-y-3">
               <div>

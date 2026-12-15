@@ -181,6 +181,7 @@ export default function AdminAdminsPage() {
   }
 
   async function revoke(id: string) {
+    if (!confirm('이 초대를 취소할까요? 보낸 링크가 더는 안 열려요.')) return
     setBusyId(id)
     try {
       const res = await fetch(`/api/admin/admins/invite/${id}`, { method: 'DELETE' })
@@ -217,6 +218,7 @@ export default function AdminAdminsPage() {
 
   /** 잘못 전달했을 때의 회수 경로. 그 계정으로 살아 있는 링크를 전부 죽인다. */
   async function revokeReset(admin: Admin) {
+    if (!confirm('재설정 링크를 회수할까요?')) return
     setBusyId(admin.id)
     try {
       const res = await fetch(`/api/admin/admins/${admin.id}/reset-link`, { method: 'DELETE' })

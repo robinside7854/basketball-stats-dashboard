@@ -29,7 +29,7 @@
 
 import { featureOnForLeague } from '@/lib/club/settings'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { parseQuarterTitle, parseLegacyGameNumber, type QuarterTitle } from './videoTitle'
+import { parseQuarterTitle, parseSlotTitle, normalizeName, type QuarterTitle } from './videoTitle'
 import { searchChannelVideosByDate } from './searchByDate'
 import { loadTeamNameIndex, type TeamNameIndex } from './teamNameIndex'
 import { pickRepresentative } from './gameVideo'
@@ -242,7 +242,7 @@ export async function syncYoutubeForLeague(
   }
   const ruleCounts: RuleCounts = {
     quarter: quarterItems.length,
-    legacy: videos.filter(v => parseLegacyGameNumber(v.title) != null).length,
+    legacy: videos.filter(v => parseSlotTitle(v.title) != null).length,
   }
 
   const useQuarter = titleRule === 'quarter' ? true
@@ -541,15 +541,47 @@ async function mapLegacyVideos(
   ruleCounts: RuleCounts,
 ): Promise<SyncOutcome> {
   const details: SyncDetail[] = []
-  const matched: Array<{ video: VideoItem; gameNum: number }> = []
-  const seen = new Map<number, VideoItem>()
+  // quarter 가 있으면 `1경기 4Q` 형(2026-12-15 오농) — 그 번호 칸의 쿼터 영상(league_game_videos)으로 붙인다.
+  const matched: Array<{ video: VideoItem; gameNum: number; quarter: number | null; pair: [string, string] | null }> = []
+  const seen = new Map<string, VideoItem>()
+
+  // 대진별 번호(`A:B 3경기` · `B:C 3경기`, 2026-12-15 오농) — 같은 번호가 다른 대진에 또 나오면
+  //   번호가 「그날 몇 번 칸」이 아니라 「그 대진 안의 몇 번째」다. 그때는 (대진, 번호)마다 칸을 따로 주고
+  //   칸 순서는 그 묶음의 가장 이른 업로드 시각으로 정한다(업로더가 경기 순서대로 올린다).
+  const preParsed = videos.map(v => ({ v, p: parseSlotTitle(v.title) }))
+  const numPairs = new Map<number, Set<string>>()
+  for (const { p } of preParsed) {
+    if (!p?.pair) continue
+    const k = [normalizeName(p.pair[0]), normalizeName(p.pair[1])].sort().join('|')
+    const set = numPairs.get(p.gameNum) ?? new Set<string>()
+    set.add(k); numPairs.set(p.gameNum, set)
+  }
+  const pairMode = [...numPairs.values()].some(s => s.size > 1)
+  const slotOfKey = new Map<string, number>()
+  if (pairMode) {
+    const first = new Map<string, { at: string; n: number }>()
+    for (const { v, p } of preParsed) {
+      if (!p) continue
+      const k = `${p.pair ? [normalizeName(p.pair[0]), normalizeName(p.pair[1])].sort().join('|') : '-'}#${p.gameNum}`
+      const cur = first.get(k)
+      const at = v.publishedAt || '9999'
+      if (!cur || at < cur.at) first.set(k, { at, n: p.gameNum })
+    }
+    ;[...first.entries()].sort((a, b) => a[1].at.localeCompare(b[1].at) || a[1].n - b[1].n)
+      .forEach(([k], i) => slotOfKey.set(k, i + 1))
+  }
 
   // ⚠ 못 읽은 제목·중복 번호를 **조용히 버리지 않는다** (2026-09-17 의 교훈).
   //   예전에는 여기서 `continue` 만 하고 끝나 details 에 흔적이 없었다. 그러면 영상 9개 중
   //   3개만 붙어도 화면은 `3개 연동 완료` 라는 성공 토스트만 띄운다 — 나머지 6개가 어디로
   //   갔는지 아무도 모른다. 버리는 이유를 남겨야 부분 성공이 부분 성공으로 보인다.
   for (const v of videos) {
-    const gameNum = parseLegacyGameNumber(v.title)
+    const parsedSlot = parseSlotTitle(v.title)
+    const pair = parsedSlot?.pair ?? null
+    const quarter = parsedSlot?.quarter ?? null
+    const gameNum = parsedSlot == null ? null
+      : pairMode ? slotOfKey.get(`${pair ? [normalizeName(pair[0]), normalizeName(pair[1])].sort().join('|') : '-'}#${parsedSlot.gameNum}`) ?? null
+      : parsedSlot.gameNum
     if (gameNum == null) {
       details.push({
         title: v.title, url: v.url,
@@ -557,16 +589,17 @@ async function mapLegacyVideos(
       })
       continue
     }
-    const dup = seen.get(gameNum)
+    const key = `${gameNum}:${quarter ?? 0}`
+    const dup = seen.get(key)
     if (dup) {
       details.push({
-        title: v.title, url: v.url, gameNum,
-        action: `skipped:${gameNum}경기 영상이 둘 이상입니다 ('${dup.title}' 을 먼저 붙였습니다) — 목록에서 고르기로 연결하세요`,
+        title: v.title, url: v.url, gameNum, quarter,
+        action: `skipped:${gameNum}경기${quarter ? ` ${quarter}쿼터` : ''} 영상이 둘 이상입니다 ('${dup.title}' 을 먼저 붙였습니다) — 목록에서 고르기로 연결하세요`,
       })
       continue
     }
-    seen.set(gameNum, v)
-    matched.push({ video: v, gameNum })
+    seen.set(key, v)
+    matched.push({ video: v, gameNum, quarter, pair })
   }
 
   if (matched.length === 0) {
@@ -629,7 +662,26 @@ async function mapLegacyVideos(
   const slotCount = slotToId.size
   const maxSlot = Math.max(0, ...slotToId.keys())
 
-  for (const { video, gameNum } of matched) {
+  // 제목의 대진(`A:B`)이 이 리그 팀 이름과 그대로 맞으면 팀이 빈 · 기록 전 칸에 채운다(오농 = 팀 A·B·C).
+  //   ⚠ 팀이 이미 있거나 기록이 시작된 칸은 건드리지 않는다(이벤트 team_id 와 어긋남 — 이관은 reassign-teams).
+  if (!dryRun && matched.some(m => m.pair)) {
+    const { data: lts } = await supabase.from('league_teams').select('id, name').eq('league_id', leagueId).is('exhibition_date', null)
+    const byName = new Map(((lts ?? []) as Array<{ id: string; name: string }>).map(t => [normalizeName(t.name), t.id]))
+    const { data: gs } = await supabase.from('league_games').select('id, slot_num, home_team_id, away_team_id, is_started').eq('league_id', leagueId).eq('date', date)
+    const done = new Set<number>()
+    for (const m of matched) {
+      if (!m.pair || done.has(m.gameNum)) continue
+      done.add(m.gameNum)
+      const g = ((gs ?? []) as Array<{ id: string; slot_num: number; home_team_id: string | null; away_team_id: string | null; is_started: boolean | null }>).find(x => x.slot_num === m.gameNum)
+      const home = byName.get(normalizeName(m.pair[0])); const away = byName.get(normalizeName(m.pair[1]))
+      if (!g || !home || !away || g.is_started || g.home_team_id || g.away_team_id) continue
+      const { error } = await supabase.from('league_games').update({ home_team_id: home, away_team_id: away }).eq('id', g.id)
+      if (!error) details.push({ title: `(팀 채움) ${m.gameNum}경기 ${m.pair[0]}:${m.pair[1]}`, url: '', action: 'assigned-teams' })
+    }
+  }
+
+  const touchedGames = new Set<string>()
+  for (const { video, gameNum, quarter } of matched) {
     if (!slotToId.has(gameNum)) {
       // 위 자동 추가가 실패했거나(dry-run 포함) 그 날짜에 칸이 하나도 없던 경우만 여기로 온다.
       //   **몇 번 칸이 없는지**를 남겨 사람이 「+ 추가」로 늘릴 수 있게 한다.
@@ -642,6 +694,28 @@ async function mapLegacyVideos(
     // ⚠ 이미 영상이 붙은 경기는 덮어쓰지 않는다 (2026-10-11, 영상 수동 연동 전환).
     //   운영진이 목록에서 직접 고른 영상을 번호대로 다시 덮어쓰던 문제가 있었다.
     //   바꾸려면 기록 화면에서 그 경기의 영상을 지우고 다시 붙인다.
+    // 쿼터 영상(`1경기 4Q`) — 그 칸의 그 쿼터에 이미 영상이 있으면 그대로 둔다
+    if (quarter != null) {
+      const gameId = slotToId.get(gameNum)!
+      const { data: had } = await supabase
+        .from('league_game_videos').select('youtube_url')
+        .eq('league_game_id', gameId).eq('quarter', quarter).maybeSingle()
+      const hadUrl = (had as { youtube_url?: string } | null)?.youtube_url
+      if (hadUrl) {
+        details.push({ title: video.title, url: video.url, gameNum, slotNum: gameNum, quarter, action: hadUrl === video.url ? 'kept:이미 연결됨' : 'kept:이미 다른 영상이 붙어 있어 그대로 뒀습니다' })
+        continue
+      }
+      if (dryRun) {
+        details.push({ title: video.title, url: video.url, gameNum, slotNum: gameNum, quarter, action: 'dry:updated' })
+        continue
+      }
+      const { error } = await supabase.from('league_game_videos').upsert({
+        league_game_id: gameId, quarter, youtube_url: video.url, start_offset: 0, updated_at: new Date().toISOString(),
+      }, { onConflict: 'league_game_id,quarter' })
+      details.push({ title: video.title, url: video.url, gameNum, slotNum: gameNum, quarter, action: error ? `err:${error.message}` : 'updated' })
+      if (!error) touchedGames.add(gameId)
+      continue
+    }
     const existingUrl = slotUrl.get(gameNum)
     if (existingUrl) {
       details.push({
@@ -661,6 +735,18 @@ async function mapLegacyVideos(
       .eq('date', date)
       .eq('slot_num', gameNum)
     details.push({ title: video.title, url: video.url, gameNum, slotNum: gameNum, action: error ? `err:${error.message}` : 'updated' })
+  }
+
+  // 쿼터 영상을 붙인 칸은 대표 영상(league_games.youtube_url)을 가장 이른 쿼터로 맞춘다 — 비워 두면 하이라이트에서 그 경기가 사라진다
+  for (const gameId of touchedGames) {
+    const { data: rows } = await supabase
+      .from('league_game_videos').select('quarter, youtube_url, start_offset').eq('league_game_id', gameId)
+    const rep = pickRepresentative((rows ?? []) as Array<{ quarter: number; youtube_url: string; start_offset: number | null }>)
+    if (rep) {
+      await supabase.from('league_games')
+        .update({ youtube_url: rep.url, youtube_start_offset: rep.startOffset })
+        .eq('id', gameId).eq('league_id', leagueId)
+    }
   }
 
   // 「+ 추가」는 max(slot_num)+1 로 뒤에 붙이므로, 필요한 칸 수는 "가장 큰 경기 번호 - 지금 마지막 번호".

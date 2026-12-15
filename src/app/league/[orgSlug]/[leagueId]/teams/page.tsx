@@ -16,6 +16,7 @@ import TeamBoard, { SeenMark } from '@/components/league/teams/TeamBoard'
 import QuarterTrophies from '@/components/league/teams/QuarterTrophies'
 import type { TeamForm } from '@/lib/stats/standings'
 import type { PlayerStat } from '@/types/league'
+import { useClub } from '@/contexts/ClubContext'
 import { startedQuarters } from '@/lib/league/currentQuarter'
 
 
@@ -32,6 +33,11 @@ function LeagueTeamsPageInner() {
   useEffect(() => {
     if (searchParams.get('edit') === '1') router.replace(`/league/${orgSlug}/${leagueId}/players?edit=1`)
   }, [searchParams, router, orgSlug, leagueId])
+  // 동호회 기능 스위치(2026-12-15) — 팀 기록을 끈 동호회는 리더보드로(서버 데이터는 공개라 화면만 보냄)
+  const teamStatsOn = useClub().features.team_stats
+  useEffect(() => {
+    if (!teamStatsOn) router.replace(`/league/${orgSlug}/${leagueId}/stats`)
+  }, [teamStatsOn, router, orgSlug, leagueId])
 
   // 분기 선택은 리더보드·어워즈와 공유한다(페이지 이동 시 같은 분기 유지). 이름은 기존 참조를 살리려 그대로 둔다.
   // 분기 목록·기본 분기(지금 분기) 판정도 컨텍스트가 단일 출처다 — 여기서 /quarters 를 다시 부르지 않는다(2026-10-12).

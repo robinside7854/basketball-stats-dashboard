@@ -51,6 +51,9 @@ function inferFeatures(row: ClubRow, leagues: LeagueMeta[]): ClubFeatures {
     bank_auto: !!row.wallet_name,
     monthly_roster: isLeague,
     ai: isLeague,
+    // 2026-12-15 추가 — 저장 안 한 동호회(미라클 등)는 종전처럼 켬
+    team_stats: true,
+    awards: true,
   }
 }
 

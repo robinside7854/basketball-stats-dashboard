@@ -89,7 +89,7 @@ export async function POST(req: Request) {
     if (!roster.some(r => norm(r.name) === norm(an))) { errors.push(`${an} — 명단에 없는 이름이에요`); continue }
     adminRows.push({ name: an, birth6: ab, birth })
   }
-  if (adminRows.length === 0) errors.push('어드민을 한 명 이상 정해 주세요')
+  // 어드민 0명도 허용(2026-12-15) — 처음엔 CEO 가 기록하고 나중에 리그 화면에서 지정한다
   if (errors.length) return NextResponse.json({ error: errors.join(' · ') }, { status: 400 })
 
   const sb = createClient()
