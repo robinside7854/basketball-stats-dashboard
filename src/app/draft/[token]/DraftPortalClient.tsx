@@ -1708,11 +1708,13 @@ export default function DraftPortalClient({
               tint = 'border-[var(--mm-positive)] bg-[var(--mm-positive-bg)]'
               action = 'final'
             }
+            const quietMobile = status === 'in_progress' && !isMyTurn && !!currentTeam
             return (
-              <div className={`mb-3 sm:mb-4 rounded-2xl border-2 px-4 py-3 sm:px-5 sm:py-4 ${tint}`}>
-                {/* 빔 프로젝터에서 멀리서 읽혀야 한다 — lg 에서 5xl */}
-                <h2 className={`text-xl sm:text-3xl ${status === 'in_progress' ? 'lg:text-2xl' : 'lg:text-5xl'} font-black text-[var(--mm-ink)] leading-tight break-keep text-balance`}>{title}</h2>
-                {helper && <p className="text-sm sm:text-base text-[var(--mm-ink-soft)] mt-2 leading-relaxed break-keep">{helper}</p>}
+              <div className={`mb-3 sm:mb-4 rounded-2xl border-2 px-4 py-3 sm:px-5 sm:py-4 ${tint} ${quietMobile ? (action === 'view' ? 'max-lg:border-0 max-lg:bg-transparent max-lg:p-0' : 'max-lg:hidden') : ''}`}>
+                {/* 빔 프로젝터에서 멀리서 읽혀야 한다 — lg 에서 5xl
+                    폰에서 남 차례일 때 「OO 선택 중 · N라운드 N픽」은 무대 전광판과 같은 말이라 숨긴다(2026-12-15 운영진 — 채팅 자리 확보) */}
+                <h2 className={`text-xl sm:text-3xl ${status === 'in_progress' ? 'lg:text-2xl' : 'lg:text-5xl'} font-black text-[var(--mm-ink)] leading-tight break-keep text-balance ${quietMobile ? 'max-lg:hidden' : ''}`}>{title}</h2>
+                {helper && <p className={`text-sm sm:text-base text-[var(--mm-ink-soft)] mt-2 leading-relaxed break-keep ${quietMobile ? 'max-lg:hidden' : ''}`}>{helper}</p>}
                 {/* 이 카드의 유일한 주요 액션 */}
                 {action === 'open' && setupDirty && (
                   <button type="button" onClick={scrollToDraftSave} className="mt-3 block text-left min-h-11 text-sm font-bold text-[var(--mm-negative)] underline underline-offset-4 cursor-pointer break-keep">
@@ -2018,6 +2020,7 @@ export default function DraftPortalClient({
           onDrawNext={startDrawNext}
           chatSide={chatOn && !!auth}
           topSlot={viewSwitch}
+          bottomInset={cheerSender ? CHEER_BAR_H : 0}
           title={`${year ?? new Date().getFullYear()}${quarter ? ` Q${quarter}` : ''} DRAFT`}
           quarterLabel={year && quarter ? `${year}년 ${quarter}분기` : ''}
           // 같은 「다시 하기」 메뉴(z-200)를 무대 위에 띄운다 — 취소하면 무대가 그대로 남는다

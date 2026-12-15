@@ -96,9 +96,9 @@ function subscribeSize(cb: () => void) { window.addEventListener('resize', cb); 
 function readSize() { return `${window.innerWidth}x${window.innerHeight}` }
 
 export default function DraftLotteryShow({
-  order, odds, teams, onClose, onResult, raceStartedAt, canStart = false, onStart, leaders = {}, onRedo, title, chatSide = false, drawStartedAt = null, onDraw, quarterLabel = '', clockOffsetMs = 0,
+  order, odds, teams, onClose, onResult, raceStartedAt, canStart = false, onStart, leaders = {}, onRedo, title, chatSide = false, bottomInset = 0, drawStartedAt = null, onDraw, quarterLabel = '', clockOffsetMs = 0,
   drawNextAt = [], onDrawNext, topSlot,
-}: Props & { topSlot?: React.ReactNode; clockOffsetMs?: number; quarterLabel?: string; onRedo?: () => void; title?: string; chatSide?: boolean; drawStartedAt?: string | null;  onDraw?: () => void | Promise<void>
+}: Props & { topSlot?: React.ReactNode; clockOffsetMs?: number; quarterLabel?: string; onRedo?: () => void; title?: string; chatSide?: boolean; bottomInset?: number; drawStartedAt?: string | null;  onDraw?: () => void | Promise<void>
   /** 2픽부터 총무가 누른 시각(라운드 1 = [0]) */
   drawNextAt?: string[] | null
   /** 다음 픽 추첨 누르기 — round = 1(2픽) · 2(3픽) … */
@@ -356,7 +356,7 @@ export default function DraftLotteryShow({
   return (
     <div
       className={`fixed inset-0 ${chatSide ? 'lg:right-[340px]' : ''} z-[58] flex flex-col bg-[#05060a] overflow-hidden ${phase === 'list' ? 'cursor-pointer' : ''}`}
-      style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
+      style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: `calc(env(safe-area-inset-bottom) + ${bottomInset}px)` }}
       onClick={() => { if (phase === 'list') onClose() }}
       role="dialog"
       aria-label="드래프트 추첨"
@@ -600,7 +600,8 @@ export default function DraftLotteryShow({
           {/* 「추첨 시작」(안내 끝) · 「N픽 추첨」(2픽부터, 2026-12-06 운영진) — 총무만 누른다 · 다른 사람은 기다림 안내
               나레이션이 나오는 동안은 잠근다(누르면 다음 멘트가 줄 서서 밀렸다) */}
           {(paused || roundPaused) && (
-            <div className={`${wide ? `fixed left-0 right-0 ${chatSide ? 'lg:right-[340px]' : ''} bottom-[max(4.5rem,9vh)]` : 'relative mt-1'} z-50 flex justify-center px-4 pointer-events-none`}>
+            <div className={`${wide ? `fixed left-0 right-0 ${chatSide ? 'lg:right-[340px]' : ''} bottom-[max(4.5rem,9vh)]` : 'relative mt-1'} z-50 flex justify-center px-4 pointer-events-none`}
+              style={wide && bottomInset ? { bottom: `calc(max(4.5rem, 9vh) + ${bottomInset}px)` } : undefined}>
               {canStart && (paused ? onDraw : onDrawNext) ? (
                 <button type="button" disabled={drawing || speaking}
                   onClick={e => {
@@ -625,7 +626,8 @@ export default function DraftLotteryShow({
           </div>
 
           {phase === 'list' && (
-            <div className={`dls-pop mx-auto w-full max-w-xl px-3 ${wide ? `fixed left-0 right-0 ${chatSide ? 'lg:right-[340px]' : ''} bottom-[max(1rem,3vh)] z-50` : 'mt-1'}`}>
+            <div className={`dls-pop mx-auto w-full max-w-xl px-3 ${wide ? `fixed left-0 right-0 ${chatSide ? 'lg:right-[340px]' : ''} bottom-[max(1rem,3vh)] z-50` : 'mt-1'}`}
+              style={wide && bottomInset ? { bottom: `calc(max(1rem, 3vh) + ${bottomInset}px)` } : undefined}>
               {/* 남은 시간 막대 — 다 줄면 지명 화면으로 저절로 넘어간다 · 추첨 끝난 뒤 「다시 하기」는 뺐다(2026-12-06 운영진 — 헷갈린다) */}
               <div className="mt-2 h-2 rounded-full bg-[#ffffff26] overflow-hidden" aria-hidden>
                 <div className="h-full w-full rounded-full bg-[#fbbf24] origin-left" style={{ animation: `dlsDrain ${AUTO_CLOSE_MS}ms linear forwards` }} />
