@@ -208,8 +208,10 @@ export default function DraftPortalClient({
   const loginState = canSwitchView && viewAs === 'viewer' ? 'viewer' : loginState0
   // 시점 바꾸기 판 — 본문 위와 추첨 무대(전체 화면 z-58) 머리 아래 두 곳에 같은 것을 그린다(2026-12-14 운영진 「추첨에서는 스위칭이 안 된다」)
   const viewSwitch = canSwitchView && state ? (
-        <div className="rounded-lg px-3 py-2 bg-[var(--mm-panel)] border border-[var(--mm-rule)]">
-          <p className="mb-1.5 text-xs font-bold text-[var(--mm-muted)] break-keep">시점 바꾸기 · 테스트 세션만</p>
+        // PC 는 이름표와 판을 한 줄로(2026-12-15 — 두 줄이면 PC 지명 중 화면이 29~59px 넘쳐 세로 스크롤이 생겼다)
+        <div className="rounded-lg px-3 py-2 lg:py-1 bg-[var(--mm-panel)] border border-[var(--mm-rule)] lg:flex lg:flex-wrap lg:items-center lg:gap-x-3 lg:gap-y-1">
+          <p className="mb-1.5 lg:mb-0 lg:shrink-0 text-xs font-bold text-[var(--mm-muted)] whitespace-nowrap">시점 바꾸기 · 테스트 세션만</p>
+          <div className="lg:flex-[1_1_22rem] lg:min-w-0">
           <SegBoard ariaLabel="테스트 시점 바꾸기" wrap size="sm"
             cols={(state.teams.length + 2) <= 5 ? 'grid-cols-3 sm:grid-cols-5' : 'grid-cols-3 sm:grid-cols-6'}
             value={viewAs.startsWith('team:') && !viewAsTeamId ? 'self' : viewAs}
@@ -219,6 +221,7 @@ export default function DraftPortalClient({
               ...state.teams.map(t => ({ key: `team:${t.id}`, label: <span className="inline-flex items-center gap-1"><Crown size={12} aria-hidden className="shrink-0" />{t.name}</span>, title: `${t.name} 팀장 시점` })),
               { key: 'viewer', label: '관중' },
             ]} />
+          </div>
         </div>
   ) : null
   useEffect(() => {
@@ -1449,14 +1452,19 @@ export default function DraftPortalClient({
       )}
       {/* 테스트 세션 고지 — 모든 단계에서 계속 보인다.
           리허설 중 "이거 진짜 반영되는 거 아니냐"는 질문이 한 번이라도 나오면 진행이 멈춘다. */}
-      {draft?.is_test && (
-        <div className="mb-2 rounded-lg px-3 py-2 min-h-11 flex items-center gap-2 bg-[var(--mm-yellow)] text-[var(--mm-black)]">
-          <FlaskConical size={16} aria-hidden className="shrink-0" />
-          <span className="text-sm sm:text-base font-bold break-keep">테스트 세션 · 리그 미반영</span>
+      {/* 테스트 띠 + 시점 바꾸기 — PC 는 한 줄(2026-12-15 — 위아래로 쌓이면 PC 지명 중 화면이 세로로 넘쳤다) */}
+      {(draft?.is_test || viewSwitch) && (
+        <div className="lg:flex lg:flex-wrap lg:items-stretch lg:gap-2 lg:mb-2">
+          {draft?.is_test && (
+            <div className="mb-2 lg:mb-0 lg:shrink-0 rounded-lg px-3 py-2 min-h-11 flex items-center gap-2 bg-[var(--mm-yellow)] text-[var(--mm-black)]">
+              <FlaskConical size={16} aria-hidden className="shrink-0" />
+              <span className="text-sm sm:text-base font-bold break-keep lg:whitespace-nowrap">테스트 세션 · 리그 미반영</span>
+            </div>
+          )}
+          {/* 테스트 시점 바꾸기(2026-12-14 운영진) — 혼자 테스트할 때 총무·팀장·관중 화면을 번갈아 본다 */}
+          {viewSwitch && <div className="mb-2 lg:mb-0 lg:flex-[1_1_36rem] lg:min-w-0">{viewSwitch}</div>}
         </div>
       )}
-      {/* 테스트 시점 바꾸기(2026-12-14 운영진) — 혼자 테스트할 때 총무·팀장·관중 화면을 번갈아 본다 */}
-      {viewSwitch && <div className="mb-2">{viewSwitch}</div>}
       {/* 가로채기 배너 — 현황 바 바로 아래(z-20), 3초 후 스스로 사라진다 */}
       <DraftStealBanner data={stealBanner} onDone={clearStealBanner} />
       {timeoutBanner && (
