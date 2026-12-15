@@ -176,6 +176,13 @@ export default function DraftLotteryShow({
     closeTimerRef.current = window.setTimeout(() => onCloseRef.current(), AUTO_CLOSE_MS)
   }, [])
   useEffect(() => () => { if (closeTimerRef.current != null) window.clearTimeout(closeTimerRef.current) }, [])
+  // 추첨 화면이 떠 있는 동안 뒤 페이지 세로 스크롤 잠금(2026-12-15 운영진 — 스크롤바가 생겼다, 화면은 안 바뀜)
+  useEffect(() => {
+    const els = [document.documentElement, document.body]
+    const prev = els.map(el => el.style.overflow)
+    els.forEach(el => { el.style.overflow = 'hidden' })
+    return () => { els.forEach((el, i) => { el.style.overflow = prev[i] }) }
+  }, [])
 
   // 시계 — 출발 뒤에만 돈다
   useEffect(() => {
@@ -593,7 +600,7 @@ export default function DraftLotteryShow({
           {/* 「추첨 시작」(안내 끝) · 「N픽 추첨」(2픽부터, 2026-12-06 운영진) — 총무만 누른다 · 다른 사람은 기다림 안내
               나레이션이 나오는 동안은 잠근다(누르면 다음 멘트가 줄 서서 밀렸다) */}
           {(paused || roundPaused) && (
-            <div className={`${wide ? 'absolute inset-x-0 bottom-[5%]' : 'relative mt-1'} z-50 flex justify-center px-4 pointer-events-none`}>
+            <div className={`${wide ? `fixed left-0 right-0 ${chatSide ? 'lg:right-[340px]' : ''} bottom-[max(4.5rem,9vh)]` : 'relative mt-1'} z-50 flex justify-center px-4 pointer-events-none`}>
               {canStart && (paused ? onDraw : onDrawNext) ? (
                 <button type="button" disabled={drawing || speaking}
                   onClick={e => {
@@ -618,7 +625,7 @@ export default function DraftLotteryShow({
           </div>
 
           {phase === 'list' && (
-            <div className={`dls-pop mx-auto w-full max-w-xl px-3 ${wide ? 'absolute inset-x-0 bottom-3 z-50' : 'mt-1'}`}>
+            <div className={`dls-pop mx-auto w-full max-w-xl px-3 ${wide ? `fixed left-0 right-0 ${chatSide ? 'lg:right-[340px]' : ''} bottom-[max(1rem,3vh)] z-50` : 'mt-1'}`}>
               {/* 남은 시간 막대 — 다 줄면 지명 화면으로 저절로 넘어간다 · 추첨 끝난 뒤 「다시 하기」는 뺐다(2026-12-06 운영진 — 헷갈린다) */}
               <div className="mt-2 h-2 rounded-full bg-[#ffffff26] overflow-hidden" aria-hidden>
                 <div className="h-full w-full rounded-full bg-[#fbbf24] origin-left" style={{ animation: `dlsDrain ${AUTO_CLOSE_MS}ms linear forwards` }} />
