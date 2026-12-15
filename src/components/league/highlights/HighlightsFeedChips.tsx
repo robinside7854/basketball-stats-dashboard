@@ -22,6 +22,7 @@ import { track } from '@vercel/analytics'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import { ChevronDown, Pin, Search, Star, Trophy, X, RotateCw } from 'lucide-react'
 import { Avatar, Chip, Sheet } from '@/components/league/ui'
+import { SegBoard } from '@/components/league/ui/SegBoard'
 import { formatFeedDate } from './feedFormat'
 import { useOptionalCurrentUser } from '@/contexts/LeagueAuthContext'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
@@ -222,23 +223,10 @@ export default function HighlightsFeedChips({ leagueId, days: allDays, knownPlay
                 </button>
               </li>
             )}
-            {days.map(d => {
-              const active = d.date === date && kind === 'all'
-              return (
-                <li key={d.date}>
-                  <button
-                    type="button"
-                    onClick={() => { setDateOpen(false); go({ f: 'all', date: d.date }) }}
-                    aria-current={active || undefined}
-                    className="mm-press w-full flex items-center justify-between gap-3 min-h-11 px-2 text-sm cursor-pointer rounded-[var(--mm-radius-ctl)] hover:bg-[color:var(--mm-panel-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
-                    style={active ? { background: 'var(--mm-yellow-soft)', color: 'var(--mm-ink)' } : { color: 'var(--mm-ink)' }}
-                  >
-                    <span className="font-bold">{formatFeedDate(d.date, true)}</span>
-                    <span className="text-xs font-semibold tabular-nums" style={{ color: 'var(--mm-muted)' }}>{d.clips}클립</span>
-                  </button>
-                </li>
-              )
-            })}
+            <li>
+              <DateDrill key={`${dateOpen}-${date}`} days={days} date={kind === 'all' ? date : null}
+                onPick={d => { setDateOpen(false); go({ f: 'all', date: d }) }} />
+            </li>
           </ul>
         )}
       </Sheet>
@@ -327,5 +315,71 @@ export default function HighlightsFeedChips({ leagueId, days: allDays, knownPlay
         </div>
       </Sheet>
     </>
+  )
+}
+
+// ── 날짜 고르기 = 분기 → 월 → 날짜 (2026-12-15 운영진 「세로로 쭉 나열하지 말고」) ──
+// 분기는 달력 기준(1~3월 = 1Q) — 미라클 분기가 달력 날짜로 자동 생성된다. 처음엔 고른 날짜(없으면 가장 최근 날)의 분기·월.
+const DOW = ['일', '월', '화', '수', '목', '금', '토']
+const qKeyOf = (iso: string) => `${iso.slice(0, 4)}-${Math.floor((Number(iso.slice(5, 7)) - 1) / 3) + 1}`
+const qLabel = (k: string) => `${k.slice(2, 4)}.${k.slice(5)}Q`
+
+// 시트를 열 때마다 key 가 바뀌어 새로 그린다 → 고른 날짜(없으면 최근 날) 자리에서 시작
+function DateDrill({ days, date, onPick }: { days: FeedDay[]; date: string | null; onPick: (d: string) => void }) {
+  const asc = useMemo(() => [...days].sort((a, b) => a.date.localeCompare(b.date)), [days])
+  const quarters = useMemo(() => [...new Set(asc.map(d => qKeyOf(d.date)))], [asc])
+  const anchor = date && asc.some(d => d.date === date) ? date : asc[asc.length - 1]?.date ?? null
+  const [q, setQ] = useState<string | null>(anchor ? qKeyOf(anchor) : null)
+  const [m, setM] = useState<string | null>(anchor ? anchor.slice(0, 7) : null)
+
+  const months = useMemo(() => [...new Set(asc.filter(d => qKeyOf(d.date) === q).map(d => d.date.slice(0, 7)))], [asc, q])
+  const shown = asc.filter(d => d.date.slice(0, 7) === m)
+
+  const pickQ = (k: string) => {
+    setQ(k)
+    const ms = [...new Set(asc.filter(d => qKeyOf(d.date) === k).map(d => d.date.slice(0, 7)))]
+    setM(ms[ms.length - 1] ?? null)
+  }
+
+  const label = (t: string) => (
+    <span className="block pb-1 text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>{t}</span>
+  )
+
+  return (
+    <div className="space-y-3 px-1 pb-2">
+      <div>
+        {label('분기')}
+        <SegBoard ariaLabel="분기" value={q} onChange={pickQ} full wrap={quarters.length > 4} cols="grid-cols-4"
+          items={quarters.map(k => ({ key: k, label: qLabel(k) }))} />
+      </div>
+      <div>
+        {label('월')}
+        <SegBoard ariaLabel="월" value={m} onChange={k => setM(k)} full
+          items={months.map(k => ({ key: k, label: `${Number(k.slice(5, 7))}월` }))} />
+      </div>
+      <div>
+        {label('날짜')}
+        <ul className="grid grid-cols-3 gap-1.5" role="group" aria-label="날짜">
+          {shown.map(d => {
+            const on = d.date === date
+            const dt = new Date(d.date + 'T00:00:00')
+            return (
+              <li key={d.date}>
+                <button type="button" aria-pressed={on} onClick={() => onPick(d.date)}
+                  className="mm-press w-full min-h-14 px-1 py-1.5 flex flex-col items-center justify-center cursor-pointer rounded-[var(--mm-radius-ctl)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+                  style={on
+                    ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)', border: '1px solid var(--mm-ink)' }
+                    : { background: 'var(--mm-panel)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)' }}>
+                  <span className="text-sm font-bold whitespace-nowrap tabular-nums">
+                    {dt.getMonth() + 1}.{dt.getDate()} ({DOW[dt.getDay()]})
+                  </span>
+                  <span className="text-xs font-semibold whitespace-nowrap tabular-nums" style={{ opacity: 0.75 }}>{d.clips}클립</span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </div>
   )
 }
