@@ -236,12 +236,14 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
             const onClock = !completed && tm.id === currentTeamId && !celebrating
             const mine = celebrating && celebrate?.teamId === tm.id
             const pace = [1, 1.18, 0.86][i % 3]
-            const mood = completed ? 'clap'
+            // 끝나면 팀장 모두 지명 때 그 환호 동작을 계속(2026-12-15 운영진 「얼어 있다」 — 종전 'clap' 은 첫 칸에서 멈췄다)
+            const mood = completed ? 'cheer'
               : mine ? (ct < POINT_MS ? 'point' : 'cheer')
               : onClock ? 'think'
               : 'nervous'  // 대기 = 무릎에 손 얹고 가만히(2026-12-04 운영진)
             const pick = (n: number) => {
               if (mood === 'point') return ct / POINT_MS * n
+              if (completed) return pingpong(Math.floor((t + i * 420) / (70 * pace)), Math.floor(n / 2), n - 1)
               if (mood === 'cheer') { const k = Math.floor((ct - POINT_MS) / 60); return k < n ? k : pingpong(k - n, Math.floor(n / 2), n - 1) }
               if (!onClock) return 0
               return pingpong(Math.floor((t + i * 900) / (75 * pace)), 0, n - 1)

@@ -40,14 +40,18 @@ function stageRect(barH: number): { left: number; top: number; width: number; he
 function BubbleView({ b, areaW, areaH, onDone }: { b: Bubble; areaW: number; areaH: number; onDone: (id: string) => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const [left, setLeft] = useState<number | null>(null)
+  const [h, setH] = useState(0)
   useLayoutEffect(() => {
     const w = ref.current?.offsetWidth ?? 0
     const room = Math.max(0, areaW - w - 16)
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 그린 뒤 폭을 재야 자리를 정할 수 있다
     setLeft(8 + room * b.seed)
+    setH(ref.current?.offsetHeight ?? 0)
   }, [areaW, b.seed])
   useEffect(() => { const id = window.setTimeout(() => onDone(b.id), LIFE_MS); return () => window.clearTimeout(id) }, [b.id, onDone])
-  const rise = Math.max(60, areaH - 48)
+  // 칸 위 끝에 닿기 전에 다 사라지게 — 칸 테두리에 잘려 네모나게 끊기던 것(2026-12-15 운영진 「공중에서 서서히」).
+  //   칸을 자르지 않고(overflow 없음), 오르는 거리는 칸 높이 − 말풍선 높이의 75% 까지만.
+  const rise = Math.max(50, (areaH - h - 8) * 0.75)
   return (
     // 보낸 사람 = 남색 이름표(노란 글자) · 메시지 = 그 아래 흰 말풍선(꼬리) — 둘이 한눈에 갈리게(2026-12-14 운영진 「이름과 메시지가 헷갈린다」)
     <div ref={ref} className="dch-rise absolute bottom-1 flex flex-col items-start max-w-[calc(100%-16px)]"
@@ -138,14 +142,14 @@ export default function DraftCheer({ leagueId, draftId, code, myName, canSend }:
     <>
       <style>{`
         @keyframes dchRise { 0% { transform: translateY(12px) scale(.85); opacity: 0 }
-          10% { transform: translateY(0) scale(1); opacity: 1 }
-          80% { opacity: 1 }
-          100% { transform: translateY(var(--dch-rise)); opacity: 0 } }
-        .dch-rise { animation: dchRise ${LIFE_MS}ms ease-out forwards }
+          8% { transform: translateY(0) scale(1); opacity: 1 }
+          55% { opacity: 1 }
+          100% { transform: translateY(var(--dch-rise)) scale(1.04); opacity: 0 } }
+        .dch-rise { animation: dchRise ${LIFE_MS}ms cubic-bezier(.25,.6,.35,1) forwards; will-change: transform, opacity }
         @media (prefers-reduced-motion: reduce) { .dch-rise { animation: none } }
       `}</style>
       {area && bubbles.length > 0 && (
-        <div aria-live="polite" className="fixed z-[59] pointer-events-none overflow-hidden"
+        <div aria-live="polite" className="fixed z-[59] pointer-events-none"
           style={{ left: area.left, top: area.top, width: area.width, height: area.height }}>
           {bubbles.map(b => <BubbleView key={b.id} b={b} areaW={area.width} areaH={area.height} onDone={done} />)}
         </div>

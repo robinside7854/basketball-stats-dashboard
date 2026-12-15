@@ -83,9 +83,10 @@ const CONFETTI_PIECES = 220
  * 카드 연출 순서(2026-12-06 운영진) — ① 카드가 위에서 떨어진다(뒷면 = 팀 이름 · 픽 번호)
  * ② 잠깐 머문다 ③ 카드 전체가 뒤집혀 선수 면이 나온다. 폭죽·자동 닫기 시계는 뒤집힌 뒤부터.
  */
-// ⚠ 아래 CSS(cardDrop 700ms · 뒤집기 900ms · 막대 6000ms 지연 2050ms)에 숫자를 직접 적었다 — styled-jsx 가 변수 시간을 「auto」로 바꿔 움직임이 안 돌았다. 바꾸면 둘 다 고친다.
-const DROP_MS = 700
-const HOLD_MS = 900
+// 2026-12-15 운영진 「끊기는 느낌」: 떨어짐을 짧은 거리·부드러운 감속으로 · 뒤집을 때 살짝 떠오름 · 폭죽은 다 뒤집힌 뒤 · 배경 흐림(무거움) 뺌 · 크기 맞춤 변화는 0.3초에 걸쳐
+// ⚠ 아래 CSS(cardDrop 850ms · 뒤집기 900ms · 막대 6000ms 지연 2050ms)에 숫자를 직접 적었다 — styled-jsx 가 변수 시간을 「auto」로 바꿔 움직임이 안 돌았다. 바꾸면 둘 다 고친다.
+const DROP_MS = 850
+const HOLD_MS = 750
 const FLIP_MS = 900
 const FLIP_AT_MS = DROP_MS + HOLD_MS
 /** 뒤집기가 절반쯤 지나 선수 면이 보이기 시작하는 때 */
@@ -283,7 +284,7 @@ function StandardPickReveal({
     if (!canvas) return
     // 폭죽은 선수 면이 보이는 순간에
     let stop: (() => void) | null = null
-    const t = window.setTimeout(() => { stop = runConfetti(canvas, data.teamColor, DURATION_MS) }, prefersReduced() ? 0 : FACE_AT_MS)
+    const t = window.setTimeout(() => { stop = runConfetti(canvas, data.teamColor, DURATION_MS) }, prefersReduced() ? 0 : FLIP_AT_MS + FLIP_MS)
     return () => { window.clearTimeout(t); stop?.() }
   }, [data])
 
@@ -316,14 +317,14 @@ function StandardPickReveal({
     // 넘치면 스크롤 대신 카드를 통째로 줄인다(2026-12-13 운영진 · fit) — 그래서 overflow 는 hidden.
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-start bg-[#000000]/90 backdrop-blur-md cursor-pointer overflow-hidden"
+      className="fixed inset-0 z-[100] flex flex-col items-center justify-start bg-[#000000]/90 cursor-pointer overflow-hidden"
       onClick={onClose}
       role="button"
       tabIndex={0}
       aria-label="탭하여 닫기"
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClose() } }}
       style={{
-        animation: 'pickFadeIn 0.25s ease-out',
+        animation: 'pickFadeIn 0.35s ease-out',
         paddingTop: 'max(0.5rem, env(safe-area-inset-top))',
         paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))',
       }}
@@ -379,11 +380,11 @@ function StandardPickReveal({
           {cards.every(x => x.c.teamName === data.teamName) ? `${data.teamName} · ` : ''}마지막 지명 {cards.length}명
         </p>
       )}
-      <div className={`relative shrink-0 ${multi ? 'w-max' : 'w-[94vw] max-w-3xl'}`} style={{ zIndex: 2, transform: fit.s < 1 ? `scale(${fit.s})` : undefined, transformOrigin: 'top center', marginBottom: fit.s < 1 ? -(1 - fit.s) * fit.h : undefined }}>
+      <div className={`relative shrink-0 ${multi ? 'w-max' : 'w-[94vw] max-w-3xl'}`} style={{ zIndex: 2, transform: `scale(${fit.s})`, transformOrigin: 'top center', marginBottom: fit.s < 1 ? -(1 - fit.s) * fit.h : 0, transition: 'transform 300ms ease-out, margin-bottom 300ms ease-out' }}>
       <div ref={stageRef} className={multi ? 'flex flex-col landscape:flex-row items-start gap-6' : 'w-full'}>
       {cards.map(({ c: data, brief, strength, topBoxes }, ci) => (
       <div key={`${pickKey ?? 0}-${ci}`} className="pr-stage relative" style={multi ? { width: 'min(94vw, 48rem)', animationDelay: `${ci * 250}ms` } : { width: '100%' }}>
-      <div className={`pr-flip-inner relative ${flipped ? 'is-flipped' : ''}`} style={multi ? { transitionDelay: `${ci * 350}ms` } : undefined}>
+      <div className={`pr-flip-inner relative ${flipped ? 'is-flipped' : ''}`} style={multi ? { animationDelay: `${ci * 350}ms` } : undefined}>
         <div
           className="pr-face pr-cover absolute inset-0 rounded-3xl overflow-hidden flex flex-col items-center justify-center gap-2 sm:gap-3 text-center px-4"
           style={{
@@ -544,20 +545,25 @@ function StandardPickReveal({
 
       <style jsx>{`
         .pr-countdown { width: 100%; animation: prCountdown 6000ms linear 2050ms both; }
-        .pr-stage { perspective: 1800px; animation: cardDrop 700ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-        .pr-flip-inner { transform-style: preserve-3d; transition: transform 900ms cubic-bezier(0.45, 0, 0.2, 1); }
-        .pr-flip-inner.is-flipped { transform: rotateY(180deg); }
+        .pr-stage { perspective: 1800px; animation: cardDrop 850ms cubic-bezier(0.16, 1, 0.3, 1) both; will-change: transform, opacity; }
+        .pr-flip-inner { transform-style: preserve-3d; will-change: transform; }
+        .pr-flip-inner.is-flipped { transform: rotateY(180deg); animation: prFlip 900ms cubic-bezier(0.65, 0, 0.35, 1) both; }
+        @keyframes prFlip {
+          0% { transform: rotateY(0deg) scale(1); }
+          50% { transform: rotateY(90deg) scale(1.06); }
+          100% { transform: rotateY(180deg) scale(1); }
+        }
         .pr-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
         .pr-cover { z-index: 1; }
         .pr-front { transform: rotateY(180deg); }
         @keyframes cardDrop {
-          0% { transform: translateY(-110vh) rotate(-6deg); }
-          70% { transform: translateY(12px) rotate(1deg); }
-          100% { transform: translateY(0) rotate(0deg); }
+          0% { transform: translateY(-38vh) rotate(-3deg) scale(0.92); opacity: 0; }
+          35% { opacity: 1; }
+          100% { transform: translateY(0) rotate(0deg) scale(1); opacity: 1; }
         }
         @media (prefers-reduced-motion: reduce) {
           .pr-stage { animation: none; }
-          .pr-flip-inner { transition: none; }
+          .pr-flip-inner, .pr-flip-inner.is-flipped { animation: none; }
           .pr-countdown { animation-delay: 0ms; }
         }
         @keyframes prCountdown { from { width: 100%; } to { width: 0%; } }
