@@ -14,8 +14,9 @@ import { getApprovedSession } from '@/lib/auth/guard'
 import { CHEER_MAX_LEN } from '@/lib/draft/cheer'
 
 const MAX_LEN = 500
-/** 응원 도배 막기 — 한 사람 3초에 한 번 */
-const CHEER_GAP_MS = 3000
+/** 응원 연속 허용 — 도배(장난 매크로)만 막는다: 한 사람 10초에 10개까지 */
+const CHEER_WINDOW_MS = 10_000
+const CHEER_MAX_IN_WINDOW = 10
 const COLS = 'id, sender_role, team_id, sender_label, message, created_at'
 
 async function loadDraft(leagueId: string, draftId: string) {
@@ -91,12 +92,11 @@ export async function POST(
   const session = await getApprovedSession(leagueId)
   if (!session) return NextResponse.json({ error: '로그인 필요' }, { status: 401 })
   if (message.length > CHEER_MAX_LEN) return NextResponse.json({ error: `${CHEER_MAX_LEN}자 이하로` }, { status: 400 })
-  const { data: last } = await supabase.from('league_draft_chat').select('created_at')
+  const { count: recent } = await supabase.from('league_draft_chat').select('id', { count: 'exact', head: true })
     .eq('draft_id', draftId).eq('sender_player_id', session.pid)
-    .order('created_at', { ascending: false }).limit(1)
-  const lastAt = ((last ?? [])[0] as { created_at?: string } | undefined)?.created_at
-  if (lastAt && Date.now() - new Date(lastAt).getTime() < CHEER_GAP_MS) {
-    return NextResponse.json({ error: '잠시 뒤에 보내 주세요' }, { status: 429 })
+    .gt('created_at', new Date(Date.now() - CHEER_WINDOW_MS).toISOString())
+  if ((recent ?? 0) >= CHEER_MAX_IN_WINDOW) {
+    return NextResponse.json({ error: '너무 빨라요 · 잠시 뒤에' }, { status: 429 })
   }
   const { data: me } = await supabase.from('league_players').select('name').eq('id', session.pid).maybeSingle()
   const label = (me as { name?: string } | null)?.name ?? '회원'

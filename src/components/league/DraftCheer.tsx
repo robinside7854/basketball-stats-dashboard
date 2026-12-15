@@ -17,7 +17,7 @@ interface Bubble extends CheerMsg { seed: number; mine: boolean }
 
 const POLL_MS = 2000
 const LIFE_MS = 6500
-const MAX_ON_SCREEN = 7
+const MAX_ON_SCREEN = 12
 /** 입력 칸 높이(아래 여백 계산) */
 export const CHEER_BAR_H = 64
 
