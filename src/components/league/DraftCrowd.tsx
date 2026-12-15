@@ -1,31 +1,32 @@
 'use client'
-// 추첨 무대 관중(2026-12-15 운영진 — 1차 「객석 그림 위에 얹은 관중」은 철제 기둥·뒷줄 의자 위에 떠 보여 바꿨다)
-//   미라클 선수들이 노란 농구 유니폼(번호·헤어밴드·속에 받친 흰 티 등 각자 다르게)을 입고 팀장들을 U자로 둘러앉아
-//   뒷모습으로 무대를 바라본다. PixelLab 으로 그린 6명(public/draft-show/fan-1~6.png · 128칸 × 9칸:
-//   0 = 가만히 앉음 → 두 팔 들고 환호 → 다시 앉음). 뒷모습이라 좌우를 뒤집지 않는다(등 번호가 거꾸로 된다).
+// 추첨 무대 앞 관중(2026-12-15 운영진 3차 — 화면 = 객석에서 찍는 카메라)
+//   카메라 바로 앞에 앉은 미라클 선수들의 머리·어깨 뒷모습을 화면 아래쪽에 크게 깐다(1인칭 원근 — 앞사람일수록 크고,
+//   화면 아래 끝에서 잘린다). 무대 그림 위가 아니라 장면 앞(확대 층 밖)이라 총무 쪽으로 당겨도 관중은 그대로다.
+//   그림 = PixelLab 미라클 선수 뒷모습 6명(public/draft-show/fan-1~6.png · 128칸 × 9칸: 0 = 가만히 → 두 팔 들고 환호 → 다시 앉음,
+//   노란 유니폼·번호·헤어밴드·흰 티 등 각자 다르게). 뒷모습이라 좌우를 뒤집지 않는다(등 번호가 거꾸로 된다).
 //   · 평소 = 가만히(살짝 숨 쉬듯 들썩) · 공에 팀 이름이 뜨는 순간 = 다 같이 환호(사람마다 조금씩 늦게) · 추첨이 끝나면 = 계속 환호
-//   · 자리 = 넓은 무대 그림(studio-ultra-clean 1382×576) 기준 % — 바닥(아래 30% 안)에만, 팀장 셋(가로 31~69%)과는 겹치지 않게.
-//     앞(아래)일수록 크고 밝게, 무대 쪽(위·안쪽)일수록 작고 어둡게 — 양쪽 팔이 무대로 모여드는 U자.
+//   · 자리 = 넓은 장면(1382×576) 기준 % — 팀장 셋이 앉은 가운데(가로 28~72%)는 비우고 양쪽 앞에만(팀장·이름을 가리지 않게).
+//     맨 앞줄 = 가장 크고 어둡게(역광), 그 뒤 줄 = 조금 작고 덜 어둡게.
 import { Sprite, pingpong, usePreload } from './draftShowArt'
 
-/** 한 사람: 그림 번호 · 가로 가운데(%) · 바닥 높이(%) · 크기(그림 높이의 %) · 밝기 */
+/** 한 사람: 그림 번호 · 가로 가운데(%) · 바닥(%) · 크기(그림 높이 %) · 밝기 */
 interface Fan { art: number; x: number; bottom: number; h: number; dim: number }
-// 왼쪽 팔 [가로 가운데, 바닥, 크기] — 오른쪽은 가로만 100 − x 로 옮긴다
+// 왼쪽 [가로 가운데, 머리 꼭대기 높이(%), 크기] — 오른쪽은 가로만 100 − x
+//   그림 안에서 머리 꼭대기 = 그림 위에서 31%(40/128) → 바닥 = 머리 높이 − 크기 × 0.69
+const HEAD_AT = 1 - 40 / 128
 const SEATS: [number, number, number][] = [
-  [26.5, 22, 15], [19.5, 24, 15], [12.5, 25, 15],   // 무대 쪽 — 작게
-  [24, 12, 20], [15.5, 13, 20], [7, 15, 20],         // 가운데
-  [19.5, 1, 26], [9, -2, 28],                        // 앞(화면 아래) — 크게
+  [13, 25, 56], [25.5, 19, 50],   // 뒷줄 — 조금 작게
+  [5, 31, 82], [19.5, 27, 80],    // 맨 앞줄 — 크게(화면 아래에서 잘림)
 ]
-const dimOf = (h: number) => (h >= 26 ? 0.95 : h >= 20 ? 0.8 : 0.62)
-// 이웃끼리 같은 사람이 겹치지 않게 그림 번호를 흩어 둔다
-const LEFT_ART = [3, 1, 5, 6, 2, 4, 1, 5]
-const RIGHT_ART = [2, 6, 4, 1, 5, 3, 4, 2]
+const dimOf = (h: number) => (h >= 70 ? 0.42 : 0.62)
+const LEFT_ART = [3, 5, 1, 6]
+const RIGHT_ART = [4, 2, 6, 1]
 function layout(arts: number[], right: boolean): Fan[] {
-  return SEATS.map(([x, bottom, h], n) => ({ art: arts[n], x: right ? 100 - x : x, bottom, h, dim: dimOf(h) }))
+  return SEATS.map(([x, top, h], n) => ({ art: arts[n], x: right ? 100 - x : x, bottom: top - h * HEAD_AT, h, dim: dimOf(h) }))
 }
 const LEFT = layout(LEFT_ART, false)
 const RIGHT = layout(RIGHT_ART, true)
-/** 그림 가로:세로 = 1382:576 — 정사각 그림의 폭(%) = 높이(%) × 이 값 */
+/** 장면 가로:세로 = 1382:576 — 정사각 그림의 폭(%) = 높이(%) × 이 값 */
 const W_PER_H = 576 / 1382
 
 const RISE_F = 4          // 0~3 = 일어나며 팔 올림
@@ -42,7 +43,7 @@ function cheerFrame(d: number, loop: boolean): number {
   return e === 0 ? 7 : e === 1 ? 8 : 0
 }
 
-export default function DraftCrowd({ t, cheerFrom, loop, reduced, ext }: {
+export default function DraftCrowd({ t, cheerFrom, loop, reduced }: {
   /** 무대 시각(ms, 멈춤 동안에도 흐르는 시각) */
   t: number
   /** 이 시각부터 환호(같은 시각 축) — 없으면 가만히 */
@@ -50,16 +51,14 @@ export default function DraftCrowd({ t, cheerFrom, loop, reduced, ext }: {
   /** 추첨이 끝난 뒤 — 환호를 멈추지 않는다 */
   loop: boolean
   reduced: boolean
-  /** 넓은 그림 칸의 자리(부모의 EXT) */
-  ext: React.CSSProperties
-}) {
+  }) {
   usePreload(['fan-1', 'fan-2', 'fan-3', 'fan-4', 'fan-5', 'fan-6'])
   const fans: { f: Fan; side: 'L' | 'R'; idx: number }[] = [
     ...LEFT.map((f, idx) => ({ f, side: 'L' as const, idx })),
     ...RIGHT.map((f, idx) => ({ f, side: 'R' as const, idx: idx + LEFT.length })),
   ]
   return (
-    <div aria-hidden data-crowd className="absolute pointer-events-none" style={{ ...ext, zIndex: 21 }}>
+    <div aria-hidden data-crowd className="absolute pointer-events-none" style={{ inset: 0, zIndex: 40 }}>
       {fans.map(({ f, side, idx }) => {
         const delay = (idx * 137) % 420
         const frame = cheerFrom == null ? 0
@@ -72,7 +71,7 @@ export default function DraftCrowd({ t, cheerFrom, loop, reduced, ext }: {
           <div key={`${side}${idx}`} className="absolute"
             style={{ left: `${f.x}%`, bottom: `${f.bottom}%`, width: `${w}%`, height: `${f.h}%`,
               transform: `translate(-50%, ${bob.toFixed(2)}%)`,
-              filter: `brightness(${f.dim})`, zIndex: Math.round(100 - f.bottom) }}>
+              filter: `brightness(${f.dim})`, zIndex: Math.round(f.h) }}>
             <Sprite src={`fan-${f.art}`} pick={() => frame} />
           </div>
         )
