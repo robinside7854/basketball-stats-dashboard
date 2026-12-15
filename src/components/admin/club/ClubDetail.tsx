@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { ArrowLeft, ExternalLink, Loader2, Save } from 'lucide-react'
+import YoutubeTitleCheck from './YoutubeTitleCheck'
 import { FEATURE_KEYS, FEATURE_LABELS, type ClubFeatures } from '@/lib/club/features'
 
 const WEEKDAYS = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일']
@@ -157,6 +158,11 @@ export default function ClubDetail({ teamId }: { teamId: string }) {
                 </div>
               ))}
               <Link href={`/admin/leagues/new?team_id=${c.id}`} className="inline-flex min-h-11 items-center px-3 rounded-lg bg-[var(--mm-ink)] text-[var(--mm-panel)] text-sm font-semibold">+ 새 시즌</Link>
+              <YoutubeTitleCheck
+                teamId={c.id}
+                leagueIds={d.seasons.filter(s => s.mode !== 'tournament').map(s => s.id)}
+                initial={d.seasons.find(s => s.youtube_channel)?.youtube_channel ?? null}
+              />
             </>
           ) : (
             d.legacy_tournaments.map(t => <p key={t.id} className="text-sm text-[var(--mm-ink)]">{t.year} · {t.name}</p>)

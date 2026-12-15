@@ -10,7 +10,7 @@
 //   통째로 안 붙는다. 그런데 안 붙어도 에러가 안 나고 토스트도 그럴듯해서 아무도 모른다 —
 //   9/12 에 9개 중 3개만 붙은 것을 사람이 재생목록을 세어 보고서야 알았다.
 //   규칙을 손댈 때마다 이 스크립트를 돌린다.
-import { parseQuarterTitle, parseLegacyGameNumber, MAX_LEGACY_GAME_NUMBER, dateSearchKeys, isOtherDateTitle } from '../src/lib/youtube/videoTitle.ts'
+import { parseQuarterTitle, parseLegacyGameNumber, parseSlotTitle, titleShape, MAX_LEGACY_GAME_NUMBER, dateSearchKeys, isOtherDateTitle } from '../src/lib/youtube/videoTitle.ts'
 
 let failed = 0
 function check(name, fn) {
@@ -74,6 +74,18 @@ check('같은 날짜(6자리)는 남긴다', () => eq(isOtherDateTitle('261010 �
 // 검색이 느슨해 앞뒤 날짜 영상이 섞이면 번호형은 엉뚱한 날 슬롯에 붙는다
 check('다른 날짜 영상은 뺀다', () => eq(isOtherDateTitle('20261003 경기 1', '2026-10-10'), true))
 check('날짜 없는 제목은 그대로 둔다', () => eq(isOtherDateTitle('경기 1 하이라이트', '2026-10-10'), false))
+
+// ── 오농 제목(2026-12-15) — `N경기` 숫자가 앞 · `N경기 MQ` = 경기 번호 + 쿼터 ──
+const j = (a) => JSON.stringify(a)
+check('`261208 오농 1경기 4Q` → 1경기 4쿼터', () => j(parseSlotTitle('261208 오농 1경기 4Q')) === j({ gameNum: 1, quarter: 4 }) || j(parseSlotTitle('261208 오농 1경기 4Q')))
+check('`261208 오농 1경기 1Q` → 1경기 1쿼터 (`경기 1` 로 잘못 안 읽음)', () => eq(parseSlotTitle('261208 오농 1경기 1Q')?.gameNum, 1))
+check('`261201 오농 B:C 3경기` → 3경기 · 쿼터 없음', () => j(parseSlotTitle('261201 오농 B:C 3경기')) === j({ gameNum: 3, quarter: null }) || j(parseSlotTitle('261201 오농 B:C 3경기')))
+check('`261201 오농 A:B 3경기` → 번호형 3', () => eq(parseLegacyGameNumber('261201 오농 A:B 3경기'), 3))
+check('NFD `261208 오농 2경기 3Q` 도 읽는다', () => eq(parseSlotTitle('261208 오농 2경기 3Q'.normalize('NFD'))?.quarter, 3))
+check('미라클 `260905 지피티vs빅현욱 1Q` 는 그대로 대진+쿼터', () => eq(titleShape('260905 지피티vs빅현욱 1Q').shape, 'vs_quarter'))
+check('미라클 대진 제목은 경기 번호+쿼터로 안 읽힘', () => eq(parseSlotTitle('260905 지피티vs빅현욱 1Q'), null))
+check('`260919 경기1` 날짜 19 를 경기 번호로 안 읽음', () => eq(parseLegacyGameNumber('260919 경기1'), 1))
+check('`260822 준비팀vs대항팀B 1쿼터` 는 여전히 번호 없음', () => eq(parseSlotTitle('260822 준비팀vs대항팀B 1쿼터'), null))
 
 console.log(failed === 0 ? '\n전부 통과' : `\n실패 ${failed}건`)
 process.exit(failed === 0 ? 0 : 1)

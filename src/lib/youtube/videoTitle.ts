@@ -100,7 +100,15 @@ export const MAX_LEGACY_GAME_NUMBER = 30
 export function parseLegacyGameNumber(rawTitle: string): number | null {
   const title = rawTitle.normalize('NFC')
 
-  const explicit = title.match(/경기\s*(\d+)/)
+  // `1경기` · `3경기` — 숫자가 앞(2026-12-15 오농). ⚠ 날짜 숫자(`260919 경기1` 의 19)를 잡지 않게 앞이 숫자가 아니어야 한다.
+  const front = title.match(/(?<!\d)(\d{1,2})\s*경기/)
+  if (front) {
+    const n = parseInt(front[1], 10)
+    if (n >= 1 && n <= MAX_LEGACY_GAME_NUMBER) return n
+  }
+
+  // `경기1` · `경기 3` — 숫자가 뒤. ⚠ `1경기 4Q` 의 `경기 4` 처럼 뒤 숫자가 쿼터면 경기 번호가 아니다.
+  const explicit = title.match(/경기\s*(\d+)(?!\d|\s*(?:q|쿼터))/i)
   if (explicit) {
     const n = parseInt(explicit[1], 10)
     if (n >= 1 && n <= MAX_LEGACY_GAME_NUMBER) return n
@@ -149,4 +157,31 @@ export function isOtherDateTitle(rawTitle: string, date: string): boolean {
   if (!tokens || tokens.length === 0) return false
   const want = dateSearchKeys(date).short
   return !tokens.some(t => toShortDateKey(t) === want)
+}
+
+/**
+ * 경기 번호 + 쿼터 — `261208 오농 1경기 4Q` → `{ gameNum:1, quarter:4 }` (2026-12-15 오농 제목).
+ *   쿼터 표기가 없으면 quarter = null(경기 영상 한 편 = 번호형 그대로).
+ *   ⚠ 경기 번호가 **글자 `경기` 와 함께 적혀 있을 때만** 쿼터와 함께 읽는다 — 숫자 폴백은 쿼터 번호를 경기 번호로 읽는다(2026-08-22 사고).
+ */
+export function parseSlotTitle(rawTitle: string): { gameNum: number; quarter: number | null } | null {
+  const title = rawTitle.normalize('NFC')
+  const qm = title.match(Q_SUFFIX) ?? title.match(Q_PREFIX)
+  const quarter = qm ? Number(qm[1]) : null
+  if (quarter != null && (quarter < 1 || quarter > 6)) return null
+  if (quarter != null && !/경기/.test(title)) return null
+  const gameNum = parseLegacyGameNumber(title)
+  if (gameNum == null) return null
+  return { gameNum, quarter }
+}
+
+export type TitleShape = 'vs_quarter' | 'slot_quarter' | 'slot' | 'unknown'
+
+/** 제목 한 줄이 어느 규칙으로 읽히는지 — 채널 제목 규칙 자동 분석(CEO 콘솔)용. */
+export function titleShape(rawTitle: string): { shape: TitleShape; gameNum?: number; quarter?: number; teams?: [string, string] } {
+  const vq = parseQuarterTitle(rawTitle)
+  if (vq) return { shape: 'vs_quarter', quarter: vq.quarter, teams: [vq.teamA, vq.teamB] }
+  const st = parseSlotTitle(rawTitle)
+  if (st) return st.quarter != null ? { shape: 'slot_quarter', gameNum: st.gameNum, quarter: st.quarter } : { shape: 'slot', gameNum: st.gameNum }
+  return { shape: 'unknown' }
 }

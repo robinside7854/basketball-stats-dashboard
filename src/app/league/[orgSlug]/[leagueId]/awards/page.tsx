@@ -16,6 +16,8 @@ import { loadIdentityResolver } from '@/lib/stats/teamIdentity'
 import { createClient } from '@/lib/supabase/admin'
 import { getCachedSeasonAwards } from '@/lib/stats/dayBests'
 import { SEASON_MVPS } from '@/lib/stats/seasonMvp'
+import { redirect } from 'next/navigation'
+import { featureOnForLeague } from '@/lib/club/settings'
 import AwardsClient, { type AwardsData } from './AwardsClient'
 
 export default async function AwardsPage({
@@ -28,6 +30,8 @@ export default async function AwardsPage({
   if (await isLeaguePrivateGated(leagueId)) return null
   const { q: wanted } = await searchParams
   const base = `/league/${orgSlug}/${leagueId}`
+  // 동호회 기능 스위치(2026-12-15) — 어워즈를 끈 동호회는 리더보드로
+  if (!(await featureOnForLeague(leagueId, 'awards'))) redirect(`${base}/stats`)
 
   const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
   const { quarters } = await getLeagueQuarters(leagueId)

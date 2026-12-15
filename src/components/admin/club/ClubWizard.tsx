@@ -31,7 +31,8 @@ export default function ClubWizard() {
   const slugOk = /^[a-z][a-z0-9-]{1,29}$/.test(slug)
   const teamNames = teams.map(t => t.trim()).filter(Boolean)
   const norm = (s: string) => s.replace(/\s+/g, '')
-  const adminOk = admins.some(a => a.name.trim()) && admins.every(a => !a.name.trim() || (/^\d{6}$/.test(a.birth6) && roster.rows.some(r => norm(r.name) === norm(a.name))))
+  // 어드민은 나중에 정해도 된다(2026-12-15 — 처음엔 CEO 가 기록하는 동호회)
+  const adminOk = admins.every(a => !a.name.trim() || (/^\d{6}$/.test(a.birth6) && roster.rows.some(r => norm(r.name) === norm(a.name))))
   const canNext = [
     !!name.trim() && slugOk,
     !!template,
@@ -167,6 +168,7 @@ export default function ClubWizard() {
         <div className={box}>
           <p className={label}>어드민</p>
           <p className={hint}>동호회 운영진이에요. 명단에 있는 이름이어야 해요.</p>
+          <p className={hint}>비워 두면 나중에 정해요.</p>
           <p className={hint}>처음 비밀번호는 생년월일 6자리예요.</p>
           {admins.map((a, i) => {
             const inRoster = !a.name.trim() || roster.rows.some(r => norm(r.name) === norm(a.name))
