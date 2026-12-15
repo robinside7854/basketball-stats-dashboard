@@ -15,6 +15,7 @@ import { BasketballLoader } from '@/components/league/BasketballIcons'
 import AccountApprovalPanel from '@/components/league/auth/AccountApprovalPanel'
 import SignupRateCard from '@/components/league/auth/SignupRateCard'
 import InfoTip from '@/components/league/ui/InfoTip'
+import ClubOpsForm from '@/components/league/settings/ClubOpsForm'
 import type { League } from '@/types/league'
 
 type Quarter = { id: string; year: number; quarter: number; is_current: boolean; start_date: string | null; end_date: string | null }
@@ -409,6 +410,13 @@ export default function LeagueSettingsPage() {
         </div>
 
       </div>
+
+      {/* 운영 방식 — 2026-12-15 CEO 콘솔 「운영 설정」에서 옮김(동호회 어드민이 직접 정한다) */}
+      <FoldCard id="settings-ops" what="ops" title="운영 방식"
+        icon={<Shuffle size={16} className="text-[color:var(--mm-yellow-strong)] shrink-0" aria-hidden />}
+        summary={['참가신청 요일·정원', '대진', '인스타그램']}>
+        <ClubOpsForm leagueId={leagueId} headers={leagueHeaders} showWallet={clubFeatures.wallet} />
+      </FoldCard>
 
       {/* 정기 일정 · 고정 대관 — 두 카드·두 저장 버튼이던 것을 하나로(2026-11-09 운영진).
           저장은 두 곳(schedule-settings · default-venue)에 차례로 보낸다.
