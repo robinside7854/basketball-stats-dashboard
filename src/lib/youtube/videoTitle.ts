@@ -164,7 +164,7 @@ export function isOtherDateTitle(rawTitle: string, date: string): boolean {
  *   쿼터 표기가 없으면 quarter = null(경기 영상 한 편 = 번호형 그대로).
  *   ⚠ 경기 번호가 **글자 `경기` 와 함께 적혀 있을 때만** 쿼터와 함께 읽는다 — 숫자 폴백은 쿼터 번호를 경기 번호로 읽는다(2026-08-22 사고).
  */
-export function parseSlotTitle(rawTitle: string): { gameNum: number; quarter: number | null } | null {
+export function parseSlotTitle(rawTitle: string): { gameNum: number; quarter: number | null; pair: [string, string] | null } | null {
   const title = rawTitle.normalize('NFC')
   const qm = title.match(Q_SUFFIX) ?? title.match(Q_PREFIX)
   const quarter = qm ? Number(qm[1]) : null
@@ -172,8 +172,14 @@ export function parseSlotTitle(rawTitle: string): { gameNum: number; quarter: nu
   if (quarter != null && !/경기/.test(title)) return null
   const gameNum = parseLegacyGameNumber(title)
   if (gameNum == null) return null
-  return { gameNum, quarter }
+  // `A:B 3경기` — 쌍점으로 적은 대진(2026-12-15 오농). 이때 경기 번호는 **그 대진 안의 몇 번째**다.
+  const pm = title.match(PAIR_COLON)
+  const pair: [string, string] | null = pm && normalizeName(pm[1]) !== normalizeName(pm[2]) ? [pm[1], pm[2]] : null
+  return { gameNum, quarter, pair }
 }
+
+// 쌍점 대진 `A:B` · `B : C` — 날짜(숫자)·시각(`12:30`)은 대진이 아니다(앞뒤가 숫자만이면 뺀다).
+const PAIR_COLON = /(?:^|\s)([A-Za-z가-힣][A-Za-z가-힣0-9]{0,9})\s*[:：]\s*([A-Za-z가-힣][A-Za-z가-힣0-9]{0,9})(?=\s|$)/
 
 export type TitleShape = 'vs_quarter' | 'slot_quarter' | 'slot' | 'unknown'
 
@@ -182,6 +188,8 @@ export function titleShape(rawTitle: string): { shape: TitleShape; gameNum?: num
   const vq = parseQuarterTitle(rawTitle)
   if (vq) return { shape: 'vs_quarter', quarter: vq.quarter, teams: [vq.teamA, vq.teamB] }
   const st = parseSlotTitle(rawTitle)
-  if (st) return st.quarter != null ? { shape: 'slot_quarter', gameNum: st.gameNum, quarter: st.quarter } : { shape: 'slot', gameNum: st.gameNum }
+  if (st) return st.quarter != null
+    ? { shape: 'slot_quarter', gameNum: st.gameNum, quarter: st.quarter, ...(st.pair ? { teams: st.pair } : {}) }
+    : { shape: 'slot', gameNum: st.gameNum, ...(st.pair ? { teams: st.pair } : {}) }
   return { shape: 'unknown' }
 }

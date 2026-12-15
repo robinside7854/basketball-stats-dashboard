@@ -77,9 +77,10 @@ check('날짜 없는 제목은 그대로 둔다', () => eq(isOtherDateTitle('경
 
 // ── 오농 제목(2026-12-15) — `N경기` 숫자가 앞 · `N경기 MQ` = 경기 번호 + 쿼터 ──
 const j = (a) => JSON.stringify(a)
-check('`261208 오농 1경기 4Q` → 1경기 4쿼터', () => j(parseSlotTitle('261208 오농 1경기 4Q')) === j({ gameNum: 1, quarter: 4 }) || j(parseSlotTitle('261208 오농 1경기 4Q')))
+check('`261208 오농 1경기 4Q` → 1경기 4쿼터', () => j(parseSlotTitle('261208 오농 1경기 4Q')) === j({ gameNum: 1, quarter: 4, pair: null }) || j(parseSlotTitle('261208 오농 1경기 4Q')))
 check('`261208 오농 1경기 1Q` → 1경기 1쿼터 (`경기 1` 로 잘못 안 읽음)', () => eq(parseSlotTitle('261208 오농 1경기 1Q')?.gameNum, 1))
-check('`261201 오농 B:C 3경기` → 3경기 · 쿼터 없음', () => j(parseSlotTitle('261201 오농 B:C 3경기')) === j({ gameNum: 3, quarter: null }) || j(parseSlotTitle('261201 오농 B:C 3경기')))
+check('`261201 오농 B:C 3경기` → 3경기 · 쿼터 없음', () => j(parseSlotTitle('261201 오농 B:C 3경기')) === j({ gameNum: 3, quarter: null, pair: ['B','C'] }) || j(parseSlotTitle('261201 오농 B:C 3경기')))
+check('`261201 오농 A:B 3경기` → 대진 A·B', () => eq(parseSlotTitle('261201 오농 A:B 3경기')?.pair?.join(':'), 'A:B'))
 check('`261201 오농 A:B 3경기` → 번호형 3', () => eq(parseLegacyGameNumber('261201 오농 A:B 3경기'), 3))
 check('NFD `261208 오농 2경기 3Q` 도 읽는다', () => eq(parseSlotTitle('261208 오농 2경기 3Q'.normalize('NFD'))?.quarter, 3))
 check('미라클 `260905 지피티vs빅현욱 1Q` 는 그대로 대진+쿼터', () => eq(titleShape('260905 지피티vs빅현욱 1Q').shape, 'vs_quarter'))

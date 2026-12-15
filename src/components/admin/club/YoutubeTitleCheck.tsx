@@ -35,7 +35,7 @@ function readOf(r: Result['rows'][number]): string {
 
 export default function YoutubeTitleCheck({ teamId, leagueIds, initial }: { teamId: string; leagueIds: string[]; initial: string | null }) {
   const [channel, setChannel] = useState(initial ?? '')
-  const [busy, setBusy] = useState<'check' | 'save' | null>(null)
+  const [busy, setBusy] = useState<'check' | 'save' | 'sync' | null>(null)
   const [res, setRes] = useState<Result | null>(null)
 
   async function check() {
@@ -46,6 +46,17 @@ export default function YoutubeTitleCheck({ teamId, leagueIds, initial }: { team
       const j = await r.json()
       if (!r.ok) toast.error(j.error ?? '분석 실패')
       else setRes(j)
+    } catch { toast.error('연결이 끊겼어요') }
+    setBusy(null)
+  }
+
+  async function syncNow() {
+    setBusy('sync')
+    try {
+      const r = await fetch(`/api/admin/clubs/${teamId}/video-schedule`, { method: 'POST' })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) toast.error(j.error ?? '실패했어요')
+      else toast.success(`일정 ${j.added}개 날짜 추가 · 영상 붙인 날짜 ${j.synced}개`)
     } catch { toast.error('연결이 끊겼어요') }
     setBusy(null)
   }
@@ -81,8 +92,11 @@ export default function YoutubeTitleCheck({ teamId, leagueIds, initial }: { team
         <button onClick={save} disabled={busy !== null || !channel.trim() || leagueIds.length === 0} className="inline-flex items-center gap-1 min-h-11 px-4 rounded-lg bg-[var(--mm-yellow)] text-[var(--mm-black)] text-sm font-bold disabled:opacity-50">
           {busy === 'save' && <Loader2 size={16} className="animate-spin" aria-hidden />} 이 채널로 연결
         </button>
+        <button onClick={syncNow} disabled={busy !== null || !initial} className="inline-flex items-center gap-1 min-h-11 px-4 rounded-lg border border-[var(--mm-border)] text-sm font-bold disabled:opacity-50">
+          {busy === 'sync' && <Loader2 size={16} className="animate-spin" aria-hidden />} 지금 영상 연동
+        </button>
       </div>
-      <p className="text-xs text-[var(--mm-muted)] break-keep">제목 규칙은 따로 정하지 않아요. 날짜마다 제목을 보고 저절로 골라요.</p>
+      <p className="text-xs text-[var(--mm-muted)] break-keep">제목 규칙은 따로 정하지 않아요. 날짜마다 제목을 보고 저절로 골라요. 매일 밤 저절로 연동돼요 · 바로 하려면 「지금 영상 연동」.</p>
 
       {res && (
         <div className="space-y-2">
