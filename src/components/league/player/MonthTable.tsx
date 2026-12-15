@@ -94,8 +94,8 @@ export default function MonthTable({ rows, periodLabel }: { rows: MonthRow[]; pe
           </tbody>
         </table>
       </div>
-      <p className="text-xs mt-2" style={{ color: 'var(--mm-muted)' }}>
-        「–」 = 시도가 적어 성공률을 매기지 않음 (하루 평균 야투 {MIN_ATTEMPTS_PER_DAY.fg} · 3점 {MIN_ATTEMPTS_PER_DAY.fg3}개 미만)
+      <p className="text-xs mt-2 break-keep" style={{ color: 'var(--mm-muted)' }}>
+        「–」 시도 부족 · 하루 야투 {MIN_ATTEMPTS_PER_DAY.fg}개 · 3점 {MIN_ATTEMPTS_PER_DAY.fg3}개 미만
       </p>
     </div>
   )

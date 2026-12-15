@@ -59,23 +59,17 @@ export default function QuarterTrend({ rows }: { rows: QuarterTableRow[] }) {
       {withV.length >= 2 ? (
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={`${m.label} 분기별 흐름`}>
           <polyline points={line} fill="none" stroke="var(--mm-yellow-strong)" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
-          {pts.map((p, i) => {
-            const pv = i > 0 ? pts[i - 1].v : null
-            const d = p.v != null && pv != null ? p.v - pv : null
-            return (
-              <g key={p.label}>
-                {p.v != null && <>
-                  <circle cx={x(i)} cy={y(p.v)} r={best?.i === i ? 6 : 4.5} fill={best?.i === i ? 'var(--mm-yellow)' : 'var(--mm-panel)'} stroke="var(--mm-yellow-strong)" strokeWidth={2} />
-                  <text x={x(i)} y={y(p.v) - 11} textAnchor="middle" fontSize={12} fontWeight={800} fill="var(--mm-ink)">{fmt(p.v, m.pct)}</text>
-                </>}
-                <text x={x(i)} y={H - 18} textAnchor="middle" fontSize={11} fontWeight={700} fill="var(--mm-ink-soft)">{p.label}</text>
-                <text x={x(i)} y={H - 5} textAnchor="middle" fontSize={10} fontWeight={700}
-                  fill={d == null || Math.abs(d) < 0.05 ? 'var(--mm-muted)' : d > 0 ? 'var(--mm-positive)' : 'var(--mm-negative)'}>
-                  {d == null ? `${p.gp}일` : Math.abs(d) < 0.05 ? '–' : `${d > 0 ? '▲' : '▼'}${fmt(Math.abs(d), m.pct)}`}
-                </text>
-              </g>
-            )
-          })}
+          {pts.map((p, i) => (
+            <g key={p.label}>
+              {p.v != null && <>
+                <circle cx={x(i)} cy={y(p.v)} r={best?.i === i ? 6 : 4.5} fill={best?.i === i ? 'var(--mm-yellow)' : 'var(--mm-panel)'} stroke="var(--mm-yellow-strong)" strokeWidth={2} />
+                <text x={x(i)} y={y(p.v) - 11} textAnchor="middle" fontSize={12} fontWeight={800} fill="var(--mm-ink)">{fmt(p.v, m.pct)}</text>
+              </>}
+              <text x={x(i)} y={H - 18} textAnchor="middle" fontSize={11} fontWeight={700} fill="var(--mm-ink-soft)">{p.label}</text>
+              {/* 분기 아래 = 그 분기 출전일(2026-12-15 운영진 — 앞 분기 대비 ▲▼ 대신. 변화는 위 「지난 분기보다」 칸) */}
+              <text x={x(i)} y={H - 5} textAnchor="middle" fontSize={10} fontWeight={700} fill="var(--mm-muted)">{p.gp}일</text>
+            </g>
+          ))}
         </svg>
       ) : (
         <p className="text-sm py-4 text-center break-keep" style={{ color: 'var(--mm-muted)' }}>

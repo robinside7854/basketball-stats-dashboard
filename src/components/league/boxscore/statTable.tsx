@@ -232,7 +232,8 @@ export function RankBadge({ rank }: { rank: number }) {
 
 /** 리바 아래 「공 x · 수 y」 한 줄 */
 export function RebSplit({ r }: { r: TotalLine }) {
-  return <span className="block text-[12px] font-semibold tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>공 {r.oreb ?? 0} · 수 {r.dreb ?? 0}</span>
+  // 두 덩어리(2026-12-15) — PC 1024 표 리바 칸보다 「공 14 · 수 31」이 넓어 옆 칸으로 넘쳤다. 좁으면 「· 수」만 아랫줄로
+  return <span className="block text-[12px] font-semibold tabular-nums" style={{ color: 'var(--mm-muted)' }}><span className="whitespace-nowrap">공 {r.oreb ?? 0}</span>{' '}<span className="whitespace-nowrap">· 수 {r.dreb ?? 0}</span></span>
 }
 
 /** 턴오버 종류 한 줄(2026-12-12 운영진) — 「턴오버」 값을 누르면 펼친다. 0개 종류는 숨기고, 종류 없이 기록된 것은 「종류 없음」 */
