@@ -326,12 +326,13 @@ export default function DraftLotteryShow({
   //   인물·현수막 좌표는 가운데 4:3 칸(768×576) 그대로. 폰·세로 화면은 종전 4:3.
   const wide = useSyncExternalStore(subscribeWide, readWide, () => false)
   // 넓은 화면은 위아래 남는 여백을 조금 줄여 무대 폭을 지킨다(아래 관중 띠만큼 장면이 높아졌다)
-  const stageGap = wide ? stageGap0 - 36 : stageGap0
+  // 넓은 화면은 단추·남은 시간 막대를 관중 위에 띄운다(2026-12-15 운영진 6차 — 아래 검은 띠를 없애고 관중을 더 보이게) → 위 여백만 남김
+  const stageGap = wide ? 16 : stageGap0
   // 넓은 화면 = 무대 그림(1382×576)을 위로 올리고 아래에 관중 띠를 덧댄다(2026-12-15 운영진 — 가운데 관중 자리)
-  // 관중 띠 높이 = 화면 높이에 맞춤(2026-12-15 운영진 5차 — 위로 붙이니 아래가 검게 남았다) · 단추 자리(150px)는 늘 남겨 단계마다 띠가 들썩이지 않게
+  // 관중 띠 높이 = 화면 높이에 맞춤(2026-12-15 운영진 5차 — 위로 붙이니 아래가 검게 남았다) · 6차부터 단추는 관중 위에 띄우므로 위 여백(16px)만 뺀다
   const size = useSyncExternalStore(subscribeSize, readSize, () => '0x0')
   const [vw, vh] = size.split('x').map(Number)
-  const strip = crowdStripFor(vw - (chatSide ? 340 : 0), vh - 150)
+  const strip = crowdStripFor(vw - (chatSide ? 340 : 0), vh - 16)
   const ratio = wide ? `1382 / ${576 + strip}` : '4 / 3'
   const artFrac = wide ? 576 / (576 + strip) : 1
   const INNER = { top: 0, height: `${artFrac * 100}%`, left: `${(307 / 1382) * 100}%`, width: `${(768 / 1382) * 100}%` } as const
@@ -385,7 +386,7 @@ export default function DraftLotteryShow({
       {(
         <div data-cheer-stage="show" className={`relative flex-1 min-h-0 flex flex-col ${wide ? 'justify-start' : 'justify-center'} mx-auto w-full max-w-4xl lg:max-w-none overflow-hidden`}>
           {/* 폰은 장면을 1.3배로 키워 가운데(팀장·총무)를 크게 — 양 끝 관중만 조금 잘린다 */}
-          <div className="w-[130%] -ml-[15%] sm:w-full sm:ml-0">
+          <div className="relative w-[130%] -ml-[15%] sm:w-full sm:ml-0">
           {/* ── 한 장면 — 드래프트 스튜디오 배경 위에 총무 · 팀장 · 관중 ──
               배경 384×288(4:3) 기준 좌표: 무대 바닥 y≈0.66 · 단상 x≈0.50 · 앞쪽 빈 바닥 y≈0.95 */}
           <div className={`relative w-full mx-auto overflow-hidden ${wide ? '' : 'rounded-2xl'}`}
@@ -587,7 +588,7 @@ export default function DraftLotteryShow({
           {/* 「추첨 시작」(안내 끝) · 「N픽 추첨」(2픽부터, 2026-12-06 운영진) — 총무만 누른다 · 다른 사람은 기다림 안내
               나레이션이 나오는 동안은 잠근다(누르면 다음 멘트가 줄 서서 밀렸다) */}
           {(paused || roundPaused) && (
-            <div className="relative z-50 mt-1 flex justify-center px-4 pointer-events-none">
+            <div className={`${wide ? 'absolute inset-x-0 bottom-[5%]' : 'relative mt-1'} z-50 flex justify-center px-4 pointer-events-none`}>
               {canStart && (paused ? onDraw : onDrawNext) ? (
                 <button type="button" disabled={drawing || speaking}
                   onClick={e => {
@@ -612,7 +613,7 @@ export default function DraftLotteryShow({
           </div>
 
           {phase === 'list' && (
-            <div className="dls-pop mx-auto mt-1 w-full max-w-xl px-3">
+            <div className={`dls-pop mx-auto w-full max-w-xl px-3 ${wide ? 'absolute inset-x-0 bottom-3 z-50' : 'mt-1'}`}>
               {/* 남은 시간 막대 — 다 줄면 지명 화면으로 저절로 넘어간다 · 추첨 끝난 뒤 「다시 하기」는 뺐다(2026-12-06 운영진 — 헷갈린다) */}
               <div className="mt-2 h-2 rounded-full bg-[#ffffff26] overflow-hidden" aria-hidden>
                 <div className="h-full w-full rounded-full bg-[#fbbf24] origin-left" style={{ animation: `dlsDrain ${AUTO_CLOSE_MS}ms linear forwards` }} />

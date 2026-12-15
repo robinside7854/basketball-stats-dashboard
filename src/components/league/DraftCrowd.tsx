@@ -75,8 +75,6 @@ export default function DraftCrowd({ t, cheerFrom, loop, reduced, strip }: {
           </div>
         )
       })}
-      {/* 그림 아래 끝이 칼같이 잘려 보이지 않게 — 맨 아래를 화면 바탕색으로 흐리게 */}
-      <div className="absolute inset-x-0 bottom-0" style={{ height: '9%', zIndex: 2, background: 'linear-gradient(to bottom, #05060a00, #05060a)' }} />
     </div>
   )
 }
