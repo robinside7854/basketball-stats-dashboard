@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const t = await resolveDraftShortLink(token, quarter).catch(() => null)
   if (!t) return { title: '온볼 드래프트' }
   const title = `${t.quarterName} 드래프트 초대`
-  const description = '팀장·운영진은 로그인하면 자기 자리로 들어가요.'
+  const description = '온볼 드래프트 생중계'
   return { title, description, openGraph: { title, description }, twitter: { card: 'summary_large_image', title, description }, robots: { index: false } }
 }
 
