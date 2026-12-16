@@ -47,7 +47,9 @@ export default async function Image({ params }: { params: Promise<{ token: strin
     logoRel && logoRel.startsWith('/') ? dataUri(logoRel, 'image/png') : Promise.resolve(null),
   ])
   const qName = t.quarterName
-  const font = await loadKoreanFont(glyphSet(qName, 'DRAFT', INVITE), 900)
+  // 「MIRACLE DRAFT」 — 동호회 주소 이름(org_slug)을 대문자로(2026-12-16 운영진 3차 · 로고와 같은 이름이라 운영진이 넣기로 함)
+  const title = `${(t.orgSlug || '').toUpperCase()} DRAFT`.trim()
+  const font = await loadKoreanFont(glyphSet(qName, title, INVITE, 'LIVE'), 900)
   return new ImageResponse(
     (
       <div style={{ width: '100%', height: '100%', display: 'flex', position: 'relative', background: '#0b1220', fontFamily: 'NotoKR' }}>
@@ -56,10 +58,14 @@ export default async function Image({ params }: { params: Promise<{ token: strin
         <div style={{ position: 'absolute', inset: 0, display: 'flex', background: 'linear-gradient(90deg, rgba(8,12,22,0.94) 0%, rgba(8,12,22,0.82) 42%, rgba(8,12,22,0.25) 75%, rgba(8,12,22,0.15) 100%)' }} />
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 10, display: 'flex', background: '#F5C95C' }} />
         <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '0 80px', width: 760 }}>
-          <div style={{ display: 'flex' }}><LiveMark /></div>
-          <div style={{ display: 'flex', fontSize: 40, letterSpacing: 14, color: '#F5C95C', fontWeight: 900, marginTop: 44 }}>{INVITE}</div>
-          <div style={{ display: 'flex', fontSize: 184, lineHeight: 1, fontWeight: 900, color: '#ffffff', letterSpacing: -4, marginTop: 14 }}>{qName}</div>
-          <div style={{ display: 'flex', fontSize: 100, lineHeight: 1, fontWeight: 900, color: '#F5C95C', letterSpacing: 8, marginTop: 6 }}>DRAFT</div>
+          <div style={{ display: 'flex', alignItems: 'center' }}>
+            <LiveMark />
+            <span style={{ fontSize: 40, fontWeight: 900, color: '#E5484D', letterSpacing: 6, marginLeft: 18 }}>LIVE</span>
+          </div>
+          {/* 글자 세 줄 = 위아래 같은 크기·같은 자간(INVITATION · 이름 DRAFT)으로 가운데 큰 분기 이름을 감싼다 — 줄 사이 간격도 같게 */}
+          <div style={{ display: 'flex', fontSize: 56, lineHeight: 1, letterSpacing: 4, color: '#F5C95C', fontWeight: 900, marginTop: 52 }}>{INVITE}</div>
+          <div style={{ display: 'flex', fontSize: 184, lineHeight: 1, fontWeight: 900, color: '#ffffff', letterSpacing: 0, marginTop: 22, marginLeft: -6 }}>{qName}</div>
+          <div style={{ display: 'flex', fontSize: 56, lineHeight: 1, letterSpacing: 4, color: '#F5C95C', fontWeight: 900, marginTop: 22 }}>{title}</div>
         </div>
         {logo && (
           <div style={{ position: 'absolute', right: 90, top: 145, width: 340, height: 340, borderRadius: 170, background: 'rgba(255,255,255,0.92)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '8px solid #F5C95C' }}>
