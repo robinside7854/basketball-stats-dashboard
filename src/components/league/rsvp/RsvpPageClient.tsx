@@ -170,14 +170,14 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
                 <BoxHead title="대신 「참」 넣기" note="비정규만 · 정규는 팀 카드의 V/X" />
                 {/* 고르기 상자 대신 이름 칩(2026-12-08 운영진 「드롭다운 지양」) — 고른 뒤 아래 단추 */}
                 <div className="mt-2 space-y-2">
-                  {/* 후보 = 답 안 한 비정규 + 「불」로 바뀐 비정규(운영진 취소·본인 불 — 다시 참으로 되돌릴 수 있게, 2026-12-16 운영진) */}
+                  {/* 후보 = 답 안 한 비정규 + 「불」로 바뀐 비정규(운영진 취소·본인 불 — 다시 참으로 되돌릴 수 있게 · 표시는 이름만, 2026-12-16 운영진) */}
                   {(() => { const cands = [
-                      ...(data.unanswered ?? []).filter(u => u.kind === 'non_regular').map(u => ({ player_id: u.player_id, name: u.name, no: false })),
-                      ...entries.filter(e => e.kind === 'non_regular' && e.answer === 'no').map(e => ({ player_id: e.player_id, name: e.name, no: true })),
+                      ...(data.unanswered ?? []).filter(u => u.kind === 'non_regular').map(u => ({ player_id: u.player_id, name: u.name })),
+                      ...entries.filter(e => e.kind === 'non_regular' && e.answer === 'no').map(e => ({ player_id: e.player_id, name: e.name })),
                     ].sort((a, b) => a.name.localeCompare(b.name, 'ko')); return cands.length === 0
                     ? <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>넣을 비정규가 없어요</p>
                     : <NamePicker ariaLabel="참으로 넣을 사람" allowClear value={addPid} onChange={setAddPid}
-                        items={cands.map(u => ({ key: u.player_id, label: u.no ? `${u.name} · 불참` : u.name }))} /> })()}
+                        items={cands.map(u => ({ key: u.player_id, label: u.name }))} /> })()}
                   <button type="button" disabled={!addPid || busy === 'add'}
                     onClick={async () => { await act({ action: 'set_answer', playerId: addPid, answer: 'yes' }, 'add', '참으로 넣었어요 — 대기명단에서 팀에 끌어다 놓으세요'); setAddPid('') }}
                     className="mm-press min-h-11 px-4 text-sm font-black disabled:opacity-50" style={{ background: 'var(--mm-ink)', color: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-ctl)' }}>참으로 넣기</button>
