@@ -7,9 +7,10 @@
 //
 // ⚠ 구형 User-Agent 로 요청하는 이유: Google Fonts 는 최신 UA 에게 woff2 를 주는데
 //   satori 는 woff2 를 못 읽는다. 구형 UA 로 요청해야 truetype/opentype 을 받는다.
-export async function loadKoreanFont(text: string, weight: number): Promise<ArrayBuffer | null> {
+// family = Google Fonts 이름(띄어쓰기는 +). 기본 Noto Sans KR — 드래프트 초대 카드의 분기 이름만 Inter(2026-12-16 운영진, Q 꼬리가 짧다).
+export async function loadKoreanFont(text: string, weight: number, family = 'Noto+Sans+KR'): Promise<ArrayBuffer | null> {
   try {
-    const url = `https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@${weight}&text=${encodeURIComponent(text)}`
+    const url = `https://fonts.googleapis.com/css2?family=${family}:wght@${weight}&text=${encodeURIComponent(text)}`
     const cssRes = await fetch(url, {
       headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 6.1; rv:1.9)' },
     })
