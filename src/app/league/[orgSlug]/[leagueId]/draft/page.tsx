@@ -165,7 +165,7 @@ export default function LeagueDraftPage() {
                 onSessionChanged={loadDraft}
                 editLocked={!!draftStatus && draftStatus !== 'setup' && draftStatus !== 'completed'}
                 ops={draftId && draftStatus !== 'completed' ? (
-                  <DraftOpsPanel key={`${qid}:${draftId}:${draftStatus}`} leagueId={leagueId} quarterId={qid} teams={teams} authHeaders={leagueHeaders} />
+                  <DraftOpsPanel key={`${qid}:${draftId}:${draftStatus}`} leagueId={leagueId} quarterId={qid} teams={teams} authHeaders={leagueHeaders} orgSlug={orgSlug} quarterName={(() => { const q = quarters.find(x => x.id === qid) as (Quarter & { name?: string | null }) | undefined; return q ? (q.name || `${String(q.year).slice(2)}.${q.quarter}Q`) : null })()} />
                 ) : undefined}
               />
               {/* 선수 별명 — 드래프트 지명 카드에만 쓰여 명단 편집에서 옮겼다(2026-12-08 운영진) */}

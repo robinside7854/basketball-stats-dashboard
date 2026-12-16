@@ -3,12 +3,15 @@
 import { useState, useEffect, useCallback } from 'react'
 import { toast } from 'sonner'
 import { PickSecondsCard, SessionSettingsCard } from '@/app/draft/[token]/DraftPortalClient'
+import { draftShortPath } from '@/lib/draft/shortLinkPath'
 
 interface Team { id: string; name: string }
 interface DraftRow { id: string; status: string; voice_on?: boolean; chat_on?: boolean; observer_on?: boolean; lottery_odds: Record<string, number> | null; pick_seconds?: number }
 
-export default function DraftOpsPanel({ leagueId, quarterId, teams, authHeaders }: {
+export default function DraftOpsPanel({ leagueId, quarterId, teams, authHeaders, orgSlug, quarterName }: {
   leagueId: string; quarterId: string; teams: Team[]; authHeaders: Record<string, string>
+  /** 짧은 초대 링크(/draft/<동호회>/<분기>, 2026-12-16 운영진) — 없으면 옛 주소 */
+  orgSlug?: string; quarterName?: string | null
 }) {
   const [draft, setDraft] = useState<DraftRow | null>(null)
   const load = useCallback(async () => {
@@ -42,7 +45,9 @@ export default function DraftOpsPanel({ leagueId, quarterId, teams, authHeaders 
         <p className="text-sm text-[var(--mm-ink-soft)] break-keep">팀장·운영진은 로그인하면 자기 자리로.</p>
         <p className="text-sm text-[var(--mm-ink-soft)] break-keep">{draft.observer_on ? '참관인도 같은 링크로 관람.' : '참관인 입장은 아래에서 켜요.'}</p>
         <button type="button" onClick={() => {
-          const url = `${window.location.origin}${window.location.pathname}?q=${quarterId}`
+          const url = orgSlug && quarterName
+            ? `${window.location.origin}${draftShortPath(orgSlug, quarterName)}`
+            : `${window.location.origin}${window.location.pathname}?q=${quarterId}`
           void navigator.clipboard.writeText(url).then(() => toast.success('링크 복사됨'), () => toast.error('복사 실패 · ' + url))
         }} className="w-full min-h-11 px-3 rounded-[var(--mm-radius-ctl)] text-sm font-bold bg-[var(--mm-yellow)] text-[var(--mm-black)] cursor-pointer whitespace-nowrap">드래프트 링크 복사</button>
       </div>
