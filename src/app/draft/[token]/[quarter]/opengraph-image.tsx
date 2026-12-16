@@ -64,8 +64,8 @@ export default async function Image({ params }: { params: Promise<{ token: strin
           </div>
           {/* 글자 세 줄 = 위아래 같은 크기·같은 자간(INVITATION · 이름 DRAFT)으로 가운데 큰 분기 이름을 감싼다 — 줄 사이 간격도 같게 */}
           <div style={{ display: 'flex', fontSize: 56, lineHeight: 1, letterSpacing: 4, color: '#F5C95C', fontWeight: 900, marginTop: 52 }}>{INVITE}</div>
-          <div style={{ display: 'flex', fontSize: 184, lineHeight: 1, fontWeight: 900, color: '#ffffff', letterSpacing: 0, marginTop: 22, marginLeft: -6 }}>{qName}</div>
-          <div style={{ display: 'flex', fontSize: 56, lineHeight: 1, letterSpacing: 4, color: '#F5C95C', fontWeight: 900, marginTop: 22 }}>{title}</div>
+          <div style={{ display: 'flex', fontSize: 184, lineHeight: 1, fontWeight: 900, color: '#ffffff', letterSpacing: 0, marginTop: 12, marginLeft: -6 }}>{qName}</div>
+          <div style={{ display: 'flex', fontSize: 56, lineHeight: 1, letterSpacing: 4, color: '#F5C95C', fontWeight: 900, marginTop: 32 }}>{title}</div>
         </div>
         {logo && (
           <div style={{ position: 'absolute', right: 90, top: 145, width: 340, height: 340, borderRadius: 170, background: 'rgba(255,255,255,0.92)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '8px solid #F5C95C' }}>
