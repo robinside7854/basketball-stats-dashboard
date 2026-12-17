@@ -1,7 +1,7 @@
 'use client'
 // 팀별 픽 사이드바(2026-12-13 운영진) — 채팅을 끈 세션에서 PC(lg↑) 오른쪽에 붙는다.
 //   팀마다(지명 순서) 팀장 · 뽑은 선수(라운드 순) · 남은 자리 수. 폰은 그리지 않는다(아래 「기록표로 보기」가 맡는다).
-import { draftRounds } from '@/lib/draft/rounds'
+import { draftRounds, teamSlotCounts } from '@/lib/draft/rounds'
 import { Crown } from 'lucide-react'
 import { positionShortOf } from '@/lib/league/positionGroup'
 import { DRAFT_TEAM_FONT } from '@/lib/league/teamShortName'
@@ -29,7 +29,9 @@ export default function DraftTeamSidebar({ teams, draftOrder, picks, poolSize, l
   const pool = poolSize ?? picks.length
   // 팀당 자리 = 풀 ÷ 팀 내림 — 남은 한 명은 직전 픽과 함께 붙으므로 빈 자리로 두지 않는다(2026-12-13)
   const base = draftRounds(pool, n)
-  const slotsOf = (_i: number) => base
+  // 팀마다 실제로 뽑게 될 인원(마지막 라운드가 일부 팀만이면 그 팀만 한 칸 더, 2026-12-17)
+  const exact = teamSlotCounts(pool, draftOrder ?? [], 'snake')
+  const slotsOf = (i: number) => exact[ordered[i]?.id] ?? base
 
   return (
     <aside aria-label="팀별 픽"

@@ -10,7 +10,6 @@ import { createClient } from '@/lib/supabase/admin'
 import { lookupDraftCode } from '@/lib/leagueDraftAuth'
 import { canEditLeague } from '@/lib/auth/leagueAdmin'
 import { newPickDeadline } from '@/lib/draftTimer'
-import { sweepIfDecided } from '@/lib/draft/autoPick'
 import { revealFloorMs } from '@/lib/draft/revealFloor'
 
 // 공개 연출 길이는 lib/draft/revealFloor.ts 하나(지명 라우트도 같은 시각 전에는 지명을 받지 않는다, 2026-12-17)
@@ -54,14 +53,6 @@ export async function POST(
     .limit(1)
     .maybeSingle()
   startMs = Math.max(startMs, revealFloorMs(last as { picked_at: string; round_number: number } | null, d.current_round, d.started_at))
-  // 남은 선수가 모두 한 팀으로 가게 됐으면(또는 팀 수보다 적게 남았으면) 시계 대신 바로 붙여 끝낸다.
-  // 직전 카드 공개가 끝난 뒤에만(2026-12-13 운영진 — 14번 카드가 닫힌 게 확정된 다음 15·16번).
-  // 카드를 일찍 닫은 기기가 먼저 불렀으면 공개 시간이 다 찰 때까지 기다린다.
-  if (last) {
-    const wait = Math.min(8_000, startMs - Date.now())
-    if (wait > 0) await new Promise(r => setTimeout(r, wait))
-    if (await sweepIfDecided(supabase, d)) return NextResponse.json({ ok: true, swept: true })
-  }
   const deadline = newPickDeadline(startMs, d.pick_seconds)
   const { data: rows, error } = await supabase
     .from('league_drafts')

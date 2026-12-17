@@ -28,8 +28,9 @@ export default function DraftDeskBoard({ teams, picks, poolSize, currentTeamId, 
   for (const p of picks) (byTeam[p.team_id] ||= []).push(p)
   for (const k of Object.keys(byTeam)) byTeam[k].sort((a, b) => a.pick_number - b.pick_number)
   const baseRounds = draftRounds(poolSize ?? picks.length, teams.length)
-  const rounds = Math.max(baseRounds, ...Object.values(byTeam).map(l => l.length))
   const curRow = currentTeamId ? (byTeam[currentTeamId]?.length ?? 0) : -1
+  // 팀 수보다 적게 남은 마지막 라운드(16명 · 3팀의 6R)도 팀장이 직접 뽑는다(2026-12-17 — 자동 붙임 폐지) — 그 줄은 지명 중·뽑힌 칸만 그린다
+  const rounds = Math.max(baseRounds, ...Object.values(byTeam).map(l => l.length), !completed && curRow >= 0 ? curRow + 1 : 0)
   const latest = picks.reduce((m, p) => Math.max(m, p.pick_number), 0)
   const cols = ['2.25rem', ...teams.flatMap((_, i) => i === 0 ? ['minmax(0, 1fr)'] : ['12px', 'minmax(0, 1fr)'])].join(' ')
 
@@ -59,11 +60,12 @@ export default function DraftDeskBoard({ teams, picks, poolSize, currentTeamId, 
         {Array.from({ length: rounds }).map((_, r) => {
           const reverse = snake && r % 2 === 1
           const extra = r >= baseRounds
-          const rowLive = !completed && r === curRow && !extra
+          const rowLive = !completed && r === curRow
+          const showRow = !extra || rowLive || teams.some(t => (byTeam[t.id] ?? [])[r])
           return (
             <Fragment key={r}>
               <div className={`flex items-center justify-center text-sm font-black whitespace-nowrap ${rowLive ? 'text-[#ffd23f]' : 'text-[#a3866a]'}`}>
-                {!hideOrder && !extra && `${r + 1}R`}
+                {!hideOrder && showRow && `${r + 1}R`}
               </div>
               {teams.map((tm, i) => {
                 const p = (byTeam[tm.id] ?? [])[r]
@@ -73,7 +75,7 @@ export default function DraftDeskBoard({ teams, picks, poolSize, currentTeamId, 
                   <Fragment key={tm.id}>
                     {i > 0 && (
                       <div aria-hidden className={`flex items-center justify-center ${rowLive ? 'text-[#ffd23f]' : 'text-[#8a6a4a]'}`}>
-                        {!hideOrder && !extra && (reverse ? <ChevronLeft size={14} strokeWidth={3} /> : <ChevronRight size={14} strokeWidth={3} />)}
+                        {!hideOrder && showRow && (reverse ? <ChevronLeft size={14} strokeWidth={3} /> : <ChevronRight size={14} strokeWidth={3} />)}
                       </div>
                     )}
                     {p ? (
@@ -84,7 +86,7 @@ export default function DraftDeskBoard({ teams, picks, poolSize, currentTeamId, 
                           <span className="block text-xs xl:text-sm font-bold whitespace-nowrap opacity-75">{positionShortOf(p.player_position) || '—'}</span>
                         </span>
                       </div>
-                    ) : extra ? <div aria-hidden /> : (
+                    ) : extra && !next ? <div aria-hidden /> : (
                       <div className={`flex items-center justify-center rounded-md border border-dashed text-sm font-bold whitespace-nowrap ${next ? 'border-[#ffd23f] text-[#ffd23f] motion-safe:animate-pulse' : 'border-[#7a5a3a] text-[#a3866a]'}`}>
                         {next ? '지명 중' : ''}
                       </div>

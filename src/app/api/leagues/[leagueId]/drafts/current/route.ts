@@ -18,7 +18,7 @@ import { createClient } from '@/lib/supabase/admin'
 import { draftViewAccess, draftViewDenied } from '@/lib/draft/viewGuard'
 import { resolveTeamId } from '@/lib/league/teamScope'
 import { newPickDeadline } from '@/lib/draftTimer'
-import { graceOver, runAutoPick, isSweepPick, sweepIfDecided } from '@/lib/draft/autoPick'
+import { graceOver, runAutoPick, isSweepPick } from '@/lib/draft/autoPick'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 /** 마감이 비어 있는 채로 이만큼 지나면 서버가 대신 시계를 건다(공개 연출 최장 13.5초 + 여유) */
@@ -67,8 +67,6 @@ async function maintain(sb: SupabaseClient, leagueId: string, d: DraftRow): Prom
     const lastAt = ((last ?? [])[0] as { picked_at?: string } | undefined)?.picked_at ?? d.started_at
     const baseMs = lastAt ? new Date(lastAt).getTime() : NaN
     if (!Number.isFinite(baseMs) || Date.now() - baseMs <= STALL_GUARD_MS) return false
-    // 남은 선수 자동 붙임 안전망 — 화면이 start-clock 을 못 불렀을 때(2026-12-13)
-    if (await sweepIfDecided(sb, d)) return true
     const { data: bumped } = await sb.from('league_drafts')
       .update({ pick_deadline: newPickDeadline(Date.now(), d.pick_seconds) })
       .eq('id', d.id).eq('status', 'in_progress').is('pick_deadline', null)

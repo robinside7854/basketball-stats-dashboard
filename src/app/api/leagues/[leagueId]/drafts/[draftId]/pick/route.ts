@@ -181,7 +181,7 @@ export async function POST(
   }
   const newTotalPicks = pickNumber
 
-  // 풀의 모든 선수가 픽되면 자동 완료. 남은 선수 자동 붙임은 이 카드 공개가 끝난 뒤 start-clock 이 한다(sweepIfDecided, 2026-12-13 운영진)
+  // 풀의 모든 선수가 픽되면 자동 완료. 마지막 한 명까지 팀장이 직접 뽑는다(자동 붙임 폐지, 2026-12-17 운영진)
   const { data: poolRows } = await supabase.from('league_draft_pool').select('league_player_id').eq('draft_id', draftId)
   const poolCount = (poolRows ?? []).length
   const lastPick = newTotalPicks
@@ -210,7 +210,8 @@ export async function POST(
     .select()
     .maybeSingle()
   if (updErr || !updated) {
-    await supabase.from('league_draft_picks').delete().eq('draft_id', draftId).gte('pick_number', pickNumber)
+    // 방금 넣은 내 픽 한 줄만 지운다 — 다른 지명을 함께 지우지 않게(2026-12-17)
+    await supabase.from('league_draft_picks').delete().eq('draft_id', draftId).eq('pick_number', pickNumber).eq('league_player_id', body.league_player_id)
     return NextResponse.json({ error: updErr ? updErr.message : '동시 픽 충돌 — 다시 시도하세요' }, { status: updErr ? 500 : 409 })
   }
 

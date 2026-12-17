@@ -24,7 +24,7 @@ import DraftPickReveal, { type PickRevealData, type DraftPlayerBrief, FIRST_PICK
 import { leaderArt } from '@/components/league/draftShowArt'
 import DraftPickModal from '@/components/league/DraftPickModal'
 import DraftFinalResult from '@/components/league/DraftFinalResult'
-import { draftRounds } from '@/lib/draft/rounds'
+import { draftRounds, draftRoundsCeil } from '@/lib/draft/rounds'
 import DraftNextUpChips from '@/components/league/DraftNextUpChips'
 import DraftRoundSlate from '@/components/league/DraftRoundSlate'
 import DraftStealBanner, { type StealBannerData } from '@/components/league/DraftStealBanner'
@@ -123,7 +123,7 @@ function entryIntroClips(d: { status: string; race: string | null; round: number
   if ((d.status === 'ready_check' || d.status === 'lottery_waiting') && !d.race) return ['welcome', 'lottery_open']
   if (d.status === 'lottery_waiting') return ['welcome']           // 추첨이 돌고 있다 — 이어지는 진행 멘트를 듣는다
   if (d.status === 'lottery_done') return ['welcome', 'lottery_done']
-  if (d.status === 'in_progress') return ['welcome', `round_${Math.min(5, Math.max(1, d.round))}`]
+  if (d.status === 'in_progress') return d.round >= 1 && d.round <= 5 ? ['welcome', `round_${d.round}`] : ['welcome']
   return []
 }
 
@@ -294,11 +294,11 @@ export default function DraftPortalClient({
     // 팀 이름은 짧은 이름(「챗지피지기」→「챗지피」, 2026-12-12 운영진 — 무대 팀 이름 글자가 커서)
     // 팀 색 개념 폐지(2026-12-04 운영진) — 드래프트 무대의 빛·테두리는 팀마다 다른 색 대신 리그 노랑 한 가지
     if (Array.isArray(d.teams)) d = { ...d, teams: (d.teams as Array<Record<string, unknown>>).map(t => ({ ...t, name: draftTeamName(t.name as string), banner_color: t.color as string, color: DRAFT_STAGE_ACCENT })) }
-    // 남은 선수 자동 붙임을 기다리는 사이(카드 공개 중) 서버 라운드가 6으로 올라 있어도 화면엔 5R 까지만 —
-    // 「6R」 글자·라운드 장면이 나오지 않게(2026-12-13 운영진)
+    // 마지막 픽 뒤 서버 라운드가 한 칸 더 올라 있어도 실제 열리는 라운드(올림)까지만 —
+    // 팀 수보다 적게 남은 마지막 라운드(16명 · 3팀의 6R)는 팀장이 직접 뽑는다(2026-12-17 자동 붙임 폐지)
     const dr = d.draft as { current_round?: number } | undefined
     if (dr && typeof dr.current_round === 'number' && typeof d.pool_size === 'number' && Array.isArray(d.teams)) {
-      const cap = draftRounds(d.pool_size as number, (d.teams as unknown[]).length)
+      const cap = draftRoundsCeil(d.pool_size as number, (d.teams as unknown[]).length)
       if (dr.current_round > cap) d = { ...d, draft: { ...dr, current_round: cap } }
     }
     setState(d as unknown as DraftState)
