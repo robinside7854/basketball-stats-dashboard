@@ -4,7 +4,7 @@ import { useOpenPlayerCard } from '@/contexts/PlayerCardContext'
 import { Fragment, useState, useEffect, useMemo, useRef, Suspense } from 'react'
 import { ShotBreakdown, type TotalLine } from '@/components/league/boxscore/statTable'
 import { useParams, useSearchParams } from 'next/navigation'
-import { Trophy, TrendingUp, ChevronUp, ChevronDown, RotateCw, SlidersHorizontal, ArrowDownWideNarrow, ArrowUpNarrowWide, Check } from 'lucide-react'
+import { Trophy, TrendingUp, ChevronUp, ChevronDown, ChevronsRight, RotateCw, SlidersHorizontal, ArrowDownWideNarrow, ArrowUpNarrowWide, Check } from 'lucide-react'
 import SlideMark from '@/components/league/ui/SlideMark'
 import Fold from '@/components/league/ui/Fold'
 import StatsSkeleton from '@/components/league/stats/StatsSkeleton'
@@ -103,7 +103,7 @@ function uniformOf(p: PlayerStat): string | null {
   const c = p.team_color?.toLowerCase()
   return c && UNIFORM_SET.has(c) ? c : null
 }
-function Face({ p, size }: { p: PlayerStat; size: 32 | 40 | 48 }) {
+function Face({ p, size }: { p: PlayerStat; size: 24 | 32 | 40 | 48 }) {
   const c = uniformOf(p)
   return (
     <span className="inline-flex shrink-0 rounded-full"
@@ -315,6 +315,8 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   const [rebOpen, setRebOpen] = useState(false)
   // 야투율(누적은 야투)을 누르면 모든 줄에 슛 종류 넷(레이업·골밑·미들·3점)이 펼쳐진다 — 박스스코어와 같은 표(2026-12-09 운영진)
   const [shotOpen, setShotOpen] = useState(false)
+  // 폰 표 폭 — 슛 종류 펼친 칸을 화면 폭에 맞춘다
+  const [phoneW, setPhoneW] = useState(0)
   // 로그인 회원 본인 — 표·카드 맨 위에 「내 기록」으로 고정한다(프로바이더 밖이면 null → 아무것도 안 그림)
   // 선수 카드는 레이아웃의 전역 카드 하나로 연다(2026-10-14, contexts/PlayerCardContext)
   const openPlayerCard = useOpenPlayerCard()
@@ -597,6 +599,112 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
             </div>
           )}
         onOpen={() => setQuickViewPlayer({ id: p.player_id, name: p.name })} />
+    )
+  }
+  // 폰 리더보드 = 촘촘한 표 + 옆으로 밀기(2026-12-17 운영진 — 박스스코어 폰 표와 같은 모양, NBA매니아 방식).
+  //   왼쪽 순위·얼굴·이름(아래 짧은 팀 이름) 고정 · 고른 종목이 맨 앞 칸(노란 바탕) · 나머지는 옆으로 민다.
+  //   머리글 누르면 그 종목 정렬(같은 머리 다시 = 방향 뒤집기, PC 와 같다) · 야투율(누적 = 야투) 칸을 누르면 모든 줄 아래 슛 종류.
+  //   「가로 스크롤 금지」의 운영진 지정 예외.
+  function phoneTable(list: PlayerStat[]) {
+    const sel = COLS.find(c => c.key === sortKey)
+    const cols = sel && sel.key !== 'gp' ? [sel, ...COLS.filter(c => c.key !== sel.key)] : COLS
+    const shotKey = viewMode === 'avg' ? 'fg_pct' : 'fgm'
+    const pair = (k: string) => k === 'fgm' || k === 'fg3m' || k === 'ftm'
+    const pct = (k: string) => k === 'fg_pct' || k === 'fg3_pct' || k === 'ft_pct'
+    const stick = 'sticky left-0 z-[1]'
+    const cellMin = (label: string, k: string) => (pair(k) || pct(k) ? 'min-w-[3.8rem]' : label.length > 3 ? 'min-w-[3.6rem]' : 'min-w-[2.8rem]')
+    return (
+      <div className="px-2.5 pt-2.5 space-y-1.5">
+        <p className="flex items-center gap-1 text-xs font-semibold break-keep" style={{ color: 'var(--mm-ink-soft)' }}>
+          <ChevronsRight size={14} aria-hidden className="shrink-0" />
+          옆으로 밀면 다른 기록. 머리글 클릭 시 정렬.
+        </p>
+        <div className="overflow-hidden" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
+          <div className="overflow-x-auto overscroll-x-contain" ref={el => { if (el && el.clientWidth !== phoneW) setPhoneW(el.clientWidth) }}>
+            <table className="border-separate border-spacing-0 w-max min-w-full text-center" style={{ color: 'var(--mm-ink)' }}>
+              <thead>
+                <tr>
+                  <th scope="col" className={`${stick} text-left pl-2 pr-1 py-1.5 text-[12px] font-bold`}
+                    style={{ background: 'var(--mm-panel-alt)', borderBottom: '1px solid var(--mm-rule)' }}>순위 · 선수</th>
+                  {cols.map(c => {
+                    const on = c.key === sortKey
+                    return (
+                      <th key={c.key} scope="col" aria-sort={on ? ariaSort(true, sortDir) : undefined}
+                        className={`${cellMin(c.label, c.key)} px-0.5 text-[12px] font-bold`}
+                        style={{ background: on ? 'var(--mm-yellow-soft)' : 'var(--mm-panel-alt)', borderBottom: '1px solid var(--mm-rule)' }}>
+                        <button type="button" onClick={() => handleSort(c.key)}
+                          className="w-full min-h-11 px-1 leading-tight break-keep cursor-pointer inline-flex items-center justify-center gap-0.5"
+                          style={{ color: on ? 'var(--mm-ink)' : 'var(--mm-muted)' }}>
+                          {c.label}
+                          {on && (sortDir === 'desc' ? <ChevronDown size={12} aria-hidden className="shrink-0" /> : <ChevronUp size={12} aria-hidden className="shrink-0" />)}
+                        </button>
+                      </th>
+                    )
+                  })}
+                </tr>
+              </thead>
+              <tbody>
+                {list.map(p => {
+                  const low = lowAttempts(p, basicPctKey)
+                  const rank = low ? null : (rankOf.get(p.player_id) ?? null)
+                  const rt = rankTier(rank)
+                  return (
+                    <Fragment key={p.player_id}>
+                    <tr data-pid={p.player_id}>
+                      <th scope="row" className={`${stick} text-left pl-1.5 pr-2 py-1`} style={{ background: 'var(--mm-panel)', borderBottom: '1px solid var(--mm-rule)' }}>
+                        <span className="flex items-center gap-1.5 min-h-11">
+                          <span className="t-num text-[12px] font-black size-6 shrink-0 inline-flex items-center justify-center rounded-full"
+                            style={{ color: rt.color, background: rt.bg, border: rt.border }}>{rank ?? '–'}</span>
+                          <button type="button" onClick={() => setQuickViewPlayer({ id: p.player_id, name: p.name })}
+                            className="flex items-center gap-1.5 text-left cursor-pointer" aria-label={`${p.name} 선수 카드 보기`}>
+                            <Face p={p} size={24} />
+                            <span className="flex flex-col leading-tight">
+                              <span className="whitespace-nowrap text-sm font-bold">{p.name}</span>
+                              <span className="whitespace-nowrap text-[12px] font-semibold" style={{ color: 'var(--mm-muted)' }}>{affLabel(p)}</span>
+                            </span>
+                          </button>
+                        </span>
+                      </th>
+                      {cols.map(c => {
+                        const on = c.key === sortKey
+                        const lowC = lowAttempts(p, pctKeyOf(c.key))
+                        const sub = pct(c.key) ? shotMadeAtt(p, c.key) : pair(c.key) ? shotPct(p, c.key) : undefined
+                        const main = pair(c.key) ? shotMadeAtt(p, c.key) : cellVal(p, c.key)
+                        const tap = c.key === shotKey
+                        const body = (
+                          <span className="inline-flex flex-col items-center leading-tight">
+                            <span className={`t-num whitespace-nowrap ${on ? 'text-base font-black' : 'text-sm font-semibold'} ${tap ? 'underline decoration-dotted underline-offset-4' : ''}`}
+                              style={{ color: lowC ? 'var(--mm-muted)' : 'var(--mm-ink)' }}>{main}</span>
+                            {sub && <span className="t-num whitespace-nowrap text-[12px] font-semibold" style={{ color: 'var(--mm-muted)' }}>{sub}</span>}
+                          </span>
+                        )
+                        return (
+                          <td key={c.key} className="px-1 py-1 align-middle"
+                            style={{ borderBottom: '1px solid var(--mm-rule)', background: on ? 'var(--mm-yellow-soft)' : undefined }}>
+                            {tap ? (
+                              <button type="button" onClick={() => setShotOpen(o => !o)} aria-expanded={shotOpen} data-no-press
+                                aria-label={`${p.name} 슛 종류 ${shotOpen ? '접기' : '보기'}`} className="min-h-11 w-full cursor-pointer">{body}</button>
+                            ) : body}
+                          </td>
+                        )
+                      })}
+                    </tr>
+                    {shotOpen && (
+                      <tr>
+                        <td colSpan={cols.length + 1} className="p-0" style={{ borderBottom: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
+                          {/* 펼친 칸은 밀어도 화면 폭 안에 머문다 */}
+                          <div className="sticky left-0 px-2 py-2" style={{ width: phoneW || undefined }}>{shotBox(p)}</div>
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     )
   }
   // PC 표 공통 칸 — 순위 배지 · 선수 이름(고정 열)
@@ -1012,9 +1120,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
 
             <>
             {/* Basic — 모바일 카드뷰 (정렬 지표 크게 + 보조 4칸). 맨 위는 「내 기록」 고정 */}
-            <div className="lg:hidden p-2.5 space-y-2 md:space-y-0 md:grid md:grid-cols-2 md:gap-2">
-              {visibleBasic.map(p => basicCard(p, rankOf.get(p.player_id) ?? null))}
-            </div>
+            <div className="lg:hidden">{phoneTable(visibleBasic)}</div>
 
             {/* Basic — 데스크탑 테이블 */}
             <div className="hidden lg:block">
