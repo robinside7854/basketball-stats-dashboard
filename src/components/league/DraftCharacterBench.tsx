@@ -188,7 +188,7 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
           </div>
           {/* 줄어드는 시간 막대 */}
           <div className="mt-2 h-2.5 sm:h-3.5 rounded-full bg-[#1f2a44] overflow-hidden" aria-hidden>
-            <div className={`h-full rounded-full transition-[width] duration-300 ease-linear ${inGrace || urgent ? 'bg-[#ff6b6b]' : 'bg-[#ffd23f]'}`} style={{ width: `${frac * 100}%` }} />
+            <div className={`h-full rounded-full transition-[width] duration-1000 ease-linear motion-reduce:transition-none ${inGrace || urgent ? 'bg-[#ff6b6b]' : 'bg-[#ffd23f]'}`} style={{ width: `${frac * 100}%` }} />
           </div>
         </div>
       )}

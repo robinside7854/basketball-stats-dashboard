@@ -69,10 +69,13 @@ export function stopVoice() {
   emitSpeaking()
 }
 
+let unduckTimer: number | undefined
 function next() {
   if (playing) return
   const id = queue.shift()
-  if (!id) { duckBgm(false); emitSpeaking(); return }
+  // 말이 끝나도 배경음악은 잠깐(0.9초) 기다렸다 되돌린다 — 곧바로 다음 멘트가 오면 음악이 들쭉날쭉했다(2026-12-17)
+  if (!id) { window.clearTimeout(unduckTimer); unduckTimer = window.setTimeout(() => { if (!playing && !queue.length) duckBgm(false) }, 900); emitSpeaking(); return }
+  window.clearTimeout(unduckTimer)
   duckBgm(true)
   const a = shared ?? new Audio()
   // 같은 소리 칸을 돌려 쓰므로 「이 조각의 차례」인지는 번호로 가린다(지난 조각의 늦은 실패 알림이 다음 조각을 끊지 않게)

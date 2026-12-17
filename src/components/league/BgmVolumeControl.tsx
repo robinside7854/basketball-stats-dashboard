@@ -49,7 +49,7 @@ export default function BgmVolumeControl({ dark = false }: { dark?: boolean }) {
   return (
     <div ref={ref} className="relative shrink-0" onClick={e => e.stopPropagation()}>
       <button type="button" onClick={e => { const b = (e.currentTarget as HTMLElement).getBoundingClientRect(); setPos(popupPos(b)); setVol(Math.round(getBgmUserVolume() * 100)); setMutedUi(isMuted()); setOpen(o => !o) }} aria-label="소리 조절" aria-expanded={open} title="소리 조절"
-        className={`relative min-w-11 min-h-11 inline-flex items-center justify-center rounded-md cursor-pointer ${dark ? 'bg-[#000000b3] border border-[#ffffff55] text-[#fff]' : 'text-[var(--mm-muted)] hover:text-[var(--mm-ink)] hover:bg-[var(--mm-panel-alt)]'}`}>
+        className={`relative min-w-11 min-h-11 inline-flex items-center justify-center rounded-[var(--mm-radius-ctl)] cursor-pointer mm-press ${dark ? 'bg-[#000000b3] border border-[#ffffff55] text-[#fff]' : 'border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] text-[var(--mm-ink)]'}`}>
         {silent ? <VolumeX size={20} aria-hidden /> : <Volume2 size={20} aria-hidden />}
       </button>
       {open && (

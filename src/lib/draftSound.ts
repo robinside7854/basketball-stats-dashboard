@@ -17,37 +17,56 @@ const baseVol = (id: Bgm) => (id === 'bgm_draft' ? 0.07 : 0.14)
 let ducked = false
 let muteAll = false   // 화면 위 소리 끄기 단추 — 효과음과 같이 배경음악도 끈다
 const effVol = (id: Bgm) => (muteAll ? 0 : baseVol(id) * userVol * (ducked ? 0.35 : 1))
-function applyVol() {
-  if (!bgm || !bgmId) return
-  bgm.volume = effVol(bgmId)
-  if (muteAll || userVol === 0) bgm.pause(); else if (bgm.paused) bgm.play().catch(() => {})
+// 부드럽게(2026-12-17 운영진) — 음악이 뚝 끊기거나 뚝 커지지 않게 크기를 천천히 옮긴다
+const ramps = new WeakMap<HTMLAudioElement, number>()
+function rampTo(a: HTMLAudioElement, to: number, ms: number, then?: () => void) {
+  const old = ramps.get(a); if (old) window.clearInterval(old)
+  const from = a.volume
+  if (ms <= 0 || Math.abs(from - to) < 0.005) { a.volume = Math.min(1, Math.max(0, to)); then?.(); return }
+  const t0 = performance.now()
+  const id = window.setInterval(() => {
+    const k = Math.min(1, (performance.now() - t0) / ms)
+    a.volume = Math.min(1, Math.max(0, from + (to - from) * k))
+    if (k >= 1) { window.clearInterval(id); ramps.delete(a); then?.() }
+  }, 30)
+  ramps.set(a, id)
 }
-export function duckBgm(v: boolean) { if (ducked !== v) { ducked = v; applyVol() } }
-export function setBgmMuted(v: boolean) { muteAll = v; applyVol() }
+function applyVol(ms = 250) {
+  if (!bgm || !bgmId) return
+  const a = bgm
+  if (muteAll || userVol === 0) { rampTo(a, 0, 200, () => a.pause()); return }
+  if (a.paused) a.play().catch(() => {})
+  rampTo(a, effVol(bgmId), ms)
+}
+// 목소리가 나오면 빨리 줄이고(0.25초), 끝나면 천천히 되돌린다(0.8초)
+export function duckBgm(v: boolean) { if (ducked !== v) { ducked = v; applyVol(v ? 250 : 800) } }
+export function setBgmMuted(v: boolean) { muteAll = v; applyVol(0) }
 export function getBgmUserVolume() { return userVol }
 export function setBgmUserVolume(v: number) {
   userVol = Math.min(1, Math.max(0, v))
   try { localStorage.setItem(VOL_KEY, String(userVol)) } catch { /* ignore */ }
-  applyVol()
+  applyVol(0)
 }
 
 export function playBgm(id: Bgm | null) {
   if (typeof window === 'undefined' || id === bgmId) return
-  if (bgm) { try { bgm.pause() } catch { /* ignore */ } bgm = null }
+  // 앞 음악은 0.7초에 걸쳐 줄인 뒤 멈춘다(뚝 끊기지 않게)
+  if (bgm) { const old = bgm; rampTo(old, 0, 700, () => { try { old.pause() } catch { /* ignore */ } }) ; bgm = null }
   bgmId = id
   if (!id) return
   const a = new Audio(`/draft-sound/${id}.mp3`)
   a.loop = true
-  // 지명 중 음악은 더 작게 — 시계 소리·지명 발표 목소리를 덮지 않게
-  a.volume = effVol(id)
+  a.volume = 0
   bgm = a
   if (userVol === 0 || muteAll) return
-  a.play().catch(() => { /* 첫 터치 전이면 막힌다 — 다음 터치 때 다시 */ })
+  // 새 음악은 0에서 1.2초에 걸쳐 키운다 · 지명 중 음악은 더 작게 — 시계 소리·지명 발표 목소리를 덮지 않게
+  a.play().then(() => { if (bgm === a) rampTo(a, effVol(id), 1200) }).catch(() => { /* 첫 터치 전이면 막힌다 — 다음 터치 때 다시 */ })
 }
 
 /** 폰은 터치 뒤에야 소리가 난다 — 막혔던 배경음악을 다시 튼다 */
 export function resumeBgm() {
-  if (bgm && bgm.paused && userVol > 0 && !muteAll) bgm.play().catch(() => {})
+  const a = bgm, id = bgmId
+  if (a && id && a.paused && userVol > 0 && !muteAll) a.play().then(() => { if (bgm === a) rampTo(a, effVol(id), 1200) }).catch(() => {})
 }
 
 export function playSfx(id: Sfx, volume = 0.6) {

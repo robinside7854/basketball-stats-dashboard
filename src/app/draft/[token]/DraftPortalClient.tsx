@@ -1587,11 +1587,11 @@ export default function DraftPortalClient({
                 <KeyRound size={16} className="mr-1.5" /> 로그인
               </Button>
             ) : loginState === 'viewer' ? (
-              <span className="px-3 py-2 rounded-lg text-sm font-bold border border-[var(--mm-rule)] text-[var(--mm-muted)] whitespace-nowrap">{observerOn ? '참관 중' : '관전 중'}</span>
+              <span className="min-h-11 px-3 inline-flex items-center rounded-[var(--mm-radius-ctl)] text-sm font-bold border border-[var(--mm-rule)] text-[var(--mm-muted)] whitespace-nowrap">{observerOn ? '참관 중' : '관전 중'}</span>
             ) : null
           ) : (
             <div className="flex items-center gap-2">
-              <div className={`px-2.5 sm:px-3 py-2 rounded-lg text-sm font-bold flex items-center gap-1.5 border min-w-0 whitespace-nowrap ${auth.role === 'supervisor' ? 'bg-[var(--mm-yellow-soft)] border-[var(--mm-yellow)] text-[var(--mm-yellow-strong)]' : 'bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)]'}`}>
+              <div className={`min-h-11 px-2.5 sm:px-3 rounded-[var(--mm-radius-ctl)] text-sm font-bold flex items-center gap-1.5 border min-w-0 whitespace-nowrap ${auth.role === 'supervisor' ? 'bg-[var(--mm-yellow-soft)] border-[var(--mm-yellow)] text-[var(--mm-yellow-strong)]' : 'bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)]'}`}>
                 {auth.role === 'supervisor' ? <ShieldCheck size={14} className="shrink-0" /> : <Crown size={14} className="shrink-0" />}
                 <span className="whitespace-nowrap">{auth.label}</span>
                 {myTeam && !viewAsTeamName && <span className="opacity-70 whitespace-nowrap hidden sm:inline">· {myTeam.name}</span>}
