@@ -28,7 +28,7 @@ import { PenLine } from 'lucide-react'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { tallyDayRecord, identityKeyOf } from '@/lib/stats/dayRecord'
 
-import { MobileScrollTable, type ScrollGroup } from '@/components/league/boxscore/MobileScrollTable'
+import { MobileScrollTable } from '@/components/league/boxscore/MobileScrollTable'
 import { type DdMap, ddMapOf, type PlayerPick, type PlayerRow, type GameData, type DailyStat, type TeamAgg, MyIdCtx, PlayerName, sumLine, type TotalOpts, type QuarterStandings, withRanks, RankBadge, StatTable } from '@/components/league/boxscore/statTable'
 type BoxTab = 'result' | 'players'
 const BOX_TABS: readonly BoxTab[] = ['result', 'players']
@@ -750,15 +750,9 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                     </div>
                     {/* 모바일 카드 뷰 */}
                     <div className="lg:hidden">
-                      {/* 폰 = 촘촘한 표 + 옆으로 밀기(2026-12-17 운영진 — NBA매니아 방식). 「전체」면 팀마다 묶음 */}
-                      <MobileScrollTable showGP ddKinds={shownDd} onPlayerPick={pickPlayer}
-                        groups={teamFilter === 'all' && teamList.length > 1
-                          ? teamList.map((t): ScrollGroup => {
-                              const rs = filteredStats.filter(d => d.team_id === t.id)
-                              return { key: t.id, name: t.name, rows: rs, total: sumLine(rs), totalLabel: '팀 합계',
-                                totalGp: games.filter(g => g.home_team?.id === t.id || g.away_team?.id === t.id).length }
-                            }).concat(filteredStats.some(d => !d.team_id) ? [{ key: 'none', name: '소속 없음', rows: filteredStats.filter(d => !d.team_id) }] as ScrollGroup[] : [])
-                          : [{ key: 'one', name: filteredTeam?.name ?? '', rows: filteredStats, total: dayTotal, totalLabel: totalOpts.label, totalGp: totalOpts.gp }]} />
+                      {/* 폰 = 촘촘한 표 + 옆으로 밀기(2026-12-17 운영진 — NBA매니아 방식). 「전체」도 팀 묶음 없이 한 줄 순위 · 소속은 이름 아래 */}
+                      <MobileScrollTable showGP showTeam ddKinds={shownDd} onPlayerPick={pickPlayer}
+                        groups={[{ key: 'one', name: '', rows: filteredStats, total: dayTotal, totalLabel: totalOpts.label, totalGp: totalOpts.gp }]} />
                     </div>
                     {/* 약어는 처음 보는 사람에게 읽히지 않는다 — 표 바로 아래 한 줄 범례 */}
                   </>

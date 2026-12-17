@@ -2,6 +2,7 @@
 import { useContext, useState, type ReactNode } from 'react'
 import { ChevronsRight } from 'lucide-react'
 import Avatar from '@/components/league/ui/Avatar'
+import { teamChipName } from '@/lib/league/teamShortName'
 import { type DailyStat, type DdMap, type PlayerPick, type PlayerRow, type TotalLine, MeTag, MyIdCtx } from './statTable'
 
 // 폰 박스스코어 = 촘촘한 표 + 옆으로 밀기 (2026-12-17 운영진 — NBA매니아 모바일 박스스코어 방식).
@@ -54,8 +55,8 @@ function Cell({ r, c, ring }: { r: unknown; c: Col; ring: boolean }) {
   return <span className={`t-num whitespace-nowrap ${c.key === 'pts' ? 'text-base font-black' : 'text-sm font-semibold'}`}>{v}</span>
 }
 
-export function MobileScrollTable({ groups, showGP = false, ddKinds, onPlayerPick, hint = true }: {
-  groups: ScrollGroup[]; showGP?: boolean; ddKinds?: DdMap; onPlayerPick?: PlayerPick; hint?: boolean
+export function MobileScrollTable({ groups, showGP = false, showTeam = false, ddKinds, onPlayerPick, hint = true }: {
+  groups: ScrollGroup[]; showGP?: boolean; showTeam?: boolean; ddKinds?: DdMap; onPlayerPick?: PlayerPick; hint?: boolean
 }) {
   const myId = useContext(MyIdCtx)
   const [sortKey, setSortKey] = useState<SortKey>('pts')
@@ -110,11 +111,10 @@ export function MobileScrollTable({ groups, showGP = false, ddKinds, onPlayerPic
                   {rows.map(r => {
                     const isMe = !!myId && r.player_id === myId
                     const dd = ddKinds?.get(r.player_id)
-                    const edge = isMe ? { boxShadow: `inset 0 2px 0 var(--mm-yellow-strong), inset 0 -2px 0 var(--mm-yellow-strong)` } : {}
                     return (
                       <tr key={r.player_id} data-pid={r.player_id} data-me={isMe || undefined}>
                         <th scope="row" className={`${stick} text-left pl-2 pr-1.5 py-1`}
-                          style={{ background: 'var(--mm-panel)', borderBottom: '1px solid var(--mm-rule)', ...(isMe ? { boxShadow: `inset 2px 2px 0 var(--mm-yellow-strong), inset 0 -2px 0 var(--mm-yellow-strong)` } : {}),
+                          style={{ background: 'var(--mm-panel)', borderBottom: '1px solid var(--mm-rule)',
                             // 밀었을 때 고정 칸 경계가 보이게
                             ...(atStart ? {} : { borderRight: '1px solid var(--mm-rule)' }) }}>
                           <span className="flex items-center gap-1.5 min-h-9">
@@ -125,9 +125,12 @@ export function MobileScrollTable({ groups, showGP = false, ddKinds, onPlayerPic
                             ) : <span className="whitespace-nowrap text-sm font-bold">{r.name}</span>}
                             {isMe && <MeTag />}
                           </span>
+                          {showTeam && r.team_name && (
+                            <span className="block -mt-1.5 pl-[30px] whitespace-nowrap text-[12px] font-semibold leading-4" style={{ color: 'var(--mm-muted)' }}>{teamChipName(r.team_name)}</span>
+                          )}
                         </th>
                         {cols.map(c => (
-                          <td key={c.key} className="px-1 py-1 align-middle" style={{ borderBottom: '1px solid var(--mm-rule)', ...edge,
+                          <td key={c.key} className="px-1 py-1 align-middle" style={{ borderBottom: '1px solid var(--mm-rule)',
                             background: c.sort === sortKey ? 'var(--mm-yellow-soft)' : undefined }}>
                             <Cell r={r} c={c} ring={!!dd && !!c.dd && n(r, c.key) >= 10} />
                           </td>
