@@ -119,7 +119,7 @@ export default function LeagueDraftPage() {
   const q = quarters.find(x => x.id === qid)
 
   return (
-    <div className="mm-draft-root space-y-4">
+    <div className="mm-draft-root mm-arena-skin space-y-4">
       <div className="mm-draft-hide flex items-center justify-between gap-3 flex-wrap">
         <h1 className="mm-page-title flex items-center gap-2">
           <Sparkles size={24} className="text-[color:var(--mm-yellow-strong)]" aria-hidden />
@@ -138,7 +138,7 @@ export default function LeagueDraftPage() {
         const needNext = !!last && (!last.start_date || last.start_date <= today)
         return (
           <div className="mm-draft-hide flex items-center gap-2 flex-wrap">
-            <span className="text-sm font-bold text-[color:var(--mm-ink-soft)] whitespace-nowrap">분기</span>
+            <span className="mm-arena-light text-sm font-bold text-[color:var(--mm-ink-soft)] whitespace-nowrap">분기</span>
             {/* 추첨~지명 중에는 분기를 못 바꾼다(진행 화면이 다른 분기로 튀지 않게) */}
             <SegBoard ariaLabel="드래프트 분기" value={qid}
               disabled={['ready_check', 'lottery_waiting', 'lottery_done', 'in_progress'].includes(draftStatus ?? '')}

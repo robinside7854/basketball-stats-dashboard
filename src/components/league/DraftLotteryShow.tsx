@@ -110,8 +110,13 @@ function readSize() { return `${window.innerWidth}x${window.innerHeight}` }
 
 export default function DraftLotteryShow({
   order, odds, teams, onClose, onResult, raceStartedAt, canStart = false, onStart, leaders = {}, onRedo, title, chatSide = false, bottomInset = 0, drawStartedAt = null, onDraw, quarterLabel = '', clockOffsetMs = 0,
-  drawNextAt = [], onDrawNext, topSlot, gate = null,
-}: Props & { gate?: ShowGate | null; topSlot?: React.ReactNode; clockOffsetMs?: number; quarterLabel?: string; onRedo?: () => void; title?: string; chatSide?: boolean; bottomInset?: number; drawStartedAt?: string | null;  onDraw?: () => void | Promise<void>
+  drawNextAt = [], onDrawNext, topSlot, gate = null, holdForStart = false, onBeginPicks,
+}: Props & {
+  /** 추첨 끝 ~ 지명 시작 전(lottery_done) — 결과 화면을 닫지 않고 현장에 머문다(2026-12-17 운영진 「중간 로비 없이」) */
+  holdForStart?: boolean
+  /** 총무 — 결과 화면 안 「지명 시작」 */
+  onBeginPicks?: () => void | Promise<void>
+  gate?: ShowGate | null; topSlot?: React.ReactNode; clockOffsetMs?: number; quarterLabel?: string; onRedo?: () => void; title?: string; chatSide?: boolean; bottomInset?: number; drawStartedAt?: string | null;  onDraw?: () => void | Promise<void>
   /** 2픽부터 총무가 누른 시각(라운드 1 = [0]) */
   drawNextAt?: string[] | null
   /** 다음 픽 추첨 누르기 — round = 1(2픽) · 2(3픽) … */
@@ -177,6 +182,18 @@ export default function DraftLotteryShow({
   // 이미 끝난 판을 늦게 연 기기 — 효과음·결과 알림 없이 목록만
   const lateRef = useRef<boolean | null>(null)
   const closeTimerRef = useRef<number | null>(null)
+  const holdRef = useRef(holdForStart)
+  // 지명이 시작되면(hold 풀림) 결과 화면이 서서히 사라지며 같은 현장 배경의 지명 화면으로 이어진다
+  const [leaving, setLeaving] = useState(false)
+  useEffect(() => {
+    const was = holdRef.current
+    holdRef.current = holdForStart
+    if (!was || holdForStart) return
+    setLeaving(true)
+    if (closeTimerRef.current != null) window.clearTimeout(closeTimerRef.current)
+    closeTimerRef.current = window.setTimeout(() => onCloseRef.current(), 700)
+  }, [holdForStart])
+  const [beginning, setBeginning] = useState(false)
   const finish = useCallback(() => {
     if (doneRef.current) return
     doneRef.current = true
@@ -186,7 +203,8 @@ export default function DraftLotteryShow({
       try { onResultRef.current?.() } catch { /* ignore */ }
     }
     // 화면이 먼저 닫히면 이 시계도 끈다(2026-12-04 점검 — 옛 추첨 화면의 시계가 새로 연 추첨 화면을 닫았다)
-    closeTimerRef.current = window.setTimeout(() => onCloseRef.current(), AUTO_CLOSE_MS)
+    // 지명 시작 전이면 닫지 않는다 — 총무가 「지명 시작」을 누를 때까지 현장에 머문다(2026-12-17 운영진)
+    if (!holdRef.current) closeTimerRef.current = window.setTimeout(() => onCloseRef.current(), AUTO_CLOSE_MS)
   }, [])
   useEffect(() => () => { if (closeTimerRef.current != null) window.clearTimeout(closeTimerRef.current) }, [])
   // 추첨 화면이 떠 있는 동안 뒤 페이지 세로 스크롤 잠금(2026-12-15 운영진 — 스크롤바가 생겼다, 화면은 안 바뀜)
@@ -200,7 +218,8 @@ export default function DraftLotteryShow({
   // 시계 — 출발 뒤에만 돈다
   useEffect(() => {
     if (startMs == null) return
-    if (phase === 'wait') setPhase('show')
+    // 함수형으로 — 이미 결과(list)로 넘어간 뒤 옛 값으로 되돌리지 않게(개발 모드 이중 실행에서 결과 화면이 안 떴다)
+    setPhase(p => (p === 'wait' ? 'show' : p))
     // 화면 주사율에 맞춰 돈다(종전 50ms = 초당 20장이라 커튼이 뚝뚝 끊겨 보였다)
     let raf = 0
     const tick = () => { setNow(Date.now()); raf = window.requestAnimationFrame(tick) }
@@ -258,11 +277,11 @@ export default function DraftLotteryShow({
   }, [phase, dark, landed, inRound, k, rounds, rt, extra])
 
   useEffect(() => {
-    if (phase !== 'list') return
+    if (phase !== 'list' || holdForStart) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [phase, onClose])
+  }, [phase, onClose, holdForStart])
 
   function handleStart(e: MouseEvent, force = false) {
     e.stopPropagation()
@@ -372,9 +391,9 @@ export default function DraftLotteryShow({
 
   return (
     <div
-      className={`fixed inset-0 ${chatSide ? 'lg:right-[340px]' : ''} z-[58] flex flex-col bg-[#05060a] overflow-hidden ${phase === 'list' ? 'cursor-pointer' : ''}`}
-      style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: `calc(env(safe-area-inset-bottom) + ${bottomInset}px)` }}
-      onClick={() => { if (phase === 'list') onClose() }}
+      className={`fixed inset-0 ${chatSide ? 'lg:right-[340px]' : ''} z-[58] flex flex-col bg-[#05060a] overflow-hidden ${phase === 'list' && !holdForStart ? 'cursor-pointer' : ''}`}
+      style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: `calc(env(safe-area-inset-bottom) + ${bottomInset}px)`, opacity: leaving ? 0 : 1, transition: 'opacity .7s ease', pointerEvents: leaving ? 'none' : undefined }}
+      onClick={() => { if (phase === 'list' && !holdForStart) onClose() }}
       role="dialog"
       aria-label="드래프트 추첨"
     >
@@ -391,7 +410,7 @@ export default function DraftLotteryShow({
       `}</style>
 
       {/* 다시 하기 — 총무만 · 진행 화면 머리의 「다시 하기」와 같은 메뉴를 연다(2026-12-04 점검 4단계 — 다시 하기를 한 곳으로) */}
-      {onRedo && phase !== 'list' && (
+      {onRedo && (phase !== 'list' || holdForStart) && (
         <div className="absolute top-2 left-2 z-[55]" style={{ marginTop: 'env(safe-area-inset-top)' }}>
           <button type="button" onClick={e => { e.stopPropagation(); onRedo() }}
             className="min-h-11 min-w-11 px-3 rounded-[var(--mm-radius-ctl)] text-sm font-bold whitespace-nowrap cursor-pointer border bg-[#000000b3] border-[#ffffff55] text-[#fff]">
@@ -647,11 +666,35 @@ export default function DraftLotteryShow({
           {phase === 'list' && (
             <div className={`dls-pop mx-auto w-full max-w-xl px-3 ${wide ? `fixed left-0 right-0 ${chatSide ? 'lg:right-[340px]' : ''} bottom-[max(1rem,3vh)] z-50` : 'mt-1'}`}
               style={wide && bottomInset ? { bottom: `calc(max(1rem, 3vh) + ${bottomInset}px)` } : undefined}>
-              {/* 남은 시간 막대 — 다 줄면 지명 화면으로 저절로 넘어간다 · 추첨 끝난 뒤 「다시 하기」는 뺐다(2026-12-06 운영진 — 헷갈린다) */}
-              <div className="mt-2 h-2 rounded-full bg-[#ffffff26] overflow-hidden" aria-hidden>
-                <div className="h-full w-full rounded-full bg-[#fbbf24] origin-left" style={{ animation: `dlsDrain ${AUTO_CLOSE_MS}ms linear forwards` }} />
-              </div>
-              <p className="text-center text-sm text-[#d1d5db] mt-1 break-keep">잠시 뒤 자동으로 넘어가요 · 탭하면 바로</p>
+              {holdForStart || leaving ? (
+                // 지명 시작 전 — 현장에 머문 채 총무가 바로 시작한다(2026-12-17 운영진 「중간 로비 없이」)
+                <div className="flex justify-center" onClick={e => e.stopPropagation()}>
+                  {canStart && onBeginPicks ? (
+                    <button type="button" disabled={beginning || speaking || leaving}
+                      onClick={() => {
+                        if (beginning || speaking) return
+                        setBeginning(true)
+                        try { primeAudio() } catch { /* ignore */ }
+                        void Promise.resolve(onBeginPicks()).finally(() => setBeginning(false))
+                      }}
+                      className={`h-14 min-w-[200px] px-8 rounded-full text-lg font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap ${speaking ? 'bg-[#9ca3af] text-[#374151]' : 'bg-[#fbbf24] text-[#111827] disabled:opacity-60'}`}
+                      style={{ boxShadow: speaking ? '0 4px 0 #4b5563' : '0 4px 0 #92400e, 0 0 24px #fbbf2499' }}>
+                      {beginning || speaking ? <Loader2 size={20} className="animate-spin" aria-hidden /> : <Play size={20} aria-hidden />}
+                      {speaking ? '안내 중' : '지명 시작'}
+                    </button>
+                  ) : (
+                    <p className="rounded-full bg-[#000000b3] px-4 py-2 text-sm sm:text-base font-bold text-[#fef3c7] whitespace-nowrap">총무가 곧 지명을 시작해요</p>
+                  )}
+                </div>
+              ) : (
+                <>
+                  {/* 남은 시간 막대 — 다 줄면 지명 화면으로 저절로 넘어간다 · 추첨 끝난 뒤 「다시 하기」는 뺐다(2026-12-06 운영진 — 헷갈린다) */}
+                  <div className="mt-2 h-2 rounded-full bg-[#ffffff26] overflow-hidden" aria-hidden>
+                    <div className="h-full w-full rounded-full bg-[#fbbf24] origin-left" style={{ animation: `dlsDrain ${AUTO_CLOSE_MS}ms linear forwards` }} />
+                  </div>
+                  <p className="text-center text-sm text-[#d1d5db] mt-1 break-keep">잠시 뒤 자동으로 넘어가요 · 탭하면 바로</p>
+                </>
+              )}
             </div>
           )}
         </div>

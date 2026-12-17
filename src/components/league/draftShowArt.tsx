@@ -39,7 +39,7 @@ export function leaderArt(playerId: string | null | undefined, seatIdx: number, 
 
 const imgCache = new Map<string, HTMLImageElement>()
 // 그림을 고쳐 다시 올리면 숫자를 올린다 — 같은 이름이라 기기에 남은 옛 그림을 계속 쓰던 일(2026-12-06 팀장 머리 잘림)
-const ART_VER = '20261217a'
+export const ART_VER = '20261217a'
 export function loadImg(url: string) {
   let im = imgCache.get(url)
   if (!im) { im = new Image(); im.src = url.includes('?') ? url : `${url}?v=${ART_VER}`; imgCache.set(url, im) }
@@ -191,6 +191,21 @@ export function StageFx() {
         @keyframes dsFxGlint { 0%, 70%, 100% { opacity: 0; transform: scale(.3) rotate(0deg) } 78% { opacity: .95; transform: scale(1) rotate(20deg) } 88% { opacity: 0; transform: scale(.4) rotate(40deg) } }
         @keyframes dsFxFlash { 0%, 92%, 100% { opacity: 0; transform: scale(.5) } 94% { opacity: 1; transform: scale(1.15) } 97% { opacity: .5; transform: scale(.8) } }
       `}</style>
+    </div>
+  )
+}
+
+/** 드래프트 현장 배경(2026-12-17 운영진 「추첨 끝 ~ 드래프트 끝까지 현장 분위기 유지」) —
+ *  화면 전체 뒤에 무대 그림(넓은 판)을 흐리고 어둡게 깐다. 앞의 무대·카드가 그 위에 떠 보인다.
+ *  z -1 이라 html.mm-draft-arena 가 body·.mm-shell 바탕을 투명하게 풀어 줘야 보인다(globals). */
+export function ArenaBackdrop() {
+  return (
+    <div aria-hidden className="fixed inset-0 pointer-events-none overflow-hidden bg-[#05060a]" style={{ zIndex: -1 }}>
+      <div className="absolute left-1/2 top-1/2"
+        style={{ width: 'max(100vw, calc(100vh * 1382 / 576))', aspectRatio: '1382 / 576', transform: 'translate(-50%, -50%) scale(1.08)',
+          backgroundImage: `url(${ART}/studio-ultra-clean.png?v=${ART_VER})`, backgroundSize: '100% 100%', imageRendering: 'pixelated',
+          filter: 'blur(6px) brightness(.5) saturate(1.15)' }} />
+      <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse 80% 70% at 50% 40%, #05060a33, #05060ad9)' }} />
     </div>
   )
 }

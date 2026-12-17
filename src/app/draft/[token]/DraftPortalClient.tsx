@@ -19,6 +19,7 @@ import { KeyRound, Trophy, Crown, ShieldCheck, CheckCircle2, Circle, Timer, User
 import BodyPortal from '@/components/ui/BodyPortal'
 import DraftLotteryShow from '@/components/league/DraftLotteryShow'
 import DraftCharacterBench from '@/components/league/DraftCharacterBench'
+import { ArenaBackdrop } from '@/components/league/draftShowArt'
 import DraftPickReveal, { type PickRevealData, type DraftPlayerBrief, FIRST_PICK_INTRO_MS } from '@/components/league/DraftPickReveal'
 import { leaderArt } from '@/components/league/draftShowArt'
 import DraftPickModal from '@/components/league/DraftPickModal'
@@ -384,6 +385,8 @@ export default function DraftPortalClient({
     // 이미 픽이 진행 중인 판을 열면(새로고침·재입장) 추첨을 다시 틀지 않는다 — 출발 단추가 없는
     // 「팁오프 대기」에 갇혀 진행이 막혔다(2026-12-03)
     if (status === 'in_progress') return
+    // 지명 시작 전(lottery_done)은 늘 추첨 결과 무대에 머문다(2026-12-17 운영진 「중간 로비 없이」) — 새로고침해도 무대로
+    if (status === 'lottery_done') { setShowLottery(true); return }
     // sessionStorage 키 비교: 현재 draft_order 시그니처와 일치하면 skip(중복 차단).
     // 새 추첨이면 시그니처가 달라 sessionStorage 가드를 자연스럽게 통과.
     try {
@@ -1275,12 +1278,20 @@ export default function DraftPortalClient({
     return () => { alive = false; document.removeEventListener('visibilitychange', grab); lock?.release().catch(() => {}) }
   }, [liveStatus])
   // 집중 화면 — 진행 중엔 온볼 메뉴를 숨긴다(2026-12-03 운영진)
+  //   추첨이 끝난 뒤(lottery_done)부터 — 지명 시작 전 온볼 화면이 끼지 않게(2026-12-17 운영진)
   useEffect(() => {
-    if (liveStatus !== 'in_progress') return
+    if (liveStatus !== 'in_progress' && liveStatus !== 'lottery_done') return
     document.documentElement.classList.add('mm-draft-focus')
     window.scrollTo({ top: 0 })
     return () => document.documentElement.classList.remove('mm-draft-focus')
   }, [liveStatus])
+  // 현장 배경 — 추첨 끝 ~ 드래프트 끝(완료 화면 포함)까지 나무 바닥 대신 무대 그림을 깐다(2026-12-17 운영진)
+  const arenaOn = liveStatus === 'lottery_done' || liveStatus === 'in_progress' || liveStatus === 'completed'
+  useEffect(() => {
+    if (!arenaOn) return
+    document.documentElement.classList.add('mm-draft-arena')
+    return () => document.documentElement.classList.remove('mm-draft-arena')
+  }, [arenaOn])
   // 채팅 안 진행 띠 — 방금 지명(2026-12-03 운영진 「채팅 중에도 진행을 알게」)
   const lastPickLine = useMemo(() => {
     const p = [...(state?.picks ?? [])].sort((a, b) => b.pick_number - a.pick_number)[0]
@@ -1474,9 +1485,10 @@ export default function DraftPortalClient({
 
   return (
     <div
-      className={`mm-draft-root max-w-screen-2xl mx-auto transition-[padding] duration-200 ${safeAreaPadding} ${myTurnOn ? 'is-my-turn' : ''}`}
+      className={`mm-draft-root max-w-screen-2xl mx-auto transition-[padding] duration-200 ${safeAreaPadding} ${myTurnOn ? 'is-my-turn' : ''} ${arenaOn ? 'mm-arena-skin' : ''}`}
       style={cheerSender ? { ...outerStyle, paddingBottom: CHEER_BAR_H + 12 } : outerStyle}
     >
+      {arenaOn && <BodyPortal><ArenaBackdrop /></BodyPortal>}
       {/* 상단 고정 1줄 상태 바 — 스크롤해도 "지금 누구 차례, 몇 초 남았나"가 사라지지 않게.
           무대 시계가 화면에 보이는 동안에는 숨긴다(2026-12-14 운영진 「같은 시계가 두 번」 — 폰에서 무대 바로 위에 같은 팀·초가 또 있었다) */}
       {draft?.status === 'in_progress' && !stageInView && (
@@ -2038,14 +2050,14 @@ export default function DraftPortalClient({
 
       {/* 채팅을 끈 세션 = PC 오른쪽에 팀별 픽(2026-12-13 운영진) */}
       {!chatOn && sidePinned && state?.draft && (
-        <BodyPortal><DraftTeamSidebar
+        <BodyPortal><div className={arenaOn ? 'mm-arena-skin' : ''}><DraftTeamSidebar
           teams={state.teams ?? []}
           draftOrder={state.draft.draft_order}
           picks={state.picks ?? []}
           poolSize={state.pool_size ?? null}
           leaderNames={Object.fromEntries((state.leaders ?? []).map(l => [l.team_id, l.leader_player_name ?? null]))}
           currentTeamId={state.draft.status === 'in_progress' ? (state.current_team_id ?? null) : null}
-        /></BodyPortal>
+        /></div></BodyPortal>
       )}
 
       {/* 지명 카드 공개·라운드 소개가 떠 있는 동안 뒤 화면을 아무것도 못 누르게 막는다(2026-12-13 운영진) */}
@@ -2088,6 +2100,8 @@ export default function DraftPortalClient({
           raceStartedAt={state.draft.race_started_at ?? null}
           canStart={auth?.role === 'supervisor'}
           onStart={state.draft.status === 'lottery_done' ? startRace : () => openAndStart(false)}
+          holdForStart={state.draft.status === 'lottery_done'}
+          onBeginPicks={auth?.role === 'supervisor' ? startDraft : undefined}
           gate={(state.draft.status === 'ready_check' || state.draft.status === 'lottery_waiting') ? {
             rows: (state.teams ?? []).map(t => ({ teamId: t.id, team: t.name, leader: (state.leaders ?? []).find(l => l.team_id === t.id)?.leader_player_name ?? null, ready: state.draft?.status === 'lottery_waiting' || !!state.draft?.ready_state?.[t.id] })),
             myTeamId: auth?.teamId ?? null,

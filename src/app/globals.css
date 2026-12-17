@@ -1170,6 +1170,29 @@ html.mm-draft-focus .mm-rec-nopad { padding-bottom: env(safe-area-inset-bottom, 
   html.mm-draft-wide #mm-main { max-width: none; padding-left: 1rem; padding-right: calc(340px + 1rem); }
 }
 
+/* ── 드래프트 현장 배경 (2026-12-17 운영진 「추첨 끝나고 중간 로비 없이 드래프트 끝까지 현장 분위기」) ──
+   DraftPortalClient 가 추첨 끝 ~ 드래프트 끝 동안 <html> 에 mm-draft-arena 를 붙이고 ArenaBackdrop(z -1)을 깐다.
+   나무 바닥을 걷어 내고, 드래프트 화면(.mm-arena-skin) 카드 색을 어두운 현장 색으로 바꾼다 — 팝업 창은 그대로 크림. */
+html.mm-draft-arena { background: #05060a; }
+html.mm-draft-arena body,
+html.mm-draft-arena .mm-shell { background: transparent !important; }
+html.mm-draft-arena .mm-page-title,
+html.mm-draft-arena .mm-arena-light { color: #F8FAFC; }
+html.mm-draft-arena .mm-arena-skin {
+  --mm-panel: rgba(11, 18, 32, .82);
+  --mm-panel-alt: rgba(255, 255, 255, .09);
+  --mm-ink: #F8FAFC;
+  --mm-ink-soft: #E2E8F0;
+  --mm-muted: #A8B3C7;
+  --mm-rule: rgba(255, 255, 255, .18);
+  --mm-yellow-soft: rgba(242, 194, 48, .16);
+  --mm-yellow-strong: #F2C230;
+  --mm-ground: #05060a;
+  --mm-positive-bg: rgba(96, 196, 128, .16);  --mm-positive-fg: #82D89D;  --mm-positive: #82D89D;
+  --mm-negative-bg: rgba(240, 120, 105, .16); --mm-negative-fg: #F5998C; --mm-negative: #F5998C;
+  color-scheme: dark;
+}
+
 /* 페이지 큰 제목 한 벌(2026-12-03 운영진 「화면마다 제목 크기가 달라 통일감이 없다」) — 폰 28 · PC 32 */
 .mm-page-title { font-weight: 900; font-size: 28px; line-height: 1.1; letter-spacing: -0.01em; color: var(--mm-ink); word-break: keep-all; }
 @media (min-width: 1024px) { .mm-page-title { font-size: 32px; } }
