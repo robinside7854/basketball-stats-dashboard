@@ -107,6 +107,7 @@ export type AuditAction =
   | 'draft.reset'
   | 'draft.undo_pick'
   | 'draft.apply'
+  | 'draft.set_mode'
   | 'draft.share_token.rotate'
   | 'draft.share_token.revoke'
   | 'draft_code.create'

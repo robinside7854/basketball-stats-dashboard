@@ -125,7 +125,8 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
   const [tokenCopied, setTokenCopied] = useState(false)
   // 리허설 여부는 생성 시점에만 정한다 — 세션이 만들어진 뒤에는 바꿀 수 없다
   // (진행 중에 껐다 켜면 "어디까지가 진짜인지" 를 아무도 답할 수 없게 된다)
-  const [isTestNew, setIsTestNew] = useState(false)
+  // 만들 때는 늘 테스트 — 실전은 「세션 열기」에서 고른다(2026-12-17 운영진)
+  const isTestNew = true
   const [voiceNew, setVoiceNew] = useState(true)
   // 추첨 확률 — 균등 / 가중(팀별 %, 합 100) · 생성 때 정한다(2026-12-04 운영진)
   const [oddsMode, setOddsMode] = useState<'equal' | 'weighted'>('equal')
@@ -266,7 +267,7 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
     setActing(false)
     const data = await res.json()
     if (!res.ok) { toast.error(data.error ?? '생성 실패'); return }
-    toast.success(isTestNew ? '테스트 세션 생성 완료 — 리그에는 반영되지 않습니다' : '세션 생성 완료 — 준비 체크를 시작하세요')
+    toast.success('세션 생성 완료 · 설정 저장 뒤 「세션 열기」')
     fetchData(true); onChanged?.()
   }
 
@@ -617,28 +618,11 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
 
         {/* 추첨 확률·사회자 목소리는 세션을 만든 뒤 진행 화면 「운영 패널」에서 정한다(2026-12-04 운영진) */}
         {/* 리허설 스위치 — 생성 시점에만 고를 수 있다 */}
-        <div className="rounded-lg border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] p-3">
-          <label className="flex items-start gap-3 min-h-11 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={isTestNew}
-              onChange={e => setIsTestNew(e.target.checked)}
-              className="mt-1 w-5 h-5 shrink-0 cursor-pointer accent-[var(--mm-yellow-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow-strong)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
-            />
-            <span className="min-w-0">
-              <span className="block text-base font-bold text-[var(--mm-ink)] break-keep">
-                테스트 세션 · 리허설용
-              </span>
-              <span className="block text-sm text-[var(--mm-ink-soft)] leading-relaxed mt-1 break-keep">
-                <span className="block">리그에 반영 안 됨.</span>
-                <span className="block">끝나면 세션 삭제.</span>
-              </span>
-            </span>
-          </label>
-        </div>
+        {/* 테스트·실전은 세션을 열 때 고른다(2026-12-17 운영진) — 만들 때는 늘 테스트(리그에 아무것도 안 씀) */}
+        <p className="text-sm text-[var(--mm-ink-soft)] break-keep">테스트·실전은 「세션 열기」 때 고름.</p>
 
         <Button onClick={createSession} disabled={acting} className="w-full bg-[var(--mm-yellow)] text-[var(--mm-black)] hover:opacity-90 text-base sm:text-lg font-bold h-12 cursor-pointer">
-          {isTestNew ? '테스트 세션 생성' : '드래프트 세션 생성'}
+          드래프트 세션 생성
         </Button>
       </div>
     )
@@ -678,12 +662,6 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
     return (
       <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-4 sm:p-5 space-y-5">
         {/* 세션 삭제는 맨 아래로(2026-12-14 운영진 「실수 방지」 — 종전엔 칸 맨 위 오른쪽, 저장 단추보다 먼저 눈에 띄었다) */}
-        {testBadge && <div className="flex items-center gap-2">{testBadge}</div>}
-        {isTest && (
-          <p className="text-base text-[var(--mm-ink-soft)] leading-relaxed break-keep">
-            <b className="text-[var(--mm-ink)]">테스트 세션</b>입니다. 팀장·픽 결과가 분기 소속에 반영되지 않습니다 — 진행은 실전과 똑같습니다.
-          </p>
-        )}
         <p className="text-base text-[var(--mm-ink-soft)] leading-relaxed break-keep">
           팀장·참여 선수를 고친 뒤 맨 아래 <b className="text-[var(--mm-ink)]">설정 저장</b>.
         </p>

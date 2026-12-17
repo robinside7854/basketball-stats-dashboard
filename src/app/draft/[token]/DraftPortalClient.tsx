@@ -38,6 +38,7 @@ import { useVisiblePolling } from '@/lib/hooks/useVisiblePolling'
 import { positionShortOf } from '@/lib/league/positionGroup'
 import { prefetchVoice, say, setVoiceOn, stopVoice, teamClip, timeoutClips, onVoiceFail, primeVoice } from '@/lib/draftVoice'
 import { SegBoard } from '@/components/league/ui/SegBoard'
+import { draftShortPath } from '@/lib/draft/shortLinkPath'
 import { playBgm, playSfx, resumeBgm } from '@/lib/draftSound'
 
 /** 드래프트 무대 강조색 — 팀 색 대신 한 가지(2026-12-04 운영진) */
@@ -122,6 +123,7 @@ export default function DraftPortalClient({
   orgSlug,
   year,
   quarter,
+  quarterName = null,
   embedded = false,
   onLogin,
   onStatus,
@@ -133,6 +135,8 @@ export default function DraftPortalClient({
   orgSlug: string
   year: number | null
   quarter: number | null
+  /** 분기 이름(27.1Q) — 커튼 화면 「드래프트 링크 복사」용 짧은 링크 */
+  quarterName?: string | null
   /** 리그 드래프트 탭 안에 그릴 때(2026-12-03) — 코드 입력 대신 로그인으로 입장 */
   embedded?: boolean
   /** 드래프트 단계가 바뀌면 알린다 — 리그 드래프트 탭이 설정 칸을 숨기고 보이는 데 쓴다 */
@@ -369,6 +373,8 @@ export default function DraftPortalClient({
     // 발화 자격: lottery_done=true 이고 status 가 lottery_done 이거나 in_progress 이며 draft_order 가 비어있지 않음
     if (!lottery_done) {
       if (status === 'lottery_waiting' || status === 'setup' || status === 'ready_check') { try { sessionStorage.removeItem(`draft_lottery_seen_${draftId}`) } catch { /* ignore */ } }
+      // 준비 체크부터 커튼 화면(2026-12-17 운영진) — 링크로 들어오면 커튼 앞에서 기다린다
+      if (status === 'ready_check' || status === 'lottery_waiting') setShowLottery(true)
       return
     }
     if (status !== 'lottery_done' && status !== 'in_progress') return
@@ -851,6 +857,37 @@ export default function DraftPortalClient({
     }
   }
 
+  function copyDraftLink() {
+    const qn = quarterName || (year && quarter ? `${String(year).slice(2)}.${quarter}Q` : null)
+    const url = qn && orgSlug
+      ? `${window.location.origin}${draftShortPath(orgSlug, qn)}`
+      : window.location.href
+    void navigator.clipboard.writeText(url).then(() => toast.success('링크 복사됨'), () => toast.error('복사 실패 · ' + url))
+  }
+
+  /** 커튼 START(준비 체크 단계, 2026-12-17 운영진) — 추첨 대기 열기 → 순서 뽑기 → 커튼 걷기를 한 번에 */
+  async function openAndStart(force: boolean) {
+    if (!auth || auth.role !== 'supervisor' || !state?.draft) return
+    try { primeAudio() } catch { /* ignore */ }
+    const h = { 'Content-Type': 'application/json', 'X-Draft-Code': auth.plain }
+    const base = `/api/leagues/${leagueId}/drafts/${draftId}`
+    try {
+      const st = state.draft.status
+      const steps: [string, object][] = []
+      if (st === 'ready_check') steps.push(['/lottery/open', force ? { force: true } : {}])
+      if (!state.draft.lottery_done) steps.push(['/lottery', {}])
+      steps.push(['/lottery/go', {}])
+      for (const [path, body] of steps) {
+        const r = await fetch(base + path, { method: 'POST', headers: h, body: JSON.stringify(body) })
+        if (!r.ok) { const d = await r.json().catch(() => ({})); toast.error((d as { error?: string }).error ?? '시작 실패'); return }
+      }
+    } catch {
+      toast.error('연결이 끊겼어요. 다시 눌러 주세요')
+    } finally {
+      void fetchState()
+    }
+  }
+
   async function runLottery() {
     if (!auth || auth.role !== 'supervisor') return
     try { primeAudio() } catch { /* ignore */ }
@@ -1169,12 +1206,15 @@ export default function DraftPortalClient({
   // 준비 단계 → 준비 체크 열기(2026-12-03 — 드래프트 탭에서 시작 단추가 사라졌다)
   const [openingReady, setOpeningReady] = useState(false)
   const setupDirty = useDraftSetupDirty()
+  // 세션을 열 때 테스트·실전 고르기(2026-12-17 운영진) — 처음 값은 지금 세션
+  const [openAsTest, setOpenAsTest] = useState<boolean | null>(null)
+  const openTest = openAsTest ?? !!state?.draft?.is_test
   async function openReadyCheck() {
     if (!auth || !state?.draft) return
     if (isDraftSetupDirty()) { toast.error('드래프트 설정이 저장 안 됐어요. 「설정 저장」을 먼저 눌러 주세요'); scrollToDraftSave(); return }
     setOpeningReady(true)
     // 통신 오류 한 번에 단추가 영영 잠기던 것(2026-12-12 점검) — 실패해도 잠금을 푼다
-    const res = await fetch(`/api/leagues/${leagueId}/drafts/${state.draft.id}/open-ready`, { method: 'POST', headers: { 'X-Draft-Code': auth.plain } }).catch(() => null)
+    const res = await fetch(`/api/leagues/${leagueId}/drafts/${state.draft.id}/open-ready`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Draft-Code': auth.plain }, body: JSON.stringify({ is_test: openTest }) }).catch(() => null)
     setOpeningReady(false)
     if (!res) { toast.error('연결이 끊겼어요. 다시 눌러 주세요'); return }
     if (res.ok) { void fetchState() }
@@ -1184,14 +1224,15 @@ export default function DraftPortalClient({
   // 테스트 세션 혼자 시험 — 준비 체크를 건너뛰고 추첨까지 바로(추첨 연출은 보임, 2026-12-03 운영진).
   // 순서는 추첨으로 정해지고, 운영진이 차례가 온 팀 대신 고른다(actingTeamId).
   async function soloQuickStart() {
-    if (!auth || !state?.draft?.is_test) return
+    if (!auth || !state?.draft) return
+    if (state.draft.status === 'setup' ? !openTest : !state.draft.is_test) return
     if (isDraftSetupDirty()) { toast.error('드래프트 설정이 저장 안 됐어요. 「설정 저장」을 먼저 눌러 주세요'); scrollToDraftSave(); return }
     try { primeAudio() } catch { /* ignore */ }
     setOpeningReady(true)
     const h = { 'Content-Type': 'application/json', 'X-Draft-Code': auth.plain }
     const base = `/api/leagues/${leagueId}/drafts/${state.draft.id}`
     try {
-      for (const [path, body] of [['/open-ready', {}], ['/lottery/open', { force: true }], ['/lottery', {}]] as const) {
+      for (const [path, body] of [['/open-ready', { is_test: true }], ['/lottery/open', { force: true }], ['/lottery', {}]] as const) {
         const r = await fetch(base + path, { method: 'POST', headers: h, body: JSON.stringify(body) })
         if (!r.ok) { const d = await r.json().catch(() => ({})); toast.error((d as { error?: string }).error ?? '시작 실패'); return }
       }
@@ -1223,7 +1264,7 @@ export default function DraftPortalClient({
   // 화면 꺼짐 막기 — 드래프트가 진행 중인 동안만(2026-12-03 운영진). 다른 앱으로 넘어가면 브라우저가 풀고, 돌아오면 다시 건다
   const liveStatus = state?.draft?.status
   useEffect(() => {
-    if (liveStatus !== 'in_progress' && liveStatus !== 'lottery_waiting' && liveStatus !== 'lottery_done') return
+    if (liveStatus !== 'in_progress' && liveStatus !== 'ready_check' && liveStatus !== 'lottery_waiting' && liveStatus !== 'lottery_done') return
     const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } }
     if (!nav.wakeLock) return
     let lock: { release: () => Promise<void> } | null = null
@@ -1265,7 +1306,7 @@ export default function DraftPortalClient({
     if (!prev || prev.id !== cur.id || !voiceOn) return
     if (prev.status !== cur.status) {
       // 추첨 화면이 열리는 순간(대기 단계는 1초 안에 지나간다 — 2026-12-04 점검 4단계에서 「추첨 화면 열기」 한 번으로 합침)
-      const lotteryPhase = (x: string) => x === 'lottery_waiting' || x === 'lottery_done'
+      const lotteryPhase = (x: string) => x === 'ready_check' || x === 'lottery_waiting' || x === 'lottery_done'
       if (lotteryPhase(cur.status) && !lotteryPhase(prev.status) && !cur.race) window.setTimeout(() => { const v = voicePrevRef.current; if (v && lotteryPhase(v.status) && !v.race) say('lottery_open') }, 300)
       // 남은 추첨 안내는 버리고 1라운드 안내(「1픽, 누가 지명될까요?」)를 먼저 — 「시작하세요」는 픽 시계가 도는 순간(아래, 2026-12-04 운영진)
       else if (cur.status === 'in_progress' && prev.status !== 'in_progress') { stopVoice(); say('round_1') }
@@ -1360,7 +1401,7 @@ export default function DraftPortalClient({
   // 배경음악(2026-12-04 운영진) — 커튼 대기 = 신나는 음악 · 추첨 중 = 긴장 음악 · 진행이 시작되면 끈다
   // 2026-12-05 운영진: 커튼 대기도 추첨 음악 하나로(커튼이 걷힐 때 음악이 바뀌지 않게)
   const bgmScene = !voiceOn ? null
-    : (draftRow?.status === 'lottery_waiting' || draftRow?.status === 'lottery_done') ? 'bgm_lottery'
+    : (draftRow?.status === 'ready_check' || draftRow?.status === 'lottery_waiting' || draftRow?.status === 'lottery_done') ? 'bgm_lottery'
     : draftRow?.status === 'in_progress' ? 'bgm_draft'   // 지명 중 배경음악(2026-12-04 운영진, ElevenLabs)
     : null
   useEffect(() => { playBgm(bgmScene) }, [bgmScene])
@@ -1741,6 +1782,21 @@ export default function DraftPortalClient({
                     드래프트 설정이 저장 안 됐어요 · 저장하러 가기
                   </button>
                 )}
+                {/* 세션 열기 전 테스트·실전 고르기(2026-12-17 운영진) — 테스트 = 시점 바꾸기 가능 · 리그 반영 없음, 나머지는 같다 */}
+                {action === 'open' && (
+                  <div className="mt-3 max-w-md">
+                    <SegBoard
+                      value={openTest ? 'test' : 'real'}
+                      onChange={v => setOpenAsTest(v === 'test')}
+                      items={[{ key: 'real' as const, label: '실전' }, { key: 'test' as const, label: '테스트' }]}
+                      full
+                      ariaLabel="세션 종류"
+                    />
+                    <p className="mt-1.5 text-sm text-[var(--mm-ink-soft)] break-keep">
+                      {openTest ? '시점 바꾸기 가능 · 리그 반영 없음' : '끝나면 「리그에 반영하기」로 소속 확정'}
+                    </p>
+                  </div>
+                )}
                 {action === 'open' && (
                   <button
                     type="button"
@@ -1748,10 +1804,10 @@ export default function DraftPortalClient({
                     disabled={openingReady}
                     className="mt-3 w-full sm:w-auto min-h-[56px] px-6 rounded-xl bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] text-lg font-black cursor-pointer disabled:opacity-60"
                   >
-                    드래프트 시작 (준비 체크)
+                    {openTest ? '테스트 세션 열기' : '실전 세션 열기'}
                   </button>
                 )}
-                {action === 'open' && draft.is_test && (
+                {action === 'open' && openTest && (
                   <button
                     type="button"
                     onClick={soloQuickStart}
@@ -2020,10 +2076,9 @@ export default function DraftPortalClient({
 
       {/* 추첨 결과 애니메이션 — lottery_done 직후 한 번만 (모두에게 동시).
           waiting/ready_check 단계에서는 절대 노출되지 않도록 status 가드 포함. */}
-      {state?.draft?.lottery_done
-        && (state.draft.status === 'lottery_done' || state.draft.status === 'in_progress')
-        && state.draft.draft_order.length > 0
-        && showLottery && (
+      {state?.draft && showLottery
+        && (state.draft.status === 'ready_check' || state.draft.status === 'lottery_waiting'
+          || (state.draft.lottery_done && (state.draft.status === 'lottery_done' || state.draft.status === 'in_progress') && state.draft.draft_order.length > 0)) && (
         <BodyPortal><DraftLotteryShow
           host={state.host ?? null}
           leaders={Object.fromEntries((state.leaders ?? []).map(l => [l.team_id, { id: l.leader_player_id, name: l.leader_player_name ?? null, photo_url: l.leader_photo_url ?? null }]))}
@@ -2032,7 +2087,15 @@ export default function DraftPortalClient({
           teams={state.teams ?? []}
           raceStartedAt={state.draft.race_started_at ?? null}
           canStart={auth?.role === 'supervisor'}
-          onStart={startRace}
+          onStart={state.draft.status === 'lottery_done' ? startRace : () => openAndStart(false)}
+          gate={(state.draft.status === 'ready_check' || state.draft.status === 'lottery_waiting') ? {
+            rows: (state.teams ?? []).map(t => ({ teamId: t.id, team: t.name, leader: (state.leaders ?? []).find(l => l.team_id === t.id)?.leader_player_name ?? null, ready: state.draft?.status === 'lottery_waiting' || !!state.draft?.ready_state?.[t.id] })),
+            myTeamId: auth?.teamId ?? null,
+            onToggleReady: state.draft.status === 'ready_check' ? toggleReady : undefined,
+            toggling: togglingReady,
+            onCopyLink: auth?.role === 'supervisor' ? copyDraftLink : undefined,
+            onForceStart: realAuth?.role === 'supervisor' && state.draft.is_test ? () => openAndStart(true) : undefined,
+          } : null}
           drawStartedAt={state.draft.draw_started_at ?? null}
           clockOffsetMs={serverOffsetMsRef.current}
           onDraw={startDraw}

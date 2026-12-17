@@ -20,6 +20,19 @@ import { HostTag, Sprite, usePreload, pingpong, leaderArt, ART, PLAYER_ART, Team
 
 interface Team { id: string; name: string; color: string; banner_color?: string }
 export interface ShowPerson { id?: string | null; name: string | null; photo_url: string | null }
+/** 커튼 앞 준비 체크(2026-12-17 운영진) — 링크로 들어오면 커튼 화면에서 기다리고, 팀장 준비 → 총무 START */
+export interface ShowGate {
+  /** 팀마다 팀장 이름 · 준비 여부(자리 순서) */
+  rows: { teamId: string; leader: string | null; team: string; ready: boolean }[]
+  /** 내가 팀장이면 내 팀 */
+  myTeamId?: string | null
+  onToggleReady?: () => void | Promise<void>
+  toggling?: boolean
+  /** 총무 — 링크 복사 */
+  onCopyLink?: () => void
+  /** 테스트 세션 총무 — 팀장 준비 없이 시작 */
+  onForceStart?: () => void | Promise<void>
+}
 
 interface Props {
   order: string[]
@@ -97,8 +110,8 @@ function readSize() { return `${window.innerWidth}x${window.innerHeight}` }
 
 export default function DraftLotteryShow({
   order, odds, teams, onClose, onResult, raceStartedAt, canStart = false, onStart, leaders = {}, onRedo, title, chatSide = false, bottomInset = 0, drawStartedAt = null, onDraw, quarterLabel = '', clockOffsetMs = 0,
-  drawNextAt = [], onDrawNext, topSlot,
-}: Props & { topSlot?: React.ReactNode; clockOffsetMs?: number; quarterLabel?: string; onRedo?: () => void; title?: string; chatSide?: boolean; bottomInset?: number; drawStartedAt?: string | null;  onDraw?: () => void | Promise<void>
+  drawNextAt = [], onDrawNext, topSlot, gate = null,
+}: Props & { gate?: ShowGate | null; topSlot?: React.ReactNode; clockOffsetMs?: number; quarterLabel?: string; onRedo?: () => void; title?: string; chatSide?: boolean; bottomInset?: number; drawStartedAt?: string | null;  onDraw?: () => void | Promise<void>
   /** 2픽부터 총무가 누른 시각(라운드 1 = [0]) */
   drawNextAt?: string[] | null
   /** 다음 픽 추첨 누르기 — round = 1(2픽) · 2(3픽) … */
@@ -251,14 +264,18 @@ export default function DraftLotteryShow({
     return () => window.removeEventListener('keydown', onKey)
   }, [phase, onClose])
 
-  function handleStart(e: MouseEvent) {
+  function handleStart(e: MouseEvent, force = false) {
     e.stopPropagation()
-    if (!onStart || starting || speaking) return
+    const run = force ? gate?.onForceStart : onStart
+    if (!run || starting || speaking) return
     setStarting(true)
     try { primeAudio() } catch { /* ignore */ }
     // 서버가 거절하거나 연결이 끊기면 단추를 다시 살린다(2026-12-04 점검 — 도는 표시만 남아 새로고침해야 했다)
-    void Promise.resolve(onStart()).finally(() => setStarting(false))
+    void Promise.resolve(run()).finally(() => setStarting(false))
   }
+  const gateReady = gate ? gate.rows.filter(r => r.ready).length : 0
+  const gateAll = !!gate && gate.rows.length > 0 && gateReady === gate.rows.length
+  const myGateRow = gate?.myTeamId ? gate.rows.find(r => r.teamId === gate.myTeamId) : undefined
 
   // 커튼 — 천천히 출발해 가속했다 천천히 멈춘다(2026-12-04 운영진 「더 부드럽게」, 1.5초 직선 → 2.6초 easeInOut)
   const cRaw = phase === 'wait' ? 0 : Math.min(1, Math.max(0, t / 2600))
@@ -651,7 +668,49 @@ export default function DraftLotteryShow({
               <span className="h-px w-10 sm:w-16 bg-[#fbbf24]" />
             </div>
             {/* 시작 — 제목 바로 아래(2026-12-04 운영진: 아래 검은 띠가 커튼을 흐렸다) */}
-            {phase === 'wait' && (canStart ? (
+            {/* 준비 체크(2026-12-17 운영진) — 팀장 준비 표시 · 내 준비 단추 · 총무 START(전원 준비 뒤) · 링크 복사 */}
+            {phase === 'wait' && gate && (
+              <div className="pointer-events-auto mt-6 flex flex-col items-center gap-3 w-full max-w-md" onClick={e => e.stopPropagation()}>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {gate.rows.map(r => (
+                    <span key={r.teamId} className={`inline-flex items-center gap-1.5 min-h-9 px-3 rounded-full text-sm font-bold whitespace-nowrap border ${r.ready ? 'bg-[#14532d] border-[#4ade80] text-[#dcfce7]' : 'bg-[#000000b3] border-[#ffffff40] text-[#fef3c7cc]'}`}>
+                      <span aria-hidden>{r.ready ? '✓' : '○'}</span>{r.leader ?? r.team}
+                      <span className="sr-only">{r.ready ? '준비 완료' : '준비 전'}</span>
+                    </span>
+                  ))}
+                </div>
+                {myGateRow && gate.onToggleReady && (
+                  <button type="button" onClick={() => void gate.onToggleReady?.()} disabled={gate.toggling}
+                    className={`h-14 min-w-[200px] px-8 rounded-full text-xl font-black cursor-pointer disabled:opacity-60 ${myGateRow.ready ? 'bg-[#374151] text-[#fef3c7] border border-[#ffffff55]' : 'bg-[#fbbf24] text-[#111827]'}`}
+                    style={{ boxShadow: myGateRow.ready ? 'none' : '0 4px 0 #92400e, 0 0 24px #00000080' }}>
+                    {myGateRow.ready ? '준비 해제' : '준비 완료'}
+                  </button>
+                )}
+                {canStart ? (
+                  <>
+                    <button type="button" onClick={handleStart} disabled={!gateAll || starting || speaking}
+                      className={`h-14 min-w-[200px] px-8 rounded-full text-xl font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed ${gateAll && !speaking ? 'bg-[#fbbf24] text-[#111827] tracking-[0.25em] disabled:opacity-60' : 'bg-[#9ca3af] text-[#374151]'}`}
+                      style={{ boxShadow: gateAll && !speaking ? '0 4px 0 #92400e, 0 0 24px #00000080' : '0 4px 0 #4b5563' }}>
+                      {starting || speaking ? <Loader2 size={20} className="animate-spin" aria-hidden /> : gateAll ? <Play size={20} aria-hidden /> : null}
+                      {starting ? 'STARTING' : speaking ? '안내 중' : gateAll ? 'START' : `팀장 준비 ${gateReady}/${gate.rows.length}`}
+                    </button>
+                    <div className="flex flex-wrap justify-center gap-x-4">
+                      {gate.onCopyLink && (
+                        <button type="button" onClick={gate.onCopyLink} className="min-h-11 px-2 text-sm font-bold text-[#fef3c7] underline underline-offset-4 cursor-pointer whitespace-nowrap">드래프트 링크 복사</button>
+                      )}
+                      {gate.onForceStart && !gateAll && (
+                        <button type="button" onClick={e => handleStart(e, true)} disabled={starting || speaking} className="min-h-11 px-2 text-sm font-bold text-[#fef3c7cc] underline underline-offset-4 cursor-pointer whitespace-nowrap disabled:opacity-60">팀장 없이 시작</button>
+                      )}
+                    </div>
+                  </>
+                ) : !myGateRow && (
+                  <p className="text-base font-bold text-[#fef3c7] whitespace-nowrap" style={{ textShadow: '0 2px 6px #000000' }}>
+                    {gateAll ? '전원 준비 · 곧 시작합니다' : `팀장 준비 ${gateReady}/${gate.rows.length}`}
+                  </p>
+                )}
+              </div>
+            )}
+            {phase === 'wait' && !gate && (canStart ? (
               <button type="button" onClick={handleStart} disabled={starting || speaking}
                 className={`pointer-events-auto mt-8 h-14 min-w-[180px] px-10 rounded-full text-xl font-black tracking-[0.25em] inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed ${speaking ? 'bg-[#9ca3af] text-[#374151] tracking-normal' : 'bg-[#fbbf24] text-[#111827] disabled:opacity-60'}`}
                 style={{ boxShadow: speaking ? '0 4px 0 #4b5563, 0 0 24px #00000080' : '0 4px 0 #92400e, 0 0 24px #00000080' }}>

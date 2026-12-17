@@ -208,6 +208,7 @@ export default function LeagueDraftPage() {
           orgSlug={orgSlug}
           year={q?.year ?? null}
           quarter={q?.quarter ?? null}
+          quarterName={q ? ((q as Quarter & { name?: string | null }).name || `${String(q.year).slice(2)}.${q.quarter}Q`) : null}
         />
       ) : (
         <div className="text-center py-16 text-[color:var(--mm-ink-soft)] space-y-2">
