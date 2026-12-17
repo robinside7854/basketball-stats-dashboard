@@ -53,13 +53,15 @@ interface Props {
   hideOrder?: boolean
   /** PC(lg↑)에서 페이지가 세로로 넘치지 않게 무대 크기를 화면 높이에 맞춘다(2026-12-13 운영진) */
   fitViewport?: boolean
+  /** 팀장 화면 — 우리 팀 이름표를 박스로 표시(2026-12-17 운영진) */
+  myTeamId?: string | null
 }
 
 const POINT_MS = 1000
 const CELEBRATE_MS = 4000
 const ARROW_W = '14px'
 
-export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, lastPick, completed, picks = [], poolSize, round, pickNo, secondsLeft, inGrace, snake = true, hideOrder, totalSeconds, leaderNames, fitViewport = false }: Props) {
+export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, lastPick, completed, picks = [], poolSize, round, pickNo, secondsLeft, inGrace, snake = true, hideOrder, totalSeconds, leaderNames, fitViewport = false, myTeamId = null }: Props) {
   // PC 한 화면 맞춤 — 페이지가 넘친 만큼 무대(그림·시계 띠)를 줄인다. 책상 높이는 폭과 거의 무관해 빼고 계산한다.
   const rootRef = useRef<HTMLDivElement>(null)
   const deskRef = useRef<HTMLDivElement>(null)
@@ -299,7 +301,7 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
 
       {/* 책상 — 한 줄 = 한 라운드 · 팀장 바로 앞에 그 팀이 뽑은 선수 이름표 · 칸 사이 화살표 = 지명 순서 */}
       <div ref={deskRef} className={`relative ${fitViewport ? 'lg:hidden' : ''} border-t-4 border-[#7a4a22] bg-[#2a1a0e] px-1 sm:px-2 py-2 sm:py-3`}>
-        <div className="grid gap-y-1 sm:gap-y-1.5 items-stretch" style={{ gridTemplateColumns: cols }}>
+        <div className="grid gap-y-1.5 items-stretch" style={{ gridTemplateColumns: cols }}>
           {Array.from({ length: rounds }).map((_, r) => {
             const reverse = snake && r % 2 === 1
             const extra = r >= baseRounds
@@ -319,7 +321,7 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
                         </div>
                       )}
                       {p ? (
-                        <div className={`db-card flex items-center gap-1.5 min-w-0 min-h-11 rounded-md px-1.5 py-1 sm:px-2 ${fitViewport ? 'lg:min-h-0 lg:py-0.5' : ''} ${isNew ? 'ring-2 ring-[#ffd23f]' : ''}`}
+                        <div className={`db-card flex items-center gap-1.5 min-w-0 min-h-11 rounded-md px-1.5 py-1 sm:px-2 ${fitViewport ? 'lg:min-h-0 lg:py-0.5' : ''} ${isNew ? 'ring-2 ring-[#ffd23f]' : ''} ${tm.id === myTeamId ? 'outline outline-2 outline-[#4ade80] outline-offset-1' : ''}`}
                           style={tagStyle(tm.banner_color ?? tm.color)}>
                           {p.player_photo_url
                             // eslint-disable-next-line @next/next/no-img-element

@@ -12,8 +12,10 @@ import { textOnBg } from '@/lib/util/contrastColor'
 import type { BenchPick } from './DraftCharacterBench'
 
 interface Team { id: string; name: string; color: string; banner_color?: string }
+/** 우리 팀 칸 = 초록 박스(최근 지명 노란 테와 다르게) */
+export const MINE = 'outline outline-[3px] outline-[#4ade80] outline-offset-2'
 
-export default function DraftDeskBoard({ teams, picks, poolSize, currentTeamId, completed, snake = true, hideOrder, leaderNames }: {
+export default function DraftDeskBoard({ teams, picks, poolSize, currentTeamId, completed, snake = true, hideOrder, leaderNames, myTeamId = null }: {
   /** 지명 순서대로 */
   teams: Team[]
   picks: BenchPick[]
@@ -23,6 +25,8 @@ export default function DraftDeskBoard({ teams, picks, poolSize, currentTeamId, 
   snake?: boolean
   hideOrder?: boolean
   leaderNames: Record<string, string | null | undefined>
+  /** 팀장 화면 — 우리 팀 칸을 박스로 표시(2026-12-17 운영진) */
+  myTeamId?: string | null
 }) {
   const byTeam: Record<string, BenchPick[]> = {}
   for (const p of picks) (byTeam[p.team_id] ||= []).push(p)
@@ -45,7 +49,7 @@ export default function DraftDeskBoard({ teams, picks, poolSize, currentTeamId, 
           return (
             <Fragment key={tm.id}>
               {i > 0 && <div aria-hidden />}
-              <div className={`min-w-0 rounded-md px-1.5 py-1.5 text-center ${on ? 'ring-2 ring-[#ffd23f]' : ''}`}
+              <div className={`min-w-0 rounded-md px-1.5 py-1.5 text-center ${on ? 'ring-2 ring-[#ffd23f]' : ''} ${tm.id === myTeamId ? MINE : ''}`}
                 style={{ background: bg || '#1d2738', color: textOnBg(bg || '#1d2738'), boxShadow: textOnBg(bg || '#1d2738') !== '#ffffff' ? 'inset 0 0 0 1px #1d2738' : undefined }}>
                 <p className="whitespace-nowrap leading-tight" style={{ fontFamily: DRAFT_TEAM_FONT, fontSize: 'clamp(16px, 1.35vw, 24px)' }}>{tm.name}</p>
                 {leaderNames[tm.id] && (
@@ -79,7 +83,7 @@ export default function DraftDeskBoard({ teams, picks, poolSize, currentTeamId, 
                       </div>
                     )}
                     {p ? (
-                      <div className={`db-board-card flex items-center justify-center text-center gap-2 min-w-0 rounded-md px-2 py-1 ${p.pick_number === latest && !completed ? 'ring-2 ring-[#ffd23f]' : ''}`}
+                      <div className={`db-board-card flex items-center justify-center text-center gap-2 min-w-0 rounded-md px-2 py-1 ${p.pick_number === latest && !completed ? 'ring-2 ring-[#ffd23f]' : ''} ${tm.id === myTeamId ? MINE : ''}`}
                         style={{ background: bg || '#f6ecd8', color: textOnBg(bg || '#f6ecd8'), boxShadow: textOnBg(bg || '#f6ecd8') !== '#ffffff' ? 'inset 0 0 0 1px #1d2738' : 'inset 0 0 0 1px #f6ecd833' }}>
                         <span className="min-w-0 flex-1 leading-tight text-center">
                           <span className="block font-black whitespace-nowrap" style={{ fontSize: "clamp(15px, 1.25vw, 22px)" }}>{p.player_name}</span>

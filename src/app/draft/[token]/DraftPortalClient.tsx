@@ -24,6 +24,7 @@ import DraftPickReveal, { type PickRevealData, type DraftPlayerBrief, FIRST_PICK
 import { leaderArt } from '@/components/league/draftShowArt'
 import DraftPickModal from '@/components/league/DraftPickModal'
 import DraftFinalResult from '@/components/league/DraftFinalResult'
+import DraftEndStamp from '@/components/league/DraftEndStamp'
 import { draftRounds, draftRoundsCeil } from '@/lib/draft/rounds'
 import DraftNextUpChips from '@/components/league/DraftNextUpChips'
 import DraftRoundSlate from '@/components/league/DraftRoundSlate'
@@ -466,6 +467,7 @@ export default function DraftPortalClient({
   // 추첨 reveal 이 닫힌 직후 200ms 지연으로 큐된 픽 reveal 을 보여준다 (모달 stomp 방지).
   const [pickReveal, setPickReveal] = useState<PickRevealData | null>(null)
   const [showFinal, setShowFinal] = useState(false)
+  const [stampPending, setStampPending] = useState(false)
   // 사용자가 명시적으로 닫기를 눌렀는지 — true 면 자동 재오픈 안 함 (페이지 다시 진입하면 false 복원)
   const [finalDismissedThisSession, setFinalDismissedThisSession] = useState(false)
   const initialPicksSnapshotRef = useRef<number | null>(null)
@@ -576,8 +578,17 @@ export default function DraftPortalClient({
     finalPrevStatusRef.current = st
     if (!st || !st.endsWith(':completed') || !prev || prev === st || prev.split(':')[0] !== st.split(':')[0]) return
     if (finalDismissedThisSession) return
-    setShowFinal(true)
+    // 결과 창 대신 먼저 「드래프트 종료」 도장(2026-12-17 운영진) — 결과는 도장 아래 「결과 보기」로
+    setStampPending(true)
   }, [state?.draft?.id, state?.draft?.status, finalDismissedThisSession])
+  // 도장은 마지막 지명 카드가 닫힌 뒤(카드 위에 겹치지 않게) 잠깐 쉬었다 찍힌다
+  const [stampShown, setStampShown] = useState(false)
+  useEffect(() => {
+    if (state?.draft?.status !== 'completed') { setStampPending(false); setStampShown(false); return }
+    if (!stampPending || stampShown || pickReveal) return
+    const t = window.setTimeout(() => setStampShown(true), 700)
+    return () => window.clearTimeout(t)
+  }, [stampPending, stampShown, pickReveal, state?.draft?.status])
 
   // 상태가 completed 가 아니게 되면(리셋 등) dismiss 플래그 리셋해 다음 완료 시 다시 자동 표시
   useEffect(() => {
@@ -1721,6 +1732,26 @@ export default function DraftPortalClient({
         <>
           {/* PC 진행 중 = 왼쪽 무대(화면 높이에 맞춤) · 오른쪽 칸 = 안내 카드 + 지명 순서판(2026-12-14 운영진 — 책상이 작았고 오른쪽이 비었다) */}
           <div className={draft.status === 'in_progress' ? 'lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-4 lg:items-stretch' : ''}>
+          {/* 폰·태블릿 = 지명 단추를 무대 위로(2026-12-17 운영진 「스크롤해야 눌러서 불편」) · 내 차례면 「지명하기」가 깜빡인다 */}
+          {draft.status === 'in_progress' && (isMyTurn || currentTeam) && (
+            <div className="lg:hidden mb-2 flex gap-2">
+              <button type="button" onClick={() => setPoolViewOpen(true)}
+                className={`mm-press min-h-12 px-4 rounded-xl border border-[var(--mm-rule)] bg-[var(--mm-panel)] text-[var(--mm-ink)] text-base font-bold cursor-pointer whitespace-nowrap ${isMyTurn ? 'shrink-0' : 'flex-1'}`}>
+                남은 선수 보기
+              </button>
+              {isMyTurn && (
+                <button type="button" disabled={introLeftMs > 0} onClick={() => setPickModalOpen(true)}
+                  className={`mm-press flex-1 min-h-12 px-4 rounded-xl text-lg font-black cursor-pointer whitespace-nowrap ${introLeftMs > 0 ? 'bg-[var(--mm-panel-alt)] text-[var(--mm-muted)] cursor-not-allowed' : 'mm-pick-blink bg-[var(--mm-yellow)] text-[var(--mm-black)]'}`}>
+                  {introLeftMs > 0 ? `멘트 중 · ${Math.ceil(introLeftMs / 1000)}초` : graceInfo.inGrace ? '지명하기 · 시간 초과' : '지명하기'}
+                </button>
+              )}
+            </div>
+          )}
+          <style>{`
+            @keyframes mmPickBlink { 0%, 100% { box-shadow: 0 0 0 0 #fbbf2400; filter: brightness(1); } 50% { box-shadow: 0 0 0 4px #fbbf24aa, 0 0 22px #fbbf24; filter: brightness(1.12); } }
+            .mm-pick-blink { animation: mmPickBlink 1.1s ease-in-out infinite; }
+            @media (prefers-reduced-motion: reduce) { .mm-pick-blink { animation: none; box-shadow: 0 0 0 3px #fbbf24aa; } }
+          `}</style>
           {/* 드래프트 무대 — 화면 맨 위 · 팀장 앞 책상에 뽑은 선수 이름표(2026-12-11 운영진) */}
           {(draft?.status === 'in_progress' || draft?.status === 'completed') && (state?.teams?.length ?? 0) > 0 && (
             <DraftCharacterBench
@@ -1740,6 +1771,7 @@ export default function DraftPortalClient({
               snake={draft.method === 'snake'}
               hideOrder={draft.status === 'completed' && !auth}
               fitViewport={draft.status === 'in_progress'}
+              myTeamId={myTeam?.id ?? null}
             />
           )}
           <div className={`min-w-0 ${draft.status === 'in_progress' ? 'lg:flex lg:flex-col' : ''}`}>
@@ -1825,9 +1857,10 @@ export default function DraftPortalClient({
               tint = 'border-[var(--mm-positive)] bg-[var(--mm-positive-bg)]'
               action = 'final'
             }
-            const quietMobile = status === 'in_progress' && !isMyTurn && !!currentTeam
+            // 폰·태블릿 진행 중엔 카드를 숨긴다 — 단추는 무대 위 줄로, 차례·시간은 무대 전광판이 보인다(2026-12-17 운영진)
+            const quietMobile = status === 'in_progress' && (isMyTurn || !!currentTeam)
             return (
-              <div className={`mb-3 sm:mb-4 rounded-2xl border-2 px-4 py-3 sm:px-5 sm:py-4 ${tint} ${quietMobile ? (action === 'view' ? 'max-lg:border-0 max-lg:bg-transparent max-lg:p-0' : 'max-lg:hidden') : ''}`}>
+              <div className={`mb-3 sm:mb-4 rounded-2xl border-2 px-4 py-3 sm:px-5 sm:py-4 ${tint} ${quietMobile ? 'max-lg:hidden' : ''}`}>
                 {/* 빔 프로젝터에서 멀리서 읽혀야 한다 — lg 에서 5xl
                     폰에서 남 차례일 때 「OO 선택 중 · N라운드 N픽」은 무대 전광판과 같은 말이라 숨긴다(2026-12-15 운영진 — 채팅 자리 확보) */}
                 <h2 className={`text-xl sm:text-3xl ${status === 'in_progress' ? 'lg:text-2xl' : 'lg:text-5xl'} font-black text-[var(--mm-ink)] leading-tight break-keep text-balance ${quietMobile ? 'max-lg:hidden' : ''}`}>{title}</h2>
@@ -1914,9 +1947,9 @@ export default function DraftPortalClient({
                     type="button"
                     disabled={introLeftMs > 0}
                     onClick={() => setPickModalOpen(true)}
-                    className="mt-3 w-full sm:w-auto min-h-[56px] px-6 rounded-xl bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] text-lg font-black cursor-pointer disabled:bg-[var(--mm-panel-alt)] disabled:text-[var(--mm-muted)] disabled:cursor-not-allowed disabled:hover:brightness-100 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)]"
+                    className={`mt-3 w-full sm:w-auto min-h-[56px] px-6 rounded-xl bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] text-lg font-black cursor-pointer disabled:bg-[var(--mm-panel-alt)] disabled:text-[var(--mm-muted)] disabled:cursor-not-allowed disabled:hover:brightness-100 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)] ${introLeftMs > 0 ? '' : 'mm-pick-blink'}`}
                   >
-                    {introLeftMs > 0 ? `멘트 중 · ${Math.ceil(introLeftMs / 1000)}초 뒤 선택` : '선수 고르기'}
+                    {introLeftMs > 0 ? `멘트 중 · ${Math.ceil(introLeftMs / 1000)}초 뒤 선택` : '지명하기'}
                   </button>
                 )}
                 {action === 'final' && (
@@ -1943,6 +1976,7 @@ export default function DraftPortalClient({
                 completed={false}
                 snake={draft.method === 'snake'}
                 leaderNames={Object.fromEntries((state?.leaders ?? []).map(l => [l.team_id, l.leader_player_name ?? null]))}
+                myTeamId={myTeam?.id ?? null}
               />
             </div>
           )}
@@ -2178,6 +2212,16 @@ export default function DraftPortalClient({
               sessionStorage.setItem(`draft_lottery_seen_${draftId}`, sig)
             } catch { /* ignore */ }
           }}
+        /></BodyPortal>
+      )}
+
+      {/* 드래프트 종료 도장 — 끝난 순간 한 번(2026-12-17 운영진) · 총무만 「다시하기」 */}
+      {stampShown && state?.draft?.status === 'completed' && !showFinal && (
+        <BodyPortal><DraftEndStamp
+          title={year ? `${String(year).slice(2)}.${quarter}Q DRAFT` : 'DRAFT'}
+          sound={voiceOn}
+          onShowResult={() => { setStampPending(false); setStampShown(false); setShowFinal(true) }}
+          onRedo={canRedo && !(state.draft as { applied_at?: string | null }).applied_at ? () => { setRepickArmed(null); setConfirmRepick(true) } : undefined}
         /></BodyPortal>
       )}
 

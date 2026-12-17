@@ -16,7 +16,7 @@ import { playDrumroll, primeAudio } from '@/lib/draftSounds'
 import { playSfx } from '@/lib/draftSound'
 import DraftLiveCount from './DraftLiveCount'
 import BgmVolumeControl from './BgmVolumeControl'
-import DraftCrowd, { crowdStripFor } from './DraftCrowd'
+import DraftCrowd, { crowdStripFor, DraftCrowdPhone } from './DraftCrowd'
 import { HostTag, Sprite, usePreload, pingpong, leaderArt, ART, PLAYER_ART, TeamBanner, PixelBall, StageFx } from './draftShowArt'
 
 interface Team { id: string; name: string; color: string; banner_color?: string }
@@ -434,7 +434,7 @@ export default function DraftLotteryShow({
       {topSlot && <div className="shrink-0 relative z-[56] w-full max-w-xl sm:max-w-[min(36rem,calc(100%-8rem))] mx-auto px-2 pb-2" onClick={e => e.stopPropagation()}>{topSlot}</div>}
 
       {(
-        <div data-cheer-stage="show" className={`relative flex-1 min-h-0 flex flex-col ${wide ? 'justify-start' : 'justify-center'} mx-auto w-full max-w-4xl lg:max-w-none overflow-hidden`}>
+        <div data-cheer-stage="show" className="relative flex-1 min-h-0 flex flex-col justify-start mx-auto w-full max-w-4xl lg:max-w-none overflow-hidden">
           {/* 폰은 장면을 1.3배로 키워 가운데(팀장·총무)를 크게 — 양 끝 관중만 조금 잘린다 */}
           <div className="relative w-[130%] -ml-[15%] sm:w-full sm:ml-0">
           {/* ── 한 장면 — 드래프트 스튜디오 배경 위에 총무 · 팀장 · 관중 ──
@@ -702,6 +702,15 @@ export default function DraftLotteryShow({
                   <p className="text-center text-sm text-[#d1d5db] mt-1 break-keep">잠시 뒤 자동으로 넘어가요 · 탭하면 바로</p>
                 </>
               )}
+            </div>
+          )}
+          {/* 폰·세로 화면도 무대를 위로 붙이고 남는 아래 자리에 관중(2026-12-17 운영진 「위 여백이 많다」) */}
+          {!wide && (
+            <div className="relative flex-1 min-h-[88px] mt-2">
+              <DraftCrowdPhone t={animT} reduced={reduced}
+                cheerFrom={phase === 'list' || (phase === 'show' && !inRound && k === rounds && rounds > 0) ? endAt
+                  : inRound && landed ? roundStart(k) + PRESS_MS + drum + REVEAL_AT_MS : null}
+                loop={phase === 'list' || (!inRound && k === rounds && rounds > 0)} />
             </div>
           )}
         </div>

@@ -468,40 +468,43 @@ export default function DraftPickModal({
 function MyTeamStrip({ teamColor, captainName, captainPhoto, myPicks, totalRounds, size }: {
   teamColor: string | null; captainName: string | null; captainPhoto: string | null; myPicks: PickModalMyPick[]; totalRounds: number; size: 'sm' | 'lg'
 }) {
-  const ph = size === 'lg' ? 'w-16 h-16' : 'w-11 h-11'
-  const cell = size === 'lg' ? 'w-[4.75rem]' : 'w-14'
+  // 처음부터 끝까지 한 줄(2026-12-17 운영진 「4명이 넘으면 두 줄로 바뀐다」) — 칸을 똑같이 나누고 좁으면 사진·글자를 줄인다
+  const ph = `w-full aspect-square ${size === 'lg' ? 'max-w-16' : 'max-w-11'}`
+  const cell = `flex-1 min-w-0 ${size === 'lg' ? 'max-w-[4.75rem]' : 'max-w-14'}`
   const empty = Math.max(0, totalRounds - myPicks.length)
   // 이름표 = 그 팀 유니폼 색 바탕 + 대비 글자(2026-12-12 운영진) · 밝은 바탕(흰·노랑)은 가는 남색 테
   const tagBg = teamColor || 'var(--mm-panel-alt)'
   const tagFg = teamColor ? textOnBg(teamColor) : 'var(--mm-ink)'
   const tag = { background: tagBg, color: tagFg, boxShadow: teamColor && tagFg !== '#ffffff' ? 'inset 0 0 0 1px #1d2738' : undefined }
+  const nameCls = 'mt-1 px-0.5 max-w-full rounded text-[12px] font-black whitespace-nowrap tracking-tighter text-center'
+  const subCls = 'text-[12px] text-[var(--mm-muted)] whitespace-nowrap tracking-tighter tabular-nums'
   return (
     <div>
       <p className="text-xs sm:text-sm font-black text-[var(--mm-ink)] mb-1.5">
         내 팀 <span className="text-[var(--mm-muted)] tabular-nums font-bold">· 뽑은 선수 {myPicks.length}/{Math.max(totalRounds, myPicks.length)}</span>
       </p>
-      <div className="flex flex-wrap gap-x-1.5 gap-y-2">
+      <div className="flex flex-nowrap gap-1 sm:gap-1.5">
         {captainName && (
           <div className={`${cell} flex flex-col items-center`}>
-            <div className="relative">
-              <PlayerPhoto url={captainPhoto} name={captainName} className={`${ph} ring-2 ring-[var(--mm-yellow-strong)]`} />
+            <div className={`relative ${ph}`}>
+              <PlayerPhoto url={captainPhoto} name={captainName} className="w-full h-full ring-2 ring-[var(--mm-yellow-strong)]" />
               <Crown size={16} aria-hidden className="absolute -top-2 left-1/2 -translate-x-1/2 text-[var(--mm-yellow-strong)] fill-[var(--mm-yellow)]" />
             </div>
-            <span className="mt-1 px-1.5 rounded text-[12px] font-black whitespace-nowrap" style={tag}>{captainName}</span>
-            <span className="text-[12px] text-[var(--mm-muted)] whitespace-nowrap">팀장</span>
+            <span className={nameCls} style={tag}>{captainName}</span>
+            <span className={subCls}>팀장</span>
           </div>
         )}
         {myPicks.map((p, i) => (
           <div key={p.pick_number} className={`${cell} flex flex-col items-center`}>
             <PlayerPhoto url={p.player_photo_url} name={p.player_name} className={ph} />
-            <span className="mt-1 px-1.5 rounded text-[12px] font-black whitespace-nowrap" style={tag}>{p.player_name}</span>
-            <span className="text-[12px] text-[var(--mm-muted)] whitespace-nowrap tabular-nums">{i + 1}픽{positionShortOf(p.player_position) ? ` · ${positionShortOf(p.player_position)}` : ''}</span>
+            <span className={nameCls} style={tag}>{p.player_name}</span>
+            <span className={subCls}>{i + 1}픽{positionShortOf(p.player_position) ? `·${positionShortOf(p.player_position)}` : ''}</span>
           </div>
         ))}
         {Array.from({ length: empty }).map((_, i) => (
-          <div key={`e${i}`} aria-hidden className={`${cell} ${size === 'sm' ? 'hidden' : 'flex'} flex-col items-center`}>
+          <div key={`e${i}`} aria-hidden className={`${cell} flex flex-col items-center`}>
             <span className={`${ph} rounded-full border-2 border-dashed border-[var(--mm-rule)]`} />
-            <span className="mt-1 text-[12px] text-[var(--mm-muted)] whitespace-nowrap tabular-nums">{myPicks.length + i + 1}픽</span>
+            <span className={`mt-1 ${subCls}`}>{myPicks.length + i + 1}픽</span>
           </div>
         ))}
       </div>

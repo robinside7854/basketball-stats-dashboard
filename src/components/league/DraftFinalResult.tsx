@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { copyNodeImage } from '@/lib/util/copyNodeImage'
 import { toast } from 'sonner'
-import { Trophy, Download, X, Users, Clock, Crown, Zap, Hourglass, Eye, EyeOff } from 'lucide-react'
+import { Trophy, Download, Users, Clock, Crown, Zap, Hourglass, Eye, EyeOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { seededShuffle } from '@/lib/draft/shuffle'
 import Confetti from './Confetti'
@@ -84,6 +84,14 @@ export default function DraftFinalResult({ open, onClose, title, teams, picks, d
   const [trigger, setTrigger] = useState<number | null>(null)
   // 기본은 숨김(발표 모드). 자격이 있는 사람이 직접 눌러야 순서가 열린다.
   const [orderShown, setOrderShown] = useState(false)
+  const slideRef = useRef<HTMLDivElement | null>(null)
+  const [slideIdx, setSlideIdx] = useState(0)
+  const onSlide = () => {
+    const el = slideRef.current
+    if (!el || !el.firstElementChild) return
+    const w = (el.firstElementChild as HTMLElement).offsetWidth + 12
+    setSlideIdx(Math.max(0, Math.round(el.scrollLeft / w)))
+  }
 
   // 마운트 시 폭죽 — 1회 burst (Confetti 가 자체적으로 stop. trigger 가 같은 값이면 재발화 X)
   useEffect(() => {
@@ -186,15 +194,6 @@ export default function DraftFinalResult({ open, onClose, title, teams, picks, d
       {/* 1회 burst — 3.5s (3차 스태거 200+ particle). trigger 가 같은 값이면 재발화 X */}
       <Confetti trigger={trigger} durationMs={3500} />
       <div className="relative max-w-6xl w-full mx-auto flex flex-col min-h-0 flex-1">
-        {/* 닫기 버튼 */}
-        <button
-          onClick={onClose}
-          aria-label="닫기"
-          className="absolute top-0 right-0 sm:top-2 sm:right-2 z-10 min-w-11 min-h-11 rounded-full bg-[#111827]/80 border border-[#374151] text-[#e5e7eb] hover:bg-[#1f2937] cursor-pointer flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
-        >
-          <X size={20} />
-        </button>
-
         {/* 스크롤 래퍼 — 캡처 대상(captureRef)은 높이 제한 밖에 둬야 PNG 가 잘리지 않는다 */}
         <div className="flex-1 min-h-0 overflow-y-auto">
         {/* 캡처 대상 영역 */}
@@ -232,7 +231,9 @@ export default function DraftFinalResult({ open, onClose, title, teams, picks, d
           </div>
 
           {/* 팀별 로스터 카드 그리드 */}
-          <div className="grid grid-cols-1 @2xl:grid-cols-2 @4xl:grid-cols-3 gap-3 sm:gap-4">
+          {/* 폰(좁은 칸) = 팀 카드를 가로로 한 장씩 넘긴다(2026-12-17 운영진 「세로 스크롤 말고 가로 슬라이드」) · 넓으면 격자 */}
+          <div ref={slideRef} onScroll={onSlide}
+            className="flex @2xl:grid @2xl:grid-cols-2 @4xl:grid-cols-3 gap-3 sm:gap-4 overflow-x-auto @2xl:overflow-visible snap-x snap-mandatory -mx-4 px-4 sm:-mx-6 sm:px-6 @2xl:mx-0 @2xl:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {orderedTeams.map((t, idx) => {
               const list = picksByTeam[t.id] ?? []
               const leaderId = leaderByTeam[t.id]
@@ -243,7 +244,7 @@ export default function DraftFinalResult({ open, onClose, title, teams, picks, d
               return (
                 <div
                   key={t.id}
-                  className="rounded-xl border-2 p-3 sm:p-4 min-w-0 backdrop-blur-sm"
+                  className="w-[86%] shrink-0 snap-center [scroll-snap-stop:always] @2xl:w-auto rounded-xl border-2 p-3 sm:p-4 min-w-0 backdrop-blur-sm"
                   style={{
                     borderColor: t.color,
                     background: `linear-gradient(180deg, ${t.color}1A 0%, rgba(10,10,15,0.85) 90%)`,
@@ -312,6 +313,14 @@ export default function DraftFinalResult({ open, onClose, title, teams, picks, d
               )
             })}
           </div>
+          {/* 넘김 점 — 좁은 칸에서만(이미지 복사는 1200 폭이라 안 보인다) */}
+          {orderedTeams.length > 1 && (
+            <div className="flex @2xl:hidden justify-center gap-2" aria-hidden>
+              {orderedTeams.map((t, i) => (
+                <span key={t.id} className={`h-2 rounded-full transition-all ${i === slideIdx ? 'w-5 bg-amber-400' : 'w-2 bg-[#ffffff40]'}`} />
+              ))}
+            </div>
+          )}
 
           {/* 소요 시간 시상 — 캡처 영역(captureRef) 안이라 저장된 PNG 에도 함께 담긴다.
               클릭 대상이 아니라 높이는 32px 이상이면 충분. */}
@@ -352,20 +361,16 @@ export default function DraftFinalResult({ open, onClose, title, teams, picks, d
         </div>
 
         {/* 액션 — 캡처 영역 바깥. flex column 의 고정 footer 라 스크롤과 무관하게 항상 보인다. */}
-        <div className="mt-3 shrink-0 flex items-center justify-center gap-2 sm:gap-3 flex-wrap">
+        <div className="mt-3 shrink-0 flex items-center justify-center gap-2 sm:gap-3">
           {/* 캡처 영역(captureRef) 바깥이라 버튼 자체는 PNG 에 안 담기지만,
               토글 상태는 캡처 대상 DOM 을 바꾸므로 저장된 이미지에 그대로 반영된다. */}
+          {/* 픽 순서 숨기기 = 아이콘만(2026-12-17 운영진) */}
           {canRevealOrder && (
-            <Button
-              onClick={() => setOrderShown(v => !v)}
-              variant="outline"
-              aria-pressed={orderShown}
-              className="bg-[#111827] border-[#374151] text-[#f3f4f6] hover:bg-[#1f2937] text-base sm:text-lg min-h-11 h-12 sm:h-14 px-5 font-bold cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
-            >
-              {orderShown
-                ? <><Eye size={20} className="mr-2" /> 픽 순서 표시</>
-                : <><EyeOff size={20} className="mr-2" /> 픽 순서 숨김</>}
-            </Button>
+            <button type="button" onClick={() => setOrderShown(v => !v)} aria-pressed={orderShown}
+              aria-label={orderShown ? '픽 순서 숨기기' : '픽 순서 보기'} title={orderShown ? '픽 순서 숨기기' : '픽 순서 보기'}
+              className="mm-press shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-[var(--mm-radius-ctl)] border border-[#374151] bg-[#111827] text-[#f3f4f6] inline-flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">
+              {orderShown ? <Eye size={20} aria-hidden /> : <EyeOff size={20} aria-hidden />}
+            </button>
           )}
           <Button
             onClick={downloadPng}
@@ -373,7 +378,7 @@ export default function DraftFinalResult({ open, onClose, title, teams, picks, d
             className="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-[#ffffff] font-black text-base sm:text-lg min-h-11 h-12 sm:h-14 px-6 sm:px-8 shadow-2xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
           >
             <Download size={20} className="mr-2" />
-            {downloading ? '복사 중' : '이미지 복사'}
+            {downloading ? '복사 중' : '전체 이미지 복사'}
           </Button>
           <Button
             onClick={onClose}

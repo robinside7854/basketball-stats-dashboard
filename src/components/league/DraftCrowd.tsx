@@ -8,6 +8,7 @@
 //   · 장면 = 무대 그림(1382×576)을 위로 올리고 그 아래 관중 띠(CROWD_STRIP)를 덧댄 1382×646 — % 는 이 장면 기준.
 //     양쪽 = 맨 앞줄 크게·어둡게(역광), 그 뒤 줄 조금 작게 · 가운데(팀장 앞) = 머리만 관중 띠 안에 — 팔을 들어도
 //     팀장 발(장면 아래에서 약 15%)에 닿지 않는 높이까지(팀장·이름을 가리지 않게).
+import { useEffect, useRef, useState } from 'react'
 import { Sprite, pingpong, usePreload } from './draftShowArt'
 
 /** 한 사람: 그림 번호 · 가로 가운데(%) · 바닥(%) · 크기(그림 높이 %) · 밝기 */
@@ -71,6 +72,49 @@ export default function DraftCrowd({ t, cheerFrom, loop, reduced, strip }: {
             style={{ left: `${f.x}%`, bottom: `${f.bottom}%`, width: `${w}%`, height: `${f.h}%`,
               transform: `translate(-50%, ${bob.toFixed(2)}%)`,
               filter: `brightness(${f.dim})`, zIndex: idx % 2 }}>
+            <Sprite src={`fan-${f.art}`} pick={() => frame} />
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/** 폰·세로 화면 관중(2026-12-17 운영진 「PC 관중을 폰에서는 아래에」) — 무대 아래 남는 자리를 채운다.
+ *  앞줄 = 화면 아래 끝에서 잘리는 큰 뒷모습 4명, 자리가 넉넉하면 그 뒤 줄 5명(작고 어둡게). 환호 규칙은 넓은 화면과 같다. */
+export function DraftCrowdPhone({ t, cheerFrom, loop, reduced }: { t: number; cheerFrom: number | null; loop: boolean; reduced: boolean }) {
+  usePreload(['fan-1', 'fan-2', 'fan-3', 'fan-4', 'fan-5', 'fan-6', 'fan-7', 'fan-8'])
+  const ref = useRef<HTMLDivElement>(null)
+  const [box, setBox] = useState({ w: 0, h: 0 })
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setBox({ w: el.clientWidth, h: el.clientHeight }))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  // 앞줄 = 화면 아래에서 몸이 잘리는 큰 뒷모습(머리·어깨) · 그 바로 뒤 줄은 조금 작고 어둡게(머리가 앞줄 머리 위로 보이게)
+  // 그림 안 머리 꼭대기 = 위에서 31%
+  const fh = Math.max(60, Math.min(box.w * 0.48, box.h * 0.62))
+  const fBottom = -fh * 0.1
+  const frontHead = fBottom + fh * 0.69
+  const bh = fh * 0.8
+  const back = box.h > frontHead + bh * 0.3
+  const rows: { art: number; x: number; w: number; bottom: number; dim: number; z: number }[] = []
+  if (back) {
+    const bBottom = frontHead + bh * 0.32 - bh * 0.69
+    ;[6, 2, 7, 4, 1].forEach((art, i) => rows.push({ art, x: 8 + i * 21, w: bh, bottom: bBottom, dim: 0.38, z: 0 }))
+  }
+  ;[3, 8, 5, 1].forEach((art, i) => rows.push({ art, x: 13 + i * 24.7, w: fh, bottom: fBottom, dim: 0.62, z: 1 }))
+  return (
+    <div ref={ref} aria-hidden data-crowd className="absolute inset-0 overflow-hidden pointer-events-none">
+      {box.w > 0 && rows.map((f, idx) => {
+        const delay = (idx * 137) % 420
+        const frame = cheerFrom == null ? 0 : reduced ? 5 : cheerFrame(t - cheerFrom - delay, loop)
+        const bob = reduced || frame !== 0 ? 0 : Math.sin((t + idx * 911) / (900 + (idx % 3) * 170)) * 0.6
+        return (
+          <div key={idx} data-fan className="absolute"
+            style={{ left: `${f.x}%`, bottom: f.bottom, width: f.w, height: f.w, transform: `translate(-50%, ${bob.toFixed(2)}%)`, filter: `brightness(${f.dim})`, zIndex: f.z }}>
             <Sprite src={`fan-${f.art}`} pick={() => frame} />
           </div>
         )
