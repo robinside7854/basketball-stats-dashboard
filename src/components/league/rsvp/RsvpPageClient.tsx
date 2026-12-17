@@ -9,7 +9,8 @@ import { useCallback, useEffect, useMemo, useState, useRef } from 'react'
 import { toast } from 'sonner'
 import { track } from '@vercel/analytics'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
-import { ChevronLeft, ChevronRight, Loader2, Wand2 } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Loader2, Wand2 } from 'lucide-react'
+import Fold from '@/components/league/ui/Fold'
 import SectionCard from '@/components/league/ui/SectionCard'
 import EmptyState from '@/components/league/ui/EmptyState'
 import { LoginTeaser } from '@/components/league/auth/PersonalDashboard'
@@ -38,6 +39,7 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
   const [data, setData] = useState<RsvpRes | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [addPid, setAddPid] = useState('')
+  const [proxyOpen, setProxyOpen] = useState(false)
   const [guestPid, setGuestPid] = useState('')
   // 훅은 아래 조기 반환(불러오는 중·로그인 안내)보다 위에 둔다 — 아래에 있으면 화면이 바뀔 때 훅 개수가 달라져 React 가 깨진다
   const actInFlight = useRef(false)
@@ -133,16 +135,8 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
             </p>
           )}
 
-          {/* 팀별 현황 — 단톡방 공지 캡처와 같은 모양(색 점 · 팀명 · 인원 · 이름 · 포지션). 어드민은 색 점으로 유니폼 색을 고른다. */}
-          <RsvpTeamBoard leagueId={leagueId} gameDate={gameDate} teams={data.teams ?? []} yes={yes} entries={entries} admin={admin && !locked} onChanged={load}
-            myGuestIds={data.me?.my_guest_ids ?? []} canCancelGuests={data.window?.phase === 'open'} adminVote closed={closed} attendance={admin ? undefined : attendance} />
-
-          {/* 단톡방 공유 — 팀은 분기 순위 순, 팀 이름 아래 분기 성적(2026-11-11 운영진). 어드민만. */}
-          {admin && <RsvpShareCard gameDate={gameDate} teams={data.teams ?? []} entries={entries} standings={data.standings ?? null} />}
-
-          {/* 아래 한 줄 — 참가 인원 | 대신 「참」 넣기(어드민) 병렬(2026-11-09 운영진). 두 칸은 같은 틀(머리 한 줄 + 내용).
-              종전의 「참 · 정규/비정규/게스트」 세로 목록과 불참·미응답 목록은 뺐다 — 팀 카드의 ✓ / ? / ✕ 와 대기명단이 같은 일을 한다. */}
-          {admin && <div className={`grid gap-3 lg:gap-4 ${!locked ? '@[40rem]:grid-cols-2' : ''} items-stretch`}>
+          {/* 운영진 = 참가 인원 상자를 맨 위로(2026-12-17 운영진) */}
+          {admin && (
             <SectionCard variant="standalone">
               <BoxHead title="참가 인원" note={closed ? '신청 끝' : waiting ? '정규권 판매 후 오픈' : '신청 중'} tone={closed ? 'muted' : 'live'} />
               <div className="mt-2 flex items-baseline gap-1.5 tabular-nums">
@@ -165,9 +159,28 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
               )}
             </SectionCard>
 
-            {admin && !locked && (
+          )}
+
+          {/* 팀별 현황 — 단톡방 공지 캡처와 같은 모양(색 점 · 팀명 · 인원 · 이름 · 포지션). 어드민은 색 점으로 유니폼 색을 고른다. */}
+          <RsvpTeamBoard leagueId={leagueId} gameDate={gameDate} teams={data.teams ?? []} yes={yes} entries={entries} admin={admin && !locked} onChanged={load}
+            myGuestIds={data.me?.my_guest_ids ?? []} canCancelGuests={data.window?.phase === 'open'} adminVote closed={closed} attendance={admin ? undefined : attendance} />
+
+          {/* 단톡방 공유 — 팀은 분기 순위 순, 팀 이름 아래 분기 성적(2026-11-11 운영진). 어드민만. */}
+          {admin && <RsvpShareCard gameDate={gameDate} teams={data.teams ?? []} entries={entries} standings={data.standings ?? null} />}
+
+          {/* 대신 「참」 넣기 — 드문 일이라 평소 접힘(2026-12-17 운영진) · 운영진에게만 */}
+          {admin && !locked && (
               <SectionCard variant="standalone">
-                <BoxHead title="대신 「참」 넣기" note="비정규만 · 정규는 팀 카드의 V/X" />
+                <button type="button" aria-expanded={proxyOpen} onClick={() => { setProxyOpen(o => !o); track('rsvp_click', { what: proxyOpen ? 'proxy_close' : 'proxy_open' }) }}
+                  className="w-full min-h-11 flex items-center justify-between gap-2 text-left">
+                  <span className="min-w-0 break-keep">
+                    <span className="font-black text-base" style={{ color: 'var(--mm-ink)' }}>대신 「참」 넣기</span>
+                    <span className="ml-2 text-xs whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>비정규 · 지난 게스트</span>
+                  </span>
+                  <ChevronDown size={18} aria-hidden className="shrink-0 transition-transform" style={{ transform: proxyOpen ? 'rotate(180deg)' : undefined, color: 'var(--mm-muted)' }} />
+                </button>
+                <Fold open={proxyOpen}>
+                <p className="text-xs mt-1 break-keep" style={{ color: 'var(--mm-muted)' }}>비정규만 · 정규는 팀 카드의 V/X</p>
                 {/* 고르기 상자 대신 이름 칩(2026-12-08 운영진 「드롭다운 지양」) — 고른 뒤 아래 단추 */}
                 <div className="mt-2 space-y-2">
                   {/* 후보 = 답 안 한 비정규 + 「불」로 바뀐 비정규(운영진 취소·본인 불 — 다시 참으로 되돌릴 수 있게 · 표시는 이름만, 2026-12-16 운영진) */}
@@ -195,9 +208,9 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
                   </>
                 )}
                 <p className="text-xs mt-2 break-keep" style={{ color: 'var(--mm-muted)' }}>처음 오는 게스트는 부르는 회원이 홈 카드의 <span className="whitespace-nowrap">「게스트 신청」으로</span> 넣어요.</p>
+                </Fold>
               </SectionCard>
             )}
-          </div>}
         </>
       )}
     </div>

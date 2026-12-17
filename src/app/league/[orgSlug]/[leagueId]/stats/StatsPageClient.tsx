@@ -25,7 +25,7 @@ import type { PlayerStat } from '@/types/league'
 import StatGate from '@/components/league/auth/StatGate'
 import { tovPct } from '@/lib/stats/advanced'
 import { UNIFORM_HEX } from '@/lib/league/teamColor'
-import { splitEligible, leagueMinRounds, isPctStatKey, meetsAttemptMin, attemptRuleLabel, type PctStatKey } from '@/lib/stats/eligibility'
+import { STATS_MIN_ROUND_RATIO, splitEligible, leagueMinRounds, isPctStatKey, meetsAttemptMin, attemptRuleLabel, type PctStatKey } from '@/lib/stats/eligibility'
 
 type ViewMode = 'avg' | 'total'
 
@@ -188,8 +188,11 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   // 종목·평균/누적·범위·방향을 바꾸면 목록이 잠깐 흐려졌다가 새 순서로 나타난다(2026-12-09 운영진 — 반응성 개선 ③).
   //   CSS 움직임 하나(0.2초) · 목록을 다시 그리지 않는다 · 동작 줄이기 기기에서는 없음. 처음 열 때는 안 한다.
   const fadeFirst = useRef(true)
+  // 폰 표 머리를 눌러 정렬할 때는 흐려지지 않게(2026-12-17 운영진 「깜빡인다」) — 보던 자리 그대로 순서만 바뀐다
+  const skipFade = useRef(false)
   useEffect(() => {
     if (fadeFirst.current) { fadeFirst.current = false; return }
+    if (skipFade.current) { skipFade.current = false; return }
     const el = listRef.current
     if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     el.animate?.([{ opacity: 0.35, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
@@ -213,6 +216,20 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   const [shotOpen, setShotOpen] = useState(false)
   // 폰 표 폭 — 슛 종류 펼친 칸을 화면 폭에 맞춘다
   const [phoneW, setPhoneW] = useState(0)
+  const phoneScrollRef = useRef<HTMLDivElement | null>(null)
+  // 고른 종목 칸이 표 화면 밖이면 그 칸이 고정 칸 바로 옆에 오게 민다 — 이미 보이면 그대로(머리를 눌렀을 때)
+  useEffect(() => {
+    const box = phoneScrollRef.current
+    if (!box || box.clientWidth === 0) return
+    const th = box.querySelector<HTMLElement>(`th[data-col="${sortKey}"]`)
+    const first = box.querySelector<HTMLElement>('th')
+    if (!th || !first) return
+    const stickyW = first.offsetWidth
+    const left = th.offsetLeft - box.scrollLeft
+    const right = left + th.offsetWidth
+    if (left >= stickyW && right <= box.clientWidth) return
+    box.scrollTo({ left: Math.max(0, th.offsetLeft - stickyW), behavior: 'smooth' })
+  }, [sortKey, viewMode])
   // 폰 표 턴오버 칸을 누르면 모든 줄 아래 턴오버 종류(2026-12-17 운영진 — 박스스코어와 같게)
   const [tovOpen, setTovOpen] = useState(false)
   // 로그인 회원 본인 — 표·카드 맨 위에 「내 기록」으로 고정한다(프로바이더 밖이면 null → 아무것도 안 그림)
@@ -298,6 +315,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   const roundBase = totalRounds > 0 ? totalRounds : maxPlayerGP
   // 순위 자격 = leagueMinRounds 한 벌(홈 리더·선수 카드와 같다, 2026-10-15)
   const autoMinGP = leagueMinRounds(totalRounds, players)
+  const minPct = Math.round(STATS_MIN_ROUND_RATIO * 100)
   const effectiveMinGP = autoMinGP
 
   // 순위 모집단 — 같은 포지션 모드면 그 그룹만(포지션 없는 선수는 이 모드에서만 빠진다)
@@ -445,8 +463,9 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   //   머리글 누르면 그 종목 정렬(같은 머리 다시 = 방향 뒤집기, PC 와 같다) · 야투율(누적 = 야투) 칸을 누르면 모든 줄 아래 슛 종류.
   //   「가로 스크롤 금지」의 운영진 지정 예외.
   function phoneTable(list: PlayerStat[]) {
-    const sel = COLS.find(c => c.key === sortKey)
-    const cols = sel && sel.key !== 'gp' ? [sel, ...COLS.filter(c => c.key !== sel.key)] : COLS
+    // 칸 순서는 늘 그대로(2026-12-17 운영진 — 고른 칸을 맨 앞으로 옮기면 머리를 누를 때마다 표가 왼쪽으로 튀었다).
+    //   필터에서 종목을 고르면 그 칸이 보이도록 표만 옆으로 민다(phoneScrollRef 효과).
+    const cols = COLS
     const shotKey = viewMode === 'avg' ? 'fg_pct' : 'fgm'
     const tovKey = viewMode === 'avg' ? 'topg' : 'tov'
     const pair = (k: string) => k === 'fgm' || k === 'fg3m' || k === 'ftm'
@@ -455,12 +474,12 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     const cellMin = (label: string, k: string) => (pair(k) || pct(k) ? 'min-w-[3.8rem]' : label.length > 3 ? 'min-w-[3.6rem]' : 'min-w-[2.8rem]')
     return (
       <div className="px-2.5 pt-2.5 space-y-1.5">
-        <p className="flex items-center gap-1 text-xs font-semibold break-keep" style={{ color: 'var(--mm-ink-soft)' }}>
-          <ChevronsRight size={14} aria-hidden className="shrink-0 self-start mt-0.5" />
-          <span>옆으로 밀면 다른 기록.<br />지표명 클릭 시 정렬.</span>
+        <p className="flex items-center gap-1 text-xs font-semibold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
+          <ChevronsRight size={14} aria-hidden className="shrink-0" />
+          <span>옆으로 밀기 · 지표명 누르면 정렬</span>
         </p>
         <div className="overflow-hidden" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
-          <div className="overflow-x-auto overscroll-x-contain" ref={el => { if (el && el.clientWidth !== phoneW) setPhoneW(el.clientWidth) }}>
+          <div className="overflow-x-auto overscroll-x-contain" ref={el => { phoneScrollRef.current = el; if (el && el.clientWidth !== phoneW) setPhoneW(el.clientWidth) }}>
             <table className="border-separate border-spacing-0 w-max min-w-full text-center" style={{ color: 'var(--mm-ink)' }}>
               <thead>
                 <tr>
@@ -469,10 +488,10 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
                   {cols.map(c => {
                     const on = c.key === sortKey
                     return (
-                      <th key={c.key} scope="col" aria-sort={on ? ariaSort(true, sortDir) : undefined}
+                      <th key={c.key} scope="col" data-col={c.key} aria-sort={on ? ariaSort(true, sortDir) : undefined}
                         className={`${cellMin(c.label, c.key)} px-0.5 text-[12px] font-bold`}
                         style={{ background: on ? 'var(--mm-yellow-soft)' : 'var(--mm-panel-alt)', borderBottom: '1px solid var(--mm-rule)' }}>
-                        <button type="button" onClick={() => handleSort(c.key)}
+                        <button type="button" onClick={() => { skipFade.current = true; handleSort(c.key) }}
                           className="w-full min-h-11 px-1 leading-tight break-keep cursor-pointer inline-flex items-center justify-center gap-0.5"
                           style={{ color: on ? 'var(--mm-ink)' : 'var(--mm-muted)' }}>
                           {c.label}
@@ -950,7 +969,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
                   className="shrink-0 basis-full order-first sm:basis-auto sm:order-none text-xs font-medium tabular-nums"
                   style={{ color: 'var(--mm-muted)' }}
                 >
-                  {showAll ? `전체 명단 · 자격 최소 ${autoMinGP}일 출전` : `최소 ${autoMinGP}일 출전 · 전체 ${roundBase}일`}
+                  {showAll ? `전체 명단 · 경기일 ${minPct}% 이상 출전 시 순위` : `경기일 ${minPct}% 이상 출전 시 순위 등재`}
                 </span>
               </>}
             />
