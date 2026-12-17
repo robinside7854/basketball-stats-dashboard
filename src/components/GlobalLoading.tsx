@@ -119,8 +119,25 @@ export default function GlobalLoading() {
       if (Date.now() - s.lastInput > USER_WINDOW_MS || !shouldTrack(input, init)) return p
       s.pending += 1
       start()
-      const end = () => { s.pending = Math.max(0, s.pending - 1); finish() }
-      p.then(end, end)
+      let ended = false
+      const end = () => { if (ended) return; ended = true; s.pending = Math.max(0, s.pending - 1); finish() }
+      // 화면 이동(RSC)은 첫 조각만 오고 나머지를 흘려 보낸다(loading.tsx 가 있는 화면 — 하이라이트 등).
+      //   응답 머리가 왔다고 끝내면 막대가 안 보인다(2026-12-17 운영진) → 본문을 끝까지 받을 때까지 기다린다.
+      //   복사본(clone)을 읽을 뿐 원래 응답은 그대로 · 30초 안전망.
+      const rsc = (() => {
+        const req = typeof Request !== 'undefined' && input instanceof Request ? input : null
+        return !!headerOf(init, req, 'rsc')
+      })()
+      p.then(res => {
+        if (!rsc || !res.body) { end(); return }
+        let reader: ReadableStreamDefaultReader<Uint8Array>
+        try { reader = res.clone().body!.getReader() } catch { end(); return }
+        const guard = setTimeout(end, 30000)
+        const pump = (): void => {
+          reader.read().then(r => { if (r.done) { clearTimeout(guard); end() } else pump() }, () => { clearTimeout(guard); end() })
+        }
+        pump()
+      }, end)
       return p
     }
     window.fetch = wrapped
