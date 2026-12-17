@@ -95,9 +95,9 @@ export function MobileScrollTable({ groups, showGP = false, showTeam = false, dd
   return (
     <div className="space-y-1.5">
       {hint && (
-        <p className="flex items-center gap-1 text-xs font-semibold break-keep" style={{ color: 'var(--mm-ink-soft)' }}>
-          <ChevronsRight size={14} aria-hidden className="shrink-0 self-start mt-0.5" />
-          <span>옆으로 밀면 야투·3점·자유투·슛 종류.<br />지표명 클릭 시 정렬.</span>
+        <p className="flex items-center gap-1 text-xs font-semibold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
+          <ChevronsRight size={14} aria-hidden className="shrink-0" />
+          <span>옆으로 밀기 · 지표명 누르면 정렬</span>
         </p>
       )}
       <div className="relative overflow-hidden" style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>

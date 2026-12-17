@@ -227,7 +227,7 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
       ) : (
       <SectionCard variant="standalone" emphasized>
         <h3 className="font-black text-lg break-keep" style={{ color: 'var(--mm-ink)' }}>충전·환불 확인 · {data.pending.length}건</h3>
-        <p className="text-xs mb-3 break-keep" style={{ color: 'var(--mm-muted)' }}>충전 = 입금자명·금액 맞으면 승인.<br />환불 = 송금 뒤 「송금했어요」.</p>
+        <p className="text-xs mb-3 break-keep" style={{ color: 'var(--mm-muted)' }}>충전은 입금 확인 · 환불은 송금 뒤 「송금했어요」</p>
         {(
           <ul>
             {data.pending.map(r => (

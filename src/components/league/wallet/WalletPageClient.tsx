@@ -618,13 +618,13 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
                 {(rules.bonus_min / 10000).toLocaleString()}만원 이상 {rules.bonus_pct}% 보너스 · <span className="whitespace-nowrap">5만원 → {fmtP(50000 + bonusOf(50000, rules))}</span>
               </p>
             )}
-            <p className="text-xs break-keep" style={{ color: 'var(--mm-muted)' }}>들어오면 잔액이 바로 늘어나요.<br />2분 지나도 그대로면 운영진에게 연락.</p>
+            <p className="text-xs break-keep" style={{ color: 'var(--mm-muted)' }}>잔액 바로 반영 · 2분 넘게 그대로면 운영진에게</p>
             <button type="button" onClick={() => { track('wallet_click', { what: 'other_name' }); setOtherName(true) }} className="mm-press w-full min-h-11 text-sm font-bold underline underline-offset-2" style={{ color: 'var(--mm-ink-soft)' }}>
               다른 이름으로 입금했어요
             </button>
           </div>
         ) : pending ? (
-          <p className="text-sm" style={{ color: 'var(--mm-ink)' }}>대기 중인 요청 있음(한 번에 하나).<br/>포인트 카드 「취소」 후 재요청.</p>
+          <p className="text-sm" style={{ color: 'var(--mm-ink)' }}>대기 요청 있음 · 「취소」 후 다시 요청</p>
         ) : (
           <div className="space-y-3">
             {rules?.bonus_min != null && rules.bonus_pct > 0 && (
@@ -666,7 +666,7 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
             <button type="button" disabled={busy || !amount} onClick={submitCharge} className="mm-press w-full min-h-12 font-black disabled:opacity-50" style={BTN_PRIMARY}>
               {busy ? '보내는 중' : '충전 요청 보내기'}
             </button>
-            <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>{data.auto_charge ? <>본인 이름이 아닌 입금일 때만 사용.<br/>적은 입금자명과 맞으면 자동 충전.</> : '어드민이 통장을 확인하면 포인트가 들어와요.'}</p>
+            <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>{data.auto_charge ? '다른 이름 입금일 때만 · 이름 맞으면 자동 충전' : '어드민이 통장을 확인하면 포인트가 들어와요.'}</p>
           </div>
         )}
       </Sheet>

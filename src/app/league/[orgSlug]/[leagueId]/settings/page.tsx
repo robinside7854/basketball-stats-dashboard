@@ -426,7 +426,7 @@ export default function LeagueSettingsPage() {
         icon={<MapPin size={16} className="text-[color:var(--mm-yellow-strong)] shrink-0" aria-hidden />}
         summary={scheduleSummary}>
         <p className="text-xs text-[color:var(--mm-muted)] break-keep">
-          매주 같은 시간·장소예요.<br />특정 주만 다르면 일정 탭에서 그 날짜만 바꿔요.
+          매주 같은 시간·장소 · 다른 주는 일정 탭에서
         </p>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -549,7 +549,7 @@ export default function LeagueSettingsPage() {
           icon={<Calendar size={16} className="text-[color:var(--mm-muted)] shrink-0" aria-hidden />}
           summary={quarterSummary}>
           <p className="text-xs text-[color:var(--mm-muted)] break-keep">
-            분기는 해마다 저절로 만들어져요.<br />팀 이름이 바뀌면 그 분기에 적어요.
+            분기 자동 생성 · 팀 이름 바뀌면 그 분기에 입력
           </p>
           {aliasTeams.length > 0 && (
             <div className="space-y-2">

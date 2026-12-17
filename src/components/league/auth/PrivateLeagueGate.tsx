@@ -96,11 +96,11 @@ export default function PrivateLeagueGate({ leagueId, leagueName, logo }: Props)
             style={{ color: 'var(--mm-ink-soft)' }}
           >
             {mode === 'returning' ? (
-              <>로그인이 풀렸어요.<br />로그인하면 보던 화면 그대로.</>
+              '로그인이 풀렸어요 · 다시 로그인하면 그대로'
             ) : mode === 'pending' ? (
               <>운영진이 승인하면 <b>이름</b>과 <b>생년월일 6자리</b>로 로그인할 수 있어요.<br />승인이 늦으면 운영진에게 연락.</>
             ) : (
-              <>승인 회원 전용.<br />로그인 또는 가입 요청.</>
+              '승인 회원 전용 · 로그인 또는 가입 요청'
             )}
           </p>
 

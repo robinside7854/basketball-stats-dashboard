@@ -201,8 +201,8 @@ function PushRow({ state, busy, onOn, onOff }: { state: PushState; busy: boolean
     <div className={box} style={style}><span className="inline-flex items-center gap-1.5 font-bold"><BellOff size={16} aria-hidden />폰 알림 꺼짐</span>
       <button type="button" disabled={busy} onClick={onOn} className={`${btn} rounded-[var(--mm-radius-ctl)]`} style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)' }}>켜기</button></div>
   )
-  const msg = state === 'denied' ? <>알림이 막혀 있어요.<br />브라우저 설정에서 허용 필요.</>
-    : state === 'ios_install' ? <>아이폰은 홈 화면 추가 후 알림 가능.<br />공유 → 홈 화면에 추가.</>
+  const msg = state === 'denied' ? '알림 막힘 · 브라우저 설정에서 허용'
+    : state === 'ios_install' ? '공유 → 홈 화면에 추가 후 알림 가능'
       : <>이 브라우저는 폰 알림 미지원.</>
   return <div className="px-3 py-2 text-sm" style={style}>{msg}</div>
 }

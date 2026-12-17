@@ -75,7 +75,7 @@ export default function AwardsClient({
       <SectionCard variant="standalone">
         <h2 className="mm-page-title mb-1">어워즈</h2>
         <p className="text-[13px] font-semibold break-keep mb-3" style={{ color: 'var(--mm-muted)' }}>
-          분기·시즌 누적 기록 순위.<br />노란 점 = 진행 중.
+          분기·시즌 누적 순위 · 노란 점 = 진행 중
         </p>
         {quarters.length > 0 && (
           <SegBoard
@@ -162,7 +162,7 @@ export default function AwardsClient({
                 하루 최다 기록{data.live && <span className="text-[12px] font-bold ml-1.5" style={{ color: 'var(--mm-muted)' }}>지금까지</span>}
               </h3>
               <p className="text-[12px] font-semibold break-keep px-1" style={{ color: 'var(--mm-muted)' }}>
-                그날 경기를 모두 더한 기록.<br />누르면 그날 박스스코어.
+                하루 합계 · 누르면 그날 박스스코어
               </p>
               <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {data.dayBests.map(b => <DayBestCard key={b.key} best={b} base={base} />)}

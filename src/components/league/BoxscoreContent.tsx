@@ -469,8 +469,7 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                     안 일어나므로, 이 안내가 **영영 안 떴다.** 접힌 카드에 셰브론 아이콘 하나뿐이라
                     맞대결 기록이 있는 줄도 몰랐다는 신고로 이어졌다(2026-09-18). 안내는 늘 띄운다. */}
                 <p className="text-xs -mt-1.5 mb-2.5 max-w-prose text-pretty" style={{ color: 'var(--mm-muted)' }}>
-                  {rolledUp && <>쿼터별 영상 경기는 한 경기로 묶음.<br /></>}
-                  칸 클릭 = 그 경기 박스스코어.
+                  {rolledUp && <>쿼터 묶음 · </>}칸 누르면 그 경기 박스스코어
                 </p>
 
                 {/* 3열 바둑판 (2026-11 운영진 — 세로로 길게 늘어놓지 말고 3×3). 누르면 그 경기 박스스코어가 판 아래에 펼쳐진다 */}
