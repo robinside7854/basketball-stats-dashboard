@@ -411,7 +411,7 @@ export default function DraftLotteryShow({
 
       {/* 다시 하기 — 총무만 · 진행 화면 머리의 「다시 하기」와 같은 메뉴를 연다(2026-12-04 점검 4단계 — 다시 하기를 한 곳으로) */}
       {onRedo && (phase !== 'list' || holdForStart) && (
-        <div className="absolute top-2 left-2 z-[55]" style={{ marginTop: 'env(safe-area-inset-top)' }}>
+        <div className="absolute top-2 left-2 z-[57]" style={{ marginTop: 'env(safe-area-inset-top)' }}>
           <button type="button" onClick={e => { e.stopPropagation(); onRedo() }}
             className="min-h-11 min-w-11 px-3 rounded-[var(--mm-radius-ctl)] text-sm font-bold whitespace-nowrap cursor-pointer border bg-[#000000b3] border-[#ffffff55] text-[#fff]">
             ↺<span className="hidden sm:inline"> 다시 하기</span>
@@ -419,12 +419,14 @@ export default function DraftLotteryShow({
         </div>
       )}
       {/* 배경음악 크기 — 사람마다(2026-12-04 운영진) */}
-      <div className="absolute top-2 right-2 z-[55]" style={{ marginTop: 'env(safe-area-inset-top)' }}><BgmVolumeControl dark /></div>
+      {/* 시점 바꾸기 상자(z 56)보다 위 — 폰에서 상자에 가려 소리 단추가 안 보였다(2026-12-17 운영진) */}
+      <div className="absolute top-2 right-2 z-[57]" style={{ marginTop: 'env(safe-area-inset-top)' }}><BgmVolumeControl dark /></div>
       {/* 머리 글(「DRAFT LOTTERY」·「3픽 · 팀」)은 화면에서 뺐다(2026-12-15 운영진 「안내 문구 필요 없다」) — 화면 낭독용으로만 남김 */}
       <h2 aria-live="polite" className="sr-only">{phase === 'list' ? '추첨 결과' : headline}</h2>
       <div className="shrink-0 h-14 sm:h-2" />
       {/* 테스트 세션 시점 바꾸기(2026-12-14 운영진) — 무대가 화면을 덮어 본문 판이 안 보인다. 누름이 「결과 닫기」로 번지지 않게 막는다 */}
-      {topSlot && <div className="shrink-0 relative z-[56] w-full max-w-xl mx-auto px-2 pb-2" onClick={e => e.stopPropagation()}>{topSlot}</div>}
+      {/* 넓은 화면(sm↑)에서는 위 칸이 맨 위에 붙으므로 양 옆 단추 자리(각 64px)를 비운다 — 단추와 겹치지 않게(2026-12-17) */}
+      {topSlot && <div className="shrink-0 relative z-[56] w-full max-w-xl sm:max-w-[min(36rem,calc(100%-8rem))] mx-auto px-2 pb-2" onClick={e => e.stopPropagation()}>{topSlot}</div>}
 
       {(
         <div data-cheer-stage="show" className={`relative flex-1 min-h-0 flex flex-col ${wide ? 'justify-start' : 'justify-center'} mx-auto w-full max-w-4xl lg:max-w-none overflow-hidden`}>
