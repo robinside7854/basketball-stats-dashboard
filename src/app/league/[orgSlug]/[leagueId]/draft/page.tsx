@@ -8,7 +8,7 @@
 //       그 밖의 회원은 「운영진·팀장 전용」 안내만 본다(서버도 lib/draft/viewGuard.ts 로 막는다).
 //       코드를 따로 나눠 주지 않는다 — 입장은 로그인으로(`drafts/[draftId]/me`).
 // 옛 공유 링크(/draft/<token>)는 이 화면으로 보낸다.
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useParams } from 'next/navigation'
 import { Lock, Settings2, Sparkles } from 'lucide-react'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
@@ -71,15 +71,22 @@ export default function LeagueDraftPage() {
     window.history.replaceState(window.history.state, '', u.toString())
   }, [qid])
 
-  const loadDraft = useCallback(async () => {
+  // 마지막으로 받은 세션 판 번호(서버 versionOf) — 주기 확인은 이걸 보내 「바뀐 게 없음」이면 가볍게 끝낸다(2026-12-17 드래프트 전날 점검:
+  //   5초마다 전체 정보를 받아 기기마다 DB 를 열 번 넘게 읽었다. 진행 화면의 1.5초 확인과 같은 가벼운 방식으로)
+  const versionRef = useRef<string | null>(null)
+  const loadDraft = useCallback(async (light = false) => {
     if (!qid) return
-    const res = await fetch(`/api/leagues/${leagueId}/drafts/current?quarterId=${qid}`, { cache: 'no-store' }).catch(() => null)
+    if (light && typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+    const lightQs = light && versionRef.current ? `&light=1&v=${encodeURIComponent(versionRef.current)}` : ''
+    const res = await fetch(`/api/leagues/${leagueId}/drafts/current?quarterId=${qid}${lightQs}`, { cache: 'no-store' }).catch(() => null)
     // 연결이 잠깐 끊기거나 서버가 한 번 삐끗하면(응답 없음·5xx) 지금 화면을 그대로 둔다(2026-12-12 점검) —
     //   종전엔 진행 화면이 통째로 사라졌다가 15초 뒤 돌아와, 그 사이 차례인 팀장이 자동 지명을 당할 수 있었다.
     if (!res || res.status >= 500) { setLoaded(true); return }
     setAccess(res.status === 401 ? 'login' : res.status === 403 ? 'forbidden' : 'ok')
-    const d = (res.ok ? await res.json().catch(() => undefined) : null) as { draft?: { id: string; status?: string } | null; teams?: Team[] } | null | undefined
+    const d = (res.ok ? await res.json().catch(() => undefined) : null) as { draft?: { id: string; status?: string } | null; teams?: Team[]; same?: boolean; v?: string } | null | undefined
     if (d === undefined) { setLoaded(true); return }   // 응답이 깨졌으면 이번 결과는 버린다
+    if (d?.same) { setLoaded(true); return }           // 바뀐 게 없다 — 지금 화면 그대로
+    versionRef.current = d?.v ?? null
     setDraftId(d?.draft?.id ?? null)
     setDraftStatus(d?.draft?.status ?? null)
     setTeams(d?.teams ?? [])
@@ -93,7 +100,7 @@ export default function LeagueDraftPage() {
   useEffect(() => {
     // 막힌 회원도 가끔 다시 본다 — 운영진이 「참관인 입장」을 켜면 새로고침 없이 열리게(2026-12-14)
     if (access === 'login' || (draftId && access === 'ok')) return
-    const t = window.setInterval(() => { void loadDraft() }, 15_000)
+    const t = window.setInterval(() => { void loadDraft(true) }, 15_000)
     return () => window.clearInterval(t)
   }, [draftId, access, loadDraft])
 
@@ -101,7 +108,7 @@ export default function LeagueDraftPage() {
   useEffect(() => {
     // 진행 중에도 본다 — 「세션 설정부터 다시」로 돌아오면 설정 칸을 다시 보여야 한다
     if (!draftId || draftStatus === 'completed') return
-    const t = window.setInterval(() => { void loadDraft() }, 5_000)
+    const t = window.setInterval(() => { void loadDraft(true) }, 5_000)
     return () => window.clearInterval(t)
   }, [draftId, draftStatus, loadDraft])
 
@@ -161,8 +168,8 @@ export default function LeagueDraftPage() {
                 teams={teams}
                 authHeaders={leagueHeaders}
                 onQuarterCreated={id => { void loadQuarters(id) }}
-                onTeamsChanged={loadDraft}
-                onSessionChanged={loadDraft}
+                onTeamsChanged={() => loadDraft()}
+                onSessionChanged={() => loadDraft()}
                 editLocked={!!draftStatus && draftStatus !== 'setup' && draftStatus !== 'completed'}
                 ops={draftId && draftStatus !== 'completed' ? (
                   <DraftOpsPanel key={`${qid}:${draftId}:${draftStatus}`} leagueId={leagueId} quarterId={qid} teams={teams} authHeaders={leagueHeaders} orgSlug={orgSlug} quarterName={(() => { const q = quarters.find(x => x.id === qid) as (Quarter & { name?: string | null }) | undefined; return q ? (q.name || `${String(q.year).slice(2)}.${q.quarter}Q`) : null })()} />
