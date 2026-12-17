@@ -819,7 +819,7 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
       {/* 공유 링크 — 정의는 위 shareBlock 한 곳. 모든 단계에서 같은 마크업이 나간다. */}
       {section === 'all' && shareBlock}
 
-      {/* 최근 픽 목록 제거 — 상단 스코어보드(DraftScoreboard)가 모든 픽을
+      {/* 최근 픽 목록 제거 — 상단 스코어보드가 모든 픽을
           단일 소스로 보여주므로 여기서 중복 노출하지 않음. */}
       {confirmModal}
     </div>

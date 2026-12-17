@@ -14,6 +14,7 @@ import { say, isSpeaking, subscribeSpeaking } from '@/lib/draftVoice'
 import { Loader2, Play } from 'lucide-react'
 import { playDrumroll, primeAudio } from '@/lib/draftSounds'
 import { playSfx } from '@/lib/draftSound'
+import DraftLiveCount from './DraftLiveCount'
 import BgmVolumeControl from './BgmVolumeControl'
 import DraftCrowd, { crowdStripFor } from './DraftCrowd'
 import { HostTag, Sprite, usePreload, pingpong, leaderArt, ART, PLAYER_ART, TeamBanner, PixelBall, StageFx } from './draftShowArt'
@@ -110,13 +111,13 @@ function readSize() { return `${window.innerWidth}x${window.innerHeight}` }
 
 export default function DraftLotteryShow({
   order, odds, teams, onClose, onResult, raceStartedAt, canStart = false, onStart, leaders = {}, onRedo, title, chatSide = false, bottomInset = 0, drawStartedAt = null, onDraw, quarterLabel = '', clockOffsetMs = 0,
-  drawNextAt = [], onDrawNext, topSlot, gate = null, holdForStart = false, onBeginPicks,
+  drawNextAt = [], onDrawNext, topSlot, gate = null, holdForStart = false, onBeginPicks, liveCount = 0,
 }: Props & {
   /** 추첨 끝 ~ 지명 시작 전(lottery_done) — 결과 화면을 닫지 않고 현장에 머문다(2026-12-17 운영진 「중간 로비 없이」) */
   holdForStart?: boolean
   /** 총무 — 결과 화면 안 「지명 시작」 */
   onBeginPicks?: () => void | Promise<void>
-  gate?: ShowGate | null; topSlot?: React.ReactNode; clockOffsetMs?: number; quarterLabel?: string; onRedo?: () => void; title?: string; chatSide?: boolean; bottomInset?: number; drawStartedAt?: string | null;  onDraw?: () => void | Promise<void>
+  gate?: ShowGate | null; topSlot?: React.ReactNode; liveCount?: number; clockOffsetMs?: number; quarterLabel?: string; onRedo?: () => void; title?: string; chatSide?: boolean; bottomInset?: number; drawStartedAt?: string | null;  onDraw?: () => void | Promise<void>
   /** 2픽부터 총무가 누른 시각(라운드 1 = [0]) */
   drawNextAt?: string[] | null
   /** 다음 픽 추첨 누르기 — round = 1(2픽) · 2(3픽) … */
@@ -420,7 +421,11 @@ export default function DraftLotteryShow({
       )}
       {/* 배경음악 크기 — 사람마다(2026-12-04 운영진) */}
       {/* 시점 바꾸기 상자(z 56)보다 위 — 폰에서 상자에 가려 소리 단추가 안 보였다(2026-12-17 운영진) */}
-      <div className="absolute top-2 right-2 z-[57]" style={{ marginTop: 'env(safe-area-inset-top)' }}><BgmVolumeControl dark /></div>
+      {/* 라이브 접속자 수(2026-12-17 운영진) — 소리 단추 왼쪽 */}
+      <div className="absolute top-2 right-2 z-[57] flex items-center gap-2" style={{ marginTop: 'env(safe-area-inset-top)' }}>
+        {liveCount > 0 && <DraftLiveCount count={liveCount} dark />}
+        <BgmVolumeControl dark />
+      </div>
       {/* 머리 글(「DRAFT LOTTERY」·「3픽 · 팀」)은 화면에서 뺐다(2026-12-15 운영진 「안내 문구 필요 없다」) — 화면 낭독용으로만 남김 */}
       <h2 aria-live="polite" className="sr-only">{phase === 'list' ? '추첨 결과' : headline}</h2>
       <div className="shrink-0 h-14 sm:h-2" />

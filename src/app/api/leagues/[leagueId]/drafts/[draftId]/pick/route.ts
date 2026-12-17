@@ -12,6 +12,7 @@
 // 동시성: UNIQUE (draft_id, league_player_id) + UNIQUE (draft_id, pick_number) 가
 //   동시 픽 충돌을 막아줌. 한쪽이 실패하면 400 반환.
 
+import { revealFloorMs } from '@/lib/draft/revealFloor'
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/admin'
 import { verifyDraftCode } from '@/lib/leagueDraftAuth'
@@ -77,9 +78,21 @@ export async function POST(
   if (d.status !== 'in_progress') {
     return NextResponse.json({ error: `진행 중이 아닙니다 (status=${d.status})` }, { status: 409 })
   }
-  // 첫 픽은 시작 안내(약 9초)가 끝난 뒤에만(2026-12-03 운영진 — 픽이 먼저 되고 안내가 뒤늦게 나왔다)
-  if (d.total_picks === 0 && d.started_at && Date.now() < new Date(d.started_at).getTime() + 9_000) {
-    return NextResponse.json({ error: '시작 안내 중이에요. 잠시 뒤에 지명해 주세요.' }, { status: 409 })
+  // 첫 픽은 시작 안내(약 9초)가 끝난 뒤에만(2026-12-03 운영진 — 픽이 먼저 되고 안내가 뒤늦게 나왔다).
+  // 2026-12-17: 둘째 픽부터도 직전 카드 공개(+ 라운드 장면)가 끝난 뒤에만 — 카드를 「탭하여 닫기」로 일찍 닫은 팀장이
+  //   바로 지명하면 다른 기기는 아직 앞 카드를 보는 중이라 카드·목소리가 겹쳤다. 1.5초는 기기 시계·네트워크 여유.
+  {
+    const { data: lastPick } = await supabase
+      .from('league_draft_picks')
+      .select('picked_at, round_number')
+      .eq('draft_id', draftId)
+      .order('pick_number', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    const floor = revealFloorMs(lastPick as { picked_at: string; round_number: number } | null, d.current_round, d.started_at)
+    if (Date.now() < floor - (d.total_picks === 0 ? 0 : 1_500)) {
+      return NextResponse.json({ error: d.total_picks === 0 ? '시작 안내 중이에요. 잠시 뒤에 지명해 주세요.' : '앞 지명 공개 중이에요. 잠시 뒤에 지명해 주세요.', code: 'revealing' }, { status: 409 })
+    }
   }
 
   // 마감 + 유예(10초)까지 지났으면 손 지명은 받지 않는다(2026-12-04 점검) — 그때부터는 자동 지명 차례다.

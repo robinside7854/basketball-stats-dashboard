@@ -13,7 +13,7 @@ import { useVisiblePolling } from '@/lib/hooks/useVisiblePolling'
 import { CHEER_MAX_LEN } from '@/lib/draft/cheer'
 
 interface CheerMsg { id: string; sender_label: string; message: string; created_at: string }
-interface Bubble extends CheerMsg { seed: number; mine: boolean }
+interface Bubble extends CheerMsg { seed: number; mine: boolean; join?: boolean }
 
 const POLL_MS = 2000
 const LIFE_MS = 6500
@@ -77,6 +77,17 @@ function BubbleView({ b, areaW, areaH, onDone }: { b: Bubble; areaW: number; are
   //   칸을 자르지 않고(overflow 없음), 오르는 거리는 칸 높이 − 말풍선 높이의 75% 까지만.
   const rise = Math.max(50, (areaH - lift - h - 8) * 0.75)
   return (
+    // 「OO 님이 접속했습니다」(2026-12-17 운영진) — 응원과 갈리게 어두운 알약 한 줄(초록 점)
+    b.join ? (
+    <div ref={ref} className="dch-rise absolute bottom-1 max-w-[calc(100%-16px)]"
+      style={{ left: left ?? -9999, bottom: lift ? lift + 4 : undefined, ['--dch-rise' as string]: `-${rise}px`, filter: 'drop-shadow(0 2px 6px #00000066)' }}>
+      <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-bold whitespace-nowrap"
+        style={{ background: '#0b1220e6', color: '#e2e8f0', border: '1px solid #ffffff33', fontSize: 'clamp(12px, 1.1vw, 15px)' }}>
+        <span aria-hidden className="w-2 h-2 rounded-full" style={{ background: '#22c55e' }} />
+        <b style={{ color: '#fff' }}>{b.sender_label}</b> 님이 접속했습니다
+      </span>
+    </div>
+    ) :
     // 보낸 사람 = 남색 이름표(노란 글자) · 메시지 = 그 아래 흰 말풍선(꼬리) — 둘이 한눈에 갈리게(2026-12-14 운영진 「이름과 메시지가 헷갈린다」)
     <div ref={ref} className="dch-rise absolute bottom-1 flex flex-col items-start max-w-[calc(100%-16px)]"
       style={{ left: left ?? -9999, bottom: lift ? lift + 4 : undefined, ['--dch-rise' as string]: `-${rise}px`, filter: 'drop-shadow(0 2px 6px #00000066)' }}>
@@ -93,7 +104,7 @@ function BubbleView({ b, areaW, areaH, onDone }: { b: Bubble; areaW: number; are
   )
 }
 
-export default function DraftCheer({ leagueId, draftId, code, myName, canSend }: {
+export default function DraftCheer({ leagueId, draftId, code, myName, canSend, polling = true, joins = [] }: {
   leagueId: string
   draftId: string
   /** 팀장·총무면 드래프트 코드(읽기 인가) — 참관인은 로그인 쿠키로 */
@@ -102,6 +113,10 @@ export default function DraftCheer({ leagueId, draftId, code, myName, canSend }:
   myName?: string | null
   /** 참관인 — 입력 칸을 보인다 */
   canSend: boolean
+  /** 응원 글 받기(참관인 입장을 켠 세션만) */
+  polling?: boolean
+  /** 「OO 님이 접속했습니다」 — 같은 말풍선 층에 띄운다(2026-12-17 운영진) */
+  joins?: { id: string; name: string }[]
 }) {
   const [bubbles, setBubbles] = useState<Bubble[]>([])
   const lastTsRef = useRef<string | null>(null)
@@ -127,8 +142,15 @@ export default function DraftCheer({ leagueId, draftId, code, myName, canSend }:
     if (firstRef.current) { firstRef.current = false; data.forEach(m => seenRef.current.add(m.id)); return }
     push(data)
   }, [leagueId, draftId, code, push])
-  useEffect(() => { void poll() }, [poll])
-  useVisiblePolling(() => { void poll() }, POLL_MS)
+  useEffect(() => { if (polling) void poll() }, [poll, polling])
+  useVisiblePolling(() => { if (polling) void poll() }, POLL_MS)
+  // 접속 알림 — 새로 들어온 것만(id 로 한 번씩)
+  useEffect(() => {
+    const fresh = joins.filter(j => !seenRef.current.has(j.id))
+    if (!fresh.length) return
+    fresh.forEach(j => seenRef.current.add(j.id))
+    setBubbles(prev => [...prev, ...fresh.map(j => ({ id: j.id, sender_label: j.name, message: '', created_at: '', seed: Math.random(), mine: false, join: true }))].slice(-MAX_ON_SCREEN))
+  }, [joins])
 
   const done = useCallback((id: string) => setBubbles(prev => prev.filter(b => b.id !== id)), [])
 

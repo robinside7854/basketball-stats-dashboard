@@ -11,15 +11,9 @@ import { lookupDraftCode } from '@/lib/leagueDraftAuth'
 import { canEditLeague } from '@/lib/auth/leagueAdmin'
 import { newPickDeadline } from '@/lib/draftTimer'
 import { sweepIfDecided } from '@/lib/draft/autoPick'
+import { revealFloorMs } from '@/lib/draft/revealFloor'
 
-// 공개 연출 길이(DraftPickReveal) — 1라운드는 기록·사진·이름을 차례로 여는 긴 연출, 나머지는 짧은 연출.
-// 라운드 장면(DraftRoundSlate)과 그 안내 목소리 시간도 함께 비워 둔다.
-// 2026-12-15 운영진: 팀 첫 픽(1라운드) 암전 스포트라이트 3.6초(DraftPickReveal 의 FIRST_PICK_INTRO_MS)가 카드 앞에 붙는다
-const REVEAL_MS_ROUND1 = 6_000 + 3_600
-const REVEAL_MS = 6_000
-const ROUND_SLATE_MS = 5_500
-// 드래프트 시작 안내(「드래프트를 시작합니다」+「1라운드」 약 8.5초) — 그동안은 첫 시계를 걸지 않는다(2026-12-03 운영진)
-const INTRO_MS = 9_000
+// 공개 연출 길이는 lib/draft/revealFloor.ts 하나(지명 라우트도 같은 시각 전에는 지명을 받지 않는다, 2026-12-17)
 
 export async function POST(
   req: Request,
@@ -59,17 +53,7 @@ export async function POST(
     .order('pick_number', { ascending: false })
     .limit(1)
     .maybeSingle()
-  if (!last && d.started_at) {
-    const t0 = new Date(d.started_at).getTime()
-    if (Number.isFinite(t0)) startMs = Math.max(startMs, t0 + INTRO_MS)
-  }
-  if (last) {
-    const l = last as { picked_at: string; round_number: number }
-    const revealMs = l.round_number === 1 ? REVEAL_MS_ROUND1 : REVEAL_MS
-    const slateMs = (d.current_round ?? l.round_number) > l.round_number ? ROUND_SLATE_MS : 0
-    const t = new Date(l.picked_at).getTime()
-    if (Number.isFinite(t)) startMs = Math.max(startMs, t + revealMs + slateMs)
-  }
+  startMs = Math.max(startMs, revealFloorMs(last as { picked_at: string; round_number: number } | null, d.current_round, d.started_at))
   // 남은 선수가 모두 한 팀으로 가게 됐으면(또는 팀 수보다 적게 남았으면) 시계 대신 바로 붙여 끝낸다.
   // 직전 카드 공개가 끝난 뒤에만(2026-12-13 운영진 — 14번 카드가 닫힌 게 확정된 다음 15·16번).
   // 카드를 일찍 닫은 기기가 먼저 불렀으면 공개 시간이 다 찰 때까지 기다린다.

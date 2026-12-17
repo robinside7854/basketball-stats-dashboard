@@ -30,14 +30,16 @@ import DraftRoundSlate from '@/components/league/DraftRoundSlate'
 import DraftStealBanner, { type StealBannerData } from '@/components/league/DraftStealBanner'
 import DraftChat from '@/components/league/DraftChat'
 import DraftCheer, { CHEER_BAR_H } from '@/components/league/DraftCheer'
+import { useDraftPresence } from '@/lib/draft/useDraftPresence'
+import LiveCount from '@/components/league/DraftLiveCount'
 import DraftTeamSidebar from '@/components/league/DraftTeamSidebar'
 import DraftDeskBoard from '@/components/league/DraftDeskBoard'
 import BgmVolumeControl from '@/components/league/BgmVolumeControl'
-import { AUTOPICK_GRACE_SECONDS } from '@/lib/draftTimer'
+import { AUTOPICK_GRACE_SECONDS, PICK_SECONDS } from '@/lib/draftTimer'
 import { primeAudio, playMyTurnBeep, playBeep } from '@/lib/draftSounds'
 import { useVisiblePolling } from '@/lib/hooks/useVisiblePolling'
 import { positionShortOf } from '@/lib/league/positionGroup'
-import { prefetchVoice, say, setVoiceOn, stopVoice, teamClip, timeoutClips, onVoiceFail, primeVoice } from '@/lib/draftVoice'
+import { prefetchVoice, say, setVoiceOn, stopVoice, teamClip, timeoutClips, onVoiceFail, primeVoice, voiceReady } from '@/lib/draftVoice'
 import { SegBoard } from '@/components/league/ui/SegBoard'
 import { draftShortPath } from '@/lib/draft/shortLinkPath'
 import { playBgm, playSfx, resumeBgm } from '@/lib/draftSound'
@@ -116,6 +118,15 @@ interface LeaderRow {
 
 const POLL_INTERVAL_MS = 1500
 
+/** 늦게 들어온 사람의 첫 안내 — 지금 단계에 맞는 멘트(2026-12-17 운영진) */
+function entryIntroClips(d: { status: string; race: string | null; round: number }): string[] {
+  if ((d.status === 'ready_check' || d.status === 'lottery_waiting') && !d.race) return ['welcome', 'lottery_open']
+  if (d.status === 'lottery_waiting') return ['welcome']           // 추첨이 돌고 있다 — 이어지는 진행 멘트를 듣는다
+  if (d.status === 'lottery_done') return ['welcome', 'lottery_done']
+  if (d.status === 'in_progress') return ['welcome', `round_${Math.min(5, Math.max(1, d.round))}`]
+  return []
+}
+
 export default function DraftPortalClient({
   leagueId,
   quarterId,
@@ -147,6 +158,8 @@ export default function DraftPortalClient({
 }) {
   const [state, setState] = useState<DraftState | null>(null)
   const [realAuth, setAuth] = useState<SessionAuth | null>(null)
+  // 로그인한 나(라이브 접속자 표시용, 2026-12-17)
+  const [meInfo, setMeInfo] = useState<{ pid: string; name: string } | null>(null)
   // 채팅 패널 열림 — 부모가 들고 있어야 본문 컨테이너의 우측 여백(lg:pr-[360px])을 같이 움직인다.
   const [chatOpen, setChatOpen] = useState(false)
   const [poolViewOpen, setPoolViewOpen] = useState(false)
@@ -239,10 +252,11 @@ export default function DraftPortalClient({
       fetch(`/api/leagues/${leagueId}/drafts/${draftId}/me`, { cache: 'no-store' })
         .then(async r => {
           if (r.status >= 500) throw new Error('server')
-          return (r.ok ? r.json() : r.json().catch(() => null)) as Promise<{ matched?: { code_id: string; role: 'manager' | 'supervisor'; team_id: string | null; label: string; plain: string } | null; reason?: string } | null>
+          return (r.ok ? r.json() : r.json().catch(() => null)) as Promise<{ matched?: { code_id: string; role: 'manager' | 'supervisor'; team_id: string | null; label: string; plain: string } | null; reason?: string; me?: { pid: string; name: string } } | null>
         })
         .then(d => {
           if (cancelled) return
+          if (d?.me?.pid) setMeInfo(d.me)
           const m = d?.matched
           if (!m) {
             setLoginState(d?.reason === 'login' ? 'login' : 'viewer')
@@ -1048,6 +1062,12 @@ export default function DraftPortalClient({
   async function makePick(playerId: string) {
     const actTeam = actingTeamId()
     if (!auth || !actTeam || !playerId) return
+    // 앞 지명 카드를 일찍 닫았어도 다른 기기는 아직 그 카드를 본다 — 시계가 돌기 시작한 뒤에만 지명(서버도 막는다, 2026-12-17)
+    const dl = draftRow?.pick_deadline ? new Date(draftRow.pick_deadline).getTime() : null
+    if (dl == null || dl - getNow() > (draftRow?.pick_seconds ?? PICK_SECONDS) * 1000 + 500) {
+      toast('앞 지명 공개 중 · 시계가 돌면 지명할 수 있어요', { position: 'bottom-center' })
+      return
+    }
     try { primeAudio() } catch { /* ignore */ }
     setPicking(true)
     try {
@@ -1261,7 +1281,8 @@ export default function DraftPortalClient({
     return () => window.removeEventListener('pointerdown', prime)
   }, [voiceOn])
   useEffect(() => {
-    onVoiceFail(() => toast.error('소리 재생이 막혔어요. 화면을 한 번 눌러 주세요.', { position: 'bottom-center' }))
+    // 소리 안내는 한 장으로(2026-12-17 — 첫 안내 알림과 같은 자리·같은 id 라 겹쳐 쌓이지 않는다)
+    onVoiceFail(() => toast('화면을 한 번 누르면 소리가 나와요', { id: 'draft-sound-tap', position: 'top-center' }))
     return () => { onVoiceFail(null); stopVoice(); playBgm(null) }
   }, [])
   // 화면 꺼짐 막기 — 드래프트가 진행 중인 동안만(2026-12-03 운영진). 다른 앱으로 넘어가면 브라우저가 풀고, 돌아오면 다시 건다
@@ -1313,12 +1334,30 @@ export default function DraftPortalClient({
     const cur = { id: d.id, status: d.status, race: d.race_started_at ?? null, draw: d.draw_started_at ?? null, next: (d.draw_next_at ?? []).length, deadline: d.pick_deadline ?? null, picks: d.total_picks, round: d.current_round, clockKey: voicePrevRef.current?.clockKey ?? null }
     const prev = voicePrevRef.current
     voicePrevRef.current = cur
+    // 들어온 시점에 맞는 첫 안내(2026-12-17 운영진 — 관중은 대부분 폰으로 늦게 들어와 「추첨을 시작하겠습니다」를 못 들었다).
+    //   이 탭에서 한 번만(새로고침해도 다시 안 함) · 폰은 화면을 처음 누를 때 나온다(브라우저가 누르기 전 소리를 막는다).
+    if ((!prev || prev.id !== cur.id) && voiceOn) {
+      const clips = entryIntroClips(cur)
+      let heard = false
+      try { heard = sessionStorage.getItem(`draft_intro:${cur.id}`) === '1' } catch { /* ignore */ }
+      if (clips.length && !heard) {
+        try { sessionStorage.setItem(`draft_intro:${cur.id}`, '1') } catch { /* ignore */ }
+        const id = cur.id
+        const play = () => { if (voicePrevRef.current?.id === id) say(...entryIntroClips(voicePrevRef.current)) }
+        if (voiceReady()) window.setTimeout(play, 300)
+        else {
+          // 첫 누름에서 소리 칸을 여는 것(primeVoice)이 먼저 돌고, 끝나면 이어서 말한다
+          const tid = toast('화면을 한 번 누르면 안내 방송이 나와요', { id: 'draft-sound-tap', position: 'top-center', duration: 6000 })
+          window.addEventListener('pointerdown', () => { toast.dismiss(tid); window.setTimeout(play, 50) }, { once: true })
+        }
+      }
+    }
     // 다른 세션(분기)으로 바뀐 첫 순간은 「바뀜」이 아니다 — 지난 분기를 열 때 완료 안내가 울렸다(2026-12-03)
     if (!prev || prev.id !== cur.id || !voiceOn) return
     if (prev.status !== cur.status) {
       // 추첨 화면이 열리는 순간(대기 단계는 1초 안에 지나간다 — 2026-12-04 점검 4단계에서 「추첨 화면 열기」 한 번으로 합침)
       const lotteryPhase = (x: string) => x === 'ready_check' || x === 'lottery_waiting' || x === 'lottery_done'
-      if (lotteryPhase(cur.status) && !lotteryPhase(prev.status) && !cur.race) window.setTimeout(() => { const v = voicePrevRef.current; if (v && lotteryPhase(v.status) && !v.race) say('lottery_open') }, 300)
+      if (lotteryPhase(cur.status) && !lotteryPhase(prev.status) && !cur.race) { try { sessionStorage.setItem(`draft_intro:${cur.id}`, '1') } catch { /* ignore */ } window.setTimeout(() => { const v = voicePrevRef.current; if (v && lotteryPhase(v.status) && !v.race) say('lottery_open') }, 300) }
       // 남은 추첨 안내는 버리고 1라운드 안내(「1픽, 누가 지명될까요?」)를 먼저 — 「시작하세요」는 픽 시계가 도는 순간(아래, 2026-12-04 운영진)
       else if (cur.status === 'in_progress' && prev.status !== 'in_progress') { stopVoice(); say('round_1') }
       // 방금(2분 안) 끝난 경우만 — 이미 끝난 분기(4Q 탭 등)를 열 때 상태가 늦게 채워지며 울렸다(2026-12-03)
@@ -1438,6 +1477,9 @@ export default function DraftPortalClient({
   const chatOn = (state?.draft as { chat_on?: boolean } | undefined)?.chat_on === true
   // 참관인 입장(2026-12-14 운영진) — 켜면 로그인한 회원이 보고 응원 한마디(무대 관중석 말풍선)
   const observerOn = (state?.draft as { observer_on?: boolean } | undefined)?.observer_on === true
+  // 라이브 접속자(2026-12-17 운영진) — 세션이 열린 뒤(준비 체크~끝)만 센다
+  const liveOpen = !!state?.draft && state.draft.status !== 'setup'
+  const { count: liveCount, joins: liveJoins } = useDraftPresence(liveOpen ? state?.draft?.id : null, meInfo)
   const cheerSender = observerOn && !auth && loginState === 'viewer'
   const chatPinned = !!(auth && state?.draft
     && (state.draft.status === 'in_progress' || state.draft.status === 'completed'))
@@ -1592,6 +1634,7 @@ export default function DraftPortalClient({
             className="mm-press hidden lg:inline-flex shrink-0 min-h-11 px-3 items-center gap-1.5 rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] text-sm font-bold text-[var(--mm-ink)] whitespace-nowrap cursor-pointer">
             {isFullscreen ? <Minimize2 size={14} aria-hidden /> : <Maximize2 size={14} aria-hidden />}{isFullscreen ? '전체화면 끝' : '전체화면'}
           </button>
+          {liveOpen && liveCount > 0 && <LiveCount count={liveCount} />}
           <BgmVolumeControl />
           {!auth ? (
             loginState === 'login' && onLogin ? (
@@ -1770,7 +1813,8 @@ export default function DraftPortalClient({
               } else if (currentTeam) {
                 title = `${currentTeam.name} 선택 중`
                 helper = `${draft.current_round}라운드 ${pickNo}픽`
-                if (auth) action = 'view'
+                // 관중(참관인)도 남은 선수를 본다(2026-12-17 운영진)
+                action = 'view'
               } else {
                 title = `${draft.current_round}라운드 ${pickNo}픽 진행 중`
               }
@@ -2018,9 +2062,10 @@ export default function DraftPortalClient({
       )}
 
       {/* 응원 말풍선 — 참관인 입장을 켠 세션: 모두가 보고, 참관인은 아래 칸으로 보낸다 */}
-      {observerOn && state?.draft && (
+      {/* 「OO 님이 접속했습니다」(2026-12-17 운영진)도 같은 말풍선 층에 — 참관인 입장이 꺼져 있어도 보인다 */}
+      {state?.draft && (observerOn || liveJoins.length > 0) && (
         <DraftCheer key={`cheer-${state.draft.id}`} leagueId={leagueId} draftId={state.draft.id}
-          code={auth?.plain ?? null} canSend={cheerSender} />
+          code={auth?.plain ?? null} canSend={cheerSender} polling={observerOn} joins={liveJoins} />
       )}
 
       {/* 참가자 채팅 — 코드 인증자(단장·감독관) 전용. 사람 메시지만 오간다.
@@ -2092,6 +2137,7 @@ export default function DraftPortalClient({
         && (state.draft.status === 'ready_check' || state.draft.status === 'lottery_waiting'
           || (state.draft.lottery_done && (state.draft.status === 'lottery_done' || state.draft.status === 'in_progress') && state.draft.draft_order.length > 0)) && (
         <BodyPortal><DraftLotteryShow
+          liveCount={liveOpen ? liveCount : 0}
           host={state.host ?? null}
           leaders={Object.fromEntries((state.leaders ?? []).map(l => [l.team_id, { id: l.leader_player_id, name: l.leader_player_name ?? null, photo_url: l.leader_photo_url ?? null }]))}
           order={state.draft.draft_order}

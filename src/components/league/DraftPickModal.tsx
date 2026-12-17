@@ -379,6 +379,8 @@ export default function DraftPickModal({
       {/* (b) 아래 줄 — 내 팀(팀장 → 뽑은 순서) + 오른쪽 아래 시간 연장(2026-12-13 운영진).
           목록 위에 겹쳐 띄우지 않고 따로 된 줄이라 선수 목록이 가려지거나 스크롤이 생기지 않는다.
           총무 캐릭터·말풍선은 뺐다(같은 날 운영진). */}
+      {/* 팀이 없는 사람(관중·총무)의 「남은 선수 보기」에는 내 팀 줄이 없다(2026-12-17) */}
+      {(team || !viewOnly) && (
       <div className="shrink-0 border-t border-[var(--mm-rule)] px-1 pt-2 flex items-end gap-2">
         <div className="flex-1 min-w-0">
           <div className="lg:hidden"><MyTeamStrip teamColor={team?.banner_color ?? null} captainName={captainName} captainPhoto={captainPhoto} myPicks={myPicks} totalRounds={totalRounds} size="sm" /></div>
@@ -405,6 +407,7 @@ export default function DraftPickModal({
           </button>
         )}
       </div>
+      )}
 
       {/* 지명 확인 — 되돌릴 수 없는 액션이므로 팀·포지션을 다시 읽히고 한 번 더 받는다.
           Esc·배경 탭은 취소(ConfirmModal 이 이미 둘 다 처리한다). */}

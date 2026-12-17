@@ -31,12 +31,16 @@ let turn = 0
 let onFail: ((id: string) => void) | null = null
 export function onVoiceFail(cb: ((id: string) => void) | null) { onFail = cb }
 /** 새로고침 뒤(켜 둔 상태)에는 첫 터치 때 소리 없이 칸을 열어 둔다 */
+// 소리 없이 여는 중이면 다음 조각은 그게 끝난 뒤에 튼다 — 안 그러면 음소거된 채 재생되거나 여는 쪽이 멈춰 버린다
+let priming: Promise<void> | null = null
+/** 소리 칸이 이미 열렸나(이 탭에서 한 번 눌렀나) */
+export function voiceReady() { return !!shared }
 export function primeVoice() {
   if (typeof window === 'undefined' || shared) return
   const a = new Audio('/draft-voice/pick_made.wav')
   a.muted = true
   shared = a
-  a.play().then(() => { a.pause(); a.muted = false; a.currentTime = 0 }).catch(() => { a.muted = false })
+  priming = a.play().then(() => { a.pause(); a.muted = false; a.currentTime = 0 }).catch(() => { a.muted = false }).finally(() => { priming = null })
 }
 /** 켜기 단추를 누른 그 순간(사용자 손짓 안)에 불러야 한다 */
 export function unlockVoice(firstId = 'welcome') {
@@ -72,6 +76,7 @@ export function stopVoice() {
 let unduckTimer: number | undefined
 function next() {
   if (playing) return
+  if (priming) { void priming.then(() => next()); return }
   const id = queue.shift()
   // 말이 끝나도 배경음악은 잠깐(0.9초) 기다렸다 되돌린다 — 곧바로 다음 멘트가 오면 음악이 들쭉날쭉했다(2026-12-17)
   if (!id) { window.clearTimeout(unduckTimer); unduckTimer = window.setTimeout(() => { if (!playing && !queue.length) duckBgm(false) }, 900); emitSpeaking(); return }

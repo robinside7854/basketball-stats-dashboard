@@ -90,11 +90,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ leagueI
       if (error || !ins) return NextResponse.json({ error: error?.message ?? '총무 입장 실패' }, { status: 500 })
       row = { id: (ins as { id: string }).id, plain_code: plain }
     }
-    return NextResponse.json({ matched: { code_id: row.id, role: 'supervisor', team_id: teamId, label: supLabel, plain } })
+    return NextResponse.json({ matched: { code_id: row.id, role: 'supervisor', team_id: teamId, label: supLabel, plain }, me: { pid: session.pid, name } })
   }
 
   // ② 팀장 → 단장
-  if (!teamId) return NextResponse.json({ matched: null, reason: 'viewer' })
+  // me = 접속자 표시(라이브 인원·「OO 님 접속」, 2026-12-17 운영진) — 본인 이름만
+  if (!teamId) return NextResponse.json({ matched: null, reason: 'viewer', me: { pid: session.pid, name } })
 
   const { data: rows } = await sb
     .from('league_draft_codes')
@@ -125,5 +126,5 @@ export async function GET(_req: Request, { params }: { params: Promise<{ leagueI
     if (error || !ins) return NextResponse.json({ error: error?.message ?? '단장 입장 실패' }, { status: 500 })
     codeId = (ins as { id: string }).id
   }
-  return NextResponse.json({ matched: { code_id: codeId, role: 'manager', team_id: teamId, label: name, plain } })
+  return NextResponse.json({ matched: { code_id: codeId, role: 'manager', team_id: teamId, label: name, plain }, me: { pid: session.pid, name } })
 }
