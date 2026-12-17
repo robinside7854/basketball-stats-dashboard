@@ -69,7 +69,8 @@ export default function ScoreStrip({
 
   return (
     <div className="relative" ref={menuRef}>
-    <div className="bg-[color:var(--mm-ground)] border border-[color:var(--mm-rule)] rounded-xl overflow-hidden">
+    {/* 흰 바탕(2026-12-17 운영진 — 나무 배경에 팀 이름·점수가 묻혔다) */}
+    <div className="bg-[#fff] border border-[color:var(--mm-rule)] rounded-xl overflow-hidden">
       <div className="flex items-stretch min-h-11">
         {/* 좌우는 이 쿼터의 코트 배치를 따른다(위 스코어보드와 같은 sideView) */}
         <UniformBar color={sideView(leftSide).team?.color} />
@@ -83,7 +84,7 @@ export default function ScoreStrip({
           </span>
         </div>
         <div className="flex flex-col items-center justify-center px-2 border-x border-[color:var(--mm-rule)] shrink-0">
-          <span className="hidden sm:inline text-xs text-green-400 font-bold tracking-widest">LIVE</span>
+          <span className="hidden sm:inline text-xs text-green-600 font-bold tracking-widest">LIVE</span>
           <span className="text-sm text-[color:var(--mm-muted)] font-black leading-none">:</span>
         </div>
         <div className="flex-1 min-w-0 py-1.5 px-2 lg:py-2 lg:px-3 flex flex-col-reverse items-start gap-0.5 sm:flex-row sm:items-center sm:gap-1.5 lg:gap-2">
