@@ -5,6 +5,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister'
 import PwaCheck from '@/components/PwaCheck'
 import ThemedToaster from '@/components/ThemedToaster'
+import GlobalLoading from '@/components/GlobalLoading'
 import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 import { siteUrl } from '@/lib/siteUrl'
@@ -133,6 +134,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 덮지 않음. expand=false 로 스택이 위로 펼쳐지지 않게 하고 offset 으로 상단 헤더 영역 회피.
                 theme 은 next-themes 와 동기화 (ThemedToaster). */}
             <ThemedToaster />
+            {/* 사이트 전체 「불러오는 중」 — 누른 뒤 화면 이동·저장이 걸리면 위 막대 + 알약 (2026-12-17) */}
+            <GlobalLoading />
             {/* 방문 측정 (2026-10-26 점검 MVP 0) — Vercel Web Analytics. 쿠키 없이 페이지 조회만 센다.
                 Vercel 대시보드 → 프로젝트 → Analytics 에서 Enable 해야 수집이 시작된다. */}
             <Analytics />
