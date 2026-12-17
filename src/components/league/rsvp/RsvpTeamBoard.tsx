@@ -7,7 +7,8 @@
 //   · 끌기는 마우스(PC)용이다. 폰에서는 /rsvp 아래 목록의 팀 고르기로 같은 일을 한다.
 //   · 팀 카드에는 이번 달 그 팀 정규 멤버가 **늘 보인다**(2026-11-09 운영진 — 답을 했는지 모르겠다):
 //     ✓ 참(맨 위) · ? 아직 답 안 함 · ✕ 불참. 게스트는 「이름(나이) / 포지션 / 신장」.
-import { useState, type DragEvent } from 'react'
+import { useRef, useState, type DragEvent } from 'react'
+import { teamChipName } from '@/lib/league/teamShortName'
 import { toast } from 'sonner'
 import { track } from '@vercel/analytics'
 import { GripVertical, Check, X, HelpCircle, Crown, Ticket, CheckCircle2, ArrowLeftRight, Coins, Banknote, CalendarCheck, Flame, BellRing } from 'lucide-react'
@@ -78,6 +79,23 @@ export default function RsvpTeamBoard({
   const askReturnTicket = (name: string) => new Promise<boolean | null>(resolve => setTicketAsk({ name, resolve }))
   const answerTicket = (v: boolean | null) => { ticketAsk?.resolve(v); setTicketAsk(null) }
   const waiting = yes.filter(e => !e.placed_team_id)
+  // 폰(판 폭 40rem 아래) 팀 카드 = 가로로 한 장씩 넘기기(2026-12-17 운영진 — 세 장이 세로로 쌓여 길었다).
+  //   한 장 = 판 폭 전체 · 손을 떼면 늘 한 장 단위로 멈춘다(snap-mandatory + snap-stop always) — 반쯤 걸친 채 서지 않게.
+  const slider = useRef<HTMLDivElement>(null)
+  const [slide, setSlide] = useState(0)
+  function onSlide() {
+    const el = slider.current; if (!el) return
+    const kids = [...el.children] as HTMLElement[]
+    let best = 0, dist = Infinity
+    kids.forEach((k, i) => { const d = Math.abs(k.offsetLeft - el.offsetLeft - el.scrollLeft); if (d < dist) { dist = d; best = i } })
+    if (best !== slide) setSlide(best)
+  }
+  function goSlide(i: number) {
+    const el = slider.current; const k = el?.children[i] as HTMLElement | undefined
+    if (!el || !k) return
+    const reduce = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    el.scrollTo({ left: k.offsetLeft - el.offsetLeft, behavior: reduce ? 'auto' : 'smooth' })
+  }
 
   async function setUniform(teamId: string, uniform: Uni | null) {
     track('rsvp_click', { what: 'uniform' })
@@ -393,11 +411,20 @@ export default function RsvpTeamBoard({
           이름을 팀 카드로 끌면 배치. 대기명단으로 끌면 해제.
         </p>
       )}
+      {/* 폰: 지금 보는 팀 판 — 누르면 그 팀 카드로 넘어간다(옆으로 밀어도 같이 바뀐다) */}
+      {teams.length > 1 && (
+        <div className="@[40rem]:hidden">
+          <SegBoard ariaLabel="볼 팀" full value={teams[slide]?.id ?? ''} onChange={k => goSlide(teams.findIndex(t => t.id === k))}
+            items={teams.map(t => ({ key: t.id, label: `${teamChipName(t.name)} ${yes.filter(e => e.placed_team_id === t.id).length}` }))} />
+        </div>
+      )}
       <div className={`grid gap-2 ${compact ? '@[40rem]:grid-cols-3' : '@[40rem]:grid-cols-2 @[52rem]:grid-cols-3'}`}>
+        <div ref={slider} onScroll={onSlide} aria-label="팀 카드 · 옆으로 넘기기"
+          className="min-w-0 flex gap-2 overflow-x-auto snap-x snap-mandatory overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden @[40rem]:contents">
         {teams.map(t => {
           const members = yes.filter(e => e.placed_team_id === t.id)
           return (
-            <div key={t.id} className={`${card} @container`} style={cardStyle(t.id)} {...dropProps(t.id)}>
+            <div key={t.id} className={`${card} @container w-full shrink-0 snap-start [scroll-snap-stop:always] @[40rem]:w-auto`} style={cardStyle(t.id)} {...dropProps(t.id)}>
               <div className="flex items-center justify-between gap-2">
                 <span className="relative inline-flex items-center gap-2 min-w-0">
                   {admin ? (
@@ -465,6 +492,7 @@ export default function RsvpTeamBoard({
             </div>
           )
         })}
+        </div>
         {(waiting.length > 0 || admin) && (() => {
           // PC·태블릿: 세 팀 아래 한 줄 전체 너비 · 안은 비정규 | 게스트 좌우(2026-11-09 운영진)
           const nonReg = waiting.filter(m => m.kind !== 'guest')
