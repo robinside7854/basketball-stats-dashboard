@@ -21,15 +21,25 @@ export const PLAYER_ART = new Set([
 /** 본인 캐릭터에만 있는 동작 — 기본 캐릭터는 가까운 동작으로 바꿔 그린다 */
 const GENERIC_FALLBACK: Record<string, string> = { think: 'nervous', fold: 'nervous', point: 'cheer', clap: 'cheer', clutch: 'slump' }
 
+/** 드래프트 끝 단체 환호 — 의자에서 일어나 트로피를 머리 위로(2026-12-17 운영진 · PixelLab 17칸, 176칸 그림).
+ *  여기 없는 팀장은 종전 「만세」(cheer)로 대신한다. */
+export const FINALE_ART = new Set([
+  'c20c022d-4e05-455b-a6ab-5e8e643ad5a0',   // 유승원
+  '7b8bafdd-c527-4567-9925-e641d5c28324',   // 정경윤
+  '060df61a-4c82-40e4-b483-a796dea75620',   // 김성현
+])
+export const hasFinaleArt = (playerId: string | null | undefined) => !!playerId && FINALE_ART.has(playerId)
+
 /** 팀장 그림 이름 — 본인 캐릭터면 p-<id>-<동작>, 아니면 자리별 기본 캐릭터 */
 export function leaderArt(playerId: string | null | undefined, seatIdx: number, mood: string): string {
+  if (mood === 'finale' && !hasFinaleArt(playerId)) mood = 'cheer'
   if (playerId && PLAYER_ART.has(playerId)) return `p-${playerId}-${mood}`
   return `ld${(seatIdx % 3) + 1}-${GENERIC_FALLBACK[mood] ?? mood}`
 }
 
 const imgCache = new Map<string, HTMLImageElement>()
 // 그림을 고쳐 다시 올리면 숫자를 올린다 — 같은 이름이라 기기에 남은 옛 그림을 계속 쓰던 일(2026-12-06 팀장 머리 잘림)
-const ART_VER = '20261215a'
+const ART_VER = '20261217a'
 export function loadImg(url: string) {
   let im = imgCache.get(url)
   if (!im) { im = new Image(); im.src = url.includes('?') ? url : `${url}?v=${ART_VER}`; imgCache.set(url, im) }
@@ -63,15 +73,17 @@ export function Sprite({ src, pick }: { src: string; pick: (n: number) => number
       const n = Math.max(1, Math.round(im.naturalWidth / im.naturalHeight))
       const f = Math.max(0, Math.min(n - 1, Math.floor(pick(n))))
       const w = im.naturalWidth / n
-      // 144칸 그림(2026-12-06 운영진) = 128칸 그림 둘레에 여백(위 16 · 좌우 8)을 둔 것 —
-      // 걷기·입장 그림의 머리 윗부분이 칸 밖으로 잘려 있어 머리를 이어 그렸다. 같은 크기·자리로 보이게 캔버스를 키워 위로 내민다.
-      const big = Math.round(im.naturalHeight) === 144
-      const size = big ? 144 : 128
+      // 128칸보다 큰 그림 = 128칸 그림 둘레에 여백(위 = 늘어난 만큼 · 좌우 = 그 절반)을 둔 것 —
+      // 144칸(2026-12-06 · 위 16 · 좌우 8 — 걷기·입장 머리) · 176칸(2026-12-17 · 위 48 · 좌우 24 — 트로피를 머리 위로).
+      // 같은 크기·자리로 보이게 캔버스를 키워 위·옆으로 내민다.
+      const size = Math.max(128, Math.round(im.naturalHeight))
+      const big = size > 128
+      const pad = size - 128
       if (c.width !== size) { c.width = size; c.height = size }
-      c.style.width = big ? '112.5%' : ''
-      c.style.height = big ? '112.5%' : ''
-      c.style.marginLeft = big ? '-6.25%' : ''
-      c.style.marginTop = big ? '-12.5%' : ''
+      c.style.width = big ? `${size / 128 * 100}%` : ''
+      c.style.height = big ? `${size / 128 * 100}%` : ''
+      c.style.marginLeft = big ? `${-pad / 2 / 128 * 100}%` : ''
+      c.style.marginTop = big ? `${-pad / 128 * 100}%` : ''
       c.style.maxWidth = big ? 'none' : ''
       ctx.imageSmoothingEnabled = false
       ctx.clearRect(0, 0, size, size)
@@ -146,5 +158,39 @@ export function PixelBall({ className, style }: { className?: string; style?: Re
     <svg aria-hidden viewBox={`0 0 ${BALL_N} ${BALL_N}`} shapeRendering="crispEdges" className={className} style={style}>
       {BALL_CELLS.map(p => <rect key={`${p.x}-${p.y}`} x={p.x} y={p.y} width={1.02} height={1.02} fill={p.c} />)}
     </svg>
+  )
+}
+
+/** 무대 배경 움직임(2026-12-17 운영진) — 세 무대 그림(studio-core·clean·ultra)이 같이 쓰는 가운데 768×576 그림 칸 위에 얹는다.
+ *  ① 천장 전광판 고리 = 밝은 띠가 쓸고 지나가며 LED 가 반짝(fx-ring, 그림에서 LED 만 골라 밝힌 16칸)
+ *  ② 천장 조명 = 가끔 별처럼 반짝(fx-glint) ③ 관중석 = 여기저기 카메라 플래시(fx-flash) — 반짝 그림은 PixelLab.
+ *  부모 칸 = 가운데 그림 칸(inset 0). 동작 줄이기 기기에서는 그리지 않는다. 캐릭터보다 뒤 · 어둡게 깔기보다 앞에 둔다. */
+const FX_W = 768, FX_H = 576
+const fxBox = (x: number, y: number, w: number, h: number) => ({ left: `${x / FX_W * 100}%`, top: `${y / FX_H * 100}%`, width: `${w / FX_W * 100}%`, height: `${h / FX_H * 100}%` })
+// 조명 자리(그림 실측 — 흰 조명 머리 가운데)
+const FX_GLINTS: [number, number, number][] = [[61, 60, 0], [755, 61, 1.3], [681, 80, 2.4], [618, 99, 0.7], [208, 180, 1.9], [258, 184, 3.1]]
+// 관중석(오른쪽 객석 · 왼쪽 끝) — x · y · 지연(초) · 주기(초)
+const FX_FLASHES: [number, number, number, number][] = [
+  [505, 262, 0.4, 5.3], [560, 300, 2.1, 6.1], [612, 248, 3.6, 4.7], [655, 330, 1.2, 7.3], [700, 282, 4.4, 5.9],
+  [742, 318, 0.9, 6.7], [585, 345, 5.2, 8.1], [728, 245, 2.9, 6.9], [24, 300, 3.3, 7.7], [470, 318, 6.0, 8.9],
+]
+export function StageFx() {
+  return (
+    <div aria-hidden className="absolute inset-0 pointer-events-none motion-reduce:hidden">
+      <div className="absolute" style={{ ...fxBox(205, 12, 355, 163), backgroundImage: `url(${ART}/fx-ring.png?v=${ART_VER})`, backgroundSize: '1600% 100%', imageRendering: 'pixelated', animation: 'dsFxRing 2.6s steps(15) infinite' }} />
+      {FX_GLINTS.map(([x, y, d], i) => (
+        <img key={`g${i}`} src={`${ART}/fx-glint.png?v=${ART_VER}`} alt="" className="absolute opacity-0"
+          style={{ ...fxBox(x - 11, y - 11, 22, 22), height: 'auto', aspectRatio: '1', imageRendering: 'pixelated', animation: `dsFxGlint 4.2s ${d}s ease-out infinite` }} />
+      ))}
+      {FX_FLASHES.map(([x, y, d, p], i) => (
+        <img key={`f${i}`} src={`${ART}/fx-flash.png?v=${ART_VER}`} alt="" className="absolute opacity-0"
+          style={{ ...fxBox(x - 8, y - 8, 16, 16), height: 'auto', aspectRatio: '1', imageRendering: 'pixelated', animation: `dsFxFlash ${p}s ${d}s steps(4) infinite` }} />
+      ))}
+      <style>{`
+        @keyframes dsFxRing { from { background-position: 0% 0 } to { background-position: 100% 0 } }
+        @keyframes dsFxGlint { 0%, 70%, 100% { opacity: 0; transform: scale(.3) rotate(0deg) } 78% { opacity: .95; transform: scale(1) rotate(20deg) } 88% { opacity: 0; transform: scale(.4) rotate(40deg) } }
+        @keyframes dsFxFlash { 0%, 92%, 100% { opacity: 0; transform: scale(.5) } 94% { opacity: 1; transform: scale(1.15) } 97% { opacity: .5; transform: scale(.8) } }
+      `}</style>
+    </div>
   )
 }

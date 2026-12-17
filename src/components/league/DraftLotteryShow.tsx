@@ -16,7 +16,7 @@ import { playDrumroll, primeAudio } from '@/lib/draftSounds'
 import { playSfx } from '@/lib/draftSound'
 import BgmVolumeControl from './BgmVolumeControl'
 import DraftCrowd, { crowdStripFor } from './DraftCrowd'
-import { HostTag, Sprite, usePreload, pingpong, leaderArt, ART, PLAYER_ART, TeamBanner, PixelBall } from './draftShowArt'
+import { HostTag, Sprite, usePreload, pingpong, leaderArt, ART, PLAYER_ART, TeamBanner, PixelBall, StageFx } from './draftShowArt'
 
 interface Team { id: string; name: string; color: string; banner_color?: string }
 export interface ShowPerson { id?: string | null; name: string | null; photo_url: string | null }
@@ -420,6 +420,8 @@ export default function DraftLotteryShow({
             {/* 그림 양옆의 흐린 띠는 잘라 냈다(studio-core = 가운데 4:3, 2026-12-04 운영진 「경계선이 불편」) · 가장자리는 검정으로 부드럽게 */}
             <div aria-hidden className="absolute"
               style={{ ...(wide ? EXT : { inset: 0 }), backgroundImage: `url(${ART}/${wide ? 'studio-ultra-clean' : 'studio-core-clean'}.png)`, backgroundSize: '100% 100%' }} />
+            {/* 무대 배경 움직임 — 전광판 고리 · 조명 반짝 · 관중석 카메라 플래시(2026-12-17 운영진) */}
+            <StageFx />
             <div aria-hidden className="absolute pointer-events-none" style={{ ...(wide ? EXT : { inset: 0 }), boxShadow: 'inset 0 0 40px 18px #05060a' }} />
             {/* 팀 현수막(2026-12-12 운영진) — 그림에서 지우고 화면이 그린다: 팀 이름을 바꾸면 그대로 바뀌고, 추첨이 끝나 팀장이 자리를 옮기면 현수막도 따라간다 */}
             {seats.map((s, seatIdx) => {

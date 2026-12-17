@@ -13,7 +13,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { teamAccentOnDark, textOnBg } from '@/lib/util/contrastColor'
 import { positionShortOf } from '@/lib/league/positionGroup'
-import { Sprite, usePreload, pingpong, leaderArt, ART, TeamBanner } from './draftShowArt'
+import { Sprite, usePreload, pingpong, leaderArt, hasFinaleArt, StageFx, ART, TeamBanner } from './draftShowArt'
 
 interface Team { id: string; name: string; color: string; banner_color?: string }
 export interface BenchPick {
@@ -128,12 +128,16 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
     return () => window.clearTimeout(id)
   }, [reduced, celebrate])
   useEffect(() => { if (reduced && celebrate) setNow(Date.now()) }, [reduced, celebrate])
+  // 드래프트가 끝난 순간(2026-12-17 운영진 「끝 장면 단체 환호」) — 화면을 연 뒤 끝났으면 그때부터 일어나 트로피를 드는 동작을 처음부터,
+  // 처음 열었을 때 이미 끝나 있었으면 트로피를 든 채 바로(0 = 오래전)
+  const [doneAt, setDoneAt] = useState<number | null>(() => (completed ? 0 : null))
+  useEffect(() => { if (completed && doneAt == null) setDoneAt(Date.now()); if (!completed && doneAt != null) setDoneAt(null) }, [completed, doneAt])
   const t = now - startRef.current
   const ct = celebrate ? now - celebrate.at : Infinity
   const celebrating = ct < CELEBRATE_MS
 
   usePreload(['host-idle', 'host-talk', 'host-announce', 'host-clap',
-    ...teams.flatMap((tm, i) => ['think', 'fold', 'nervous', 'point', 'cheer', 'clap'].map(m => leaderArt(leaderIds[tm.id], i, m)))])
+    ...teams.flatMap((tm, i) => ['think', 'fold', 'nervous', 'point', 'cheer', 'clap', 'finale'].map(m => leaderArt(leaderIds[tm.id], i, m)))])
 
   const hostSrc = completed ? 'host-clap' : celebrating ? 'host-announce' : currentTeamId ? 'host-talk' : 'host-idle'
   const hostPick = (n: number) => {
@@ -199,6 +203,8 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
           style={{ transform: focus ? 'scale(1.1)' : 'none', transformOrigin: '50% 60%' }}>
         <div aria-hidden className="absolute inset-0"
             style={{ backgroundImage: `url(${ART}/studio-clean.png)`, backgroundSize: '100% 100%', filter: 'brightness(.8)' }} />
+          {/* 무대 배경 움직임(2026-12-17 운영진) — 가운데 768칸 그림 자리(1000칸 그림의 왼쪽 116칸부터) */}
+          <div aria-hidden className="absolute inset-y-0 pointer-events-none" style={{ left: '11.6%', width: '76.8%', filter: 'brightness(.8)' }}><StageFx /></div>
           {/* 전광판 — 그림의 흰 화면 자리(1000×576 기준 x 235~478 · y 190~358) */}
           {(curTeam || completed) && (
             <div className="absolute flex flex-col items-center justify-center text-center rounded-[2px] bg-[#0b1220] border-2 border-[#1f2a44] leading-none"
@@ -236,13 +242,19 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
             const onClock = !completed && tm.id === currentTeamId && !celebrating
             const mine = celebrating && celebrate?.teamId === tm.id
             const pace = [1, 1.18, 0.86][i % 3]
-            // 끝나면 팀장 모두 지명 때 그 환호 동작을 계속(2026-12-15 운영진 「얼어 있다」 — 종전 'clap' 은 첫 칸에서 멈췄다)
-            const mood = completed ? 'cheer'
+            // 끝나면 팀장 모두 일어나 트로피를 머리 위로(2026-12-17 운영진) · 그림 없는 팀장은 지명 때 그 환호 동작을 계속(2026-12-15)
+            const finale = completed && hasFinaleArt(leaderIds[tm.id])
+            const mood = finale ? 'finale' : completed ? 'cheer'
               : mine ? (ct < POINT_MS ? 'point' : 'cheer')
               : onClock ? 'think'
               : 'nervous'  // 대기 = 무릎에 손 얹고 가만히(2026-12-04 운영진)
             const pick = (n: number) => {
               if (mood === 'point') return ct / POINT_MS * n
+              // 일어나기 → 번쩍 트로피 → 머리 위로(0~16칸, 칸당 0.11초) · 그 뒤 트로피를 든 채 들썩(12~16칸 오가기)
+              if (finale) {
+                const k = Math.floor(((doneAt ? now - doneAt : 1e9) - i * 250) / 110)
+                return k < 0 ? 0 : k < n ? k : pingpong(Math.floor((k - n) * 110 / (150 * pace)), Math.min(12, n - 1), n - 1)
+              }
               if (completed) return pingpong(Math.floor((t + i * 420) / (70 * pace)), Math.floor(n / 2), n - 1)
               if (mood === 'cheer') { const k = Math.floor((ct - POINT_MS) / 60); return k < n ? k : pingpong(k - n, Math.floor(n / 2), n - 1) }
               if (!onClock) return 0
