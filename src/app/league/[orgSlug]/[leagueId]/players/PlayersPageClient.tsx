@@ -6,6 +6,7 @@
 //   사용자 피드백(2026-10-16): 등번호·출석 막대·게스트는 보이지 않는다. 얼굴을 크게.
 //   2026-11-08 운영진: 소속팀(그 분기 · 지금 분기면 이 달 정규)·+1 을 보이고, 기본 정렬 = 출석순,
 //   팀·포지션 필터 칩(여러 개 고르기 — 같은 묶음 안은 「또는」, 팀과 포지션 사이는 「그리고」).
+import { parseRosterPaste } from '@/lib/club/rosterPaste'
 import { teamChipName } from '@/lib/league/teamShortName'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
@@ -514,15 +515,56 @@ function AddPlayerSheet({ open, onClose, leagueId, headers, quarterIds, onAdded 
   const [bulkUploading, setBulkUploading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
+  const [pasteText, setPasteText] = useState('')
+  const pasted = useMemo(() => parseRosterPaste(pasteText), [pasteText])
+
+  // 여러 명 저장 한 벌 — 붙여 넣기·엑셀이 같이 쓴다. 이미 있는 이름은 서버가 건너뛰고, 새 선수는 모든 분기에 비정규로.
+  async function sendBulk(list: { name: string; position: string | null; birth_date: string | null; number: number | null }[]) {
+    const res = await fetch(`/api/leagues/${leagueId}/players/bulk`, {
+      method: 'POST', headers, body: JSON.stringify({ players: list }),
+    })
+    const data = await res.json().catch(() => null) as { inserted?: number; ids?: string[]; skipped?: string[]; error?: string } | null
+    if (!res.ok) { toast.error(res.status === 401 ? '어드민만 등록할 수 있어요' : (data?.error ?? '등록하지 못했어요')); return false }
+    const ids = data?.ids ?? []
+    if (ids.length && quarterIds.length) {
+      await Promise.all(ids.flatMap(id => quarterIds.map(qid => fetch(`/api/leagues/${leagueId}/quarters/${qid}/players`, {
+        method: 'PATCH', headers, body: JSON.stringify({ league_player_id: id, team_id: null, is_regular: false }),
+      }).catch(() => null))))
+    }
+    const skipped = data?.skipped ?? []
+    toast.success(`${data?.inserted ?? 0}명 등록${skipped.length ? ` · 이미 있음 ${skipped.length}명 건너뜀` : ''}`)
+    setName(''); setPicked(null); setPasteText('')
+    onClose()
+    onAdded()
+    return true
+  }
+
+  async function submitPaste() {
+    if (pasted.rows.length === 0) return
+    setBulkUploading(true)
+    try {
+      await sendBulk(pasted.rows.map(r => ({
+        name: r.name,
+        position: r.position ? (positionGroupOf(r.position) ?? r.position) : null,
+        birth_date: r.birth6 ? `${Number(r.birth6.slice(0, 2)) > 40 ? '19' : '20'}${r.birth6.slice(0, 2)}-${r.birth6.slice(2, 4)}-${r.birth6.slice(4, 6)}` : null,
+        number: r.number,
+      })))
+    } catch {
+      toast.error('등록하지 못했어요. 잠시 뒤 다시 해 주세요')
+    } finally {
+      setBulkUploading(false)
+    }
+  }
+
   // 엑셀 여러 명 등록 — 옛 명단 편집 「템플릿·대량 등록」을 이 창으로 옮겼다(2026-12-08 운영진 「등록 단추 하나로」)
   async function downloadTemplate() {
     const xlsx = await import('xlsx')
     const ws = xlsx.utils.aoa_to_sheet([
-      ['이름', '포지션', '생년월일'],
-      ['홍길동', 'G', '1995-03-15'],
-      ['김철수', 'F', '1998-07-22'],
+      ['이름', '등번호', '포지션', '생년월일'],
+      ['홍길동', 7, 'G', '1995-03-15'],
+      ['김철수', 23, 'F', '1998-07-22'],
     ])
-    ws['!cols'] = [{ wch: 12 }, { wch: 10 }, { wch: 14 }]
+    ws['!cols'] = [{ wch: 12 }, { wch: 8 }, { wch: 10 }, { wch: 14 }]
     const wb = xlsx.utils.book_new()
     xlsx.utils.book_append_sheet(wb, ws, '선수명단')
     xlsx.writeFile(wb, '선수명단_템플릿.xlsx')
@@ -545,19 +587,11 @@ function AddPlayerSheet({ open, onClose, leagueId, headers, quarterIds, onAdded 
             name: String(r['이름']).trim(),
             position: rawPos ? (positionGroupOf(rawPos) ?? rawPos) : null,
             birth_date: String(r['생년월일'] ?? '').trim() || null,
-            number: null as number | null,
+            number: /^\d{1,3}$/.test(String(r['등번호'] ?? '').trim()) ? Number(String(r['등번호']).trim()) : null,
           }
         })
       if (uploadPlayers.length === 0) { toast.error('파일에 선수 이름이 없어요'); return }
-      const res = await fetch(`/api/leagues/${leagueId}/players/bulk`, {
-        method: 'POST', headers, body: JSON.stringify({ players: uploadPlayers }),
-      })
-      const data = await res.json().catch(() => null) as { inserted?: number; error?: string } | null
-      if (!res.ok) { toast.error(data?.error ?? '등록하지 못했어요'); return }
-      toast.success(`${data?.inserted ?? uploadPlayers.length}명 등록`)
-      setName(''); setPicked(null)
-      onClose()
-      onAdded()
+      await sendBulk(uploadPlayers)
     } catch {
       toast.error('파일을 읽지 못했어요')
     } finally {
@@ -567,7 +601,7 @@ function AddPlayerSheet({ open, onClose, leagueId, headers, quarterIds, onAdded 
 
   function close() {
     if (saving) return
-    setName(''); setPicked(null)
+    setName(''); setPicked(null); setPasteText('')
     onClose()
   }
 
@@ -664,7 +698,39 @@ function AddPlayerSheet({ open, onClose, leagueId, headers, quarterIds, onAdded 
         </div>
       </form>
       <div className="mt-4 pt-3 space-y-2" style={{ borderTop: '1px solid var(--mm-rule)' }}>
-        <p className="text-xs font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>여러 명은 엑셀로.</p>
+        <p className="text-sm font-bold break-keep" style={{ color: 'var(--mm-ink)' }}>여러 명 한 번에</p>
+        <p className="text-xs break-keep" style={{ color: 'var(--mm-muted)' }}>한 줄에 한 명. 「이름 — 등번호」 그대로 붙여 넣기.</p>
+        <textarea
+          value={pasteText}
+          onChange={e => setPasteText(e.target.value)}
+          rows={5}
+          placeholder={'윤지용 — 1번\n전영현 — 2번\n홍길동 G 7'}
+          aria-label="여러 명 붙여 넣기"
+          className="w-full px-3 py-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+          style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' }}
+        />
+        {pasted.rows.length > 0 && (
+          <ul className="flex flex-wrap gap-1.5" aria-label="읽은 선수">
+            {pasted.rows.map(r => (
+              <li key={r.name} className="px-2 py-1 text-xs font-bold whitespace-nowrap" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' }}>
+                {r.number !== null && <span className="tabular-nums" style={{ color: 'var(--mm-muted)' }}>{r.number} </span>}{r.name}
+              </li>
+            ))}
+          </ul>
+        )}
+        {pasted.problems.length > 0 && (
+          <p className="text-xs break-keep" style={{ color: 'var(--mm-danger, #b42318)' }}>{pasted.problems.join(' · ')}</p>
+        )}
+        <button
+          type="button"
+          onClick={submitPaste}
+          disabled={bulkUploading || pasted.rows.length === 0}
+          className="mm-press w-full inline-flex items-center justify-center gap-1 min-h-11 text-sm font-black cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+          style={{ background: 'var(--mm-ink)', color: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-chip)' }}
+        >
+          {bulkUploading && <Loader2 size={14} className="animate-spin" aria-hidden />}{pasted.rows.length > 0 ? `${pasted.rows.length}명 등록` : '여러 명 등록'}
+        </button>
+        <p className="pt-2 text-xs font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>엑셀로도 돼요.</p>
         <div className="mm-seg mm-seg-full gap-2">
           <button
             type="button"

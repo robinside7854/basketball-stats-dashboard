@@ -134,7 +134,7 @@ export async function POST(req: Request) {
   const players: Array<{ id: string; name: string }> = []
   if (roster.length) {
     const { data: ps, error: pErr } = await sb.from('league_players').insert(roster.map(r => ({
-      league_id: league.id, team_id: team.id, name: r.name, position: r.position,
+      league_id: league.id, team_id: team.id, name: r.name, position: r.position, number: r.number,
       birth_date: adminBirth.get(norm(r.name)) ?? (r.birth6 ? birthFromYymmdd(r.birth6) : null),
     }))).select('id, name')
     if (pErr) return failWith('명단을 넣지 못했어요')
