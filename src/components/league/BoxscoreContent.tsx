@@ -28,7 +28,8 @@ import { PenLine } from 'lucide-react'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { tallyDayRecord, identityKeyOf } from '@/lib/stats/dayRecord'
 
-import { type DdMap, ddMapOf, type PlayerPick, type PlayerRow, type GameData, type DailyStat, type TeamAgg, MyIdCtx, PlayerName, sumLine, type TotalOpts, type QuarterStandings, withRanks, RankBadge, StatTable, MobileStatCards } from '@/components/league/boxscore/statTable'
+import { MobileScrollTable, type ScrollGroup } from '@/components/league/boxscore/MobileScrollTable'
+import { type DdMap, ddMapOf, type PlayerPick, type PlayerRow, type GameData, type DailyStat, type TeamAgg, MyIdCtx, PlayerName, sumLine, type TotalOpts, type QuarterStandings, withRanks, RankBadge, StatTable } from '@/components/league/boxscore/statTable'
 type BoxTab = 'result' | 'players'
 const BOX_TABS: readonly BoxTab[] = ['result', 'players']
 // 마지막으로 본 탭 — 같은 탭 세션 안에서 다른 날짜 박스스코어로 넘어가도 이어진다(2026-10-15)
@@ -187,7 +188,7 @@ function GameBoxscore({ game, onPlayerPick }: { game: GameData; onPlayerPick?: P
               <StatTable rows={rows} ddKinds={dd} onPlayerPick={onPlayerPick} total={total} />
             </div>
             <div className="lg:hidden">
-              <MobileStatCards rows={rows} ddKinds={dd} onPlayerPick={onPlayerPick} hideSort total={total} />
+              <MobileScrollTable groups={[{ key: side.key, name: side.name ?? '', rows, total }]} ddKinds={dd} onPlayerPick={onPlayerPick} />
             </div>
           </section>
         )
@@ -749,7 +750,15 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                     </div>
                     {/* 모바일 카드 뷰 */}
                     <div className="lg:hidden">
-                      <MobileStatCards rows={filteredStats} showGP ddKinds={shownDd} onPlayerPick={pickPlayer} total={dayTotal} totalOpts={totalOpts} />
+                      {/* 폰 = 촘촘한 표 + 옆으로 밀기(2026-12-17 운영진 — NBA매니아 방식). 「전체」면 팀마다 묶음 */}
+                      <MobileScrollTable showGP ddKinds={shownDd} onPlayerPick={pickPlayer}
+                        groups={teamFilter === 'all' && teamList.length > 1
+                          ? teamList.map((t): ScrollGroup => {
+                              const rs = filteredStats.filter(d => d.team_id === t.id)
+                              return { key: t.id, name: t.name, rows: rs, total: sumLine(rs), totalLabel: '팀 합계',
+                                totalGp: games.filter(g => g.home_team?.id === t.id || g.away_team?.id === t.id).length }
+                            }).concat(filteredStats.some(d => !d.team_id) ? [{ key: 'none', name: '소속 없음', rows: filteredStats.filter(d => !d.team_id) }] as ScrollGroup[] : [])
+                          : [{ key: 'one', name: filteredTeam?.name ?? '', rows: filteredStats, total: dayTotal, totalLabel: totalOpts.label, totalGp: totalOpts.gp }]} />
                     </div>
                     {/* 약어는 처음 보는 사람에게 읽히지 않는다 — 표 바로 아래 한 줄 범례 */}
                   </>
