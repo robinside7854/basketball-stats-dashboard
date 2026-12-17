@@ -23,6 +23,8 @@ export type LeagueEventRow = {
   league_game_id: string
   video_timestamp: number | null
   quarter: number | null
+  /** 턴오버 종류(152) — pass·catch·dribble·violation·offensive_foul */
+  tov_kind?: string | null
 }
 
 const KEEP_MS = 5_000
@@ -35,7 +37,7 @@ export function loadLeagueEvents(leagueId: string): Promise<LeagueEventRow[]> {
   const sb = createClient()
   const p = fetchAllPaged<LeagueEventRow & { league_games?: unknown }>((from, to) => sb
     .from('league_game_events')
-    .select('id, league_player_id, related_player_id, team_id, type, result, points, league_game_id, video_timestamp, quarter, league_games!inner(league_id)')
+    .select('id, league_player_id, related_player_id, team_id, type, result, points, league_game_id, video_timestamp, quarter, tov_kind, league_games!inner(league_id)')
     .eq('league_games.league_id', leagueId)
     // ⚠ 정렬 없이 나눠 읽으면 페이지 사이에서 줄이 빠지거나 겹친다
     .order('id', { ascending: true })

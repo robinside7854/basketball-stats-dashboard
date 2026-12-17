@@ -1,9 +1,8 @@
 'use client'
 import { useState, createContext, useContext, Fragment } from 'react'
-import { ChevronDown, ChevronUp, Flame, Hand } from 'lucide-react'
+import { ChevronDown, ChevronUp, Flame } from 'lucide-react'
 import { doubleDoubleKind } from '@/lib/stats/doubleDouble'
 import Avatar from '@/components/league/ui/Avatar'
-import SortSelect from '@/components/league/ui/SortSelect'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { Play, Link2 } from 'lucide-react'
@@ -308,7 +307,7 @@ export function ShotBreakdown({ r }: { r: TotalLine }) {
     <table className="w-full" style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-chip)', borderCollapse: 'separate', borderSpacing: 0 }}>
       <thead>
         <tr style={{ color: 'var(--mm-muted)' }}>
-          <th className={th + ' text-left'}>종류</th><th className={th}>성공/시도</th><th className={th}>성공률</th><th className={th}>비중</th>
+          <th className={th + ' text-left'}>종류</th><th className={th}>비중</th><th className={th}>성공/시도</th><th className={th}>성공률</th>
         </tr>
       </thead>
       <tbody>
@@ -317,9 +316,10 @@ export function ShotBreakdown({ r }: { r: TotalLine }) {
             <td className="py-1.5 px-2 text-[13px] font-semibold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
               <span className="inline-block w-2 h-2 mr-1.5 align-middle" style={{ background: SHOT_COLORS[i], borderRadius: 999 }} aria-hidden />{t.label}
             </td>
+            {/* 비중 왼쪽 · 성공률 오른쪽(2026-12-17 운영진) */}
+            <td className={td} style={{ color: 'var(--mm-muted)' }}>{Math.round(t.a / total * 100)}%</td>
             <td className={td} style={{ color: 'var(--mm-ink)' }}>{t.m}/{t.a}</td>
             <td className={td} style={{ color: 'var(--mm-ink-soft)' }}>{t.a > 0 ? `${Math.round(t.m / t.a * 100)}%` : '—'}</td>
-            <td className={td} style={{ color: 'var(--mm-muted)' }}>{Math.round(t.a / total * 100)}%</td>
           </tr>
         ))}
       </tbody>
@@ -535,162 +535,3 @@ export function StatTable({ rows, showGP = false, ddKinds, onPlayerPick, total, 
     </div>
   )
 }
-
-// 모바일 카드 뷰 — 세로 스택, 스크롤 없이 한눈에 요약
-// 카드 본문 숫자 격자 — 선수 카드와 팀 합계 카드가 같이 쓴다.
-//   본문은 17px(text-base). 12.75px 한 단계에 몰려 있던 것이 모바일 가독성의 주범이었다.
-//   값 숫자는 본문체 tabular(t-num) 600. 라벨은 한 단계 작게 둬 360px 에서 4칸이 한 줄에 든다.
-// 모바일 선수 기록 한 칸 묶음 (2026-11-04 운영진)
-//   기본 = 득점·리바·어시·스틸·블록·턴오버 6칸. 기록 칸을 누르면 슈팅(야투·3점·자유투 성공/시도 + %)으로 바뀐다 —
-//   한 카드를 누르면 모든 카드가 같이 바뀐다(같은 줄끼리 비교하라고). 파울(PF)은 기록을 안 해 뺐고, 성공률 막대도 뺐다.
-export type LineView = 'basic' | 'shoot'
-export function LineGrid({ r, view, dd, tovOpen = false, onTov }: { r: TotalLine; view: LineView; dd?: 'DD' | 'TD'; tovOpen?: boolean; onTov?: () => void }) {
-  if (view === 'shoot') {
-    const cells: [string, number, number][] = [['야투', r.fgm, r.fga], ['3점', r.fg3m, r.fg3a], ['자유투', r.ftm, r.fta]]
-    return (
-      <div className="space-y-1.5">
-      <div className="grid grid-cols-3 gap-1.5">
-        {cells.map(([label, m, a]) => (
-          <div key={label} className="text-center py-1.5" style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-chip)' }}>
-            <div className="text-[12px] font-semibold" style={{ color: 'var(--mm-muted)' }}>{label}</div>
-            <div className="t-num text-base font-bold leading-tight" style={{ color: 'var(--mm-ink)' }}>{m}/{a}</div>
-            <div className="t-num text-xs font-semibold" style={{ color: 'var(--mm-ink-soft)' }}>{a > 0 ? `${Math.round((m / a) * 1000) / 10}%` : '—'}</div>
-          </div>
-        ))}
-        </div>
-        <ShotBreakdown r={r} />
-      </div>
-    )
-  }
-  const cells: [string, number][] = [['득점', r.pts], ['리바', r.reb], ['어시', r.ast], ['스틸', r.stl], ['블록', r.blk], ['턴오버', r.tov]]
-  return (
-    <div className="space-y-1.5">
-    <div className="grid grid-cols-6 gap-1">
-      {cells.map(([label, v], i) => {
-        // 더블더블 = 두 자릿수 칸을 노란 동그라미로(2026-11-27 운영진 — 칩 대신, PC 표와 같게 · 턴오버는 제외)
-        const ring = !!dd && label !== '턴오버' && v >= 10
-        // 턴오버 칸은 누르면 종류 펼침(2026-12-12) — 카드 전체 누르기(슈팅 전환)와 겹치지 않게 전파를 막는다
-        const tovBtn = label === '턴오버' && !!onTov && v > 0
-        const Cell = tovBtn ? 'button' : 'div'
-        return (
-        <Cell key={label} {...(tovBtn ? { type: 'button' as const, 'aria-expanded': tovOpen, 'aria-label': `턴오버 ${v} · 종류 보기`,
-            onClick: (e: React.MouseEvent) => { e.stopPropagation(); onTov!() }, onKeyDown: (e: React.KeyboardEvent) => e.stopPropagation() } : {})}
-          className={`flex flex-col items-center justify-start text-center py-1.5 ${tovBtn ? 'w-full cursor-pointer' : ''}`} style={{ background: i === 0 ? 'var(--mm-yellow-soft)' : tovOpen && tovBtn ? 'var(--mm-yellow-soft)' : 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-chip)' }}>
-          <div className="text-[12px] font-semibold" style={{ color: 'var(--mm-muted)' }}>{label}</div>
-          {/* 숫자 줄 높이 = 동그라미 높이로 고정 — 칸마다 이름·숫자 줄이 같은 높이에 선다(2026-12-12 운영진) */}
-          <div className="h-[1.9rem] flex items-center justify-center">
-          {ring ? (
-            <span className="t-num inline-flex items-center justify-center min-w-[1.9rem] h-[1.9rem] px-1 rounded-full font-black leading-none"
-              title={dd === 'TD' ? '트리플더블' : '더블더블'}
-              style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)' }}>{v}</span>
-          ) : (
-          <div className={`t-num leading-tight ${i === 0 ? 'text-lg font-bold' : 'text-base font-semibold'} ${tovBtn ? 'underline decoration-dotted underline-offset-4' : ''}`} style={{ color: 'var(--mm-ink)' }}>{v}</div>
-          )}
-          </div>
-          {label === '리바' && <div className="t-num text-[12px] font-semibold leading-tight" style={{ color: 'var(--mm-muted)' }}><div className="whitespace-nowrap">공 {r.oreb ?? 0}</div><div className="whitespace-nowrap">수 {r.dreb ?? 0}</div></div>}
-        </Cell>
-        )
-      })}
-    </div>
-    {tovOpen && r.tov > 0 && <div className="px-1"><TovKinds r={r} /></div>}
-    </div>
-  )
-}
-
-export function MobileStatCards({ rows, showGP = false, ddKinds, onPlayerPick, hideSort = false, total, totalOpts }: { rows: (PlayerRow | DailyStat)[]; showGP?: boolean; ddKinds?: DdMap; onPlayerPick?: PlayerPick; hideSort?: boolean; total?: TotalLine; totalOpts?: TotalOpts }) {
-  const myId = useContext(MyIdCtx)
-  // 2026-10-31 운영진: 스틸·블록·3점도 정렬 — 같으면 득점 순
-  type MobileSortKey = 'pts' | 'reb' | 'ast' | 'stl' | 'blk' | 'fg3m'
-  const [sortKey, setSortKey] = useState<MobileSortKey>('pts')
-  const [view, setView] = useState<LineView>('basic')
-  const [tovOpen, setTovOpen] = useState(false)
-  const toggleTov = () => setTovOpen(o => !o)
-  const flip = () => setView(v => (v === 'basic' ? 'shoot' : 'basic'))
-  const num = (r: unknown, k: string) => ((r as Record<string, unknown>)[k] as number) ?? 0
-  const sorted = [...rows].sort((a, b) => num(b, sortKey) - num(a, sortKey) || num(b, 'pts') - num(a, 'pts'))
-  const sortBtns: { key: MobileSortKey; label: string }[] = [
-    { key: 'pts', label: '득점' },
-    { key: 'reb', label: '리바' },
-    { key: 'ast', label: '어시' },
-    { key: 'stl', label: '스틸' },
-    { key: 'blk', label: '블록' },
-    { key: 'fg3m', label: '3점' },
-  ]
-  return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        {!hideSort ? <SortSelect value={sortKey} options={sortBtns} onChange={setSortKey} /> : <span />}
-        <button type="button" onClick={flip} aria-pressed={view === 'shoot'}
-          className="mm-press inline-flex items-center gap-1 min-h-11 px-3 text-xs font-bold cursor-pointer"
-          style={{ color: 'var(--mm-ink-soft)', background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-chip)' }}>
-          {view === 'basic' ? '슈팅 기록 보기' : '기본 기록 보기'}
-        </button>
-      </div>
-      {/* 기록 칸을 누르면 바뀐다는 사실이 화면에 안 보였다(2026-11-04 운영진) */}
-      <p className="flex items-start gap-1.5 px-2.5 py-2 text-xs font-semibold leading-snug" role="note"
-        style={{ color: 'var(--mm-ink-soft)', background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-chip)' }}>
-        <Hand size={14} className="shrink-0 mt-px" aria-hidden />
-        {view === 'basic'
-          ? <span className="break-keep">기록 칸 클릭 시 <b style={{ color: 'var(--mm-ink)' }}>슈팅 기록</b>·슛 종류로 전환.<br />턴오버 칸 클릭 시 턴오버 종류.</span>
-          : <span className="break-keep"><b style={{ color: 'var(--mm-ink)' }}>슈팅 기록</b> 보기 중. 다시 클릭 시 기본 기록.</span>}
-      </p>
-      {/* 선수마다 카드 한 장(2026-11-04) — 얇은 구분선만 있던 줄이 서로 섞여 보였다. 태블릿은 두 줄씩 */}
-      <div className="space-y-2 md:space-y-0 md:grid md:grid-cols-2 md:gap-2">
-      {sorted.map(r => {
-        const rr = r as PlayerRow & DailyStat
-        const isMe = !!myId && rr.player_id === myId
-        return (
-          <div key={rr.player_id} className="p-3" data-me={isMe || undefined} data-pid={rr.player_id}
-            style={{ background: 'var(--mm-panel)', border: isMe ? MINE_OUTLINE : '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }}>
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <div className="flex items-center gap-2 min-w-0 flex-1">
-                <Avatar src={rr.photo_url} name={rr.name} size={56} decorative />
-                {/* 팀명·경기 수는 이름 아래 줄로 — 한 줄에 다 두면 360px 에서 이름이 「이…」로 잘렸다 */}
-                <span className="flex flex-col min-w-0">
-                  <span className="flex items-center gap-1.5 min-w-0">
-                    <PlayerName row={rr} onPlayerPick={onPlayerPick} className="truncate min-w-0 leading-tight" />
-                    {isMe && <MeTag />}
-                    <ClipLink row={rr} />
-                  </span>
-                  {(rr.team_name || showGP) && (
-                    <span className="flex items-center gap-1.5 min-w-0 text-xs leading-tight mt-0.5" style={{ color: 'var(--mm-muted)' }}>
-                      {rr.team_name && <span className="truncate min-w-0">{rr.team_name}</span>}
-                      {showGP && <span className="font-semibold shrink-0 tabular-nums">{rr.gp}경기</span>}
-                    </span>
-                  )}
-                </span>
-              </div>
-              {/* 슈팅 보기에서도 득점은 오른쪽 위에 남긴다(2026-11-28 운영진) */}
-              {view === 'shoot' && (
-                <span className="shrink-0 flex flex-col items-end leading-none">
-                  <span className="t-num text-2xl font-black tabular-nums" style={{ color: 'var(--mm-ink)' }}>{rr.pts ?? 0}</span>
-                  <span className="text-[12px] font-bold mt-0.5" style={{ color: 'var(--mm-muted)' }}>득점</span>
-                </span>
-              )}
-            </div>
-            {/* 기록 칸 아무 데나 누르면 기본 ↔ 슈팅 */}
-            <div role="button" tabIndex={0} onClick={flip} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip() } }}
-              aria-label={view === 'basic' ? '눌러서 슈팅 기록 보기' : '눌러서 기본 기록 보기'} className="cursor-pointer">
-              <LineGrid r={rr} view={view} dd={ddKinds?.get(rr.player_id)} tovOpen={tovOpen} onTov={toggleTov} />
-            </div>
-          </div>
-        )
-      })}
-      {total && (
-        <div className="p-3" style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-card)' }}>
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="flex items-baseline gap-2 min-w-0">
-              <span className="text-base font-black truncate min-w-0" style={{ color: 'var(--mm-ink)' }}>{totalOpts?.label ?? '팀 합계'}</span>
-              {showGP && totalOpts?.gp != null && <span className="text-xs font-semibold shrink-0 tabular-nums" style={{ color: 'var(--mm-muted)' }}>{totalOpts.gp}경기</span>}
-            </span>
-          </div>
-          <div role="button" tabIndex={0} onClick={flip} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip() } }} className="cursor-pointer">
-            <LineGrid r={total} view={view} tovOpen={tovOpen} onTov={toggleTov} />
-          </div>
-        </div>
-      )}
-      </div>
-    </div>
-  )
-}
-

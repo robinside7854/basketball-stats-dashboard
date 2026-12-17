@@ -1,9 +1,9 @@
 'use client'
-import { useContext, useState, type ReactNode } from 'react'
+import { Fragment, useContext, useState, type ReactNode } from 'react'
 import { ChevronsRight } from 'lucide-react'
 import Avatar from '@/components/league/ui/Avatar'
 import { teamChipName } from '@/lib/league/teamShortName'
-import { type DailyStat, type DdMap, type PlayerPick, type PlayerRow, type TotalLine, MeTag, MyIdCtx } from './statTable'
+import { type DailyStat, type DdMap, type PlayerPick, type PlayerRow, type TotalLine, MeTag, MyIdCtx, TovKinds } from './statTable'
 
 // 폰 박스스코어 = 촘촘한 표 + 옆으로 밀기 (2026-12-17 운영진 — NBA매니아 모바일 박스스코어 방식).
 //   이름 칸은 왼쪽에 고정 · 첫 화면 = 득점·리바·어시·스틸·블록·턴오버 · 옆으로 밀면 슈팅·리바 상세·슛 종류.
@@ -61,6 +61,9 @@ export function MobileScrollTable({ groups, showGP = false, showTeam = false, dd
   const myId = useContext(MyIdCtx)
   const [sortKey, setSortKey] = useState<SortKey>('pts')
   const [atStart, setAtStart] = useState(true)
+  // 턴오버 칸을 누르면 모든 줄 아래 턴오버 종류(2026-12-17 운영진 — 옛 카드의 턴오버 펼치기를 표에서도)
+  const [tovOpen, setTovOpen] = useState(false)
+  const [boxW, setBoxW] = useState(0)
   const cols: Col[] = [...BASE, ...(showGP ? [{ key: 'gp', label: '경기', sort: 'gp' as SortKey }] : []), ...MORE]
   const cellW = (c: Col) => (c.wide ? 'min-w-[3.6rem]' : c.label.length > 3 ? 'min-w-[3.4rem]' : 'min-w-[2.6rem]')
   // 고정 이름 칸 — 바탕을 칠해야 밀린 숫자가 이름 밑으로 비치지 않는다
@@ -93,12 +96,12 @@ export function MobileScrollTable({ groups, showGP = false, showTeam = false, dd
     <div className="space-y-1.5">
       {hint && (
         <p className="flex items-center gap-1 text-xs font-semibold break-keep" style={{ color: 'var(--mm-ink-soft)' }}>
-          <ChevronsRight size={14} aria-hidden className="shrink-0" />
-          옆으로 밀면 야투·3점·자유투·슛 종류.
+          <ChevronsRight size={14} aria-hidden className="shrink-0 self-start mt-0.5" />
+          <span>옆으로 밀면 야투·3점·자유투·슛 종류.<br />지표명 클릭 시 정렬.</span>
         </p>
       )}
       <div className="relative overflow-hidden" style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
-        <div className="overflow-x-auto overscroll-x-contain"
+        <div className="overflow-x-auto overscroll-x-contain" ref={el => { if (el && el.clientWidth !== boxW) setBoxW(el.clientWidth) }}
           onScroll={e => setAtStart(e.currentTarget.scrollLeft < 4)}>
           <table className="border-separate border-spacing-0 w-max min-w-full text-center" style={{ color: 'var(--mm-ink)' }}>
             {groups.map((g, gi) => {
@@ -112,7 +115,8 @@ export function MobileScrollTable({ groups, showGP = false, showTeam = false, dd
                     const isMe = !!myId && r.player_id === myId
                     const dd = ddKinds?.get(r.player_id)
                     return (
-                      <tr key={r.player_id} data-pid={r.player_id} data-me={isMe || undefined}>
+                      <Fragment key={r.player_id}>
+                      <tr data-pid={r.player_id} data-me={isMe || undefined}>
                         <th scope="row" className={`${stick} text-left pl-2 pr-1.5 py-1`}
                           style={{ background: 'var(--mm-panel)', borderBottom: '1px solid var(--mm-rule)',
                             // 밀었을 때 고정 칸 경계가 보이게
@@ -132,10 +136,24 @@ export function MobileScrollTable({ groups, showGP = false, showTeam = false, dd
                         {cols.map(c => (
                           <td key={c.key} className="px-1 py-1 align-middle" style={{ borderBottom: '1px solid var(--mm-rule)',
                             background: c.sort === sortKey ? 'var(--mm-yellow-soft)' : undefined }}>
-                            <Cell r={r} c={c} ring={!!dd && !!c.dd && n(r, c.key) >= 10} />
+                            {c.key === 'tov' && n(r, 'tov') > 0 ? (
+                              <button type="button" onClick={() => setTovOpen(o => !o)} aria-expanded={tovOpen} data-no-press
+                                aria-label={`${r.name} 턴오버 종류 ${tovOpen ? '접기' : '보기'}`}
+                                className="min-h-9 w-full cursor-pointer underline decoration-dotted underline-offset-4">
+                                <Cell r={r} c={c} ring={false} />
+                              </button>
+                            ) : <Cell r={r} c={c} ring={!!dd && !!c.dd && n(r, c.key) >= 10} />}
                           </td>
                         ))}
                       </tr>
+                      {tovOpen && n(r, 'tov') > 0 && (
+                        <tr>
+                          <td colSpan={cols.length + 1} className="p-0" style={{ borderBottom: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
+                            <div className="sticky left-0 px-3 py-1" style={{ width: boxW || undefined }}><TovKinds r={r as unknown as TotalLine} /></div>
+                          </td>
+                        </tr>
+                      )}
+                      </Fragment>
                     )
                   })}
                   {g.total && (

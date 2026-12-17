@@ -24,7 +24,7 @@ import { fetchExternalTeamIds } from '@/lib/league/externalPlayers'
 import { estimatePlayerGameSeconds, minutesFromStartToEnd } from './estimateMinutes'
 import { resolveTeamId } from '@/lib/league/teamScope'
 import { loadIdentityResolver } from './teamIdentity'
-import { isAssistEvent, FIELD_SHOT_TYPES } from './boxLine'
+import { isAssistEvent, FIELD_SHOT_TYPES, TOV_KIND_FIELD } from './boxLine'
 import { doubleDoubleKind, doubleDoubleCategories, type DdStatLine } from './doubleDouble'
 import { fastBreakIds } from './fastBreak'
 import { secondChanceIds } from './secondChance'
@@ -188,6 +188,7 @@ export async function computeLeagueStats(
     points: number | null
     league_game_id: string
     video_timestamp: number | null
+    tov_kind?: string | null
   }
   // 출전시간은 이벤트와 서로 기다릴 필요가 없다 — 같이 출발시킨다(2026-11-30 점검).
   //   ⚠ 1,000줄 상한: 미라클 출전시간은 3,734줄(2026-11-30)이라 한 번에 읽으면 뒤쪽이 조용히 빠져
@@ -207,7 +208,7 @@ export async function computeLeagueStats(
     : await fetchAllPaged<EventRow>((from, to) => {
     let q = sb
       .from('league_game_events')
-      .select('id, league_player_id, related_player_id, team_id, type, result, points, league_game_id, video_timestamp, quarter')
+      .select('id, league_player_id, related_player_id, team_id, type, result, points, league_game_id, video_timestamp, quarter, tov_kind')
       .in('league_game_id', gameIds)
       .not('league_player_id', 'is', null)
       // ⚠ ORDER BY 없으면 페이지네이션 중복/누락 발생
@@ -241,6 +242,8 @@ export async function computeLeagueStats(
     ds_a: number; ds_m: number
     lu_a: number; lu_m: number
     md_a: number; md_m: number
+    /** 턴오버 종류별(2026-12-17 — 리더보드 턴오버 펼치기, boxLine 과 같은 칸 이름) */
+    tov_pass: number; tov_catch: number; tov_dribble: number; tov_viol: number; tov_off: number
     /** 공격 유형별 득점(+1 포함 — 시상식 유형별 득점왕, 2026-12-11) */
     lu_pts: number; ds_pts: number; md_pts: number; fg3_pts: number
     team_reb_in_games: number
@@ -297,6 +300,7 @@ export async function computeLeagueStats(
         fb_pts: 0, fb_fgm: 0,
         sc_pts: 0, fg_pts: 0, ast_pts: 0, ast_fgm: 0,
         ds_a: 0, ds_m: 0, lu_a: 0, lu_m: 0, md_a: 0, md_m: 0,
+        tov_pass: 0, tov_catch: 0, tov_dribble: 0, tov_viol: 0, tov_off: 0,
         lu_pts: 0, ds_pts: 0, md_pts: 0, fg3_pts: 0,
         team_reb_in_games: 0,
         team_poss_in_games: 0,
@@ -405,7 +409,7 @@ export async function computeLeagueStats(
       case 'dreb': s.dreb++; s.reb++; break
       case 'steal': s.stl++; break
       case 'block': s.blk++; break
-      case 'turnover': s.tov++; break
+      case 'turnover': { s.tov++; const tk = e.tov_kind ? TOV_KIND_FIELD[e.tov_kind] : undefined; if (tk) s[tk]++; break }
       case 'foul': s.pf++; break
     }
     if (s.pts !== before.pts || s.reb !== before.reb || s.stl !== before.stl || s.blk !== before.blk) {
