@@ -10,9 +10,11 @@ interface Props {
   label?: string
   /** 복사할 URL 을 명시적으로 지정 · 없으면 현재 window.location.href */
   url?: string
+  /** 글자 없이 아이콘만(44×44) — 박스스코어 머리(2026-12-18 운영진) */
+  iconOnly?: boolean
 }
 
-export default function ShareLinkButton({ label = '링크 복사', url }: Props) {
+export default function ShareLinkButton({ label = '링크 복사', url, iconOnly = false }: Props) {
   const [copied, setCopied] = useState(false)
 
   async function copy() {
@@ -51,11 +53,11 @@ export default function ShareLinkButton({ label = '링크 복사', url }: Props)
       onClick={copy}
       aria-label="현재 페이지 링크 복사"
       // 모양은 홈 공유 단추(ShareLeagueButton)와 같게(2026-12-08 운영진 「다른 곳과 디자인이 달라 보인다」) — 크림 바탕 · 가는 테 · 둥근 모서리
-      className="shrink-0 inline-flex items-center justify-center gap-1.5 px-3 min-h-11 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors hover:bg-[color:var(--mm-panel-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+      className={`shrink-0 inline-flex items-center justify-center gap-1.5 ${iconOnly ? 'min-w-11' : 'px-3'} min-h-11 text-sm font-bold whitespace-nowrap cursor-pointer transition-colors hover:bg-[color:var(--mm-panel-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]`}
       style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', color: copied ? 'var(--mm-positive)' : 'var(--mm-ink-soft)' }}
     >
       {copied ? <Check size={18} aria-hidden /> : <Link2 size={18} aria-hidden />}
-      <span>{copied ? '복사됨' : label}</span>
+      {!iconOnly && <span>{copied ? '복사됨' : label}</span>}
     </button>
   )
 }

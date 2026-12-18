@@ -45,6 +45,7 @@ import { prefetchVoice, say, setVoiceOn, stopVoice, teamClip, timeoutClips, onVo
 import { SegBoard } from '@/components/league/ui/SegBoard'
 import { draftShortPath } from '@/lib/draft/shortLinkPath'
 import { playBgm, playSfx, resumeBgm } from '@/lib/draftSound'
+import DrawCheck from '@/components/ui/DrawCheck'
 
 /** 드래프트 무대 강조색 — 팀 색 대신 한 가지(2026-12-04 운영진) */
 const DRAFT_STAGE_ACCENT = '#f5c400'
@@ -1558,7 +1559,7 @@ export default function DraftPortalClient({
     >
       {arenaOn && <BodyPortal><ArenaBackdrop /></BodyPortal>}
       {/* 지명 창 아랫줄(내 팀 · 타임아웃)을 가리지 않게 띄운 알림 자리 — 이 화면의 아래쪽 알림만 여기로 온다(2026-12-18 운영진) */}
-      <BodyPortal><Toaster id={DRAFT_TOASTER} position="bottom-center" richColors closeButton swipeDirections={['top', 'left', 'right', 'bottom']} offset={{ bottom: 176 }} mobileOffset={{ bottom: 132 }} toastOptions={{ className: 'break-keep' }} /></BodyPortal>
+      <BodyPortal><Toaster id={DRAFT_TOASTER} position="bottom-center" richColors closeButton swipeDirections={['top', 'left', 'right', 'bottom']} offset={{ bottom: 176 }} mobileOffset={{ bottom: 132 }} toastOptions={{ className: 'break-keep' }} icons={{ success: <DrawCheck size={20} circle /> }} /></BodyPortal>
       {/* 상단 고정 1줄 상태 바 — 스크롤해도 "지금 누구 차례, 몇 초 남았나"가 사라지지 않게.
           무대 시계가 화면에 보이는 동안에는 숨긴다(2026-12-14 운영진 「같은 시계가 두 번」 — 폰에서 무대 바로 위에 같은 팀·초가 또 있었다) */}
       {draft?.status === 'in_progress' && !stageInView && (

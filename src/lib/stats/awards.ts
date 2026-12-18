@@ -84,8 +84,8 @@ export function buildQuarterAwards(players: readonly PlayerStat[], totalRounds: 
     : []
   return {
     groups: [
-      { key: 'record', title: '기록상', awards: [...RECORD(scope).map(d => make(players, d)), attendance] },
-      { key: 'shot', title: '공격 유형별 득점왕', awards: SHOT.map(d => make(players, d)) },
+      { key: 'record', title: `${scope} 누적 기록`, awards: [...RECORD(scope).map(d => make(players, d)), attendance] },
+      { key: 'shot', title: '구역별 최다 득점', awards: SHOT.map(d => make(players, d)) },
     ],
     perfect,
   }

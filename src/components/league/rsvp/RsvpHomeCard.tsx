@@ -10,6 +10,7 @@ import { toast } from 'sonner'
 import { track } from '@vercel/analytics'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { Check, X, ChevronRight, UserPlus } from 'lucide-react'
+import DrawCheck from '@/components/ui/DrawCheck'
 import SectionCard from '@/components/league/ui/SectionCard'
 import type { RsvpRes } from './rsvpTypes'
 import { dateLabel, countByKind } from './rsvpTypes'
@@ -29,6 +30,8 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
   const [chargeGuide, setChargeGuide] = useState<ChargeGuide | null>(null)
   // 「참」 공 날리기(2026-11-29 운영진) — 참 버튼에서 주황 공이 튀어 내 자리(첫 검정 공)로 들어간다
   const yesBtnRef = useRef<HTMLButtonElement>(null)
+  // 「참」 성공 때마다 단추 안 체크를 다시 그린다(2026-12-18 운영진 · 0 = 그냥 아이콘)
+  const [yesDraw, setYesDraw] = useState(0)
   const ballGridRef = useRef<HTMLDivElement>(null)
   const api = `/api/leagues/${leagueId}/rsvp`
 
@@ -107,6 +110,7 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
         const target = ballGridRef.current?.children[yes.length] as HTMLElement | undefined
         if (yesBtnRef.current && target) landed = await flyBall(yesBtnRef.current, target)
       }
+      if (a === 'yes') setYesDraw(n => n + 1)
       toast.success(a === 'yes' ? (j.ticket_bought ? '참가 완료 · 티켓 1장 구매' : '참가 완료') : j.ticket_returned ? '참가 취소 · 티켓은 월렛에 남음' : '불참 완료')
       await load()
       landed?.()   // 새 화면(주황 공)이 그려진 뒤에 날아온 공을 걷는다
@@ -191,7 +195,7 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
           <div className="grid grid-cols-2 gap-2 mt-3">
             <button ref={yesBtnRef} type="button" disabled={busy || !open || locked} onClick={() => { track('home_click', { what: 'rsvp_yes' }); answer('yes') }}
               className="mm-press min-h-14 text-lg font-black inline-flex items-center justify-center gap-1.5 disabled:opacity-60" style={btn('yes')}>
-              <Check size={20} aria-hidden />참
+              {yesDraw > 0 ? <DrawCheck key={yesDraw} size={20} strokeWidth={2} /> : <Check size={20} aria-hidden />}참
             </button>
             {/* 정규권이 없는 사람(비정규)은 「불」을 누를 일이 없다 — 나올 때만 「참」(2026-11-15 운영진).
                 「참」을 눌러 둔 뒤 취소할 때만 「불」이 살아난다. */}

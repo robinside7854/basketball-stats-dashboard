@@ -1251,3 +1251,25 @@ html.mm-draft-arena .mm-arena-skin {
 }
 .mm-mine-glow { animation: mmMineGlow 2.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .mm-mine-glow { animation: none; } }
+
+/* 아래 메뉴 아이콘 튀어 오르기(2026-12-18 운영진) — 누른 탭만 한 번 · translate 라 누름 scale 과 안 겹친다 */
+@keyframes mm-tab-pop {
+  0% { translate: 0 0; scale: 1; }
+  35% { translate: 0 -5px; scale: 1.14; }
+  65% { translate: 0 1px; scale: 0.97; }
+  100% { translate: 0 0; scale: 1; }
+}
+.mm-tab-pop { animation: mm-tab-pop 360ms cubic-bezier(.3,.7,.4,1) both; }
+@media (prefers-reduced-motion: reduce) { .mm-tab-pop { animation: none; } }
+
+/* 성공 체크 그려지기(2026-12-18 운영진 — 릴스 「움직임 더하기」 4번) · `components/ui/DrawCheck.tsx`
+   pathLength=1 이라 선 길이와 상관없이 1 로 잰다 · 동그라미 먼저 0.3초, 체크는 뒤이어 · 그린 뒤 살짝 커졌다 제자리 */
+.mm-check-draw path, .mm-check-draw circle { stroke-dasharray: 1; stroke-dashoffset: 1; animation: mm-check-line 300ms cubic-bezier(.4,0,.2,1) forwards; }
+.mm-check-circle path { animation-delay: 220ms; }
+.mm-check-draw { animation: mm-check-pop 420ms cubic-bezier(.3,.7,.4,1) both; }
+.mm-check-circle { animation-delay: 220ms; }
+@keyframes mm-check-line { to { stroke-dashoffset: 0; } }
+@keyframes mm-check-pop { 0%, 55% { scale: 1; } 75% { scale: 1.18; } 100% { scale: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .mm-check-draw, .mm-check-draw path, .mm-check-draw circle { animation: none; stroke-dashoffset: 0; }
+}
