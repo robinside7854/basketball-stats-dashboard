@@ -25,6 +25,7 @@ import { rememberLeague } from '@/lib/lastLeague'
 import { usePendingSignups } from '@/lib/hooks/usePendingSignups'
 import { usePendingCharges } from '@/lib/hooks/usePendingCharges'
 import { useActiveDraft } from '@/lib/hooks/useActiveDraft'
+import DrawCheck from '@/components/ui/DrawCheck'
 
 // 미들웨어가 slug URL(/league/miracle/2026)을 UUID 경로로 internal rewrite 하므로
 // useParams()/props 의 leagueId 는 UUID 지만, usePathname() 은 브라우저의 slug URL 을 반환한다.
@@ -551,7 +552,7 @@ function LeagueLayout({
       {loginOpen && (
         <LoginModal leagueId={leagueId} onClose={() => setLoginOpen(false)} />
       )}
-      <Toaster richColors closeButton theme={theme === 'light' ? 'light' : 'dark'} position="top-center" swipeDirections={['top', 'left', 'right', 'bottom']} />
+      <Toaster richColors closeButton theme={theme === 'light' ? 'light' : 'dark'} position="top-center" swipeDirections={['top', 'left', 'right', 'bottom']} icons={{ success: <DrawCheck size={20} circle /> }} />
     </PlayerCardProvider>
     </LeagueQuarterProvider>
     </LeagueEditModeProvider>

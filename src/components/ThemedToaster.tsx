@@ -3,6 +3,7 @@
 import { Toaster } from 'sonner'
 import { useTheme } from 'next-themes'
 import { usePathname } from 'next/navigation'
+import DrawCheck from '@/components/ui/DrawCheck'
 
 /**
  * ThemeProvider(next-themes) 와 sonner Toaster 를 동기화하는 클라이언트 wrapper.
@@ -29,6 +30,7 @@ export default function ThemedToaster() {
       offset="72px"
       swipeDirections={['top', 'left', 'right', 'bottom']}
       theme={theme}
+      icons={{ success: <DrawCheck size={20} circle /> }}
     />
   )
 }
