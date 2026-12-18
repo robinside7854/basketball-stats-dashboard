@@ -309,11 +309,11 @@ export default function DraftPickModal({
                           aria-pressed={isSel}
                           className={`w-full min-h-11 lg:min-h-14 px-1.5 sm:px-2 rounded-[var(--mm-radius-ctl)] border flex items-center gap-1.5 lg:grid lg:[grid-template-columns:var(--dpm-row)] lg:gap-x-0.5 text-sm font-bold text-left cursor-pointer select-none [-webkit-touch-callout:none] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mm-ground)] ${
                             isSel ? 'border-transparent' : 'bg-[var(--mm-panel)] border-[var(--mm-rule)] text-[var(--mm-ink)] hover:border-[var(--mm-yellow)]'
-                          }`}
-                          // 좌측 4px 은 포지션 색 — 행 하나만 봐도 어느 열의 선수인지 알 수 있다.
+                          } lg:border-l-4 lg:[border-left-color:var(--pos)]`}
+                          // 좌측 4px 포지션 색은 PC(lg↑)만 — 폰은 열 머리 색으로 충분해 뺐다(2026-12-18 운영진)
                           style={{
-                            borderLeft: `4px solid ${meta.color}`,
-                            ...(isSel ? { backgroundColor: color, color: onColor, boxShadow: `inset 0 0 0 2px ${ink.border}`, borderLeftColor: ink.border } : null),
+                            ...({ '--pos': isSel ? ink.border : meta.color } as React.CSSProperties),
+                            ...(isSel ? { backgroundColor: color, color: onColor, boxShadow: `inset 0 0 0 2px ${ink.border}` } : null),
                           }}
                         >
                           {/* 사진·이름 한 칸 + PC(lg↑)는 시즌 기록 8칸(머리글은 포지션 표 위 한 줄, 2026-12-04 운영진) */}
@@ -381,32 +381,41 @@ export default function DraftPickModal({
           총무 캐릭터·말풍선은 뺐다(같은 날 운영진). */}
       {/* 팀이 없는 사람(관중·총무)의 「남은 선수 보기」에는 내 팀 줄이 없다(2026-12-17) */}
       {(team || !viewOnly) && (
-      <div className="shrink-0 border-t border-[var(--mm-rule)] px-1 pt-2 flex items-end gap-2">
-        <div className="flex-1 min-w-0">
-          <div className="lg:hidden"><MyTeamStrip teamColor={team?.banner_color ?? null} captainName={captainName} captainPhoto={captainPhoto} myPicks={myPicks} totalRounds={totalRounds} size="sm" /></div>
-          <div className="hidden lg:block"><MyTeamStrip teamColor={team?.banner_color ?? null} captainName={captainName} captainPhoto={captainPhoto} myPicks={myPicks} totalRounds={totalRounds} size="lg" /></div>
-        </div>
-        {!viewOnly && (
-          <button
-            type="button"
-            onClick={onExtend}
-            // 시계 시작 전 연장은 서버가 409 로 막는다 · 시간 초과 뒤 유예 10초에도 쓸 수 있다(2026-12-06 운영진)
-            // 5초도 못 채우면 막는다(2026-12-18 점검 — 거의 꽉 찬 시간에 눌러 +1초에 횟수를 썼다)
-            disabled={extLeft === 0 || extending || clockPending || extAdd < 5}
-            className={`mm-press shrink-0 min-w-16 min-h-16 lg:min-w-20 lg:min-h-20 px-1 inline-flex flex-col items-center justify-center gap-0.5 rounded-[var(--mm-radius-ctl)] border-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] ${
-              !clockPending && extLeft > 0 && (inGrace || (remainingSeconds != null && remainingSeconds <= 10))
-                ? 'bg-[var(--mm-yellow)] border-[var(--mm-yellow-strong)] text-[var(--mm-black)]'
-                : 'bg-[#0b0f17] border-[#3b3f4a] text-[#ffffff]'
-            }`}
-            aria-label={`픽 시간 ${extAdd}초 연장, ${extLeft}회 남음`}
-          >
-            <span className="relative inline-flex">
-              <Clock className="w-7 h-7 lg:w-9 lg:h-9" aria-hidden />
-              <span aria-hidden className="absolute -top-2 -right-3 min-w-6 h-6 px-1 rounded-full bg-[#ef4444] text-[#ffffff] text-[12px] font-black tabular-nums inline-flex items-center justify-center ring-2 ring-[#ffffff]">{extLeft}</span>
-            </span>
-            <span className="text-sm lg:text-base font-black tabular-nums whitespace-nowrap leading-none">+{extAdd < 5 ? EXTENSION_SECONDS : extAdd}s</span>
-          </button>
-        )}
+      <div className="shrink-0 border-t border-[var(--mm-rule)] px-1 pt-2">
+        {(() => {
+          // 타임아웃(+15초) = 내 팀 줄의 마지막 칸 — 사진 동그라미와 같은 크기·같은 줄(2026-12-18 운영진 「위치가 애매 · 더 작게」)
+          const urgent = !clockPending && extLeft > 0 && extAdd >= 5 && (inGrace || (remainingSeconds != null && remainingSeconds <= 10))
+          const ext = (size: 'sm' | 'lg') => viewOnly ? null : (
+            <button
+              type="button"
+              onClick={onExtend}
+              // 시계 시작 전 연장은 서버가 409 로 막는다 · 시간 초과 뒤 유예 10초에도 쓸 수 있다(2026-12-06 운영진)
+              // 5초도 못 채우면 막는다(2026-12-18 점검 — 거의 꽉 찬 시간에 눌러 +1초에 횟수를 썼다)
+              disabled={extLeft === 0 || extending || clockPending || extAdd < 5}
+              className="group w-full flex flex-col items-center cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none"
+              aria-label={`타임아웃 · 픽 시간 ${extAdd}초 연장, ${extLeft}회 남음`}
+            >
+              <span className={`relative w-full aspect-square ${size === 'lg' ? 'max-w-16' : 'max-w-11'} rounded-full border-2 inline-flex items-center justify-center group-disabled:opacity-40 group-focus-visible:ring-2 group-focus-visible:ring-[var(--mm-yellow)] ${
+                urgent ? 'mm-ext-blink bg-[var(--mm-yellow)] border-[var(--mm-yellow-strong)] text-[var(--mm-black)]' : 'bg-[#0b0f17] border-[#3b3f4a] text-[#ffffff]'
+              }`}>
+                <Clock className={size === 'lg' ? 'w-7 h-7' : 'w-5 h-5'} aria-hidden />
+                <span aria-hidden className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-[#ef4444] text-[#ffffff] text-[12px] font-black tabular-nums inline-flex items-center justify-center ring-2 ring-[#ffffff]">{extLeft}</span>
+              </span>
+              <span className={`mt-1 text-[12px] font-black tabular-nums whitespace-nowrap leading-tight ${urgent ? 'text-[var(--mm-ink)]' : 'text-[var(--mm-muted)]'}`}>+{extAdd < 5 ? EXTENSION_SECONDS : extAdd}s</span>
+            </button>
+          )
+          return (
+            <>
+              <div className="lg:hidden"><MyTeamStrip teamColor={team?.banner_color ?? null} captainName={captainName} captainPhoto={captainPhoto} myPicks={myPicks} totalRounds={totalRounds} size="sm" trailing={ext('sm')} /></div>
+              <div className="hidden lg:block"><MyTeamStrip teamColor={team?.banner_color ?? null} captainName={captainName} captainPhoto={captainPhoto} myPicks={myPicks} totalRounds={totalRounds} size="lg" trailing={ext('lg')} /></div>
+              <style>{`
+                @keyframes mmExtBlink { 0%, 100% { box-shadow: 0 0 0 0 #fbbf2400; } 50% { box-shadow: 0 0 0 4px #fbbf2466, 0 0 14px #fbbf24aa; } }
+                .mm-ext-blink { animation: mmExtBlink 1.1s ease-in-out infinite; }
+                @media (prefers-reduced-motion: reduce) { .mm-ext-blink { animation: none; box-shadow: 0 0 0 3px #fbbf2488; } }
+              `}</style>
+            </>
+          )
+        })()}
       </div>
       )}
 
@@ -466,8 +475,8 @@ export default function DraftPickModal({
 }
 
 /** 내 팀 사진 줄 — 팀장(왕관) → 뽑은 순서대로 → 남은 빈 자리 */
-function MyTeamStrip({ teamColor, captainName, captainPhoto, myPicks, totalRounds, size }: {
-  teamColor: string | null; captainName: string | null; captainPhoto: string | null; myPicks: PickModalMyPick[]; totalRounds: number; size: 'sm' | 'lg'
+function MyTeamStrip({ teamColor, captainName, captainPhoto, myPicks, totalRounds, size, trailing }: {
+  teamColor: string | null; captainName: string | null; captainPhoto: string | null; myPicks: PickModalMyPick[]; totalRounds: number; size: 'sm' | 'lg'; trailing?: React.ReactNode
 }) {
   // 처음부터 끝까지 한 줄(2026-12-17 운영진 「4명이 넘으면 두 줄로 바뀐다」) — 칸을 똑같이 나누고 좁으면 사진·글자를 줄인다
   const ph = `w-full aspect-square ${size === 'lg' ? 'max-w-16' : 'max-w-11'}`
@@ -508,6 +517,7 @@ function MyTeamStrip({ teamColor, captainName, captainPhoto, myPicks, totalRound
             <span className={`mt-1 ${subCls}`}>{myPicks.length + i + 1}픽</span>
           </div>
         ))}
+        {trailing && <div className={`${cell} ml-auto flex flex-col items-center`}>{trailing}</div>}
       </div>
     </div>
   )
