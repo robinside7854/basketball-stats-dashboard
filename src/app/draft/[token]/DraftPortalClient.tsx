@@ -35,6 +35,7 @@ import { useDraftPresence } from '@/lib/draft/useDraftPresence'
 import LiveCount from '@/components/league/DraftLiveCount'
 import DraftTeamSidebar from '@/components/league/DraftTeamSidebar'
 import DraftDeskBoard from '@/components/league/DraftDeskBoard'
+import DraftPoolBoard from '@/components/league/DraftPoolBoard'
 import BgmVolumeControl from '@/components/league/BgmVolumeControl'
 import { AUTOPICK_GRACE_SECONDS, PICK_SECONDS } from '@/lib/draftTimer'
 import { primeAudio, playMyTurnBeep, playBeep } from '@/lib/draftSounds'
@@ -1330,6 +1331,14 @@ export default function DraftPortalClient({
     document.documentElement.classList.add('mm-draft-arena')
     return () => document.documentElement.classList.remove('mm-draft-arena')
   }, [arenaOn])
+  // 큰 화면 글씨 키우기(2026-12-19 운영진 「대형 스크린에서 글씨가 작았다」) — 지명 중·끝난 화면만.
+  //   추첨 결과 무대(lottery_done)는 그림 위 자리가 정해져 있어 글씨를 키우면 순서판이 현수막을 덮는다
+  const bigText = liveStatus === 'in_progress' || liveStatus === 'completed'
+  useEffect(() => {
+    if (!bigText) return
+    document.documentElement.classList.add('mm-draft-big')
+    return () => document.documentElement.classList.remove('mm-draft-big')
+  }, [bigText])
   // 채팅 안 진행 띠 — 방금 지명(2026-12-03 운영진 「채팅 중에도 진행을 알게」)
   const lastPickLine = useMemo(() => {
     const p = [...(state?.picks ?? [])].sort((a, b) => b.pick_number - a.pick_number)[0]
@@ -1782,7 +1791,10 @@ export default function DraftPortalClient({
               myTeamId={myTeam?.id ?? null}
             />
           )}
-          <div className={`min-w-0 ${draft.status === 'in_progress' ? 'lg:flex lg:flex-col' : ''}`}>
+          {/* PC 진행 중 오른쪽 칸은 무대 높이에 맞춘다(2026-12-19 — 남은 선수판이 붙어 칸이 무대보다 길어지면 화면이 넘쳤다).
+              바깥 칸은 그리드 줄 높이(=무대)를 받고, 안쪽 칸을 그 안에 꽉 채운다 · 남은 선수판만 안에서 넘긴다 */}
+          <div className={`min-w-0 ${draft.status === 'in_progress' ? 'lg:relative' : ''}`}>
+          <div className={draft.status === 'in_progress' ? 'lg:absolute lg:inset-0 lg:flex lg:flex-col' : ''}>
           {/* ── Phase Hero — 모든 사용자에게 현재 단계와 다음 행동을 1줄로 명시 ── */}
           {(() => {
             const status = draft.status
@@ -1867,8 +1879,10 @@ export default function DraftPortalClient({
             }
             // 폰·태블릿 진행 중엔 카드를 숨긴다 — 단추는 무대 위 줄로, 차례·시간은 무대 전광판이 보인다(2026-12-17 운영진)
             const quietMobile = status === 'in_progress' && (isMyTurn || !!currentTeam)
+            // PC 도 남의 차례면 숨긴다(2026-12-19 운영진) — 차례·시간은 무대 띠, 남은 선수는 오른쪽 「남은 선수」판이 보인다
+            const quietPc = status === 'in_progress' && !isMyTurn && !!currentTeam
             return (
-              <div className={`mb-3 sm:mb-4 rounded-2xl border-2 px-4 py-3 sm:px-5 sm:py-4 ${tint} ${quietMobile ? 'max-lg:hidden' : ''}`}>
+              <div className={`mb-3 sm:mb-4 rounded-2xl border-2 px-4 py-3 sm:px-5 sm:py-4 ${tint} ${quietMobile ? 'max-lg:hidden' : ''} ${quietPc ? 'lg:hidden' : ''}`}>
                 {/* 빔 프로젝터에서 멀리서 읽혀야 한다 — lg 에서 5xl
                     폰에서 남 차례일 때 「OO 선택 중 · N라운드 N픽」은 무대 전광판과 같은 말이라 숨긴다(2026-12-15 운영진 — 채팅 자리 확보) */}
                 <h2 className={`text-xl sm:text-3xl ${status === 'in_progress' ? 'lg:text-2xl' : 'lg:text-5xl'} font-black text-[var(--mm-ink)] leading-tight break-keep text-balance ${quietMobile ? 'max-lg:hidden' : ''}`}>{title}</h2>
@@ -1946,7 +1960,7 @@ export default function DraftPortalClient({
                 )}
                 {(action === 'view' || action === 'pick') && (
                   <button type="button" onClick={() => setPoolViewOpen(true)}
-                    className="mt-3 w-full sm:w-auto min-h-11 px-5 rounded-xl border border-[var(--mm-rule)] bg-[var(--mm-panel)] text-[var(--mm-ink)] text-base font-bold cursor-pointer whitespace-nowrap">
+                    className="lg:hidden mt-3 w-full sm:w-auto min-h-11 px-5 rounded-xl border border-[var(--mm-rule)] bg-[var(--mm-panel)] text-[var(--mm-ink)] text-base font-bold cursor-pointer whitespace-nowrap">
                     남은 선수 보기
                   </button>
                 )}
@@ -1975,7 +1989,7 @@ export default function DraftPortalClient({
 
           {/* PC 지명 순서판 — 무대 아래 책상을 크게 오른쪽 칸으로(2026-12-14 운영진) */}
           {draft.status === 'in_progress' && (state?.teams?.length ?? 0) > 0 && (
-            <div className="hidden lg:flex lg:flex-col lg:flex-1">
+            <div className="hidden lg:flex lg:flex-col lg:flex-1 lg:min-h-0">
               <DraftDeskBoard
                 teams={[...(state?.teams ?? [])].sort((a, b) => { const o = draft.draft_order; const ia = o.indexOf(a.id), ib = o.indexOf(b.id); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) })}
                 picks={state?.picks ?? []}
@@ -1986,9 +2000,11 @@ export default function DraftPortalClient({
                 leaderNames={Object.fromEntries((state?.leaders ?? []).map(l => [l.team_id, l.leader_player_name ?? null]))}
                 myTeamId={myTeam?.id ?? null}
               />
+              <DraftPoolBoard players={state?.available_players ?? []} />
             </div>
           )}
 
+          </div>
           </div>
           </div>
 

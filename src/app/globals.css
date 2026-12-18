@@ -1193,6 +1193,13 @@ html.mm-draft-arena .mm-arena-skin {
   color-scheme: dark;
 }
 
+/* 큰 화면(TV·대형 모니터)에서 드래프트 글씨 키우기 (2026-12-19 운영진 「대형 스크린에서 글씨가 너무 작았다」)
+   지명 중 ~ 드래프트 끝(mm-draft-big — 추첨 결과 무대는 뺀다) 동안 기본 글씨 크기(rem)를 화면 폭에 맞춰 키운다 — 1500 아래는 그대로,
+   1920 ≈ 21.5px(평소 18px 의 1.2배) · 2500↑ 28px. rem 으로 쓴 글씨·여백·단추가 같이 커진다(무대 그림 안 글씨는 원래 무대 폭에 맞춰 커진다). */
+@media (min-width: 1500px) {
+  html.mm-draft-big { font-size: clamp(18px, 1.12vw, 28px); }
+}
+
 /* 페이지 큰 제목 한 벌(2026-12-03 운영진 「화면마다 제목 크기가 달라 통일감이 없다」) — 폰 28 · PC 32 */
 .mm-page-title { font-weight: 900; font-size: 28px; line-height: 1.1; letter-spacing: -0.01em; color: var(--mm-ink); word-break: keep-all; }
 @media (min-width: 1024px) { .mm-page-title { font-size: 32px; } }

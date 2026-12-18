@@ -39,8 +39,8 @@ export default function DraftDeskBoard({ teams, picks, poolSize, currentTeamId, 
   const cols = ['2.25rem', ...teams.flatMap((_, i) => i === 0 ? ['minmax(0, 1fr)'] : ['12px', 'minmax(0, 1fr)'])].join(' ')
 
   return (
-    <section aria-label="지명 순서" className="mt-3 flex-1 flex flex-col rounded-[var(--mm-radius-ctl)] bg-[#2a1a0e] border-t-4 border-[#7a4a22] p-2.5">
-      <div className="flex-1 grid gap-y-1.5 items-stretch" style={{ gridTemplateColumns: cols, gridTemplateRows: `auto repeat(${rounds}, minmax(3rem, 1fr))` }}>
+    <section aria-label="지명 순서" className="mt-3 shrink-0 flex flex-col rounded-[var(--mm-radius-ctl)] bg-[#2a1a0e] border-t-4 border-[#7a4a22] p-2.5">
+      <div className="grid gap-y-1.5 items-stretch" style={{ gridTemplateColumns: cols, gridTemplateRows: `auto repeat(${rounds}, minmax(2.75rem, auto))` }}>
         {/* 머리 = 팀 이름(유니폼 색) · 팀장 */}
         <div aria-hidden />
         {teams.map((tm, i) => {
@@ -51,7 +51,7 @@ export default function DraftDeskBoard({ teams, picks, poolSize, currentTeamId, 
               {i > 0 && <div aria-hidden />}
               <div className={`min-w-0 rounded-md px-1.5 py-1.5 text-center ${on ? 'ring-2 ring-[#ffd23f]' : ''} ${tm.id === myTeamId ? MINE : ''}`}
                 style={{ background: bg || '#1d2738', color: textOnBg(bg || '#1d2738'), boxShadow: textOnBg(bg || '#1d2738') !== '#ffffff' ? 'inset 0 0 0 1px #1d2738' : undefined }}>
-                <p className="whitespace-nowrap leading-tight" style={{ fontFamily: DRAFT_TEAM_FONT, fontSize: 'clamp(16px, 1.35vw, 24px)' }}>{tm.name}</p>
+                <p className="whitespace-nowrap leading-tight" style={{ fontFamily: DRAFT_TEAM_FONT, fontSize: 'clamp(16px, 1.4vw, 30px)' }}>{tm.name}</p>
                 {leaderNames[tm.id] && (
                   <p className="mt-0.5 flex items-center justify-center gap-1 text-xs font-bold whitespace-nowrap opacity-85">
                     <Crown size={12} aria-hidden />{leaderNames[tm.id]}
@@ -86,7 +86,7 @@ export default function DraftDeskBoard({ teams, picks, poolSize, currentTeamId, 
                       <div className={`db-board-card flex items-center justify-center text-center gap-2 min-w-0 rounded-md px-2 py-1 ${p.pick_number === latest && !completed ? 'ring-2 ring-[#ffd23f]' : ''} ${tm.id === myTeamId ? MINE : ''}`}
                         style={{ background: bg || '#f6ecd8', color: textOnBg(bg || '#f6ecd8'), boxShadow: textOnBg(bg || '#f6ecd8') !== '#ffffff' ? 'inset 0 0 0 1px #1d2738' : 'inset 0 0 0 1px #f6ecd833' }}>
                         <span className="min-w-0 flex-1 leading-tight text-center">
-                          <span className="block font-black whitespace-nowrap" style={{ fontSize: "clamp(15px, 1.25vw, 22px)" }}>{p.player_name}</span>
+                          <span className="block font-black whitespace-nowrap" style={{ fontSize: "clamp(15px, 1.3vw, 28px)" }}>{p.player_name}</span>
                           <span className="block text-xs xl:text-sm font-bold whitespace-nowrap opacity-75">{positionShortOf(p.player_position) || '—'}</span>
                         </span>
                       </div>

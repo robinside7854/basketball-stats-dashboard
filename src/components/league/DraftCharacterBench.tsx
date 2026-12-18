@@ -101,9 +101,15 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
     run()
     const ro = new ResizeObserver(run)
     ro.observe(document.body)
+    // 오른쪽 칸이 무대 높이에 붙어(absolute) 페이지 크기가 안 바뀌는 경우가 생겼다 — 무대와 그 칸도 지켜본다(2026-12-19)
+    if (rootRef.current) ro.observe(rootRef.current)
+    if (rootRef.current?.parentElement) ro.observe(rootRef.current.parentElement)
+    // 큰 화면 글씨 키우기(html.mm-draft-big)가 켜지면 머리 줄·오른쪽 칸 크기가 바뀌는데 body 크기는 그대로라 다시 잰다(2026-12-19)
+    const mo = new MutationObserver(run)
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
     window.addEventListener('resize', run)
     mq.addEventListener('change', run)
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener('resize', run); mq.removeEventListener('change', run) }
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); mo.disconnect(); window.removeEventListener('resize', run); mq.removeEventListener('change', run) }
   }, [fitViewport])
   const [now, setNow] = useState(() => Date.now())
   const startRef = useRef(Date.now())
