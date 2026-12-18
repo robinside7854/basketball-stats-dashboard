@@ -3,7 +3,7 @@ import { DRAFT_TEAM_FONT } from '@/lib/league/teamShortName'
 // 드래프트 캐릭터 그림(PixelLab 동작 띠) 공용 — 추첨 쇼(DraftLotteryShow)와 드래프트 화면 벤치(DraftCharacterBench)가 같이 쓴다.
 //   띠 = 가로로 128px 칸을 이어 붙인 그림. 칸 수는 그림 폭에서 읽는다(동작마다 17·33칸 등 다르다).
 import { useEffect, useRef } from 'react'
-import { textOnBg } from '@/lib/util/contrastColor'
+import { textOnBg, relativeLuminance } from '@/lib/util/contrastColor'
 
 export const ART = '/draft-show'
 /** 본인 캐릭터가 그려진 선수(public/draft-show/p-<id>-<동작>.png) — 없으면 자리별 기본 캐릭터(ld1~3) */
@@ -112,22 +112,39 @@ export function HostTag({ side = false }: { side?: boolean } = {}) {
   )
 }
 
-/** 무대 현수막(2026-12-12 운영진) — 배경 그림에 박혀 있던 팀 이름 현수막을 화면에서 그린다.
- *  팀 이름을 바꾸면 그대로 따라 바뀌고, 팀장 자리로 옮겨 다닐 수 있다. 색 = 그 팀 유니폼 색(API 의 team.color). */
+/** 무대 현수막(2026-12-12 운영진 · 2026-12-17 「걸개 현수막」으로 다시 그림) — 배경 그림에 박혀 있던 팀 이름 현수막을 화면에서 그린다.
+ *  나무 막대에 걸린 천 · 금색 테두리 · 세로 주름 · 아래 제비꼬리. 팀 이름을 바꾸면 그대로 따라 바뀌고, 팀장 자리로 옮겨 다닐 수 있다.
+ *  색 = 그 팀 유니폼 색을 무대용으로 다듬은 것(노랑 = 금빛 노랑 · 흰색 = 아이보리 · 검정 = 진회색 + 노란 글자, `bannerPalette`). */
+const GOLD = '#d9a521'
+export function bannerPalette(color?: string | null): { bg: string; fg: string } {
+  const c = (color || '').toLowerCase()
+  if (!c) return { bg: '#1d2738', fg: '#ffd23f' }
+  const lum = relativeLuminance(c)
+  if (c === '#f5c400' || c === '#ffd23f') return { bg: '#f2b705', fg: '#14213d' }   // 노랑
+  if (lum > 0.85) return { bg: '#efe8d8', fg: '#14213d' }                              // 흰색 → 아이보리
+  if (lum < 0.03) return { bg: '#1d212a', fg: '#ffd23f' }                              // 검정 → 진회색 + 노란 글자
+  return { bg: c, fg: textOnBg(c) === '#ffffff' ? '#ffffff' : '#14213d' }
+}
 export function TeamBanner({ name, color }: { name: string; color?: string | null }) {
-  const bg = color || '#1d2738'
-  const fg = textOnBg(bg)
-  const light = fg !== '#ffffff'
-  const edge = light ? '#1d2738' : '#f6ecd8'
-  const shape = 'polygon(0 0, 100% 0, 100% 72%, 50% 100%, 0 72%)'
+  const { bg, fg } = bannerPalette(color)
+  const tail = 'polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%)'
   const len = Math.max(2, [...name].length)
   return (
     <div className="relative w-full h-full" style={{ containerType: 'inline-size' }} aria-hidden>
-      <div className="absolute inset-0" style={{ background: edge, clipPath: shape }} />
-      <div className="absolute" style={{ inset: '4% 4% 6% 4%', background: bg, clipPath: shape }} />
-      <div className="absolute inset-x-0 top-0 h-[9%]" style={{ background: '#0b1220', opacity: 0.55 }} />
-      <p className="absolute inset-x-0 top-[20%] text-center font-black whitespace-nowrap leading-none"
-        style={{ color: fg, fontSize: `max(12px, min(24cqw, ${Math.floor(88 / len)}cqw))`, fontFamily: DRAFT_TEAM_FONT, fontWeight: 400 }}>{name}</p>
+      {/* 금색 테두리 = 천 모양 그대로 한 겹 크게 */}
+      <div className="absolute inset-x-0 top-[6%] bottom-0" style={{ background: GOLD, clipPath: tail }} />
+      <div className="absolute overflow-hidden" style={{ left: '3.5%', right: '3.5%', top: '9%', bottom: '6%', background: bg, clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%)' }}>
+        {/* 세로 주름 — 밝은 줄·어두운 줄 */}
+        <div className="absolute inset-0" style={{ background: 'repeating-linear-gradient(90deg, rgba(255,255,255,.10) 0 6%, transparent 6% 22%, rgba(0,0,0,.10) 22% 30%, transparent 30% 50%)' }} />
+        <div className="absolute left-[6%] right-[6%] top-[10%] h-[3%]" style={{ background: GOLD }} />
+      </div>
+      {/* 나무 막대 + 금색 끝 장식 */}
+      <div className="absolute -left-[3%] -right-[3%] top-0 h-[9%] rounded-sm" style={{ background: 'linear-gradient(#6b4a1c, #3a2710)' }}>
+        <span className="absolute -left-[3%] -top-1/4 w-[7%] aspect-square rounded-full" style={{ background: '#e0b13a', boxShadow: 'inset -2px -2px 0 #9c7419' }} />
+        <span className="absolute -right-[3%] -top-1/4 w-[7%] aspect-square rounded-full" style={{ background: '#e0b13a', boxShadow: 'inset -2px -2px 0 #9c7419' }} />
+      </div>
+      <p className="absolute inset-x-0 top-[30%] text-center whitespace-nowrap leading-none"
+        style={{ color: fg, fontSize: `max(12px, min(24cqw, ${Math.floor(88 / len)}cqw))`, fontFamily: DRAFT_TEAM_FONT, fontWeight: 400, textShadow: '0 2px 0 rgba(0,0,0,.25)' }}>{name}</p>
     </div>
   )
 }
