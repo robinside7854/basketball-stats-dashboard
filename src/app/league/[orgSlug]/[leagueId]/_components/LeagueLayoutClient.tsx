@@ -322,6 +322,11 @@ function BottomNav({ orgSlug, leagueId }: { orgSlug: string; leagueId: string })
   // 드래프트·설정은 하단 탭에 없다. 드래프트는 /me 「바로가기」(어드민)와 데스크톱 상단 탭으로,
   //   설정은 헤더의 톱니 버튼(어드민·CEO, 위 「어드민 설정 진입점」) 하나로만 닿는다 — /me 에는 설정 바로가기가 없다.
   const clubFeatures = useClub().features
+  // 누른 탭 아이콘이 살짝 튀어 오른다(2026-12-18 운영진) — 누를 때마다 n 을 올려 다시 그린다
+  const [tabPop, setTabPop] = useState<{ href: string; n: number } | null>(null)
+  const popTab = (href: string) => setTabPop(p => ({ href, n: (p?.n ?? 0) + 1 }))
+  const popKey = (href: string) => (tabPop?.href === href ? `pop${tabPop.n}` : 'still')
+  const popCls = (href: string) => (tabPop?.href === href ? 'mm-tab-pop' : '')
   const mainTabs: { href: string; label: string; Icon: typeof Home; ariaLabel?: string }[] = [
     // 2026-11-24 운영진: 경기 · 스탯 · 홈(가운데, 둥근 큰 단추) · 하이라이트 · 프로필
     { href: `${base}/schedule`,    label: '경기',     Icon: Calendar },
@@ -386,10 +391,11 @@ function BottomNav({ orgSlug, leagueId }: { orgSlug: string; leagueId: string })
             if (href === base) return (
               // 홈 = 가운데 둥근 단추(2026-11-24 운영진) — 탭 줄 위로 살짝 떠 있다. 켜지면 노랑, 아니면 검정.
               <Link key={href} href={href} aria-label="홈" aria-current={active ? 'page' : undefined}
+                onClick={() => popTab(href)}
                 className="mm-press relative flex-1 min-w-0 flex flex-col items-center justify-center min-h-[56px]">
                 <span className="-mt-6 flex items-center justify-center w-12 h-12 rounded-full"
                   style={{ background: active ? 'var(--mm-yellow)' : 'var(--mm-black)', color: active ? 'var(--mm-black)' : '#fff', boxShadow: 'var(--mm-shadow-md), 0 0 0 4px var(--mm-panel)' }}>
-                  <Icon size={22} strokeWidth={2.5} />
+                  <span key={popKey(href)} className={`inline-flex ${popCls(href)}`}><Icon size={22} strokeWidth={2.5} /></span>
                 </span>
                 {/* 글자 「홈」은 뺐다 — 아이콘만(2026-11-29 운영진) */}
               </Link>
@@ -400,6 +406,7 @@ function BottomNav({ orgSlug, leagueId }: { orgSlug: string; leagueId: string })
                 href={href}
                 aria-label={ariaLabel}
                 aria-current={active ? 'page' : undefined}
+                onClick={() => popTab(href)}
                 className={`mm-press relative flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 min-h-[56px] ${
                   active ? 'text-[color:var(--mm-ink)]' : 'text-[color:var(--mm-muted)] active:text-[color:var(--mm-ink)]'
                 }`}
@@ -408,6 +415,7 @@ function BottomNav({ orgSlug, leagueId }: { orgSlug: string; leagueId: string })
                 {/* 내 기록 탭 — 로그인 상태면 유저 사진(있으면 사진, 없으면 lucide User),
                     비로그인이면 lucide UserPlus(가입 유도, mainTabs 에서 이미 Icon 을 분기함).
                     인스타 프로필 탭과 동일 패턴. */}
+                <span key={popKey(href)} className={`inline-flex ${popCls(href)}`}>
                 {isMeTab && user?.photo_url ? (
                   <span className="w-[22px] h-[22px] rounded-full overflow-hidden shrink-0" style={{ border: active ? '1.5px solid var(--mm-ink)' : '1.5px solid transparent' }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -416,6 +424,7 @@ function BottomNav({ orgSlug, leagueId }: { orgSlug: string; leagueId: string })
                 ) : (
                   <Icon size={20} strokeWidth={active ? 2.5 : 2} />
                 )}
+                </span>
                 {/* 긴 이름이 5분할 탭(375px÷5=75px)을 깨뜨리지 않도록 내 기록 탭 라벨만 truncate.
                     나머지 탭은 고정 짧은 한글 라벨이라 그대로 둔다. */}
                 <span className={`text-[12px] sm:text-xs leading-tight max-w-full whitespace-nowrap ${isMeTab ? 'truncate px-0.5' : ''} ${active ? 'font-bold' : 'font-medium'}`}>{label}</span>

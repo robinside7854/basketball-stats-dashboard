@@ -1244,3 +1244,13 @@ html.mm-draft-arena .mm-arena-skin {
 }
 .mm-mine-glow { animation: mmMineGlow 2.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .mm-mine-glow { animation: none; } }
+
+/* 아래 메뉴 아이콘 튀어 오르기(2026-12-18 운영진) — 누른 탭만 한 번 · translate 라 누름 scale 과 안 겹친다 */
+@keyframes mm-tab-pop {
+  0% { translate: 0 0; scale: 1; }
+  35% { translate: 0 -5px; scale: 1.14; }
+  65% { translate: 0 1px; scale: 0.97; }
+  100% { translate: 0 0; scale: 1; }
+}
+.mm-tab-pop { animation: mm-tab-pop 360ms cubic-bezier(.3,.7,.4,1) both; }
+@media (prefers-reduced-motion: reduce) { .mm-tab-pop { animation: none; } }
