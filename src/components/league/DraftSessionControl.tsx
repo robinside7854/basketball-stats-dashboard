@@ -720,8 +720,7 @@ export default function DraftSessionControl({ leagueId, quarterId, teams, authHe
                 className="w-full bg-[var(--mm-yellow)] text-[var(--mm-black)] hover:opacity-90 font-black text-lg py-3 min-h-[56px] cursor-pointer disabled:opacity-50">
                 리그에 반영하기
               </Button>
-              <p className="text-base text-[var(--mm-ink-soft)] text-center break-keep">결과 확인 뒤 누르기.</p>
-              <p className="text-base text-[var(--mm-ink-soft)] text-center break-keep">누르기 전엔 소속 그대로.</p>
+              <p className="text-sm text-[var(--mm-ink-soft)] text-center break-keep">결과 확인 뒤 누르면 소속에 반영</p>
             </div>
           ) : (
             <p className="text-base text-[var(--mm-ink-soft)] break-keep">운영진이 결과를 확인하고 리그에 반영하면 소속이 정해져요.</p>
