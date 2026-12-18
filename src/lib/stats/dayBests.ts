@@ -50,9 +50,8 @@ export function pickDayBests(
   })
 }
 
-/** 시즌 어워즈 묶음 — 시즌 스탯 + 하루 최다를 캐시 **1회**로(ISR Reads) */
-export function getCachedSeasonAwards(leagueId: string, year: number): Promise<{ stats: LeagueStatsResult; bests: DayBest[] }> {
-  const from = `${year}-01-01`, to = `${year}-12-31`
+/** 분기 어워즈 묶음 — 그 분기 스탯 + 그 분기 안 하루 최다를 캐시 **1회**로(2026-12-18 운영진 — 하루 최다를 분기 아래로) */
+export function getCachedRangeAwards(leagueId: string, from: string, to: string): Promise<{ stats: LeagueStatsResult; bests: DayBest[] }> {
   return unstable_cache(
     async () => {
       const [stats, perDay] = await Promise.all([
@@ -64,7 +63,7 @@ export function getCachedSeasonAwards(leagueId: string, year: number): Promise<{
       const eligible = new Set((stats.players ?? []).map(p => p.player_id))
       return { stats, bests: pickDayBests(days, from, to, eligible) }
     },
-    ['awards-season-v1', leagueId, String(year)],
+    ['awards-range-v1', leagueId, from, to],
     { tags: [`league-${leagueId}`, `league-${leagueId}-games`], revalidate: 3600 },
   )()
 }
