@@ -124,8 +124,17 @@ export async function POST(
     .eq('id', draftId)
     .eq('status', 'lottery_waiting')
     .select()
-    .single()
+    .maybeSingle()
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (!updated) {
+    // 두 기기·두 번 누름이 겹쳤다 — 먼저 들어간 추첨 결과를 그대로 돌려준다(2026-12-18 점검: 종전 500 오류 알림)
+    const { data: cur } = await supabase.from('league_drafts').select('*').eq('id', draftId).maybeSingle()
+    const c = cur as { status: string; draft_order: string[]; lottery_odds: Record<string, number> } | null
+    if (c && c.status !== 'lottery_waiting' && (c.draft_order ?? []).length) {
+      return NextResponse.json({ ok: true, already: true, draft: c, draft_order: c.draft_order, lottery_odds: c.lottery_odds, previous_quarter: prevQuarter })
+    }
+    return NextResponse.json({ error: '추첨 상태가 바뀌었어요. 화면을 새로고침해 주세요' }, { status: 409 })
+  }
 
   return NextResponse.json({
     ok: true,

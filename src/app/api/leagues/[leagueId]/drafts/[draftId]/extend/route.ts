@@ -78,7 +78,8 @@ export async function POST(
   // 연장해도 남은 시간이 처음 정한 픽 시간을 넘지 않게(2026-12-13 운영진) — 모자란 만큼만 채운다
   const capMs = now + Math.max(EXTENSION_SECONDS, d.pick_seconds ?? EXTENSION_SECONDS) * 1000
   const nextMs = Math.min(base + EXTENSION_SECONDS * 1000, capMs)
-  if (nextMs - base < 1000) {
+  // 3초도 못 채우면 횟수를 쓰지 않게 막는다(2026-12-18 점검 — 화면은 5초 미만이면 단추를 잠근다 · 2초는 시계 여유)
+  if (nextMs - base < 3000) {
     return NextResponse.json({ error: '이미 최대 픽 시간이에요' }, { status: 409 })
   }
   const nextDeadline = new Date(nextMs).toISOString()

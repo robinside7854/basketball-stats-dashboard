@@ -1236,3 +1236,11 @@ html.mm-draft-arena .mm-arena-skin {
   [data-mm-busy] { animation: none; opacity: 0.7; }
   .mm-loading-spin, .mm-loading-pill { animation: none; }
 }
+
+/* 드래프트 지명 순서판·무대 책상의 「우리 팀」 칸 — 연두 테가 은은하게 숨 쉬듯(2026-12-18 운영진). 테 색만 바꾼다(그림자는 최근 지명 노란 ring 과 겹침). 동작 줄이기 기기는 그대로 테만. */
+@keyframes mmMineGlow {
+  0%, 100% { outline-color: #4ade80; }
+  50% { outline-color: rgba(74, 222, 128, 0.3); }
+}
+.mm-mine-glow { animation: mmMineGlow 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .mm-mine-glow { animation: none; } }

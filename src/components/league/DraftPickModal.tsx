@@ -391,7 +391,8 @@ export default function DraftPickModal({
             type="button"
             onClick={onExtend}
             // 시계 시작 전 연장은 서버가 409 로 막는다 · 시간 초과 뒤 유예 10초에도 쓸 수 있다(2026-12-06 운영진)
-            disabled={extLeft === 0 || extending || clockPending || extAdd < 1}
+            // 5초도 못 채우면 막는다(2026-12-18 점검 — 거의 꽉 찬 시간에 눌러 +1초에 횟수를 썼다)
+            disabled={extLeft === 0 || extending || clockPending || extAdd < 5}
             className={`mm-press shrink-0 min-w-16 min-h-16 lg:min-w-20 lg:min-h-20 px-1 inline-flex flex-col items-center justify-center gap-0.5 rounded-[var(--mm-radius-ctl)] border-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)] ${
               !clockPending && extLeft > 0 && (inGrace || (remainingSeconds != null && remainingSeconds <= 10))
                 ? 'bg-[var(--mm-yellow)] border-[var(--mm-yellow-strong)] text-[var(--mm-black)]'
@@ -403,7 +404,7 @@ export default function DraftPickModal({
               <Clock className="w-7 h-7 lg:w-9 lg:h-9" aria-hidden />
               <span aria-hidden className="absolute -top-2 -right-3 min-w-6 h-6 px-1 rounded-full bg-[#ef4444] text-[#ffffff] text-[12px] font-black tabular-nums inline-flex items-center justify-center ring-2 ring-[#ffffff]">{extLeft}</span>
             </span>
-            <span className="text-sm lg:text-base font-black tabular-nums whitespace-nowrap leading-none">+{extAdd < 1 ? EXTENSION_SECONDS : extAdd}s</span>
+            <span className="text-sm lg:text-base font-black tabular-nums whitespace-nowrap leading-none">+{extAdd < 5 ? EXTENSION_SECONDS : extAdd}s</span>
           </button>
         )}
       </div>

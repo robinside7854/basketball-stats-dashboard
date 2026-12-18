@@ -321,7 +321,7 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
                         </div>
                       )}
                       {p ? (
-                        <div className={`db-card flex items-center gap-1.5 min-w-0 min-h-11 rounded-md px-1.5 py-1 sm:px-2 ${fitViewport ? 'lg:min-h-0 lg:py-0.5' : ''} ${isNew ? 'ring-2 ring-[#ffd23f]' : ''} ${tm.id === myTeamId ? 'outline outline-2 outline-[#4ade80] outline-offset-1' : ''}`}
+                        <div className={`db-card flex items-center gap-1.5 min-w-0 min-h-11 rounded-md px-1.5 py-1 sm:px-2 ${fitViewport ? 'lg:min-h-0 lg:py-0.5' : ''} ${isNew ? 'ring-2 ring-[#ffd23f]' : ''} ${tm.id === myTeamId ? 'outline outline-2 outline-[#4ade80] outline-offset-1 mm-mine-glow' : ''}`}
                           style={tagStyle(tm.banner_color ?? tm.color)}>
                           {p.player_photo_url
                             // eslint-disable-next-line @next/next/no-img-element
@@ -355,7 +355,10 @@ export default function DraftCharacterBench({ teams, leaderIds, currentTeamId, l
         @keyframes db-zoom { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .db-zoom { animation: none; } }
         @keyframes db-in { from { opacity: 0; transform: translateY(-10px) scale(.96); } to { opacity: 1; transform: none; } }
-        @media (prefers-reduced-motion: reduce) { .db-card { animation: none; } }
+        /* 우리 팀 칸 = 나타나기 + 연두 테 은은한 깜빡임 함께(2026-12-18 운영진 — 한 칸에 animation 이 둘이라 한쪽이 덮였다) */
+        .db-card.mm-mine-glow { animation: db-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both, db-mine 2.4s ease-in-out 320ms infinite; }
+        @keyframes db-mine { 0%, 100% { outline-color: #4ade80; } 50% { outline-color: rgba(74, 222, 128, 0.3); } }
+        @media (prefers-reduced-motion: reduce) { .db-card, .db-card.mm-mine-glow { animation: none; } }
       `}</style>
     </div>
   )

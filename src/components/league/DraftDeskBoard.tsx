@@ -13,7 +13,7 @@ import type { BenchPick } from './DraftCharacterBench'
 
 interface Team { id: string; name: string; color: string; banner_color?: string }
 /** 우리 팀 칸 = 초록 박스(최근 지명 노란 테와 다르게) */
-export const MINE = 'outline outline-[3px] outline-[#4ade80] outline-offset-2'
+export const MINE = 'outline outline-[3px] outline-[#4ade80] outline-offset-2 mm-mine-glow'
 
 export default function DraftDeskBoard({ teams, picks, poolSize, currentTeamId, completed, snake = true, hideOrder, leaderNames, myTeamId = null }: {
   /** 지명 순서대로 */
@@ -105,7 +105,9 @@ export default function DraftDeskBoard({ teams, picks, poolSize, currentTeamId, 
       <style jsx>{`
         .db-board-card { animation: dbb-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
         @keyframes dbb-in { from { opacity: 0; transform: translateY(-8px) scale(.96); } to { opacity: 1; transform: none; } }
-        @media (prefers-reduced-motion: reduce) { .db-board-card { animation: none; } }
+        .db-board-card.mm-mine-glow { animation: dbb-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both, dbb-mine 2.4s ease-in-out 320ms infinite; }
+        @keyframes dbb-mine { 0%, 100% { outline-color: #4ade80; } 50% { outline-color: rgba(74, 222, 128, 0.3); } }
+        @media (prefers-reduced-motion: reduce) { .db-board-card, .db-board-card.mm-mine-glow { animation: none; } }
       `}</style>
     </section>
   )
