@@ -12,7 +12,7 @@ import { draftTeamName, DRAFT_TEAM_FONT } from '@/lib/league/teamShortName'
 
 import { useDraftSetupDirty, isDraftSetupDirty, scrollToDraftSave } from '@/lib/draft/setupDirty'
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
-import { toast } from 'sonner'
+import { toast, Toaster } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { KeyRound, Trophy, Crown, ShieldCheck, CheckCircle2, Circle, Timer, Users, Dice5, Video, FlaskConical, RotateCcw, Maximize2, Minimize2 } from 'lucide-react'
@@ -120,6 +120,9 @@ interface LeaderRow {
 const POLL_INTERVAL_MS = 1500
 
 /** 늦게 들어온 사람의 첫 안내 — 지금 단계에 맞는 멘트(2026-12-17 운영진) */
+/** 지명 창 위로 띄운 알림 자리 이름 */
+const DRAFT_TOASTER = 'draft-raised'
+
 function entryIntroClips(d: { status: string; race: string | null; round: number }): string[] {
   if ((d.status === 'ready_check' || d.status === 'lottery_waiting') && !d.race) return ['welcome', 'lottery_open']
   if (d.status === 'lottery_waiting') return ['welcome']           // 추첨이 돌고 있다 — 이어지는 진행 멘트를 듣는다
@@ -558,6 +561,7 @@ export default function DraftPortalClient({
       toast.warning(`${latest.player_name} 선수를 ${team?.name ?? '상대 팀'}에 빼앗겼습니다 — 다시 골라 주세요`, {
         duration: 4000,
         position: 'bottom-center',
+        toasterId: DRAFT_TOASTER,
       })
     }
     if (showLottery) {
@@ -710,7 +714,7 @@ export default function DraftPortalClient({
     // 유예 진입 — 처음 한 번만
     if (graceInfo.inGrace && !warnedAtRef.current.warnedGrace) {
       warnedAtRef.current.warnedGrace = true
-      toast.error(`⏰ 시간 초과 — ${AUTOPICK_GRACE_SECONDS}초 안에 픽하지 않으면 무작위 자동 픽됩니다`, { duration: 5000, position: 'bottom-center' })
+      toast.error(`⏰ 시간 초과 · ${AUTOPICK_GRACE_SECONDS}초 뒤 무작위 자동 지명`, { duration: 5000, position: 'bottom-center', toasterId: DRAFT_TOASTER })
     }
   }, [draftRow?.pick_deadline, draftRow?.status, graceInfo.inGrace])
 
@@ -1076,7 +1080,7 @@ export default function DraftPortalClient({
     // 앞 지명 카드를 일찍 닫았어도 다른 기기는 아직 그 카드를 본다 — 시계가 돌기 시작한 뒤에만 지명(서버도 막는다, 2026-12-17)
     const dl = draftRow?.pick_deadline ? new Date(draftRow.pick_deadline).getTime() : null
     if (dl == null || dl - getNow() > (draftRow?.pick_seconds ?? PICK_SECONDS) * 1000 + 500) {
-      toast('앞 지명 공개 중 · 시계가 돌면 지명할 수 있어요', { position: 'bottom-center' })
+      toast('앞 지명 공개 중 · 시계가 돌면 지명할 수 있어요', { position: 'bottom-center', toasterId: DRAFT_TOASTER })
       return
     }
     try { primeAudio() } catch { /* ignore */ }
@@ -1092,7 +1096,7 @@ export default function DraftPortalClient({
       })
       const data = await r.json().catch(() => ({})) as { error?: string }
       if (!r.ok) {
-        toast.error(data.error ?? '지명 실패', { position: 'bottom-center' })
+        toast.error(data.error ?? '지명 실패', { position: 'bottom-center', toasterId: DRAFT_TOASTER })
       } else {
         // 본 화면에서 폭죽 이팩트(DraftPickReveal)가 메인 피드백.
         // 단장 본인은 클릭 직후 빠른 확인용으로 작은 토스트만.
@@ -1544,6 +1548,8 @@ export default function DraftPortalClient({
       style={cheerSender ? { ...outerStyle, paddingBottom: CHEER_BAR_H + 12 } : outerStyle}
     >
       {arenaOn && <BodyPortal><ArenaBackdrop /></BodyPortal>}
+      {/* 지명 창 아랫줄(내 팀 · 타임아웃)을 가리지 않게 띄운 알림 자리 — 이 화면의 아래쪽 알림만 여기로 온다(2026-12-18 운영진) */}
+      <BodyPortal><Toaster id={DRAFT_TOASTER} position="bottom-center" richColors closeButton swipeDirections={['top', 'left', 'right', 'bottom']} offset={{ bottom: 176 }} mobileOffset={{ bottom: 132 }} toastOptions={{ className: 'break-keep' }} /></BodyPortal>
       {/* 상단 고정 1줄 상태 바 — 스크롤해도 "지금 누구 차례, 몇 초 남았나"가 사라지지 않게.
           무대 시계가 화면에 보이는 동안에는 숨긴다(2026-12-14 운영진 「같은 시계가 두 번」 — 폰에서 무대 바로 위에 같은 팀·초가 또 있었다) */}
       {draft?.status === 'in_progress' && !stageInView && (
