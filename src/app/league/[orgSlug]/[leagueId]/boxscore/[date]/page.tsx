@@ -106,19 +106,14 @@ export default async function BoxscorePage({
               className="font-black break-keep"
               style={{ color: 'var(--mm-ink)', fontSize: 'clamp(20px, 5vw, 28px)', letterSpacing: '-0.005em', lineHeight: 1.15 }}
             >
-              {/* 날짜는 한 덩어리 — 「2026-11-」에서 꺾였다(2026-12-01). 좁으면 「박스스코어」만 아랫줄로 */}
-              <span className="whitespace-nowrap">{date}</span>{' '}<span className="whitespace-nowrap">박스스코어</span>
+              {/* 두 줄 — 날짜 / 박스스코어 · 동호회 이름 줄은 뺐다(2026-12-18 운영진) */}
+              <span className="block whitespace-nowrap">{date}</span>
+              <span className="block whitespace-nowrap">박스스코어</span>
             </h1>
-            <p
-              className="text-xs font-bold mt-1"
-              style={{ color: 'var(--mm-muted)' }}
-            >
-              {leagueName}
-            </p>
           </div>
         </div>
         <div className="shrink-0">
-          <ShareLinkButton label="링크 복사" />
+          <ShareLinkButton iconOnly />
         </div>
       </div>
 
