@@ -1212,11 +1212,13 @@ export default function DraftPortalClient({
     }
     // latch 키를 pick_deadline 이 아니라 total_picks 로 잡는다 — 마감은 시계 시작(null→값)과
     // 연장(+15s)으로 픽 도중에도 바뀌어서, 사용자가 닫은 모달이 그때마다 다시 열렸다.
+    // 총무는 현장 화면에 늘 띄워 두므로 지명 창을 저절로 열지 않는다 — 「지명하기」를 눌렀을 때만(2026-12-18 운영진)
+    if (auth?.role === 'supervisor') return
     const key = `pick:${draftRow?.total_picks ?? 0}`
     if (autoOpenedDeadlineRef.current === key) return
     autoOpenedDeadlineRef.current = key
     setPickModalOpen(true)
-  }, [isMyTurn, draftRow?.total_picks, introTick]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isMyTurn, draftRow?.total_picks, introTick, auth?.role]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 모달 (b) 영역용 파생값
   const myPicks = useMemo(
