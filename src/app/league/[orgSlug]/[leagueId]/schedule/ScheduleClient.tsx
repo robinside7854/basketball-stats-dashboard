@@ -191,6 +191,18 @@ function ScheduleDetailEditor({
  * 대회 묶음에 그게 돌아 **토요일 43개**가 깔려 있었고, 정작 대회 경기는 한 건도 없는데
  * 화면은 일정으로 가득 차 있었다(2026-08-30 사용자 지적). 이제 대회는 이 갈래로 빠진다.
  */
+/** 시간 · 장소 · 참석 인원 한 줄(2026-12-18 운영진 — 「정원」 같은 글자 없이 그날 참석 인원만).
+ *  장소만 줄 수 있고(넘치면 장소 안에서 어절째 넘김), 시간·인원은 한 덩어리. */
+function InfoLine({ time, place, yes, className = '' }: { time: string | null | undefined; place: string | null | undefined; yes: number | null; className?: string }) {
+  return (
+    <div className={`flex items-center gap-x-3 ${className}`} style={{ color: 'var(--mm-ink-soft)' }}>
+      {time && <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap"><Clock size={14} aria-hidden style={{ color: 'var(--mm-muted)' }} />{hhmm(time)}</span>}
+      {place && <span className="inline-flex min-w-0 items-center gap-1"><MapPin size={14} aria-hidden className="shrink-0" style={{ color: 'var(--mm-muted)' }} /><span className="break-keep">{place}</span></span>}
+      {yes != null && <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap" aria-label={`참석 ${yes}명`}><Users size={14} aria-hidden style={{ color: 'var(--mm-muted)' }} />{yes}명</span>}
+    </div>
+  )
+}
+
 type VenueDefaults = { start_time: string | null; place: string | null; capacity: number | null }
 
 // 리그/대회 판정과 고정 대관 값은 서버(page.tsx)가 넘긴다 (2026-10-26 점검 MVP 3) —
@@ -412,6 +424,23 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
   const upcomingAsc = dates.filter(isUpcomingDate).sort((a, b) => a.date.localeCompare(b.date))
   const nextDate = upcomingAsc.find(sd => !sd.is_skipped) ?? null
   const laterDates = upcomingAsc.filter(sd => sd !== nextDate).slice(0, 3)
+  // 다음 경기 참석 인원(「참」 수) — 정원 대신 이 숫자만 보인다(2026-12-18 운영진).
+  //   회원은 이번 주 신청만 받으므로 응답 날짜가 다음 경기 날과 같을 때만 쓴다.
+  const nextYmd = nextDate?.date ?? null
+  const [nextYes, setNextYes] = useState<{ date: string; n: number } | null>(null)
+  useEffect(() => {
+    if (!nextYmd || !features.rsvp) return
+    let alive = true
+    fetch(`/api/leagues/${leagueId}/rsvp?date=${nextYmd}`, { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then((j: { window?: { gameDate?: string } | null; entries?: { answer: string | null }[] } | null) => {
+        if (!alive || !j || j.window?.gameDate !== nextYmd || !Array.isArray(j.entries)) return
+        setNextYes({ date: nextYmd, n: j.entries.filter(e => e.answer === 'yes').length })
+      })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [nextYmd, leagueId, features.rsvp])
+  const yesCountOf = (date: string) => (nextYes && nextYes.date === date ? nextYes.n : null)
   // 회원 목록 = 결과가 있는 날만(앞날은 위 「다음 경기」 칸 · 「경기 없음」·기록 전 날은 뺀다). 운영진은 고칠 것이 있어 전부.
   const filteredSortedDates = [...dates]
     .filter(sd => selectedQFilter === 'all' || quarterOf(sd.date) === selectedQFilter)
@@ -468,32 +497,30 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
         {nextDate && (() => {
           const t = nextDate.start_time ?? venueDefaults?.start_time ?? null
           const pl = nextDate.place ?? venueDefaults?.place ?? null
-          const cap = nextDate.capacity ?? venueDefaults?.capacity ?? null
+          const yesN = yesCountOf(nextDate.date)
+          // 2026-12-18 운영진: 단추는 아래 한 줄 전체(머리 줄 오른쪽에 떨어지면 왼쪽이 어중간하게 비었다) ·
+          //   시간·장소·참석 인원은 한 줄 · 「정원」 글자 없이 그날 참석 인원만
           return (
             <section
               aria-label="다음 경기"
-              className="px-4 py-4 lg:px-6 space-y-2.5"
+              className="px-4 py-4 lg:px-6 space-y-3"
               style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-ink)', borderRadius: 'var(--mm-radius-card)', boxShadow: 'var(--mm-edge-light), var(--mm-shadow-sm)' }}
             >
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <div className="flex items-center gap-3">
                 <Chip tone="accent">다음 경기</Chip>
                 <span className="font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)', fontSize: '20px', lineHeight: 1.2 }}>{formatDateShort(nextDate.date)}</span>
-                {features.rsvp && (
-                  <Link
-                    href={`/league/${orgSlug}/${leagueId}/rsvp`}
-                    className="ml-auto inline-flex items-center justify-center gap-1 text-sm font-bold whitespace-nowrap px-3 min-h-11 rounded-[var(--mm-radius-ctl)]"
-                    style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-yellow)' }}
-                  >
-                    참가 명단<ChevronRight size={14} aria-hidden />
-                  </Link>
-                )}
               </div>
-              {(t || pl || cap) && (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" style={{ color: 'var(--mm-ink-soft)' }}>
-                  {t && <span className="inline-flex items-center gap-1 whitespace-nowrap"><Clock size={14} aria-hidden style={{ color: 'var(--mm-muted)' }} />{hhmm(t)}</span>}
-                  {pl && <span className="inline-flex items-center gap-1 min-w-0"><MapPin size={14} aria-hidden className="shrink-0" style={{ color: 'var(--mm-muted)' }} /><span className="break-keep">{pl}</span></span>}
-                  {cap && <span className="inline-flex items-center gap-1 whitespace-nowrap"><Users size={14} aria-hidden style={{ color: 'var(--mm-muted)' }} />정원 {cap}명</span>}
-                </div>
+              {(t || pl || yesN != null) && (
+                <InfoLine time={t} place={pl} yes={yesN} className="text-sm" />
+              )}
+              {features.rsvp && (
+                <Link
+                  href={`/league/${orgSlug}/${leagueId}/rsvp`}
+                  className="flex w-full items-center justify-center gap-1 text-sm font-bold whitespace-nowrap px-3 min-h-11 rounded-[var(--mm-radius-ctl)]"
+                  style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-yellow)' }}
+                >
+                  참가 명단<ChevronRight size={16} aria-hidden />
+                </Link>
               )}
               {laterDates.length > 0 && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-xs" style={{ borderTop: '1px solid var(--mm-rule)', color: 'var(--mm-muted)' }}>
@@ -531,7 +558,6 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
                 capacity: sd.capacity ?? venueDefaults?.capacity ?? null,
               }
               : { start_time: sd.start_time ?? null, place: sd.place ?? null, capacity: sd.capacity ?? null }
-            const hasDetails = !!(eff.start_time || eff.place || eff.capacity)
             // 회원 화면은 기록이 없는 날 박스스코어 자리를 그리지 않는다(누를 수 없는 점선 버튼만 남았다, 2026-11-08). 운영진은 자리 맞춤용으로 둔다
             const boxscoreEl = datesWithStats.has(sd.date) ? (
               <Link
@@ -746,23 +772,8 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
               {/* 시간·장소·정원 — 입력된 것만 그린다. 비어 있으면 줄 자체가 없다.
                   '미정'을 나열하면 과거 날짜 32개가 전부 '미정 · 미정'으로 도배된다. */}
               {/* 리뉴얼 R4: 시간·장소·정원은 앞으로 열릴 날에만(지난 날 카드는 결과 막대만) */}
-              {hasDetails && (upcoming || isEditMode) && (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-[30px] text-xs" style={{ color: 'var(--mm-ink-soft)' }}>
-                  {eff.start_time && (
-                    <span className="inline-flex items-center gap-1"><Clock size={14} aria-hidden style={{ color: 'var(--mm-muted)' }} />{hhmm(eff.start_time)}</span>
-                  )}
-                  {eff.place && (
-                    <span className="inline-flex items-center gap-1 min-w-0"><MapPin size={14} aria-hidden className="shrink-0" style={{ color: 'var(--mm-muted)' }} /><span className="break-keep">{eff.place}</span></span>
-                  )}
-                  {eff.capacity && (
-                    <span className="inline-flex items-center gap-1"><Users size={14} aria-hidden style={{ color: 'var(--mm-muted)' }} />정원 {eff.capacity}명</span>
-                  )}
-                  {/* 고정 대관을 그대로 따르는 날인지 밝힌다. 안 밝히면 그 날만 따로 입력해 둔
-                      값인 줄 알고, 설정에서 장소를 바꿨을 때 왜 여기까지 바뀌는지 모른다. */}
-                  {isEditMode && upcoming && !hasOwnDetails && (
-                    <span className="text-xs" style={{ color: 'var(--mm-muted)' }}>고정 대관</span>
-                  )}
-                </div>
+              {(eff.start_time || eff.place || yesCountOf(sd.date) != null) && (upcoming || isEditMode) && (
+                <InfoLine time={eff.start_time} place={eff.place} yes={yesCountOf(sd.date)} className="pl-[30px] text-xs" />
               )}
 
               {/* 참가 명단은 팝업 창으로(2026-11-11 운영진 — 카드 안에 펼치면 일정 목록이 세로로 너무 길어졌다) */}
