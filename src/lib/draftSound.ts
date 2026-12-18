@@ -54,13 +54,23 @@ export function playBgm(id: Bgm | null) {
   if (bgm) { const old = bgm; rampTo(old, 0, 700, () => { try { old.pause() } catch { /* ignore */ } }) ; bgm = null }
   bgmId = id
   if (!id) return
-  const a = new Audio(`/draft-sound/${id}.mp3`)
-  a.loop = true
+  startTrack(id, 0, false)
+}
+
+// 지명 중 음악 = 세 곡을 차례로 이어 튼다(2026-12-18 운영진 「한 곡만 반복된다」) — 다른 장면은 한 곡 반복
+// 곡 크기는 파일에서 맞췄다(평균 −20dB 안팎 · 새 곡은 ffmpeg 로 −11dB)
+const PLAYLIST: Partial<Record<Bgm, string[]>> = { bgm_draft: ['bgm_draft', 'bgm_draft_2', 'bgm_draft_3'] }
+function startTrack(id: Bgm, idx: number, crossfade: boolean) {
+  const list = PLAYLIST[id]
+  const file = list ? list[idx % list.length] : id
+  const a = new Audio(`/draft-sound/${file}.mp3`)
+  a.loop = !list
   a.volume = 0
+  if (list) a.addEventListener('ended', () => { if (bgm === a && bgmId === id) startTrack(id, idx + 1, true) }, { once: true })
   bgm = a
   if (userVol === 0 || muteAll) return
   // 새 음악은 0에서 1.2초에 걸쳐 키운다 · 지명 중 음악은 더 작게 — 시계 소리·지명 발표 목소리를 덮지 않게
-  a.play().then(() => { if (bgm === a) rampTo(a, effVol(id), 1200) }).catch(() => { /* 첫 터치 전이면 막힌다 — 다음 터치 때 다시 */ })
+  a.play().then(() => { if (bgm === a) rampTo(a, effVol(id), crossfade ? 800 : 1200) }).catch(() => { /* 첫 터치 전이면 막힌다 — 다음 터치 때 다시 */ })
 }
 
 /** 폰은 터치 뒤에야 소리가 난다 — 막혔던 배경음악을 다시 튼다 */
