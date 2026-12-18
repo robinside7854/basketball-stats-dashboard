@@ -93,21 +93,19 @@ export function DraftCrowdPhone({ t, cheerFrom, loop, reduced }: { t: number; ch
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  // 앞줄 = 화면 아래에서 몸이 잘리는 큰 뒷모습(머리·어깨) · 그 바로 뒤 줄은 조금 작고 어둡게(머리가 앞줄 머리 위로 보이게)
-  // 그림 안 머리 꼭대기 = 위에서 31%
-  const fh = Math.max(60, Math.min(box.w * 0.48, box.h * 0.62))
-  const fBottom = -fh * 0.1
-  const frontHead = fBottom + fh * 0.69
-  const bh = fh * 0.8
-  const back = box.h > frontHead + bh * 0.3
-  const rows: { art: number; x: number; w: number; bottom: number; dim: number; z: number }[] = []
-  if (back) {
-    const bBottom = frontHead + bh * 0.32 - bh * 0.69
-    ;[6, 2, 7, 4, 1].forEach((art, i) => rows.push({ art, x: 8 + i * 21, w: bh, bottom: bBottom, dim: 0.38, z: 0 }))
-  }
-  ;[3, 8, 5, 1].forEach((art, i) => rows.push({ art, x: 13 + i * 24.7, w: fh, bottom: fBottom, dim: 0.62, z: 1 }))
+  // 2026-12-18 운영진 「너무 작다 · 3~5명 상반신만」 — 크게 3~5명 한 줄 · 몸은 칸 아래에서 허리로 잘린다(상반신만) ·
+  // 환호 때 팔은 칸 위(무대 쪽)로 삐져나가도 된다
+  // 그림 칸 128 안 사람 = 가로 36% · 머리 꼭대기 위에서 33.6% · 허리 ≈ 머리 + 칸의 33%
+  const ideal = Math.max(box.w * 0.5, (box.h - 6) / 0.4)   // 칸 아래 끝 = 허리 근처가 되는 크기
+  const n = Math.max(3, Math.min(5, Math.floor(box.w / (ideal * 0.34))))
+  const fh = Math.max(110, Math.min(ideal, box.w / (n * 0.34)))
+  const headTop = 6
+  // 허리(그림 위에서 70%)에서 늘 자른다 · 칸이 낮으면 머리가 보이게 더 잘라 올린다
+  const fBottom = Math.min(-fh * 0.3, box.h - headTop - fh * (1 - 0.336))
+  const rows: { art: number; x: number; w: number; bottom: number; dim: number; z: number }[] =
+    [3, 8, 5, 1, 6].slice(0, n).map((art, i) => ({ art, x: (i + 0.5) * 100 / n, w: fh, bottom: fBottom, dim: 0.62, z: 1 }))
   return (
-    <div ref={ref} aria-hidden data-crowd className="absolute inset-0 overflow-hidden pointer-events-none">
+    <div ref={ref} aria-hidden data-crowd className="absolute inset-0 pointer-events-none" style={{ clipPath: 'inset(-50vh 0 0 0)' }}>
       {box.w > 0 && rows.map((f, idx) => {
         const delay = (idx * 137) % 420
         const frame = cheerFrom == null ? 0 : reduced ? 5 : cheerFrame(t - cheerFrom - delay, loop)
