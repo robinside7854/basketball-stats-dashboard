@@ -32,20 +32,22 @@ const HOLD_MS = 2600      // 팔 든 채 들썩(3~6 왕복)
 const STEP = 85
 
 /** 환호 시작 뒤 d ms 의 칸 — 한 번 환호하고 앉는다(loop 면 계속 들썩) */
-function cheerFrame(d: number, loop: boolean): number {
+function cheerFrame(d: number, loop: boolean, hold = HOLD_MS): number {
   if (d < 0) return 0
   const i = Math.floor(d / STEP)
   if (i < RISE_F) return i
-  if (loop || d < RISE_F * STEP + HOLD_MS) return pingpong(i - RISE_F, 3, 6)
-  const e = Math.floor((d - RISE_F * STEP - HOLD_MS) / 95)
+  if (loop || d < RISE_F * STEP + hold) return pingpong(i - RISE_F, 3, 6)
+  const e = Math.floor((d - RISE_F * STEP - hold) / 95)
   return e === 0 ? 7 : e === 1 ? 8 : 0
 }
 
-export default function DraftCrowd({ t, cheerFrom, loop, reduced, strip }: {
+export default function DraftCrowd({ t, cheerFrom, loop, reduced, strip, hold }: {
   /** 무대 시각(ms, 멈춤 동안에도 흐르는 시각) */
   t: number
   /** 이 시각부터 환호(같은 시각 축) — 없으면 가만히 */
   cheerFrom: number | null
+  /** 팔 든 채 들썩이는 시간(ms) — 팀장 입장 내내 환호할 때 길게 */
+  hold?: number
   /** 추첨이 끝난 뒤 — 환호를 멈추지 않는다 */
   loop: boolean
   reduced: boolean
@@ -63,7 +65,7 @@ export default function DraftCrowd({ t, cheerFrom, loop, reduced, strip }: {
         const delay = (idx * 137) % 420
         const frame = cheerFrom == null ? 0
           : reduced ? 5
-          : cheerFrame(t - cheerFrom - delay, loop)
+          : cheerFrame(t - cheerFrom - delay, loop, hold)
         const w = (ROW_H / 1382) * 100
                 // 가만히 있을 땐 사람마다 다른 박자로 살짝 들썩(숨 쉬듯)
         const bob = reduced || frame !== 0 ? 0 : Math.sin((t + idx * 911) / (900 + (idx % 3) * 170)) * 0.6
@@ -82,7 +84,7 @@ export default function DraftCrowd({ t, cheerFrom, loop, reduced, strip }: {
 
 /** 폰·세로 화면 관중(2026-12-17 운영진 「PC 관중을 폰에서는 아래에」) — 무대 아래 남는 자리를 채운다.
  *  앞줄 = 화면 아래 끝에서 잘리는 큰 뒷모습 4명, 자리가 넉넉하면 그 뒤 줄 5명(작고 어둡게). 환호 규칙은 넓은 화면과 같다. */
-export function DraftCrowdPhone({ t, cheerFrom, loop, reduced }: { t: number; cheerFrom: number | null; loop: boolean; reduced: boolean }) {
+export function DraftCrowdPhone({ t, cheerFrom, loop, reduced, hold }: { t: number; cheerFrom: number | null; loop: boolean; reduced: boolean; hold?: number }) {
   usePreload(['fan-1', 'fan-2', 'fan-3', 'fan-4', 'fan-5', 'fan-6', 'fan-7', 'fan-8'])
   const ref = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ w: 0, h: 0 })
@@ -95,10 +97,9 @@ export function DraftCrowdPhone({ t, cheerFrom, loop, reduced }: { t: number; ch
   }, [])
   // 2026-12-18 운영진 「너무 작다 · 3~5명 상반신만」 — 크게 3~5명 한 줄 · 몸은 칸 아래에서 허리로 잘린다(상반신만) ·
   // 환호 때 팔은 칸 위(무대 쪽)로 삐져나가도 된다
-  // 그림 칸 128 안 사람 = 가로 36% · 머리 꼭대기 위에서 33.6% · 허리 ≈ 머리 + 칸의 33%
-  const ideal = Math.max(box.w * 0.5, (box.h - 6) / 0.4)   // 칸 아래 끝 = 허리 근처가 되는 크기
-  const n = Math.max(3, Math.min(5, Math.floor(box.w / (ideal * 0.34))))
-  const fh = Math.max(110, Math.min(ideal, box.w / (n * 0.34)))
+  // 그림 칸 128 안 사람 = 가로 36% · 머리 꼭대기 위에서 33.6% — 늘 5명(2026-12-18 운영진 「3명 → 5명으로 바뀌어 이상하다」)
+  const n = 5
+  const fh = Math.max(110, box.w / (n * 0.34))
   const headTop = 6
   // 허리(그림 위에서 70%)에서 늘 자른다 · 칸이 낮으면 머리가 보이게 더 잘라 올린다
   const fBottom = Math.min(-fh * 0.3, box.h - headTop - fh * (1 - 0.336))
@@ -108,7 +109,7 @@ export function DraftCrowdPhone({ t, cheerFrom, loop, reduced }: { t: number; ch
     <div ref={ref} aria-hidden data-crowd className="absolute inset-0 pointer-events-none" style={{ clipPath: 'inset(-50vh 0 0 0)' }}>
       {box.w > 0 && rows.map((f, idx) => {
         const delay = (idx * 137) % 420
-        const frame = cheerFrom == null ? 0 : reduced ? 5 : cheerFrame(t - cheerFrom - delay, loop)
+        const frame = cheerFrom == null ? 0 : reduced ? 5 : cheerFrame(t - cheerFrom - delay, loop, hold)
         const bob = reduced || frame !== 0 ? 0 : Math.sin((t + idx * 911) / (900 + (idx % 3) * 170)) * 0.6
         return (
           <div key={idx} data-fan className="absolute"

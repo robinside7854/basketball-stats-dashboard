@@ -246,6 +246,10 @@ export default function DraftLotteryShow({
   const decided = k < 0 ? 0 : inRound ? k + (rt >= PRESS_MS + drum + LIGHT_MS ? 1 : 0) : order.length
   const dark = inRound && rt >= PRESS_MS && rt < PRESS_MS + drum
   const landed = inRound && rt >= PRESS_MS + drum
+  // 팀장 입장 내내 관중 환호(2026-12-18 운영진) — 첫 사람이 걸어 들어올 때 일어나 마지막 사람이 앉으면 같이 앉는다
+  const crowdEnterEnd = ARRIVE_AT + Math.max(0, seats.length - 1) * ARRIVE_STAGGER + ARRIVE_MS
+  const crowdEntering = phase === 'show' && !reduced && t >= ARRIVE_AT - 200 && t < crowdEnterEnd + 1200 && !(inRound && rt >= PRESS_MS)
+  const crowdEnterHold = crowdEnterEnd - ARRIVE_AT
   // 1픽 마지막 2초 — 화면이 살짝 흔들린다(동작 줄이기 기기는 안 흔든다)
   const shakeAmt = !reduced && k === 0 && dark ? Math.max(0, Math.min(1, (rt - PRESS_MS - drum + 2000) / 2000)) : 0
 
@@ -622,9 +626,11 @@ export default function DraftLotteryShow({
                 transform: zoom !== 1 ? `scale(${zoom.toFixed(4)})` : undefined,
                 transformOrigin: `${((307 + (768 * HOST_TO) / 100) / 1382) * 100}% ${artFrac * (100 - HOST_BOTTOM - HOST_H * 0.55)}%` }}>
               <DraftCrowd t={animT} reduced={reduced} strip={strip}
-                cheerFrom={phase === 'list' || (phase === 'show' && !inRound && k === rounds && rounds > 0) ? endAt
+                cheerFrom={crowdEntering ? ARRIVE_AT + (animT - t)
+                  : phase === 'list' || (phase === 'show' && !inRound && k === rounds && rounds > 0) ? endAt
                   : inRound && landed ? roundStart(k) + PRESS_MS + drum + REVEAL_AT_MS : null}
-                loop={phase === 'list' || (!inRound && k === rounds && rounds > 0)} />
+                hold={crowdEntering ? crowdEnterHold : undefined}
+                loop={!crowdEntering && (phase === 'list' || (!inRound && k === rounds && rounds > 0))} />
               </div>
             )}
             {/* 팀장 이름표 — 팀장 바로 발밑(2026-12-15 운영진 「이름이 팀장과 떨어져 있다 · 팀 이름은 빼고 팀장 이름만」)
@@ -708,9 +714,11 @@ export default function DraftLotteryShow({
           {!wide && (
             <div className="relative flex-1 min-h-[88px] mt-2">
               <DraftCrowdPhone t={animT} reduced={reduced}
-                cheerFrom={phase === 'list' || (phase === 'show' && !inRound && k === rounds && rounds > 0) ? endAt
+                cheerFrom={crowdEntering ? ARRIVE_AT + (animT - t)
+                  : phase === 'list' || (phase === 'show' && !inRound && k === rounds && rounds > 0) ? endAt
                   : inRound && landed ? roundStart(k) + PRESS_MS + drum + REVEAL_AT_MS : null}
-                loop={phase === 'list' || (!inRound && k === rounds && rounds > 0)} />
+                hold={crowdEntering ? crowdEnterHold : undefined}
+                loop={!crowdEntering && (phase === 'list' || (!inRound && k === rounds && rounds > 0))} />
             </div>
           )}
         </div>
