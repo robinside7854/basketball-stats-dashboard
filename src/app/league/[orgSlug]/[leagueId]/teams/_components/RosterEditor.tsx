@@ -11,6 +11,7 @@ import { ChevronDown } from 'lucide-react'
 
 const PlayerQuickViewModal = dynamic(() => import('@/components/league/PlayerQuickViewModal'), { ssr: false })
 import MonthlyRosterPanel from './MonthlyRosterPanel'
+import GuestManagePanel, { isPlaceholderGuestName } from './GuestManagePanel'
 import type { LeaguePlayer, LeagueTeam, Quarter } from '@/types/league'
 import type { Team } from '../_types'
 
@@ -110,6 +111,9 @@ export default function RosterEditor({ leagueId, teams: initialTeams, quarters: 
   // 게스트 — 위 명단(roster-cards)에 안 나오므로 이름만 따로 보인다
   const isPlayerGuest = (p: LeaguePlayer) => Boolean(p.is_guest) || p.name.includes('게스트')
   const guestPlayers = players.filter(isPlayerGuest).sort((a, b) => a.name.localeCompare(b.name, 'ko'))
+  // 게스트 관리(2026-12-19 운영진) = 이름 있는 게스트만 · 「…게스트」 기록용 이름은 아래 접힌 칩으로
+  const namedGuests = guestPlayers.filter(p => !isPlaceholderGuestName(p.name))
+  const placeholderGuests = guestPlayers.filter(p => isPlaceholderGuestName(p.name))
 
   return (
     <div className="space-y-4 lg:space-y-5">
@@ -128,14 +132,18 @@ export default function RosterEditor({ leagueId, teams: initialTeams, quarters: 
 
       {/* 선수 정보 고치기는 위 명단 카드를 눌러 연 선수 카드에서 한다(2026-12-08 운영진 — 명단이 두 벌이었다).
           게스트는 위 명단에 안 나와서 여기 이름만 남긴다 — 누르면 같은 선수 카드(고치기·삭제). */}
-      {isEditMode && guestPlayers.length > 0 && (
+      {isEditMode && namedGuests.length > 0 && (
+        <GuestManagePanel leagueId={leagueId} guests={namedGuests} quarters={quarters} headers={leagueHeaders}
+          onOpen={setSelectedPlayer} onChanged={() => load()} />
+      )}
+      {isEditMode && placeholderGuests.length > 0 && (
         <details className="group/guests rounded-md border border-[var(--mm-rule)] bg-[var(--mm-panel)] px-3">
           <summary className="flex items-center gap-2 min-h-11 cursor-pointer list-none select-none font-bold text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)]">
             <ChevronDown size={16} aria-hidden className="shrink-0 transition-transform group-open/guests:rotate-180" />
-            게스트 <span className="text-sm font-medium text-[var(--mm-muted)] t-num">{guestPlayers.length}명</span>
+            기록용 게스트 <span className="text-sm font-medium text-[var(--mm-muted)] t-num">{placeholderGuests.length}명</span>
           </summary>
           <div className="flex flex-wrap gap-2 pb-3">
-            {guestPlayers.map(p => (
+            {placeholderGuests.map(p => (
               <button key={p.id} type="button" onClick={() => setSelectedPlayer(p)}
                 className="inline-flex items-center px-3 min-h-11 rounded-[var(--mm-radius-chip)] text-sm font-bold whitespace-nowrap border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] text-[var(--mm-ink)] cursor-pointer">
                 {p.name}
