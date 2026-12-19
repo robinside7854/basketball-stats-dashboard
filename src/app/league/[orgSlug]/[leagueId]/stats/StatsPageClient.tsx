@@ -130,7 +130,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   const selectedYear = quarters.find(q => q.id === selectedQuarterId)?.year
   const season = seasonPick ?? selectedYear ?? seasonYears[0] ?? new Date().getFullYear()
   const [rawPlayers, setPlayers] = useState<PlayerStat[]>(initial?.players ?? [])
-  // 「소속」(2026-11-15 운영진) = 그 분기 정규 팀(이번 분기면 이 달 정규 먼저 — roster-cards 의 team), 없으면 「비정규」.
+  // 「소속」(2026-11-15 운영진) = 그 분기에 한 달이라도 정규였던 팀(가장 늦은 달 · 2026-12-19 — roster-cards 의 team), 없으면 「비정규」.
   //   기록은 어느 팀에서 뛰었든 합친 그대로다. 전체 기간이면 지금 분기 소속.
   const [affMap, setAffMap] = useState<Map<string, { name: string; color?: string | null } | null> | null>(null)
   useEffect(() => {

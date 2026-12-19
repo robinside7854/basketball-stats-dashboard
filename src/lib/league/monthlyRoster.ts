@@ -77,3 +77,36 @@ export async function loadMonthRoster(
   for (const r of (data ?? []) as MonthRosterRow[]) out.set(r.league_player_id, r)
   return out
 }
+
+/**
+ * 기간(달 범위) 안에서 한 달이라도 정규였던 팀 — 선수 id → 팀 id (2026-12-19 운영진).
+ * 리더보드·명단 「소속」용: 이번 달 비정규여도 복귀하면 그 팀으로 가므로 그 팀으로 보인다.
+ * 여러 팀에서 정규였으면 가장 늦은 달의 팀. 기능이 꺼졌거나 조회가 실패하면 빈 Map.
+ */
+export async function loadRegularTeamsInRange(
+  supabase: SupabaseClient,
+  leagueId: string,
+  fromMonth: string | null,
+  toMonth: string | null,
+): Promise<Map<string, string>> {
+  const out = new Map<string, string>()
+  if (!fromMonth || !toMonth || fromMonth > toMonth) return out
+  if (!(await featureOnForLeague(leagueId, 'monthly_roster'))) return out
+  const { data, error } = await supabase
+    .from('league_player_months')
+    .select('league_player_id, team_id, is_regular, month')
+    .eq('league_id', leagueId)
+    .gte('month', fromMonth)
+    .lte('month', toMonth)
+    .eq('is_regular', true)
+    .not('team_id', 'is', null)
+    .order('month', { ascending: true })
+  if (error) {
+    if (!/does not exist|schema cache/i.test(error.message)) {
+      console.error(`[monthlyRoster] ${leagueId} ${fromMonth}~${toMonth} 조회 실패: ${error.message}`)
+    }
+    return out
+  }
+  for (const r of (data ?? []) as { league_player_id: string; team_id: string }[]) out.set(r.league_player_id, r.team_id)
+  return out
+}

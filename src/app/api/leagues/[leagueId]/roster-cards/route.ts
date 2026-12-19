@@ -20,7 +20,7 @@ import { resolveTeamId } from '@/lib/league/teamScope'
 import { fetchExternalPlayerIds } from '@/lib/league/externalPlayers'
 import { loadCurrentQuarter } from '@/lib/league/currentQuarter'
 import { loadIdentityResolver } from '@/lib/stats/teamIdentity'
-import { loadMonthRoster, monthOf } from '@/lib/league/monthlyRoster'
+import { loadRegularTeamsInRange, monthOf } from '@/lib/league/monthlyRoster'
 import { loadPeriodStatsMany, quarterPeriod, pickPlayerRow } from '@/lib/stats/playerTotals'
 import type { LeagueStatsResult } from '@/lib/stats/leagueStats'
 
@@ -99,22 +99,20 @@ export async function GET(
       fetchExternalPlayerIds(sb, leagueId),
       statsPairP,
     ])
-    // 소속 — 그 분기 정규 + (오늘이 그 분기 안이면) 이 달 정규가 먼저
+    // 소속(2026-12-19 운영진) — 그 분기 정규 소속 위에, 분기 안 어느 달이든 한 달이라도 정규였던 팀(가장 늦은 달).
+    //   이번 달 비정규여도 복귀하면 그 팀으로 가므로 「비정규」로 내리지 않는다. 진행 중 분기는 오늘 달까지만 본다.
     const todayKst = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
-    const inQuarter = !!q && !!q.start_date && !!q.end_date && todayKst >= q.start_date && todayKst <= q.end_date
-    const [memRes, monthMap, resolve] = await Promise.all([
+    const rangeEnd = q?.end_date && q.end_date < todayKst ? q.end_date : todayKst
+    const [memRes, monthTeams, resolve] = await Promise.all([
       q
         ? sb.from('league_player_quarters').select('league_player_id, team_id, is_regular').eq('quarter_id', q.id)
         : Promise.resolve({ data: [] as { league_player_id: string; team_id: string | null; is_regular: boolean | null }[] }),
-      loadMonthRoster(sb, leagueId, inQuarter ? monthOf(todayKst) : null),
+      loadRegularTeamsInRange(sb, leagueId, monthOf(q?.start_date), monthOf(rangeEnd)),
       loadIdentityResolver(sb, leagueId),
     ])
     const regularTeam = new Map<string, string>()
     for (const m of memRes.data ?? []) if (m.team_id && m.is_regular !== false) regularTeam.set(m.league_player_id, m.team_id)
-    for (const [pid, m] of monthMap) {
-      if (m.team_id && m.is_regular) regularTeam.set(pid, m.team_id)
-      else regularTeam.delete(pid)
-    }
+    for (const [pid, tid] of monthTeams) regularTeam.set(pid, tid)
     const teamOf = (pid: string) => {
       const tid = regularTeam.get(pid)
       const id = tid ? resolve(tid, q?.id) : null
