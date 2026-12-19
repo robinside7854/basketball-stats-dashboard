@@ -159,6 +159,11 @@ PIN은 단톡방을 떠도는 4자리 공유 비밀이라, 그걸로 **영구 �
 - 떠 있는 창(`fixed`)은 단추 위치에 맞추되 **좌우를 화면 안(가장자리 8px)으로 끌어온다** — `BgmVolumeControl` 의 `popupPos` 처럼. 폭에도 `max-w-[calc(100vw-16px)]`.
 - 배포 답에 줄바꿈 점검과 함께 「화면 밖 0」을 적는다(폭 360·390·768·1024·1280·1440).
 
+### 파란날개 시즌 스탯 = 리더보드 구성 (2026-12-19 사용자)
+- `(main)/[org]/[team]/stats/page.tsx` 는 미라클 리더보드(`StatsPageClient`)와 같은 구성이다 — 접힌 「필터」(대회 · 경기당 평균/누적 · 순위 범위) · 폰 이름 고정 옆으로 밀기 표 · PC `mm-fit` 표 + 팀 평균 줄 · 자격 = `leagueMinRounds(total_games)`(경기 30%) · 성공률 최소 시도 = `eligibility.ts`(단위는 경기).
+- 리그에만 있는 것(팀 필터·소속 열·유니폼 테두리·속공 득점)은 넣지 않는다. 36분 환산·부문별 리더 카드는 지웠다 · 합작 듀오 TOP 5 는 남김.
+- `/api/stats/season` 응답에 `photo_url`·`position`·`lu_*`·`ds_*`·`md_*`·`dd2`·`td3` · `team` 을 주면 그 팀 대회 경기만 읽는다(종전엔 다른 팀 경기까지 읽어 `total_games` 가 부풀었다).
+
 ### 회원 이용 가이드는 삭제 (2026-12-04 운영진 「아무도 안 본다」) — 되살리지 말 것
 - `/guide` 화면·본문(`memberGuide.ts`)·그리기(`GuideContent.tsx`)·그림(`public/guide`·`docs/guide-raw`·`scripts/guide-annotate.py`)·릴스 안내를 지웠다. 옛 주소 `/guide` 는 리그 홈으로 보낸다.
   홈 머리 줄 「이용 가이드」·「나」 바로가기·잠금 화면 「이용 가이드 먼저 보기」·새 동호회 안내 글의 가이드 줄도 뺐다.

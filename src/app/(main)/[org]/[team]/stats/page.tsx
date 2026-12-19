@@ -1,33 +1,30 @@
 'use client'
-import { useEffect, useState } from 'react'
+// 파란날개 시즌 스탯 = 미라클 리그 리더보드와 같은 구성(2026-12-19 사용자 지시).
+//   제목 카드 + 접힌 「필터」(대회 · 경기당 평균/누적 · 순위 범위) → 「전체 스탯」 표.
+//   폰 = 이름 고정 + 옆으로 밀기 표 · PC = 한 화면 표(mm-fit) + 팀 평균 줄 · 순위 = 금·은·동 동그라미.
+//   리그에만 있는 것(팀 필터·소속 열·유니폼 색 테두리·속공 득점)은 넣지 않았다.
+//   리그와 달리 평균 단위는 「경기」다(리그는 하루). 아래 합작 듀오 TOP 5 는 파란날개에만 있던 칸이라 그대로 둔다.
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
 import dynamic from 'next/dynamic'
-import { Dumbbell, Target, BarChart3, Ruler, HelpCircle, ChevronDown } from 'lucide-react'
-import { Basketball } from '@/components/league/BasketballIcons'
-import { sortJerseyNum } from '@/lib/utils'
+import { ChevronDown, ChevronUp, ChevronsRight, SlidersHorizontal, TrendingUp, ArrowDownWideNarrow, ArrowUpNarrowWide } from 'lucide-react'
 import { useTeam } from '@/contexts/TeamContext'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import type { Tournament } from '@/types/database'
+import SectionCard from '@/components/league/ui/SectionCard'
+import SectionHeader from '@/components/league/ui/SectionHeader'
+import EmptyState from '@/components/league/ui/EmptyState'
+import Avatar from '@/components/league/ui/Avatar'
+import Fold from '@/components/league/ui/Fold'
+import SlideMark from '@/components/league/ui/SlideMark'
+import { NamePicker } from '@/components/league/ui/SegBoard'
+import { ShotBreakdown, type TotalLine } from '@/components/league/boxscore/statTable'
+import { COURT_GROUPS, courtGroupOf, positionLabelOf, type CourtGroupCode } from '@/lib/league/positionGroup'
+import {
+  STATS_MIN_ROUND_RATIO, splitEligible, leagueMinRounds, isPctStatKey, meetsAttemptMin,
+  MIN_ATTEMPTS_PER_DAY, PCT_ATTEMPT_RULE, type PctStatKey,
+} from '@/lib/stats/eligibility'
 
 const PlayerDetailModal = dynamic(() => import('@/components/roster/PlayerDetailModal'), { ssr: false })
-import type { Tournament, PlayerBoxScore } from '@/types/database'
-import { CLUB_BASELINE, baselineCaption, type PctKind } from '@/lib/stats/shootingBaseline'
-import { statDef } from '@/lib/stats/glossary'
-
-// 성공률 셀 색 — 기준선은 `@/lib/stats/shootingBaseline` 한 곳에서만 온다.
-// 예전에는 40/33/70 이 이 파일에 하드코딩돼 있었는데, 그 값들은 프로 기준이라
-// 우리 팀 실측(FG 37.5 · 3P 25.7 · FT 64.2)에 대면 사실상 전원이 노랑이었다.
-const PCT_KIND: Record<string, PctKind | undefined> = {
-  fg_pct: 'fg',
-  fg3_pct: 'fg3',
-  ft_pct: 'ft',
-}
-
-function pctClass(n: number, kind?: PctKind): string {
-  if (n <= 0) return 'text-[var(--mm-muted)]'
-  // 기준선을 정한 적 없는 지표(eFG%·TS%)는 칠하지 않는다 — 근거 없이 감점하지 않기 위해서다
-  if (!kind) return 'text-[var(--mm-ink)]'
-  return n >= CLUB_BASELINE[kind] ? 'text-green-400' : 'text-[var(--mm-yellow-strong)]'
-}
 
 // 합작 듀오 카드용 프로필 사진 — 3:4 비율 · 검정 테두리 · 음수 마진 겹침(깊이감)
 // (모듈 최상단 정의: 페이지 함수 안에 두면 리렌더마다 unmount 된다)
@@ -61,17 +58,6 @@ function DuoPhoto({ url, name, number, overlap = false }: {
   )
 }
 
-// 부문별 리더 카드 아이콘 — 이모지 대신 lucide/자체 SVG (UI 아이콘에 이모지 사용 금지 규칙)
-// 🤝(어시스트)와 3️⃣(3점)는 매핑에 적합한 lucide 아이콘이 없어 콘텐츠성 심볼로 유지
-function LeaderIcon({ icon }: { icon: string }) {
-  const cls = 'mx-auto mb-1'
-  if (icon === 'ball') return <Basketball size={20} className={cls} />
-  if (icon === 'dumbbell') return <Dumbbell size={20} className={cls} aria-hidden />
-  if (icon === 'target') return <Target size={20} className={cls} aria-hidden />
-  if (icon === 'chart') return <BarChart3 size={20} className={cls} aria-hidden />
-  return <div className="text-2xl mb-1" aria-hidden>{icon}</div>
-}
-
 // 순위 뱃지 색 — 이모지 메달 대신 숫자 칩 (UI 아이콘에 이모지 사용 금지 규칙)
 const RANK_STYLE: Record<number, React.CSSProperties> = {
   0: { background: '#f59e0b', color: '#000' },   // 금
@@ -95,429 +81,549 @@ interface AssistData {
   shotLabels: Record<string, string>
 }
 
-interface SeasonPlayer extends PlayerBoxScore {
-  pts_avg: number; reb_avg: number; ast_avg: number; games_played: number
-  usg_pct: number
-  eff: number
+// 표 한 줄 — API(/api/stats/season) 선수 줄을 리더보드 칸 이름으로 옮긴 것
+interface Row {
+  player_id: string; name: string; number: string; position: string | null; photo_url: string | null
+  gp: number
+  pts: number; reb: number; oreb: number; dreb: number; ast: number; stl: number; blk: number; tov: number
+  fgm: number; fga: number; fg3m: number; fg3a: number; ftm: number; fta: number
+  fg_pct: number; fg3_pct: number; ft_pct: number
+  ppg: number; rpg: number; apg: number; spg: number; bpg: number; topg: number
+  dd2: number; td3: number
+  lu_m: number; lu_a: number; ds_m: number; ds_a: number; md_m: number; md_a: number
 }
 
-type ViewMode = 'avg' | 'vol' | 'per36'
+type ViewMode = 'avg' | 'total'
+type SortKey = 'gp' | 'ppg' | 'rpg' | 'apg' | 'spg' | 'bpg' | 'topg' | 'fg_pct' | 'fg3_pct' | 'ft_pct'
+  | 'pts' | 'reb' | 'ast' | 'stl' | 'blk' | 'tov' | 'fgm' | 'fg3m' | 'ftm' | 'dd2' | 'td3'
+type Col = { key: SortKey; label: string }
 
-const GAME_MINUTES = 28
+const AVG_COLS: Col[] = [
+  { key: 'gp', label: '경기' }, { key: 'ppg', label: '득점' }, { key: 'rpg', label: '리바' }, { key: 'apg', label: '어시' },
+  { key: 'spg', label: '스틸' }, { key: 'bpg', label: '블록' },
+  { key: 'fg_pct', label: '야투율' }, { key: 'fg3_pct', label: '3점률' }, { key: 'ft_pct', label: '자유투율' },
+  { key: 'topg', label: '턴오버' }, { key: 'dd2', label: '더블 더블' }, { key: 'td3', label: '트리플 더블' },
+]
+const TOTAL_COLS: Col[] = [
+  { key: 'gp', label: '경기' }, { key: 'pts', label: '득점' }, { key: 'reb', label: '리바' }, { key: 'ast', label: '어시' },
+  { key: 'stl', label: '스틸' }, { key: 'blk', label: '블록' },
+  { key: 'fgm', label: '야투' }, { key: 'fg3m', label: '3점' }, { key: 'ftm', label: '자유투' },
+  { key: 'tov', label: '턴오버' }, { key: 'dd2', label: '더블 더블' }, { key: 'td3', label: '트리플 더블' },
+]
+const AVG_TO_TOTAL: Partial<Record<SortKey, SortKey>> = {
+  ppg: 'pts', rpg: 'reb', apg: 'ast', spg: 'stl', bpg: 'blk', topg: 'tov', fg_pct: 'fgm', fg3_pct: 'fg3m', ft_pct: 'ftm',
+}
+const TOTAL_TO_AVG: Partial<Record<SortKey, SortKey>> = Object.fromEntries(Object.entries(AVG_TO_TOTAL).map(([a, t]) => [t, a]))
+const LOW_BETTER = new Set<SortKey>(['topg', 'tov'])
+const INITIAL_VISIBLE = 12
+const REVEAL_STEP = 12
 
-function toPer36(perGameValue: number): number {
-  return Math.round((perGameValue / GAME_MINUTES) * 36 * 10) / 10
+const r1 = (v: number) => Math.round(v * 10) / 10
+const fmt1 = (v: number) => (Number.isFinite(v) ? v : 0).toFixed(1)
+
+function toRow(p: Record<string, unknown>): Row {
+  const n = (k: string) => Number(p[k]) || 0
+  const gp = n('games_played')
+  const per = (k: string) => (gp > 0 ? r1(n(k) / gp) : 0)
+  return {
+    player_id: String(p.player_id), name: String(p.player_name ?? ''), number: String(p.player_number ?? ''),
+    position: (p.position as string | null) ?? null, photo_url: (p.photo_url as string | null) ?? null,
+    gp,
+    pts: n('pts'), reb: n('reb'), oreb: n('oreb'), dreb: n('dreb'), ast: n('ast'), stl: n('stl'), blk: n('blk'), tov: n('tov'),
+    fgm: n('fgm'), fga: n('fga'), fg3m: n('fg3m'), fg3a: n('fg3a'), ftm: n('ftm'), fta: n('fta'),
+    fg_pct: n('fg_pct'), fg3_pct: n('fg3_pct'), ft_pct: n('ft_pct'),
+    ppg: per('pts'), rpg: per('reb'), apg: per('ast'), spg: per('stl'), bpg: per('blk'), topg: per('tov'),
+    dd2: n('dd2'), td3: n('td3'),
+    lu_m: n('lu_m'), lu_a: n('lu_a'), ds_m: n('ds_m'), ds_a: n('ds_a'), md_m: n('md_m'), md_a: n('md_a'),
+  }
+}
+
+// 순위 동그라미 — 1·2·3위 = 금·은·동(리그 리더보드와 같은 색), 4위부터 숫자만
+function rankTier(rank: number | null): { color: string; bg: string; border: string } {
+  if (rank === 1) return { color: 'var(--mm-ink)', bg: 'var(--mm-yellow)', border: '1px solid color-mix(in srgb, var(--mm-yellow) 70%, var(--mm-ink))' }
+  if (rank === 2) return { color: 'var(--mm-ink)', bg: '#D5DAE1', border: '1px solid #AEB5BF' }
+  if (rank === 3) return { color: 'var(--mm-ink)', bg: '#E4B48C', border: '1px solid #C48E63' }
+  if (rank == null) return { color: 'var(--mm-muted)', bg: 'transparent', border: 'none' }
+  return { color: 'var(--mm-ink-soft)', bg: 'transparent', border: 'none' }
+}
+
+function ariaSort(active: boolean, dir: 'asc' | 'desc'): 'ascending' | 'descending' | 'none' {
+  return active ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'
+}
+
+// 성공률 정렬 때 표 위 안내 — 리그는 「하루 평균」, 파란날개는 「경기당 평균」
+function attemptCaption(k: PctStatKey): string {
+  const rule = PCT_ATTEMPT_RULE[k]
+  const per = MIN_ATTEMPTS_PER_DAY[rule.bucket]
+  return `${rule.name}은 경기당 ${rule.attemptName} ${per}개 이상 시도한 선수만 순위`
 }
 
 export default function StatsPage() {
   const team = useTeam()
   const [tournaments, setTournaments] = useState<Tournament[]>([])
   const [selectedTId, setSelectedTId] = useState('all')
-  const [players, setPlayers] = useState<SeasonPlayer[]>([])
-  const [viewMode, setViewMode] = useState<ViewMode>('avg')
-  const [sortKey, setSortKey] = useState<keyof SeasonPlayer>('pts_avg')
+  const [rows, setRows] = useState<Row[]>([])
+  const [totalGames, setTotalGames] = useState(0)
+  const [loading, setLoading] = useState(true)
   const [playerModal, setPlayerModal] = useState<string | null>(null)
   const [assistData, setAssistData] = useState<AssistData | null>(null)
+  const [viewMode, setViewMode] = useState<ViewMode>('avg')
+  const [sortKey, setSortKey] = useState<SortKey>('ppg')
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
+  const [rankScope, setRankScope] = useState<'all' | CourtGroupCode>('all')
+  const [filterOpen, setFilterOpen] = useState(false)
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE)
+  const [showAll, setShowAll] = useState(false)
+  const [rebOpen, setRebOpen] = useState(false)
+  const [shotOpen, setShotOpen] = useState(false)
+  const [phoneW, setPhoneW] = useState(0)
+  const listRef = useRef<HTMLDivElement>(null)
+  const goodDir = (k: SortKey): 'asc' | 'desc' => (LOW_BETTER.has(k) ? 'asc' : 'desc')
 
-  useEffect(() => { fetch(`/api/tournaments?team=${team}`).then(r => r.json()).then(setTournaments) }, [team])
+  useEffect(() => { fetch(`/api/tournaments?team=${team}`).then(r => r.json()).then(d => setTournaments(Array.isArray(d) ? d : [])).catch(() => {}) }, [team])
   useEffect(() => {
     const tParam = selectedTId !== 'all' ? `&tournamentId=${selectedTId}` : ''
-    fetch(`/api/stats/assists?team=${team}${tParam}`).then(r => r.json()).then(setAssistData)
+    fetch(`/api/stats/assists?team=${team}${tParam}`).then(r => r.json()).then(setAssistData).catch(() => {})
   }, [selectedTId, team])
-
   useEffect(() => {
     const tParam = selectedTId !== 'all' ? `&tournamentId=${selectedTId}` : ''
+    let off = false
+    setLoading(true)
     fetch(`/api/stats/season?team=${team}${tParam}`).then(r => r.json()).then(d => {
-      const raw = d.players || []
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const withEff = raw.map((p: any) => {
-        const gp = p.games_played || 1
-        const positive = p.pts_avg + p.reb_avg + p.ast_avg + (p.stl ?? 0) / gp + (p.blk ?? 0) / gp
-        const negative = ((p.fga ?? 0) - (p.fgm ?? 0)) / gp + ((p.fta ?? 0) - (p.ftm ?? 0)) / gp + (p.tov ?? 0) / gp
-        return { ...p, eff: Math.round((positive - negative) * 10) / 10 }
-      })
-      setPlayers(withEff)
-    })
+      if (off) return
+      setRows(((d.players ?? []) as Record<string, unknown>[]).map(toRow))
+      setTotalGames(Number(d.total_games) || 0)
+      setLoading(false)
+    }).catch(() => { if (!off) { setRows([]); setLoading(false) } })
+    return () => { off = true }
   }, [selectedTId, team])
+  // 조건을 바꾸면 펼쳐 둔 인원을 처음으로
+  useEffect(() => { setVisibleCount(INITIAL_VISIBLE) }, [sortKey, sortDir, viewMode, selectedTId, showAll, rankScope])
 
-  function switchMode(mode: ViewMode) {
-    setViewMode(mode)
-    setSortKey(mode === 'avg' || mode === 'per36' ? 'pts_avg' : 'pts')
+  function handleSort(key: SortKey) {
+    if (key === sortKey) { setSortDir(d => (d === 'desc' ? 'asc' : 'desc')); return }
+    setSortKey(key)
+    setSortDir(goodDir(key))
   }
 
-  // 36분 환산의 STL·BLK 는 "누적 ÷ 경기수" 를 환산한 값이다 — 누적으로 정렬하면 화면 숫자와 순서가 어긋난다.
-  function sortValue(p: SeasonPlayer): number {
-    const n = Number(p[sortKey]) || 0
-    if (viewMode === 'per36' && (sortKey === 'stl' || sortKey === 'blk')) return n / (p.games_played || 1)
-    return n
-  }
-  const sorted = [...players].sort((a, b) => {
-    if (sortKey === 'player_number') return sortJerseyNum(a.player_number, b.player_number)
-    return sortValue(b) - sortValue(a)
+  // 순위 자격 — 리그와 같은 규칙(경기 30% 이상 출전 · 리그는 경기일 단위)
+  const minGP = leagueMinRounds(totalGames, rows)
+  const minPct = Math.round(STATS_MIN_ROUND_RATIO * 100)
+  const hasPositions = rows.some(r => courtGroupOf(r.position) != null)
+  const rankPlayers = useMemo(
+    () => rows.filter(r => rankScope === 'all' || courtGroupOf(r.position) === rankScope),
+    [rows, rankScope],
+  )
+  const { eligible, ineligible } = splitEligible(rankPlayers, minGP)
+  const pctKey: PctStatKey | null = isPctStatKey(sortKey) ? sortKey : null
+  const lowAttempts = (p: Row, k: PctStatKey | null) => k != null && !meetsAttemptMin(p, k)
+  const pctKeyOf = (k: string): PctStatKey | null => (isPctStatKey(k) ? k : null)
+  const filtered = (showAll ? [...eligible, ...ineligible] : eligible).sort((a, b) => {
+    const la = lowAttempts(a, pctKey), lb = lowAttempts(b, pctKey)
+    if (la !== lb) return la ? 1 : -1
+    const diff = (a[sortKey] ?? 0) - (b[sortKey] ?? 0)
+    return sortDir === 'desc' ? -diff : diff
   })
+  // 순위 = 늘 좋은 순 기준(방향을 뒤집어 봐도 1위는 1위) · 시도 부족은 순위 없음
+  const rankOf = new Map<string, number>()
+  {
+    const good = filtered.filter(p => !lowAttempts(p, pctKey))
+    const ordered = sortDir === goodDir(sortKey) ? good : [...good].reverse()
+    ordered.forEach((p, i) => rankOf.set(p.player_id, i + 1))
+  }
+  const visible = filtered.slice(0, visibleCount)
+  const hiddenCount = Math.max(0, filtered.length - visibleCount)
+  const COLS = viewMode === 'avg' ? AVG_COLS : TOTAL_COLS
 
-  const leaders = [
-    { label: '득점왕', key: 'pts_avg', unit: 'PPG', icon: 'ball' },
-    { label: '리바운드왕', key: 'reb_avg', unit: 'RPG', icon: 'dumbbell' },
-    { label: '어시스트왕', key: 'ast_avg', unit: 'APG', icon: '🤝' },
-    { label: 'FG%', key: 'fg_pct', unit: '%', icon: 'target' },
-    { label: '3P%', key: 'fg3_pct', unit: '%', icon: '3️⃣' },
-    { label: 'TS%', key: 'ts_pct', unit: '%', icon: 'chart' },
-  ] as const
+  function cellVal(p: Row, key: SortKey): string {
+    if (key === 'gp' || key === 'dd2' || key === 'td3') return String(p[key])
+    if (key === 'fg_pct') return p.fga > 0 ? `${fmt1(p.fg_pct)}%` : '—'
+    if (key === 'fg3_pct') return p.fg3a > 0 ? `${fmt1(p.fg3_pct)}%` : '—'
+    if (key === 'ft_pct') return p.fta > 0 ? `${fmt1(p.ft_pct)}%` : '—'
+    if (key === 'fgm') return `${p.fgm}/${p.fga}`
+    if (key === 'fg3m') return `${p.fg3m}/${p.fg3a}`
+    if (key === 'ftm') return `${p.ftm}/${p.fta}`
+    if (viewMode === 'avg') return fmt1(p[key])
+    return String(p[key])
+  }
+  function shotMadeAtt(p: Row, key: string): string {
+    if (key === 'fg_pct' || key === 'fgm') return `${p.fgm}/${p.fga}`
+    if (key === 'fg3_pct' || key === 'fg3m') return `${p.fg3m}/${p.fg3a}`
+    return `${p.ftm}/${p.fta}`
+  }
+  function shotPct(p: Row, key: string): string {
+    const [m, a] = key === 'fgm' ? [p.fgm, p.fga] : key === 'fg3m' ? [p.fg3m, p.fg3a] : [p.ftm, p.fta]
+    return a > 0 ? `${fmt1((m / a) * 100)}%` : '—'
+  }
+  function rebSplit(p: Row): string[] {
+    if (viewMode === 'total') return [`공 ${p.oreb}`, `수 ${p.dreb}`]
+    const gp = p.gp > 0 ? p.gp : 1
+    const o = r1(p.oreb / gp)
+    return [`공 ${fmt1(o)}`, `수 ${fmt1(Math.max(0, r1(p.rpg - o)))}`]
+  }
+  function shotBox(p: Row) {
+    const line = { lay_m: p.lu_m, lay_a: p.lu_a, post_m: p.ds_m, post_a: p.ds_a, mid_m: p.md_m, mid_a: p.md_a, fg3m: p.fg3m, fg3a: p.fg3a } as unknown as TotalLine
+    return <ShotBreakdown r={line} />
+  }
+  const posLine = (p: Row) => [positionLabelOf(p.position), p.number ? `#${p.number}` : ''].filter(Boolean).join(' ')
 
-  const avgCols: { key: keyof SeasonPlayer; label: string }[] = [
-    { key: 'player_number', label: '#' },
-    { key: 'player_name', label: '이름' },
-    { key: 'games_played', label: 'GP' },
-    { key: 'pts_avg', label: 'PPG' },
-    { key: 'reb_avg', label: 'RPG' },
-    { key: 'ast_avg', label: 'APG' },
-    { key: 'usg_pct', label: 'USG%' },
-    { key: 'fg_pct', label: 'FG%' },
-    { key: 'fg3_pct', label: '3P%' },
-    { key: 'ft_pct', label: 'FT%' },
-    { key: 'efg_pct', label: 'eFG%' },
-    { key: 'ts_pct', label: 'TS%' },
-    { key: 'ast_tov', label: 'A/T' },
-    { key: 'stl', label: 'STL' },
-    { key: 'blk', label: 'BLK' },
-    { key: 'eff', label: 'EFF' },
-  ]
-
-  const per36Cols: { key: keyof SeasonPlayer; label: string }[] = [
-    { key: 'player_number', label: '#' },
-    { key: 'player_name', label: '이름' },
-    { key: 'games_played', label: 'GP' },
-    { key: 'pts_avg', label: 'P/36' },
-    { key: 'reb_avg', label: 'R/36' },
-    { key: 'ast_avg', label: 'A/36' },
-    { key: 'fg_pct', label: 'FG%' },
-    { key: 'fg3_pct', label: '3P%' },
-    { key: 'ft_pct', label: 'FT%' },
-    { key: 'ts_pct', label: 'TS%' },
-    { key: 'stl', label: 'S/36' },
-    { key: 'blk', label: 'B/36' },
-  ]
-
-  const volCols: { key: keyof SeasonPlayer; label: string }[] = [
-    { key: 'player_number', label: '#' },
-    { key: 'player_name', label: '이름' },
-    { key: 'games_played', label: 'GP' },
-    { key: 'pts', label: 'PTS' },
-    { key: 'reb', label: 'REB' },
-    { key: 'ast', label: 'AST' },
-    { key: 'stl', label: 'STL' },
-    { key: 'blk', label: 'BLK' },
-    { key: 'tov', label: 'TOV' },
-    { key: 'fgm', label: 'FGM' },
-    { key: 'fga', label: 'FGA' },
-    { key: 'fg3m', label: '3PM' },
-    { key: 'fg3a', label: '3PA' },
-    { key: 'ftm', label: 'FTM' },
-    { key: 'fta', label: 'FTA' },
-    { key: 'oreb', label: 'OR' },
-    { key: 'dreb', label: 'DR' },
-  ]
-
-  const cols = viewMode === 'avg' ? avgCols : viewMode === 'per36' ? per36Cols : volCols
-
-  function NameCell({ s }: { s: SeasonPlayer }) {
+  // ── 폰 = 이름 고정 + 옆으로 밀기 표(리그 리더보드와 같은 모양) ──
+  function phoneTable(list: Row[]) {
+    const shotKey = viewMode === 'avg' ? 'fg_pct' : 'fgm'
+    const pair = (k: string) => k === 'fgm' || k === 'fg3m' || k === 'ftm'
+    const pct = (k: string) => k === 'fg_pct' || k === 'fg3_pct' || k === 'ft_pct'
+    const stick = 'sticky left-0 z-[1]'
+    const cellMin = (label: string, k: string) => (pair(k) || pct(k) ? 'min-w-[3.8rem]' : label.length > 3 ? 'min-w-[3.6rem]' : 'min-w-[2.8rem]')
     return (
-      <td className="px-2 py-2 text-left whitespace-nowrap">
-        <button
-          onClick={() => setPlayerModal(s.player_id)}
-          className="font-medium hover:text-[var(--mm-yellow-strong)] hover:underline underline-offset-2 transition-colors cursor-pointer"
-        >
-          {s.player_name}
-        </button>
-      </td>
-    )
-  }
-
-  // 표와 모바일 카드가 같은 숫자를 보이도록 값 포맷은 여기 한 곳에서만 한다.
-  //   예전에는 카드가 원본 값을 그대로 찍어서, 36분 환산 모드의 모바일 화면이
-  //   환산 안 된 경기당 평균을 "P/36" 이라는 이름으로 보여주고 있었다.
-  function cellText(s: SeasonPlayer, key: keyof SeasonPlayer): string {
-    const n = Number(s[key]) || 0
-    if (key === 'games_played') return String(n)
-    if (['fg_pct', 'fg3_pct', 'ft_pct', 'efg_pct', 'ts_pct', 'usg_pct', 'ast_tov'].includes(key as string)) {
-      return n > 0 ? n.toFixed(1) : '-'
-    }
-    if (viewMode === 'per36') {
-      if (key === 'pts_avg' || key === 'reb_avg' || key === 'ast_avg') return String(toPer36(n))
-      if (key === 'stl' || key === 'blk') return String(toPer36(n / (s.games_played || 1)))
-    }
-    if (['pts_avg', 'reb_avg', 'ast_avg', 'eff'].includes(key as string)) return n.toFixed(1)
-    return String(n)
-  }
-
-  function cellTone(s: SeasonPlayer, key: keyof SeasonPlayer): string {
-    const n = Number(s[key]) || 0
-    if (key === 'pts_avg' || key === 'pts') return 'font-bold text-[var(--mm-ink)]'
-    if (key === 'ast_avg' || key === 'ast') return 'text-[var(--mm-ink)]'
-    if (key === 'usg_pct') return 'text-purple-400'
-    if (key === 'stl') return 'text-green-400'
-    if (key === 'blk') return 'text-indigo-400'
-    if (key === 'tov') return 'text-red-400'
-    if (key === 'eff') return `font-bold ${n >= 10 ? 'text-[var(--mm-yellow-strong)]' : n >= 0 ? 'text-[var(--mm-ink)]' : 'text-red-400'}`
-    if (PCT_KIND[key as string] || (viewMode === 'per36' && key === 'ts_pct')) return `font-medium ${pctClass(n, PCT_KIND[key as string])}`
-    return ''
-  }
-
-  function renderCell(s: SeasonPlayer, key: keyof SeasonPlayer) {
-    if (key === 'player_number') return <td key={key} className="px-2 py-2 font-bold text-[var(--mm-ink)]">{s.player_number}</td>
-    if (key === 'player_name') return <NameCell key={key} s={s} />
-    if (key === 'games_played') return <td key={key} className="px-2 py-2 text-[var(--mm-muted)]">{s.games_played}</td>
-    return <td key={key} className={`px-2 py-2 ${cellTone(s, key)}`}>{cellText(s, key)}</td>
-  }
-
-  // 모바일 카드에 올릴 항목 — 그 보기의 표 컬럼에서 고른다(야투 3종은 아래 성공/시도 줄이 따로 맡는다).
-  const cardKeys: (keyof SeasonPlayer)[] = viewMode === 'vol'
-    ? ['games_played', 'pts', 'reb', 'ast', 'stl', 'blk', 'tov']
-    : viewMode === 'per36'
-    ? ['games_played', 'pts_avg', 'reb_avg', 'ast_avg', 'stl', 'blk', 'ts_pct']
-    : ['games_played', 'pts_avg', 'reb_avg', 'ast_avg', 'stl', 'blk', 'ast_tov', 'eff', 'usg_pct', 'efg_pct', 'ts_pct']
-
-  const shotGroups: { label: string; made: keyof SeasonPlayer; att: keyof SeasonPlayer; pct: keyof SeasonPlayer }[] = [
-    { label: 'FG', made: 'fgm', att: 'fga', pct: 'fg_pct' },
-    { label: '3P', made: 'fg3m', att: 'fg3a', pct: 'fg3_pct' },
-    { label: 'FT', made: 'ftm', att: 'fta', pct: 'ft_pct' },
-  ]
-
-  // 설명이 없으면 읽기 어려운 지표만 — 득점·리바운드까지 풀면 정작 필요한 설명이 묻힌다.
-  const helpKeys = viewMode === 'avg' ? ['USG%', 'eFG%', 'TS%', 'A/T', 'EFF']
-    : viewMode === 'per36' ? ['TS%']
-    : ['TOV', 'OREB', 'DREB']
-
-  return (
-    <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-        <h1 className="text-2xl font-bold shrink-0">시즌 스탯</h1>
-        <div className="flex items-center gap-3 flex-wrap">
-          <Select value={selectedTId} onValueChange={v => setSelectedTId(v ?? '')}>
-            <SelectTrigger className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)] w-full sm:w-52">
-              {/* 값(id)이 아니라 이름을 보인다 — 비워 두면 「all」이 그대로 찍혔다 */}
-              <SelectValue>{selectedTId === 'all' ? '전체 경기' : (() => { const t = tournaments.find(x => x.id === selectedTId); return t ? `${t.name} (${t.year})` : undefined })()}</SelectValue>
-            </SelectTrigger>
-            <SelectContent className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)]">
-              <SelectItem value="all">전체 경기</SelectItem>
-              {tournaments.map(t => <SelectItem key={t.id} value={t.id}>{t.name} ({t.year})</SelectItem>)}
-            </SelectContent>
-          </Select>
-
-          <div className="flex rounded-lg overflow-hidden border border-[var(--mm-rule)]">
-            <button
-              onClick={() => switchMode('avg')}
-              className={`px-4 py-1.5 text-sm font-medium transition-colors cursor-pointer ${viewMode === 'avg' ? 'bg-[var(--mm-ink)] text-[var(--mm-panel)]' : 'bg-[var(--mm-panel-alt)] text-[var(--mm-muted)] hover:text-[var(--mm-ink)]'}`}
-            >
-              경기당 평균
-            </button>
-            <button
-              onClick={() => switchMode('per36')}
-              className={`px-4 py-1.5 text-sm font-medium transition-colors cursor-pointer border-l border-[var(--mm-rule)] ${viewMode === 'per36' ? 'bg-amber-500 text-white' : 'bg-[var(--mm-panel-alt)] text-[var(--mm-muted)] hover:text-[var(--mm-ink)]'}`}
-            >
-              36분 환산
-            </button>
-            <button
-              onClick={() => switchMode('vol')}
-              className={`px-4 py-1.5 text-sm font-medium transition-colors cursor-pointer border-l border-[var(--mm-rule)] ${viewMode === 'vol' ? 'bg-[var(--mm-ink)] text-[var(--mm-panel)]' : 'bg-[var(--mm-panel-alt)] text-[var(--mm-muted)] hover:text-[var(--mm-ink)]'}`}
-            >
-              누적 볼륨
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {viewMode === 'per36' && (
-        <div className="flex items-start gap-3 bg-amber-500/10 border border-amber-500/30 rounded-xl px-4 py-3">
-          <Ruler size={20} className="text-amber-400 shrink-0" aria-hidden />
-          <div>
-            <p className="text-sm text-amber-300 font-medium">NBA 스타일 36분 환산</p>
-            <p className="text-xs text-[var(--mm-muted)] mt-0.5">파란날개 기준 28분(7분×4쿼터)을 NBA 기준 36분으로 환산한 예상 수치입니다. FG%·3P%·FT%·TS%는 비율 지표로 환산하지 않습니다.</p>
-          </div>
-        </div>
-      )}
-
-      {players.length > 0 && viewMode !== 'vol' && (
-        <div>
-          <h2 className="text-lg font-semibold mb-3 text-[var(--mm-ink)]">부문별 리더</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            {leaders.map(({ label, key, unit, icon }) => {
-              const leader = [...players].sort((a, b) => (Number(b[key]) || 0) - (Number(a[key]) || 0))[0]
-              if (!leader) return null
-              const displayVal = viewMode === 'per36' && ['pts_avg', 'reb_avg', 'ast_avg'].includes(key)
-                ? toPer36(Number(leader[key]))
-                : Number(leader[key]).toFixed(1)
-              const displayUnit = viewMode === 'per36' && ['pts_avg', 'reb_avg', 'ast_avg'].includes(key)
-                ? unit.replace('PG', '/36')
-                : unit
-              return (
-                <div key={key} className="bg-[var(--mm-panel)] border border-[var(--mm-rule)]/70 rounded-xl p-4 text-center hover:border-[color:var(--mm-yellow)]/60 transition-colors cursor-pointer">
-                  <LeaderIcon icon={icon} />
-                  <div className="text-xs text-[var(--mm-muted)] mb-1">{label}</div>
-                  <button
-                    onClick={() => setPlayerModal(leader.player_id)}
-                    className="font-bold text-[var(--mm-ink)] hover:text-[var(--mm-yellow-strong)] hover:underline underline-offset-2 transition-colors cursor-pointer block w-full"
-                  >
-                    {leader.player_name}
-                  </button>
-                  <div className="text-xl font-black font-mono text-[var(--mm-ink)] mt-1">{displayVal}<span className="text-xs font-sans font-normal text-[var(--mm-muted)] ml-1">{displayUnit}</span></div>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
-      {players.length > 0 && (
-        <div>
-          <h2 className="text-lg font-semibold mb-3 text-[var(--mm-ink)]">
-            선수별 통계
-            <span className="ml-2 text-sm font-normal text-[var(--mm-muted)]">
-              {viewMode === 'avg' ? '경기당 평균' : viewMode === 'per36' ? '36분 환산' : '시즌 누적'}
-            </span>
-          </h2>
-          {/* 지표 설명 — 약어만 보고는 뜻을 알 수 없다는 의견이 있었다. 내용은 용어 사전(glossary.ts) 한 곳에서 온다 */}
-          <details className="group mb-3 rounded-xl border border-[var(--mm-rule)] bg-[var(--mm-panel)]">
-            <summary className="flex items-center gap-2 min-h-11 px-3 text-sm font-medium text-[var(--mm-ink)] cursor-pointer list-none [&::-webkit-details-marker]:hidden rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow)]">
-              <HelpCircle size={16} className="text-[var(--mm-muted)] shrink-0" aria-hidden />
-              <span className="whitespace-nowrap">지표 설명</span>
-              <span className="text-xs font-normal text-[var(--mm-muted)] break-keep">{helpKeys.map(k => statDef(k)?.short ?? k).join(' · ')}</span>
-              <ChevronDown size={16} className="ml-auto text-[var(--mm-muted)] shrink-0 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
-            </summary>
-            <dl className="px-3 pb-3 space-y-3 break-keep border-t border-[var(--mm-rule)]/60 pt-3">
-              {helpKeys.map(k => {
-                const def = statDef(k)
-                if (!def) return null
-                return (
-                  <div key={k}>
-                    <dt className="text-sm font-bold text-[var(--mm-ink)]">
-                      {def.short} <span className="font-normal text-[var(--mm-muted)]">{def.long}</span>
-                    </dt>
-                    <dd className="text-sm leading-relaxed text-[var(--mm-ink-soft)] break-keep">{def.description}</dd>
-                    {def.formula && <dd className="mt-1 text-xs font-mono text-[var(--mm-muted)] break-words">{def.formula}</dd>}
-                  </div>
-                )
-              })}
-            </dl>
-          </details>
-          {/* 모바일 정렬 칩 + 카드뷰 (md 미만) */}
-          <div className="md:hidden">
-            {/* 정렬 칩 — 가로 밀기 대신 줄바꿈(2026-12-01 폰 최적화 · 가로 스크롤 금지 규칙) */}
-            <div className="px-1 pb-2">
-              <div className="flex flex-wrap gap-1.5">
-                {cols.filter(c => c.key !== 'player_name' && c.key !== 'player_number').map(col => (
-                  <button key={col.key as string} onClick={() => setSortKey(col.key)}
-                    className={`px-2.5 min-h-8 text-xs font-bold rounded-md transition-colors shrink-0 cursor-pointer whitespace-nowrap ${
-                      sortKey === col.key ? 'bg-[var(--mm-ink)] text-[var(--mm-panel)]' : 'bg-[var(--mm-panel-alt)] text-[var(--mm-muted)] hover:text-[var(--mm-ink)]'
-                    }`}>
-                    {col.label}{sortKey === col.key ? ' ↓' : ''}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="space-y-2">
-              {sorted.map((s, i) => {
-                const sortLabel = cols.find(c => c.key === sortKey)?.label ?? ''
-                return (
-                  <button key={s.player_id} onClick={() => setPlayerModal(s.player_id)}
-                    className="w-full text-left bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl px-3 py-2.5 hover:bg-[var(--mm-panel-alt)] transition-colors active:bg-[var(--mm-panel-alt)]/80 cursor-pointer">
-                    <div className="flex items-center gap-2 mb-1.5">
-                      <span className="text-sm font-black text-[var(--mm-muted)] font-mono w-5 shrink-0">{i + 1}</span>
-                      <div className="flex-1 min-w-0">
-                        <div className="font-bold text-[var(--mm-ink)] text-sm truncate">
-                          {s.player_name}
-                          <span className="text-[var(--mm-muted)] font-mono ml-1 text-xs">#{s.player_number}</span>
-                        </div>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <div className="text-xl font-black text-[var(--mm-yellow-strong)] leading-none tabular-nums">
-                          {cellText(s, sortKey)}
-                        </div>
-                        <div className="text-xs text-[var(--mm-muted)] font-bold mt-0.5">{sortLabel}</div>
-                      </div>
-                    </div>
-                    {/* 항목 자리는 정렬을 바꿔도 움직이지 않는다 — 36명을 내려 훑을 때 같은 자리에서 같은 지표를 읽게 하려는 것 */}
-                    <div className="grid grid-cols-4 gap-x-1 gap-y-2 pt-2 border-t border-[var(--mm-rule)]/60">
-                      {cardKeys.map(k => (
-                        <div key={k as string} className="text-center">
-                          <div className="text-xs text-[var(--mm-muted)]">{cols.find(c => c.key === k)?.label ?? String(k)}</div>
-                          <div className={`text-sm font-bold tabular-nums ${k === sortKey ? 'text-[var(--mm-yellow-strong)]' : 'text-[var(--mm-ink)]'}`}>
-                            {cellText(s, k)}
-                          </div>
-                        </div>
-                      ))}
-                      {viewMode === 'vol' && (
-                        <div className="text-center">
-                          <div className="text-xs text-[var(--mm-muted)]">OR/DR</div>
-                          <div className="text-sm font-bold tabular-nums text-[var(--mm-ink)]">{s.oreb}/{s.dreb}</div>
-                        </div>
-                      )}
-                    </div>
-                    {/* 야투는 성공/시도를 붙여 쓴다 — 볼륨과 정확도를 한 칸에서 같이 읽는다 */}
-                    <div className="grid grid-cols-3 gap-1 mt-2 pt-2 border-t border-[var(--mm-rule)]/60">
-                      {shotGroups.map(g => {
-                        const pct = Number(s[g.pct]) || 0
-                        const active = sortKey === g.made || sortKey === g.att || sortKey === g.pct
-                        return (
-                          <div key={g.label} className="text-center">
-                            <div className="text-xs text-[var(--mm-muted)]">{g.label} 성공/시도</div>
-                            <div className={`text-sm font-bold tabular-nums ${active ? 'text-[var(--mm-yellow-strong)]' : 'text-[var(--mm-ink)]'}`}>
-                              {Number(s[g.made]) || 0}/{Number(s[g.att]) || 0}
-                            </div>
-                            <div className={`text-xs font-medium tabular-nums ${pctClass(pct, PCT_KIND[g.pct as string])}`}>
-                              {pct > 0 ? `${pct.toFixed(1)}%` : '-'}
-                            </div>
-                          </div>
-                        )
-                      })}
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* 데스크탑 테이블 (md 이상) */}
-          <div className="hidden md:block overflow-x-auto">
-            <table className="w-full text-sm text-center border-collapse">
+      <div className="px-2.5 pt-2.5 pb-2.5 space-y-1.5">
+        <p className="flex items-center gap-1 text-xs font-semibold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
+          <ChevronsRight size={14} aria-hidden className="shrink-0" />
+          <span>옆으로 밀기 · 지표명 누르면 정렬</span>
+        </p>
+        <div className="overflow-hidden" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
+          <div className="overflow-x-auto overscroll-x-contain" ref={el => { if (el && el.clientWidth !== phoneW) setPhoneW(el.clientWidth) }}>
+            <table className="border-separate border-spacing-0 w-max min-w-full text-center" style={{ color: 'var(--mm-ink)' }}>
               <thead>
-                <tr className="bg-[var(--mm-panel-alt)] text-[var(--mm-muted)]">
-                  {cols.map(col => (
-                    <th
-                      key={col.key as string}
-                      onClick={() => setSortKey(col.key)}
-                      className={`px-2 py-2 border-b border-[var(--mm-rule)] font-medium cursor-pointer hover:text-[var(--mm-ink)] whitespace-nowrap transition-colors
-                        ${col.key === 'player_name' ? 'text-left' : ''}
-                        ${sortKey === col.key ? 'text-[var(--mm-yellow-strong)]' : ''}`}
-                    >
-                      {col.label}{sortKey === col.key ? ' ↓' : ''}
-                    </th>
-                  ))}
+                <tr>
+                  <th scope="col" className={`${stick} text-left pl-2 pr-1 py-1.5 text-[12px] font-bold`}
+                    style={{ background: 'var(--mm-panel-alt)', borderBottom: '1px solid var(--mm-rule)' }}>순위 · 선수</th>
+                  {COLS.map(c => {
+                    const on = c.key === sortKey
+                    return (
+                      <th key={c.key} scope="col" aria-sort={on ? ariaSort(true, sortDir) : undefined}
+                        className={`${cellMin(c.label, c.key)} px-0.5 text-[12px] font-bold`}
+                        style={{ background: on ? 'var(--mm-yellow-soft)' : 'var(--mm-panel-alt)', borderBottom: '1px solid var(--mm-rule)' }}>
+                        <button type="button" onClick={() => handleSort(c.key)}
+                          className="w-full min-h-11 px-1 leading-tight break-keep cursor-pointer inline-flex items-center justify-center gap-0.5"
+                          style={{ color: on ? 'var(--mm-ink)' : 'var(--mm-muted)' }}>
+                          {c.label}
+                          {on && (sortDir === 'desc' ? <ChevronDown size={12} aria-hidden className="shrink-0" /> : <ChevronUp size={12} aria-hidden className="shrink-0" />)}
+                        </button>
+                      </th>
+                    )
+                  })}
                 </tr>
               </thead>
               <tbody>
-                {sorted.map(s => (
-                  <tr key={s.player_id} className="border-b border-[var(--mm-rule)] hover:bg-[var(--mm-panel-alt)]">
-                    {cols.map(col => renderCell(s, col.key))}
-                  </tr>
-                ))}
+                {list.map(p => {
+                  const rank = lowAttempts(p, pctKey) ? null : (rankOf.get(p.player_id) ?? null)
+                  const rt = rankTier(rank)
+                  return (
+                    <Fragment key={p.player_id}>
+                      <tr>
+                        <th scope="row" className={`${stick} text-left pl-1.5 pr-2 py-1`} style={{ background: 'var(--mm-panel)', borderBottom: '1px solid var(--mm-rule)' }}>
+                          <span className="flex items-center gap-1.5 min-h-11">
+                            <span className="t-num text-[12px] font-black size-6 shrink-0 inline-flex items-center justify-center rounded-full"
+                              style={{ color: rt.color, background: rt.bg, border: rt.border }}>{rank ?? '–'}</span>
+                            <button type="button" onClick={() => setPlayerModal(p.player_id)}
+                              className="flex items-center gap-1.5 text-left cursor-pointer" aria-label={`${p.name} 선수 상세 보기`}>
+                              <Avatar src={p.photo_url} name={p.name} size={24} decorative />
+                              <span className="flex flex-col leading-tight">
+                                <span className="whitespace-nowrap text-sm font-bold">{p.name}</span>
+                                {posLine(p) && <span className="whitespace-nowrap text-[12px] font-semibold" style={{ color: 'var(--mm-muted)' }}>{posLine(p)}</span>}
+                              </span>
+                            </button>
+                          </span>
+                        </th>
+                        {COLS.map(c => {
+                          const on = c.key === sortKey
+                          const lowC = lowAttempts(p, pctKeyOf(c.key))
+                          const sub = pct(c.key) ? shotMadeAtt(p, c.key) : pair(c.key) ? shotPct(p, c.key) : undefined
+                          const isShot = c.key === shotKey
+                          const body = (
+                            <span className="inline-flex flex-col items-center leading-tight">
+                              <span className={`t-num whitespace-nowrap ${on ? 'text-base font-black' : 'text-sm font-semibold'} ${isShot ? 'underline decoration-dotted underline-offset-4' : ''}`}
+                                style={{ color: lowC ? 'var(--mm-muted)' : 'var(--mm-ink)' }}>{cellVal(p, c.key)}</span>
+                              {sub && <span className="t-num whitespace-nowrap text-[12px] font-semibold" style={{ color: 'var(--mm-muted)' }}>{sub}</span>}
+                            </span>
+                          )
+                          return (
+                            <td key={c.key} className="px-1 py-1 align-middle"
+                              style={{ borderBottom: '1px solid var(--mm-rule)', background: on ? 'var(--mm-yellow-soft)' : undefined }}>
+                              {isShot ? (
+                                <button type="button" onClick={() => setShotOpen(o => !o)} aria-expanded={shotOpen} data-no-press
+                                  aria-label={`${p.name} 슛 종류 ${shotOpen ? '접기' : '보기'}`} className="min-h-11 w-full cursor-pointer">{body}</button>
+                              ) : body}
+                            </td>
+                          )
+                        })}
+                      </tr>
+                      {shotOpen && (
+                        <tr>
+                          <td colSpan={COLS.length + 1} className="p-0" style={{ borderBottom: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
+                            <div className="sticky left-0 px-2 py-2" style={{ width: phoneW || undefined }}>{shotBox(p)}</div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  )
+                })}
               </tbody>
             </table>
           </div>
-          <div className="flex flex-wrap gap-4 mt-3">
-            <p className="hidden md:block text-xs text-[var(--mm-muted)]">* 컬럼 클릭 시 정렬 변경 / 이름 클릭 시 선수 상세</p>
-            {/* 색이 무슨 뜻인지 밝히지 않으면 "38%인데 왜 초록?" 이 된다 */}
-            <p className="text-xs text-[var(--mm-muted)] break-keep">* {baselineCaption(CLUB_BASELINE)}</p>
-            {viewMode === 'per36' && <p className="text-xs text-[var(--mm-muted)]">* 28분 기준 → 36분 환산 (× 1.286)</p>}
-          </div>
         </div>
-      )}
+      </div>
+    )
+  }
 
-      {players.length === 0 && (
-        <div className="text-center py-20 text-[var(--mm-muted)]">
-          <p>경기 기록 데이터가 없습니다</p>
-          <p className="text-sm mt-2">경기 기록 탭에서 스탯을 입력하면 자동으로 집계됩니다</p>
+  // ── PC = 한 화면 표 ──
+  const MID: React.CSSProperties = { verticalAlign: 'middle' }
+  const ROW_PY = viewMode === 'avg' && !rebOpen ? 'py-[18px]' : 'py-[28px]'
+  function pcRow(p: Row) {
+    const rank = lowAttempts(p, pctKey) ? null : (rankOf.get(p.player_id) ?? null)
+    const rt = rankTier(rank)
+    return (
+      <Fragment key={p.player_id}>
+        <tr className="group transition-colors hover:bg-[color:var(--mm-panel-alt)]" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
+          <td className="py-2 pl-2 pr-1 text-right" style={MID}>
+            <span className="t-num text-base font-black inline-flex items-center justify-center rounded-full size-8"
+              style={{ color: rt.color, background: rt.bg, border: rt.border }}>{rank ?? '–'}</span>
+          </td>
+          <th scope="row" className="px-2 py-2 text-left font-normal" style={MID}>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <button type="button" onClick={() => setPlayerModal(p.player_id)} aria-label={`${p.name} 선수 상세 보기`} className="shrink-0 rounded-full cursor-pointer">
+                <Avatar src={p.photo_url} name={p.name} size={48} decorative />
+              </button>
+              <div className="min-w-0">
+                <button type="button" onClick={() => setPlayerModal(p.player_id)}
+                  className="font-bold cursor-pointer text-left hover:underline underline-offset-2 block whitespace-nowrap"
+                  style={{ color: 'var(--mm-ink)', fontSize: '16px', lineHeight: 1.2 }}>
+                  {p.name}
+                </button>
+                {posLine(p) && <div className="text-[13px] font-medium mt-0.5 whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{posLine(p)}</div>}
+              </div>
+            </div>
+          </th>
+          {COLS.map(({ key }) => {
+            const low = lowAttempts(p, pctKeyOf(key))
+            const on = sortKey === key
+            const num = `inline-block whitespace-nowrap tabular-nums leading-7 ${on ? 'text-base xl:text-lg font-black' : 'font-bold'}`
+            const numStyle: React.CSSProperties = { color: low ? 'var(--mm-muted)' : on ? 'var(--mm-ink)' : 'var(--mm-ink-soft)', whiteSpace: 'nowrap' }
+            const shotTotal = viewMode === 'total' && (key === 'fgm' || key === 'fg3m' || key === 'ftm')
+            const subs: string[] = []
+            if ((key === 'rpg' || key === 'reb') && rebOpen) subs.push(...rebSplit(p))
+            if (viewMode === 'avg' && (key === 'fg_pct' || key === 'fg3_pct' || key === 'ft_pct')) subs.push(shotMadeAtt(p, key))
+            if (shotTotal) subs.push(`시도 ${key === 'fgm' ? p.fga : key === 'fg3m' ? p.fg3a : p.fta}`, shotPct(p, key))
+            const text = shotTotal ? String(p[key]) : cellVal(p, key)
+            return (
+              <td key={key} className={`${ROW_PY} text-center`} style={MID}>
+                <span className="relative inline-block align-top">
+                  {(key === 'fg_pct' || key === 'fgm') ? (
+                    <button type="button" onClick={() => setShotOpen(o => !o)} aria-expanded={shotOpen}
+                      className={`${num} cursor-pointer underline decoration-dotted underline-offset-4`} style={numStyle}>{text}</button>
+                  ) : (key === 'rpg' || key === 'reb') ? (
+                    <button type="button" onClick={() => setRebOpen(o => !o)} aria-expanded={rebOpen}
+                      className={`${num} cursor-pointer underline decoration-dotted underline-offset-4`} style={numStyle}>{text}</button>
+                  ) : <span className={num} style={numStyle}>{text}</span>}
+                  {subs.length > 0 && (
+                    <span className="absolute left-1/2 -translate-x-1/2 top-full -mt-0.5 flex flex-col items-center">
+                      {subs.map((t, i) => (
+                        <span key={i} className="block text-[12px] leading-[14px] font-semibold tabular-nums" style={{ color: 'var(--mm-muted)', whiteSpace: 'nowrap' }}>{t}</span>
+                      ))}
+                    </span>
+                  )}
+                </span>
+              </td>
+            )
+          })}
+        </tr>
+        {shotOpen && (
+          <tr style={{ borderBottom: '1px solid var(--mm-rule)' }}>
+            <td colSpan={COLS.length + 2} className="px-3 pb-3 pt-1">
+              <div className="max-w-md mx-auto">{shotBox(p)}</div>
+            </td>
+          </tr>
+        )}
+      </Fragment>
+    )
+  }
+  // 표 맨 아래 = 순위 자격자 기준 팀 평균(누적이면 합계)
+  function footCell(key: SortKey): string {
+    const sum = (k: keyof Row) => eligible.reduce((s, p) => s + (Number(p[k]) || 0), 0)
+    const n = eligible.length || 1
+    const pctOf = (m: number, a: number) => (a > 0 ? `${fmt1((m / a) * 100)}%` : '—')
+    if (key === 'fg_pct' || (viewMode === 'avg' && key === 'fgm')) return pctOf(sum('fgm'), sum('fga'))
+    if (key === 'fg3_pct') return pctOf(sum('fg3m'), sum('fg3a'))
+    if (key === 'ft_pct') return pctOf(sum('ftm'), sum('fta'))
+    if (viewMode === 'avg') return fmt1(sum(key) / n)
+    return String(sum(key))
+  }
+
+  // ── 필터 ──
+  const panelWrap: React.CSSProperties = { background: 'var(--mm-rule)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }
+  const panelBtn = (on: boolean): React.CSSProperties => on
+    ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)' }
+    : { background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)' }
+  const switchBtnCls = 'min-h-11 px-1 text-sm font-bold whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--mm-yellow-strong)]'
+  const scopeOpts: { v: 'all' | CourtGroupCode; label: string }[] = [{ v: 'all', label: '전체' }, ...COURT_GROUPS.map(g => ({ v: g.code, label: g.label }))]
+  const tourSorted = [...tournaments].sort((a, b) => (b.year - a.year) || (String(b.created_at ?? '').localeCompare(String(a.created_at ?? ''))))
+  const tourLabel = (t: Tournament) => (t.name.includes(String(t.year)) ? t.name : `${t.name} (${t.year})`)
+  const tSel = tournaments.find(t => t.id === selectedTId)
+  const filterSummary = [
+    tSel ? tourLabel(tSel) : '전체 경기',
+    `${COLS.find(c => c.key === sortKey)?.label ?? ''}순`,
+    viewMode === 'avg' ? '경기당 평균' : '누적',
+    ...(rankScope !== 'all' ? [scopeOpts.find(o => o.v === rankScope)?.label ?? ''] : []),
+  ]
+
+  return (
+    <div className="space-y-3 lg:space-y-4 break-keep">
+      <SectionCard variant="standalone" className="space-y-3">
+        <h1 className="mm-page-title">시즌 스탯</h1>
+        {/* 필터 = 평소 접힘(리그 리더보드와 같다) — 접힌 줄에 지금 고른 것을 보인다. 기본 = 득점순 */}
+        <button type="button" onClick={() => setFilterOpen(o => !o)} aria-expanded={filterOpen}
+          className="mm-press w-full min-h-11 px-3 flex items-center gap-2 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+          style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
+          <SlidersHorizontal size={16} aria-hidden className="shrink-0" style={{ color: 'var(--mm-ink)' }} />
+          <span className="text-sm font-bold shrink-0" style={{ color: 'var(--mm-ink)' }}>필터</span>
+          <span className="flex-1 min-w-0 text-xs font-semibold break-keep" style={{ color: 'var(--mm-ink-soft)' }}>
+            {filterSummary.map((t, i) => <Fragment key={i}>{i > 0 ? ' · ' : ''}<span className="whitespace-nowrap">{t}</span></Fragment>)}
+          </span>
+          <ChevronDown size={18} aria-hidden className={`shrink-0 transition-transform duration-200 motion-reduce:transition-none ${filterOpen ? 'rotate-180' : ''}`} />
+        </button>
+        <Fold open={filterOpen} className="space-y-3">
+          <div className="space-y-1.5">
+            <p className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>대회</p>
+            <NamePicker ariaLabel="대회" value={selectedTId}
+              items={[{ key: 'all', label: '전체 경기' }, ...tourSorted.map(t => ({ key: t.id, label: tourLabel(t) }))]}
+              onChange={k => setSelectedTId(k || 'all')} />
+          </div>
+          <div className={`grid gap-2 ${hasPositions ? 'sm:grid-cols-[2fr_3fr]' : ''} lg:max-w-2xl`}>
+            <div role="group" aria-label="경기당 평균 또는 누적" className="mm-seg-full gap-px overflow-hidden mm-slide" style={panelWrap}>
+              <SlideMark />
+              {(['avg', 'total'] as ViewMode[]).map(m => (
+                <button key={m} type="button" aria-pressed={viewMode === m}
+                  onClick={() => {
+                    if (m !== viewMode) {
+                      const mapped = (m === 'total' ? AVG_TO_TOTAL : TOTAL_TO_AVG)[sortKey]
+                      if (mapped) { setSortKey(mapped); setSortDir(goodDir(mapped)) }
+                    }
+                    setViewMode(m)
+                  }}
+                  className={switchBtnCls} style={panelBtn(viewMode === m)}>
+                  {m === 'avg' ? '경기당 평균' : '누적'}
+                </button>
+              ))}
+            </div>
+            {hasPositions && (
+              <div role="group" aria-label="순위 범위" className="mm-seg-full gap-px overflow-hidden mm-slide" style={panelWrap}>
+                <SlideMark />
+                {scopeOpts.map(o => (
+                  <button key={o.v} type="button" aria-pressed={rankScope === o.v} onClick={() => setRankScope(o.v)}
+                    className={switchBtnCls} style={panelBtn(rankScope === o.v)}>
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </Fold>
+      </SectionCard>
+
+      {loading ? (
+        <SectionCard variant="standalone"><p className="py-10 text-center text-sm" style={{ color: 'var(--mm-muted)' }}>불러오는 중…</p></SectionCard>
+      ) : rows.length === 0 ? (
+        <EmptyState
+          title="아직 경기 기록이 없어요"
+          description={selectedTId !== 'all' ? '이 대회 기록 없음 · 전체 경기는 볼 수 있어요' : '경기 기록 탭에서 입력하면 저절로 쌓여요'}
+          action={selectedTId !== 'all' ? (
+            <button type="button" onClick={() => setSelectedTId('all')}
+              className="mm-press inline-flex items-center justify-center px-4 min-h-11 text-sm font-bold cursor-pointer rounded-[var(--mm-radius-ctl)]"
+              style={{ background: 'var(--mm-ink)', color: 'var(--mm-panel)' }}>
+              전체 경기 보기
+            </button>
+          ) : undefined}
+        />
+      ) : (
+        <div ref={listRef}>
+          <SectionCard variant="standalone" pad="none">
+            <div className="relative">
+              {/* 폰 정렬 방향 — PC 는 표 머리를 다시 누른다 */}
+              <button type="button" onClick={() => setSortDir(d => (d === 'desc' ? 'asc' : 'desc'))}
+                aria-label={sortDir === 'desc' ? '정렬: 큰 값부터 · 눌러서 작은 값부터' : '정렬: 작은 값부터 · 눌러서 큰 값부터'}
+                className="lg:hidden absolute top-0.5 right-2 z-[1] inline-flex items-center justify-center w-11 h-11 cursor-pointer rounded-[var(--mm-radius-ctl)]"
+                style={{ color: 'var(--mm-ink)' }}>
+                {sortDir === 'desc' ? <ArrowDownWideNarrow size={20} aria-hidden /> : <ArrowUpNarrowWide size={20} aria-hidden />}
+              </button>
+              <SectionHeader
+                title="전체 스탯"
+                icon={<TrendingUp size={18} />}
+                className="[&>div:last-child]:w-full sm:[&>div:last-child]:w-auto"
+                actions={
+                  <span className="shrink-0 basis-full order-first sm:basis-auto sm:order-none text-xs font-medium tabular-nums" style={{ color: 'var(--mm-muted)' }}>
+                    {`경기 ${minPct}% 이상 출전 시 순위 등재`}
+                  </span>
+                }
+              />
+            </div>
+            {pctKey && (
+              <div className="px-4 py-2 lg:px-6" style={{ borderBottom: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
+                <p className="text-xs font-medium break-keep" style={{ color: 'var(--mm-muted)' }}>{attemptCaption(pctKey)}</p>
+              </div>
+            )}
+
+            <div className="lg:hidden">{phoneTable(visible)}</div>
+
+            <div className="hidden lg:block">
+              <table className="mm-fit">
+                <thead>
+                  <tr style={{ background: 'var(--mm-panel-alt)', borderBottom: '1px solid var(--mm-rule)' }}>
+                    <th scope="col" className="t-th text-right pl-2 pr-1 w-10" style={{ color: 'var(--mm-ink)' }}>#</th>
+                    <th scope="col" className="t-th text-left px-2 w-[10.5rem]" style={{ color: 'var(--mm-ink)' }}>선수</th>
+                    {COLS.map(({ key, label }) => {
+                      const on = sortKey === key
+                      return (
+                        <th key={key} scope="col" aria-sort={ariaSort(on, sortDir)}
+                          className={`t-th select-none ${key === 'gp' || key === 'dd2' || key === 'td3' ? 'w-12' : ''}`}
+                          style={{ color: on ? 'var(--mm-panel)' : 'var(--mm-ink)', background: on ? 'var(--mm-ink)' : 'transparent' }}>
+                          <button type="button" onClick={() => handleSort(key)}
+                            className="inline-flex flex-wrap items-center justify-center w-full min-h-6 text-center break-keep cursor-pointer select-none bg-transparent border-0 p-0 [font:inherit] text-inherit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]">
+                            <span className="break-keep">{label}</span>
+                            {on && (sortDir === 'desc' ? <ChevronDown size={14} className="ml-0.5 shrink-0" aria-hidden /> : <ChevronUp size={14} className="ml-0.5 shrink-0" aria-hidden />)}
+                          </button>
+                        </th>
+                      )
+                    })}
+                  </tr>
+                </thead>
+                <tbody>{visible.map(pcRow)}</tbody>
+                {eligible.length > 0 && (
+                  <tfoot>
+                    <tr style={{ borderTop: '2px solid var(--mm-ink)', background: 'var(--mm-panel-alt)' }}>
+                      <td className="py-3 pl-2 pr-1"></td>
+                      <td className="px-2 py-3" style={{ whiteSpace: 'nowrap' }}>
+                        <span className="font-semibold text-base" style={{ color: 'var(--mm-ink)' }}>{viewMode === 'avg' ? '팀 평균' : '팀 총합'}</span>
+                        <div className="text-sm font-medium mt-0.5" style={{ color: 'var(--mm-muted)' }}>자격자 {eligible.length}명</div>
+                      </td>
+                      {COLS.map(({ key }) => (
+                        <td key={key} className="t-td-key tabular-nums" style={{ whiteSpace: 'nowrap' }}>{footCell(key)}</td>
+                      ))}
+                    </tr>
+                  </tfoot>
+                )}
+              </table>
+            </div>
+
+            {hiddenCount > 0 && (
+              <div className="flex justify-center px-4 py-3" style={{ borderTop: '1px solid var(--mm-rule)' }}>
+                <button type="button" onClick={() => setVisibleCount(c => c + REVEAL_STEP)}
+                  className="mm-press inline-flex items-center justify-center gap-1.5 text-xs font-bold px-5 min-h-11 cursor-pointer rounded-[var(--mm-radius-ctl)]"
+                  style={{ border: '1px solid var(--mm-rule)', color: 'var(--mm-muted)' }}>
+                  <ChevronDown size={14} aria-hidden />
+                  더 보기 ({hiddenCount}명 남음)
+                </button>
+              </div>
+            )}
+            {(showAll || ineligible.length > 0) && (
+              <div className="flex justify-center px-4 py-2" style={{ borderTop: '1px solid var(--mm-rule)' }}>
+                <button type="button" onClick={() => setShowAll(v => !v)} aria-pressed={showAll}
+                  className="inline-flex items-center min-h-11 px-2 text-xs font-bold underline underline-offset-4 cursor-pointer break-keep"
+                  style={{ color: 'var(--mm-ink-soft)' }}>
+                  {showAll ? '출전 적은 선수 숨기기' : `출전 적은 선수 ${ineligible.length}명 보기`}
+                </button>
+              </div>
+            )}
+          </SectionCard>
         </div>
       )}
 
@@ -574,10 +680,7 @@ export default function StatsPage() {
       )}
 
       {playerModal && (
-        <PlayerDetailModal
-          playerId={playerModal}
-          onClose={() => setPlayerModal(null)}
-        />
+        <PlayerDetailModal playerId={playerModal} onClose={() => setPlayerModal(null)} />
       )}
     </div>
   )
