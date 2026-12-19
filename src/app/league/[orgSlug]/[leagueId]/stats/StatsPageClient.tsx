@@ -375,13 +375,10 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     { key: 'spg', label: '스틸', term: '스틸' }, { key: 'bpg', label: '블록', term: '블록' },
     { key: 'fg_pct', label: '야투율', term: 'FG%' }, { key: 'fg3_pct', label: '3점률', term: '3P%' }, { key: 'ft_pct', label: '자유투율', term: 'FT%' },
     { key: 'topg', label: '턴오버', term: '턴오버' },
-    // 정렬로 골랐을 때만 표에 한 칸 더 나온다(2026-12-04 — 옛 「고급 지표」 표에서 남긴 셋 · 유효 야투율 → 트리플더블, 같은 날 운영진)
-    { key: 'fbpg', label: '속공 득점', term: '속공', more: true },
-    { key: 'dd2', label: '더블더블', term: '더블더블', more: true },
-    { key: 'td3', label: '트리플더블', term: '트리플더블', more: true },
-    // 야투 시도(하루 평균 = 시도 ÷ 출전일) — 많이 던지는 순(2026-12-09 운영진)
-    { key: 'fgapg', label: '야투 시도', term: '야투 시도', more: true },
-    { key: 'fg3apg', label: '3점 시도', term: '3점 시도', more: true },
+    // 표 오른쪽에 늘 보인다(2026-12-19 운영진 — 필터의 종목 고르기를 빼고 정렬은 표 머리로만 · 야투 시도·3점 시도 정렬은 삭제)
+    { key: 'fbpg', label: '속공 득점', term: '속공' },
+    { key: 'dd2', label: '더블 더블', term: '더블더블' },
+    { key: 'td3', label: '트리플 더블', term: '트리플더블' },
     // (2026-11-03 운영진) 공리·수리·턴오버는 기본으로 보이고, 유효야투(eFG)는 「고급」으로. 「더 보기」 접힘 열은 없다.
   ]
   const TOTAL_COLS: BasicCol[] = [
@@ -392,11 +389,9 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     // MIN 은 누적 뷰에만 둔다 — 교체 기록이 거의 없어 이벤트 시각으로 추정한 값이라
     // 하루 평균까지 내면 오차가 두 번 곱해진다. 추정이 섞이면 값 옆에 * 를 붙인다.
     { key: 'tov', label: '턴오버', term: 'TOV' },
-    { key: 'fb_pts', label: '속공 득점', term: '속공', more: true },
-    { key: 'dd2', label: '더블더블', term: '더블더블', more: true },
-    { key: 'td3', label: '트리플더블', term: '트리플더블', more: true },
-    { key: 'fga', label: '야투 시도', term: '야투 시도', more: true },
-    { key: 'fg3a', label: '3점 시도', term: '3점 시도', more: true },
+    { key: 'fb_pts', label: '속공 득점', term: '속공' },
+    { key: 'dd2', label: '더블 더블', term: '더블더블' },
+    { key: 'td3', label: '트리플 더블', term: '트리플더블' },
   ]
 
   // 노출 상한 적용 — 세 모드가 **같은 visibleCount** 를 쓴다. 모드마다 따로 두면
@@ -719,16 +714,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
       </Fragment>
     )
   }
-  // 종목 고르기 = 칩 격자 · 순위 범위 = 세 칸 스위치(2026-12-04 운영진 — 드롭다운·방향 단추 지양).
-  //   폰 4칸×2줄(주요 8개) + 「더 보기」(자유투·속공·더블더블·유효 야투율) · PC 는 12개 한 번에.
-  //   고르면 아래 목록이 그 종목 1위부터 바뀐다(화면 밖이면 목록 머리로 스크롤).
-  const EXTRA_KEYS = new Set<string>(['ft_pct', 'ftm', 'fbpg', 'fb_pts', 'dd2', 'td3', 'fgapg', 'fga', 'fg3apg', 'fg3a'])
-  const sortCols = ALL_COLS.filter(c => c.key !== 'gp')
-  const mainCols = sortCols.filter(c => !EXTRA_KEYS.has(c.key))
-  const extraCols = sortCols.filter(c => EXTRA_KEYS.has(c.key))
-  const [extraOpen, setExtraOpen] = useState(false)
-  const extraShown = extraOpen || EXTRA_KEYS.has(sortKey)
-  const pickSort = (k: string) => { setSortKey(k as SortKey); setSortDir(goodDir(k as SortKey)); scrollToList() }
+  // 종목 고르기(칩 격자)는 2026-12-19 운영진 결정으로 뺐다 — 정렬은 표 머리 · 속공·더블더블·트리플더블은 표 오른쪽 칸. 되살리지 말 것.
   // 종목 = 칸이 맞붙은 남색 판(2026-12-04 운영진 3차 — 기간·팀 필터의 노란 알약과 모양이 같아 반복돼 보였다).
   //   고른 칸 = 남색 바탕 · 칸 사이 가는 선 · 바깥 모서리 한 번. 평균/누적·순위 범위 스위치도 같은 판 모양.
   const panelBtn = (on: boolean): React.CSSProperties => on
@@ -737,13 +723,6 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   // 필터 줄 앞 작은 이름표 — 분기·팀 줄이 무엇을 고르는지(2026-12-07 운영진)
   const ROW_LABEL = 'shrink-0 w-7 whitespace-nowrap text-xs font-bold text-[color:var(--mm-muted)]'
   const panelWrap: React.CSSProperties = { background: 'var(--mm-rule)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }
-  const catBtn = (c: BasicCol) => (
-    <button key={c.key} type="button" aria-pressed={sortKey === c.key} onClick={() => pickSort(c.key)}
-      className="mm-press min-h-11 px-1 text-sm font-bold whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--mm-yellow-strong)]"
-      style={{ ...panelBtn(sortKey === c.key), outline: '1px solid var(--mm-rule)' }}>
-      {c.label}
-    </button>
-  )
   const scopeOpts: { v: string; label: string }[] = [{ v: 'all', label: '전체' }, ...POSITION_GROUPS.map(g => ({ v: g.code as string, label: g.label }))]
   const scopeValue = rankScope === 'pos' ? posGroup : 'all'
   const switchBtnCls = 'min-h-11 px-1 text-sm font-bold whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--mm-yellow-strong)]'
@@ -800,24 +779,6 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
           {viewToggle}
           {scopeSwitch}
         </div>
-        <div role="group" aria-label="종목" className="grid grid-cols-4 gap-px overflow-hidden lg:grid-cols-7 xl:grid-cols-14" style={{ ...panelWrap, background: 'var(--mm-panel)' }}>
-          {mainCols.map(catBtn)}
-          {/* PC 는 넉넉해 「더 보기」 없이 다 보인다 */}
-          {extraCols.map(c => <span key={c.key} className="hidden lg:contents">{catBtn(c)}</span>)}
-        </div>
-        {extraCols.length > 0 && (
-          <div className="lg:hidden">
-            {extraShown ? (
-              <div role="group" aria-label="그 밖의 종목" className="grid grid-cols-3 gap-px overflow-hidden sm:grid-cols-6" style={{ ...panelWrap, background: 'var(--mm-panel)' }}>{extraCols.map(catBtn)}</div>
-            ) : (
-              <button type="button" onClick={() => setExtraOpen(true)} aria-expanded={false}
-                className="w-full min-h-11 text-xs font-bold cursor-pointer break-keep underline underline-offset-4"
-                style={{ color: 'var(--mm-ink-soft)' }}>
-                + 더 보기 · {extraCols.map(c => c.label).join(' · ')}
-              </button>
-            )}
-          </div>
-        )}
       </div>
   )
 
@@ -993,13 +954,14 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
               <table className="mm-fit">
                 <thead>
                   <tr style={{ background: 'var(--mm-panel-alt)', borderBottom: '1px solid var(--mm-rule)' }}>
-                    <th scope="col" className="t-th text-right pl-2 pr-1 w-12" style={{ color: 'var(--mm-ink)' }}>#</th>
+                    <th scope="col" className="t-th text-right pl-2 pr-1 w-10" style={{ color: 'var(--mm-ink)' }}>#</th>
                     <th scope="col" className="t-th text-left px-2 w-[10.5rem] xl:w-[9.5rem]" style={{ color: 'var(--mm-ink)' }}>선수</th>
                     <th scope="col" className="hidden xl:table-cell t-th text-left px-1 w-[3.75rem]" style={{ color: "var(--mm-ink)" }}>소속</th>
                     {COLS.map(({ key, label }) => (
                       <th key={key} scope="col" aria-sort={ariaSort(sortKey === key, sortDir)}
                         // 누적 보기의 성공/시도 세 칸(「329/794」)은 다른 칸보다 넓게 — 똑같이 나누면 옆 칸과 겹쳤다(2026-11-04)
-                        className={`t-th select-none ${colHide(key)}`}
+                        // 숫자가 짧은 칸(출전·더블더블·트리플더블)은 좁게 — 1024 에서 성공률 칸(「47.2%」)이 넘쳤다(2026-12-19)
+                        className={`t-th select-none ${colHide(key)} ${key === 'gp' || key === 'dd2' || key === 'td3' ? 'w-12' : ''}`}
                         style={{
                           color: sortKey === key ? 'var(--mm-panel)' : 'var(--mm-ink)',
                           background: sortKey === key ? 'var(--mm-ink)' : 'transparent',
@@ -1044,6 +1006,9 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
                       }
                       const src = AVG_MAP[key]
                       if (src) return fmt1(avgOf(src))
+                      // 속공 득점(하루 평균) · 더블더블·트리플더블(날 수) = 자격자 평균(2026-12-19 — 늘 보이는 칸이 됐다)
+                      if (key === 'fbpg') return fmt1(eligible.reduce((s, p) => s + (p.gp > 0 ? (p.fb_pts ?? 0) / p.gp : 0), 0) / eligible.length)
+                      if (key === 'dd2' || key === 'td3') return fmt1(avgOf(key))
                       return '—'
                     }
                     // 누적 모드
