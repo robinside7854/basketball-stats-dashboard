@@ -164,6 +164,10 @@ PIN은 단톡방을 떠도는 4자리 공유 비밀이라, 그걸로 **영구 �
 - 리그에만 있는 것(팀 필터·소속 열·유니폼 테두리·속공 득점)은 넣지 않는다. 36분 환산·부문별 리더 카드는 지웠다 · 합작 듀오 TOP 5 는 남김.
 - `/api/stats/season` 응답에 `photo_url`·`position`·`lu_*`·`ds_*`·`md_*`·`dd2`·`td3` · `team` 을 주면 그 팀 대회 경기만 읽는다(종전엔 다른 팀 경기까지 읽어 `total_games` 가 부풀었다).
 
+### 파란날개 숏폼 담기 (2026-12-19 사용자, 마이그레이션 156)
+- 파란날개 하이라이트(대회·선수 화면) 재생기 아래 「숏폼에 담기」 + 전체화면 ★ — **팀 PIN 편집 모드에서만**. 같은 단추 `ShortformMarkButton`(주소에 leagueId 가 없으면 팀 API) · 표 `team_game_marks`(한 장면 = `game_events` 하나) · API `/api/highlights/shortform-marks?org=&team=`(X-Team-Pin) · 모은 장면 = `/[org]/[team]/highlights/shortform`(하이라이트 첫 화면 「숏폼 모음」, 편집 모드만 · `loadTeamClipsByEventIds`).
+- 리뉴얼 시안(색 「하늘 코트」 · 미라클 구조) = 「파란날개 리뉴얼 시안」 캔버스 아티팩트 — 아직 적용 전, 사용자 결정 대기.
+
 ### 회원 이용 가이드는 삭제 (2026-12-04 운영진 「아무도 안 본다」) — 되살리지 말 것
 - `/guide` 화면·본문(`memberGuide.ts`)·그리기(`GuideContent.tsx`)·그림(`public/guide`·`docs/guide-raw`·`scripts/guide-annotate.py`)·릴스 안내를 지웠다. 옛 주소 `/guide` 는 리그 홈으로 보낸다.
   홈 머리 줄 「이용 가이드」·「나」 바로가기·잠금 화면 「이용 가이드 먼저 보기」·새 동호회 안내 글의 가이드 줄도 뺐다.
