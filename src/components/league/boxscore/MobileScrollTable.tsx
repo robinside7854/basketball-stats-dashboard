@@ -1,5 +1,6 @@
 'use client'
-import { Fragment, useContext, useState, type ReactNode } from 'react'
+import { Fragment, useContext, useRef, useState, type ReactNode } from 'react'
+import { useStickyHead } from './useStickyHead'
 import { ChevronsRight } from 'lucide-react'
 import Avatar from '@/components/league/ui/Avatar'
 import { teamChipName } from '@/lib/league/teamShortName'
@@ -64,13 +65,16 @@ export function MobileScrollTable({ groups, showGP = false, showTeam = false, dd
   // 턴오버 칸을 누르면 모든 줄 아래 턴오버 종류(2026-12-17 운영진 — 옛 카드의 턴오버 펼치기를 표에서도)
   const [tovOpen, setTovOpen] = useState(false)
   const [boxW, setBoxW] = useState(0)
+  // 스크롤해도 머리 줄이 화면 위에 붙어 있게(2026-12-19 운영진) — 옆 밀기 칸 안이라 CSS sticky 대신 따라 내림
+  const tableRef = useRef<HTMLTableElement | null>(null)
+  useStickyHead(tableRef)
   const cols: Col[] = [...BASE, ...(showGP ? [{ key: 'gp', label: '경기', sort: 'gp' as SortKey }] : []), ...MORE]
   const cellW = (c: Col) => (c.wide ? 'min-w-[3.6rem]' : c.label.length > 3 ? 'min-w-[3.4rem]' : 'min-w-[2.6rem]')
   // 고정 이름 칸 — 바탕을 칠해야 밀린 숫자가 이름 밑으로 비치지 않는다
   const stick = 'sticky left-0 z-[1]'
 
   const head = (label: ReactNode, key: string) => (
-    <tr key={key}>
+    <tr key={key} data-sticky-head>
       <th scope="col" className={`${stick} text-left pl-2 pr-1 py-1.5 text-[12px] font-bold`}
         style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink)', borderBottom: '1px solid var(--mm-rule)' }}>{label}</th>
       {cols.map(c => {
@@ -103,7 +107,7 @@ export function MobileScrollTable({ groups, showGP = false, showTeam = false, dd
       <div className="relative overflow-hidden" style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
         <div className="overflow-x-auto overscroll-x-contain" ref={el => { if (el && el.clientWidth !== boxW) setBoxW(el.clientWidth) }}
           onScroll={e => setAtStart(e.currentTarget.scrollLeft < 4)}>
-          <table className="border-separate border-spacing-0 w-max min-w-full text-center" style={{ color: 'var(--mm-ink)' }}>
+          <table ref={tableRef} className="border-separate border-spacing-0 w-max min-w-full text-center" style={{ color: 'var(--mm-ink)' }}>
             {groups.map((g, gi) => {
               const rows = [...g.rows].sort((a, b) => n(b, sortKey) - n(a, sortKey) || n(b, 'pts') - n(a, 'pts'))
               return (

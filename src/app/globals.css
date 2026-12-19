@@ -1273,3 +1273,7 @@ html.mm-draft-arena .mm-arena-skin {
 @media (prefers-reduced-motion: reduce) {
   .mm-check-draw, .mm-check-draw path, .mm-check-draw circle { animation: none; stroke-dashoffset: 0; }
 }
+
+/* 표 머리 줄 고정(2026-12-19 운영진) — useStickyHead 가 칸을 아래로 옮긴다. 칸이 바탕을 지녀야 아래 줄이 비치지 않는다 */
+tr[data-sticky-head] > * { z-index: 3; background-color: inherit; }
+tr[data-sticky-head] > :not(.sticky) { position: relative; }

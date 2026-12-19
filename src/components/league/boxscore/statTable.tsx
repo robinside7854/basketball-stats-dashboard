@@ -1,5 +1,6 @@
 'use client'
-import { useState, createContext, useContext, Fragment } from 'react'
+import { useState, createContext, useContext, Fragment, useRef } from 'react'
+import { useStickyHead } from './useStickyHead'
 import { ChevronDown, ChevronUp, Flame } from 'lucide-react'
 import { doubleDoubleKind } from '@/lib/stats/doubleDouble'
 import Avatar from '@/components/league/ui/Avatar'
@@ -334,6 +335,9 @@ export function ShotBreakdown({ r }: { r: TotalLine }) {
 }
 
 export function StatTable({ rows, showGP = false, ddKinds, onPlayerPick, total, totalOpts }: { rows: (PlayerRow | DailyStat)[]; showGP?: boolean; ddKinds?: DdMap; onPlayerPick?: PlayerPick; total?: TotalLine; totalOpts?: TotalOpts }) {
+  // 스크롤해도 머리 줄이 화면 위에 붙어 있게(2026-12-19 운영진)
+  const tableRef = useRef<HTMLTableElement | null>(null)
+  useStickyHead(tableRef)
   const myId = useContext(MyIdCtx)
   const [sortKey, setSortKey] = useState('pts')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
@@ -396,9 +400,9 @@ export function StatTable({ rows, showGP = false, ddKinds, onPlayerPick, total, 
       {/* 셀 크기·굵기는 globals.css 의 t-th / t-td / t-td-key 가 정본이다(가독성 업그레이드 2026-09-18).
           여기서 text-sm 같은 크기를 다시 주면 11벌 표가 또 갈라진다. 숫자는 본문체 tabular.
           mm-fit = 가로 스크롤 없이 칸 폭에 맞춘다(2026-11-03). */}
-      <table className="mm-fit">
+      <table className="mm-fit" ref={tableRef}>
         <thead>
-          <tr style={{ borderBottom: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
+          <tr data-sticky-head style={{ borderBottom: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
             <th
               scope="col"
               className="t-th text-left p-0 px-3 w-[7.5rem] xl:w-44"

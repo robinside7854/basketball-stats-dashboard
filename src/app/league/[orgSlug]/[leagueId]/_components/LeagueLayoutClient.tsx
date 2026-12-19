@@ -140,7 +140,7 @@ function TabNav({ orgSlug, leagueId, leagueName, onOpenLogin, showDraft }: { org
   const tabsWrapRef = useRef<HTMLDivElement | null>(null)
 
   return (
-    <div className="mm-rec-hide sticky top-0 z-10 mm-glass border-b border-[color:var(--mm-rule)]">
+    <div data-mm-topbar className="mm-rec-hide sticky top-0 z-10 mm-glass border-b border-[color:var(--mm-rule)]">
       <div className="max-w-[1280px] mx-auto px-4 lg:px-6">
         <div className="flex items-center">
           {/* 좌측: 리그/팀 이름 — 홈 링크. 모바일에서 예전 '현재 페이지 제목' 자리를 대체하고,
