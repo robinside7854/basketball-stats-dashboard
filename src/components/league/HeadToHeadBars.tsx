@@ -57,7 +57,7 @@ export default function HeadToHeadBars({ a, b, centerSub, expanded = false }: { 
     >
       <div className="text-right min-w-0">
         <div className="text-base sm:text-lg font-bold truncate" title={a.name} style={{ color: 'var(--mm-ink)', letterSpacing: '-0.005em' }}>{a.name}</div>
-        {a.sub && <div className="text-xs font-semibold" style={{ color: 'var(--mm-muted)' }}>{a.sub}</div>}
+        {a.sub && <div className="text-sm font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{a.sub}</div>}
       </div>
       <div className="flex flex-col items-center shrink-0">
         <span className="font-jersey font-black text-sm" style={{ color: 'var(--mm-muted)' }}>VS</span>
@@ -65,7 +65,7 @@ export default function HeadToHeadBars({ a, b, centerSub, expanded = false }: { 
       </div>
       <div className="text-left min-w-0">
         <div className="text-base sm:text-lg font-bold truncate" title={b.name} style={{ color: 'var(--mm-ink)', letterSpacing: '-0.005em' }}>{b.name}</div>
-        {b.sub && <div className="text-xs font-semibold" style={{ color: 'var(--mm-muted)' }}>{b.sub}</div>}
+        {b.sub && <div className="text-sm font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{b.sub}</div>}
       </div>
     </div>
 

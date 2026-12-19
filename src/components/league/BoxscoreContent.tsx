@@ -787,7 +787,7 @@ function aggregateHeadToHead(
   teamAId: string,
   teamBId: string,
   meta: Map<string, { name: string; color: string | null }>,
-): { A: TeamAgg; B: TeamAgg; gameCount: number } {
+): { A: TeamAgg; B: TeamAgg; gameCount: number; rec: { w: number; l: number; d: number } } {
   const h2hGames = games.filter(g => {
     if (!g.home_team || !g.away_team) return false
     const ids = [g.home_team.id, g.away_team.id]
@@ -815,7 +815,23 @@ function aggregateHeadToHead(
     }
   }
 
-  return { A, B, gameCount: h2hGames.length }
+  // A 기준 승패(2026-12-19 운영진) — 마감된 경기만, 무승부는 따로 센다
+  const rec = { w: 0, l: 0, d: 0 }
+  for (const g of h2hGames) {
+    if (!g.is_complete) continue
+    const aHome = g.home_team!.id === teamAId
+    const aPts = aHome ? g.home_score : g.away_score
+    const bPts = aHome ? g.away_score : g.home_score
+    if (aPts > bPts) rec.w++
+    else if (aPts < bPts) rec.l++
+    else rec.d++
+  }
+
+  return { A, B, gameCount: h2hGames.length, rec }
+}
+
+function recLabel(w: number, l: number, d: number): string {
+  return `${w}승 ${l}패${d > 0 ? ` ${d}무` : ''}`
 }
 
 // 한 경기에 붙은 영상들. 슬롯을 쿼터 단위로 쓴 날은 영상이 여러 개라 탭으로 고른다.
@@ -944,6 +960,7 @@ function TeamComparePanel({ games }: { games: GameData[] }) {
   const B = h2h.B
   const colorA = A.color ?? FALLBACK_COLOR_A
   const colorB = B.color ?? FALLBACK_COLOR_B
+  const hasRec = h2h.rec.w + h2h.rec.l + h2h.rec.d > 0
 
   return (
     <div className="space-y-4">
@@ -1006,8 +1023,8 @@ function TeamComparePanel({ games }: { games: GameData[] }) {
         <div className="max-w-3xl mx-auto">
           <HeadToHeadBars
             expanded
-            a={{ name: A.name, color: colorA, sub: '', totals: A }}
-            b={{ name: B.name, color: colorB, sub: '', totals: B }}
+            a={{ name: A.name, color: colorA, sub: hasRec ? recLabel(h2h.rec.w, h2h.rec.l, h2h.rec.d) : '', totals: A }}
+            b={{ name: B.name, color: colorB, sub: hasRec ? recLabel(h2h.rec.l, h2h.rec.w, h2h.rec.d) : '', totals: B }}
             centerSub={`맞대결 ${h2h.gameCount}경기`}
           />
         </div>
