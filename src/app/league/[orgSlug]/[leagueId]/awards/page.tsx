@@ -1,4 +1,5 @@
 // 스탯 → 「어워즈」(2026-12-12 운영진 — 옛 이름 시상식) — 끝난 분기마다 상 (2026-12-11 운영진).
+//   · (2026-12-19 운영진) 위 판 맨 왼쪽 「통산」 · 아래 판 맨 왼쪽 「전체」(그 해) · 출석왕 삭제(개근상) · 누적 / 하루 최다 = 탭.
 //   · (2026-12-18 운영진) 위 판 = 해(?y=) · 아래 판 = 1Q~4Q(?n=) · 분기 안에 누적 기록 · 하루 최다 · 구역별 최다 득점.
 //     시즌 칩(?q=season-YYYY)은 없앴다 — 옛 주소는 그 해로 연다. 다음 해·시작 안 한 분기 = UPCOMING.
 //   · (2026-12-12) 해마다 「YY 시즌」 칩 = ?q=season-YYYY — 시즌 누적 상 + 하루 최다 기록(lib/stats/dayBests.ts, 캐시 1회).
@@ -44,22 +45,25 @@ export default async function AwardsPage({
     .sort((a, b) => (b.end_date ?? '').localeCompare(a.end_date ?? ''))
   const live = leagueQs.find(q => started(q) && (!q.end_date || q.end_date >= today)) ?? null
 
-  // (2026-12-18 운영진) 위 판 = 해(시즌) · 아래 판 = 그 해 1Q~4Q. 다음 해는 미리 「UPCOMING」으로 둔다.
+  // (2026-12-18 운영진) 위 판 = 통산 · 해(시즌) · 아래 판 = 그 해 전체 · 1Q~4Q. 다음 해는 미리 「UPCOMING」으로 둔다.
+  //   (2026-12-19 운영진) 통산(?y=all) = 첫 시즌부터 지금까지 쌓인 기록 · 그 해 전체(?n=0) = 1월 1일 ~ 12월 31일.
   const startedYears = [...new Set(leagueQs.filter(started).map(q => q.year))]
   const years = [...new Set([...startedYears, curYear + 1])].sort((a, b) => a - b)
+  const isAll = wantedY === 'all'
   // 옛 주소(?q=분기 id · ?q=season-YYYY)도 받는다
   const byId = wanted ? leagueQs.find(q => q.id === wanted) : undefined
   const wantYear = Number(wantedY ?? (byId ? byId.year : wanted?.startsWith('season-') ? wanted.slice(7) : NaN))
   const defaultQ = ended[0] ?? live
   const year = years.includes(wantYear) ? wantYear : (defaultQ?.year ?? curYear)
   const inYear = (n: number) => leagueQs.find(q => q.year === year && q.quarter === n) ?? null
-  const wantN = Number(wantedN ?? (byId ? byId.quarter : NaN))
-  const qn = wantN >= 1 && wantN <= 4 ? wantN
+  const wantN = Number(wantedN ?? (byId ? byId.quarter : wanted?.startsWith('season-') ? 0 : NaN))
+  const qn = wantN >= 0 && wantN <= 4 ? wantN
     : defaultQ?.year === year ? defaultQ.quarter
     : (([4, 3, 2, 1].find(n => { const q = inYear(n); return q && started(q) })) ?? 1)
-  const sel = inYear(qn)
+  const sel = qn > 0 ? inYear(qn) : null
   const isLive = !!sel && sel.id === live?.id
   const selUpcoming = !sel || !started(sel)
+  const yearStarted = startedYears.includes(year)
 
   const yearTabs = years.map(y => ({ year: y, upcoming: !startedYears.includes(y), live: !!live && live.year === y }))
   const quarterTabs = [1, 2, 3, 4].map(n => { const q = inYear(n); return { n, live: !!q && q.id === live?.id } })
@@ -73,12 +77,38 @@ export default async function AwardsPage({
       .then(r => (r.data ?? []) as Array<{ id: string; name: string; photo_url: string | null; position: string | null; is_guest: boolean | null }>)
     : []
   const pMap = new Map(pRows.map(p => [p.id, p]))
-  const mvpId = teamId ? SEASON_MVPS[teamId]?.find(m => m.year === year)?.player_id : undefined
+  const mvpId = !isAll && teamId ? SEASON_MVPS[teamId]?.find(m => m.year === year)?.player_id : undefined
   const mvpP = mvpId ? pMap.get(mvpId) : undefined
   const mvp = mvpP ? { player_id: mvpP.id, name: mvpP.name, photo_url: mvpP.photo_url } : null
+  const withNames = (bests: DayBest[]) => bests.map(b => ({
+    ...b,
+    entries: b.entries.map(e => {
+      const p = pMap.get(e.player_id)
+      return { ...e, name: p?.name ?? '알 수 없음', photo_url: p?.photo_url ?? null }
+    }),
+  }))
 
   let data: AwardsData | null = null
-  if (sel && !selUpcoming) {
+  if (isAll || (qn === 0 && yearStarted)) {
+    // 통산 · 그 해 전체 — 날짜 범위 한 번(스탯 + 하루 최다 = 캐시 1회) · 우승 팀은 분기에만
+    const firstStart = leagueQs.filter(started).map(q => q.start_date as string).sort()[0] ?? `${curYear}-01-01`
+    const from = isAll ? firstStart : `${year}-01-01`
+    const yEnd = `${year}-12-31`
+    const to = isAll ? today : (yEnd < today ? yEnd : today)
+    const { stats, bests } = await getCachedRangeAwards(leagueId, from, to)
+    const total = stats.total_rounds ?? 0
+    const scope = isAll ? '통산' : '시즌'
+    data = {
+      quarterId: null,
+      live: !isAll && year === curYear && yEnd >= today,
+      title: isAll ? `통산 (${Number(from.slice(2, 4))}시즌~)` : `${year} 시즌 전체`,
+      scope,
+      totalRounds: total,
+      champions: [],
+      dayBests: withNames(bests),
+      ...buildQuarterAwards(stats.players ?? [], total, scope),
+    }
+  } else if (sel && !selUpcoming) {
     const months = monthsBetween(sel.start_date, sel.end_date)
     const period = quarterPeriod({ id: sel.id, start_date: sel.start_date ?? null, end_date: sel.end_date ?? null })
     const [{ stats, bests }, standings, qRows, mRows] = await Promise.all([
@@ -102,6 +132,7 @@ export default async function AwardsPage({
       quarterId: sel.id,
       live: isLive,
       title: `${sel.year} ${sel.quarter}분기`,
+      scope: '분기',
       totalRounds: total,
       champions: (standings?.teams ?? []).filter(t => t.rank === 1).map(t => ({
         name: t.name, W: t.W, L: t.L, D: t.D,
@@ -110,13 +141,7 @@ export default async function AwardsPage({
           .sort((a, b) => a.name.localeCompare(b.name, 'ko'))
           .map(p => ({ player_id: p.id, name: p.name, photo_url: p.photo_url, position: p.position })),
       })),
-      dayBests: bests.map(b => ({
-        ...b,
-        entries: b.entries.map(e => {
-          const p = pMap.get(e.player_id)
-          return { ...e, name: p?.name ?? '알 수 없음', photo_url: p?.photo_url ?? null }
-        }),
-      })),
+      dayBests: withNames(bests),
       ...buildQuarterAwards(stats.players ?? [], total),
     }
   }
@@ -124,7 +149,7 @@ export default async function AwardsPage({
   return (
     <AwardsClient
       base={base}
-      year={year}
+      year={isAll ? 'all' : year}
       quarterN={qn}
       yearTabs={yearTabs}
       quarterTabs={quarterTabs}

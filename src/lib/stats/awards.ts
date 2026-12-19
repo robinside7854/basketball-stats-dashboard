@@ -5,7 +5,7 @@
 //   · 분기 MVP 없음(운영진). 출석왕 = 출전일 순위, 개근상 = 그 분기 열린 날 전부 나온 사람 전원.
 //   · 누적이 같으면 하루 평균(누적 ÷ 출전일)이 높은 사람이 앞(2026-12-11 운영진 「공동은 최대한 없도록」).
 //     누적·평균이 모두 같을 때만 공동 순위. 한 상에 3위까지.
-//   · 출석왕은 기록상 안에 · 개근상은 우승 팀 아래(화면).
+//   · (2026-12-19 운영진) 출석왕 삭제 — 개근상이 있다. 개근상은 우승 팀 아래(화면).
 //   ⚠ 화면에서 상을 다시 고르지 말 것 — 여기 한 곳.
 import type { PlayerStat } from '@/types/league'
 
@@ -72,11 +72,6 @@ export function buildQuarterAwards(players: readonly PlayerStat[], totalRounds: 
   groups: AwardGroup[]
   perfect: AwardEntry[]
 } {
-  // 출석왕 — 나온 날이 같으면 공동(평균이 없다)
-  const attendance: Award = {
-    key: 'att', title: '출석왕', unit: '일', desc: `열린 날 ${totalRounds}일 중 나온 날`,
-    entries: topEntries(players, p => p.gp, p => totalRounds > 0 ? `출석 ${Math.round(p.gp / totalRounds * 100)}%` : null, 3, false),
-  }
   const perfect = totalRounds > 0
     ? players.filter(p => p.gp >= totalRounds)
       .sort((a, b) => a.name.localeCompare(b.name, 'ko'))
@@ -84,7 +79,7 @@ export function buildQuarterAwards(players: readonly PlayerStat[], totalRounds: 
     : []
   return {
     groups: [
-      { key: 'record', title: `${scope} 누적 기록`, awards: [...RECORD(scope).map(d => make(players, d)), attendance] },
+      { key: 'record', title: `${scope} 누적 기록`, awards: RECORD(scope).map(d => make(players, d)) },
       { key: 'shot', title: '구역별 최다 득점', awards: SHOT.map(d => make(players, d)) },
     ],
     perfect,

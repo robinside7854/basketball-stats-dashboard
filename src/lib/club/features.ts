@@ -15,7 +15,7 @@ export const FEATURE_LABELS: Record<FeatureKey, { label: string; desc: string }>
   monthly_roster: { label: '달별 정규 멤버', desc: '달마다 팀 소속 바꾸기' },
   ai: { label: 'AI 분석', desc: '회원용 분석 채팅(선수 공략·팀 약점)' },
   team_stats: { label: '팀 기록', desc: '스탯의 「팀」 탭 · 팀 순위 · 분기 우승' },
-  awards: { label: '어워즈', desc: '분기·시즌 시상(득점왕·출석왕 등)' },
+  awards: { label: '어워즈', desc: '분기·시즌 시상(득점왕·개근상 등)' },
 }
 
 
