@@ -236,25 +236,31 @@ export function RebSplit({ r }: { r: TotalLine }) {
 }
 
 /** 턴오버 종류 한 줄(2026-12-12 운영진) — 「턴오버」 값을 누르면 펼친다. 0개 종류는 숨기고, 종류 없이 기록된 것은 「종류 없음」 */
-const TOV_KIND_ROWS: [keyof TotalLine, string][] = [['tov_pass', '패스'], ['tov_catch', '캐치'], ['tov_dribble', '드리블'], ['tov_viol', '바이얼레이션'], ['tov_off', '공격자 파울']]
+const TOV_KIND_ROWS: [keyof TotalLine, string][] = [['tov_pass', '패스'], ['tov_catch', '캐치'], ['tov_dribble', '드리블'], ['tov_viol', '바이얼'], ['tov_off', '공격파울']]
 export function TovKinds({ r }: { r: TotalLine }) {
   const items: [string, number][] = []
   let known = 0
   for (const [k, label] of TOV_KIND_ROWS) { const v = Number(r[k] ?? 0); known += v; if (v > 0) items.push([label, v]) }
   const rest = (r.tov ?? 0) - known
-  if (rest > 0) items.push(['종류 없음', rest])
-  // 한 줄(2026-12-12 운영진) — 칩 테두리 없이 「턴오버 N · 패스 2 · 드리블 1」 글 한 줄
+  if (rest > 0) items.push(['미분류', rest])
+  // 한 줄 · 전체 안의 내역(2026-12-19 운영진 — 「턴오버 4 · 패스 3」이 나란한 항목처럼 읽히고 폰에서 두 줄로 꺾였다)
+  //   → 「턴오버 4 (패스 3 · 드리블 1)」: 전체는 굵게, 내역은 괄호 안 옅게 · 이름 줄임(바이얼레이션 → 바이얼, 공격자 파울 → 공격파울)
+  //   실측(12월 49건): 하루 한 선수 최대 3종류 → 폰 360 에서도 한 줄. 4~5종류(리더보드 누적)만 항목 경계에서 넘어간다
+  const list: [string, number][] = items.length === 0 ? [['미분류', 0]] : items
   return (
-    <span className="flex flex-wrap items-center gap-x-1 text-xs font-semibold leading-6">
-      <span className="whitespace-nowrap font-bold" style={{ color: 'var(--mm-ink)' }}>턴오버 {r.tov ?? 0}</span>
-      {items.length === 0
-        ? <span className="whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>· 종류 없음</span>
-        : items.map(([label, v]) => (
-          <span key={label} className="whitespace-nowrap tabular-nums"
-            style={{ color: label === '종류 없음' ? 'var(--mm-muted)' : 'var(--mm-ink-soft)' }}>
-            <span aria-hidden style={{ color: 'var(--mm-muted)' }}>· </span>{label} {v}
+    <span className="block text-xs font-semibold leading-6">
+      <span className="font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>턴오버 {r.tov ?? 0}</span>{' '}
+      <span className="tabular-nums" style={{ color: 'var(--mm-ink-soft)' }}>
+        {list.map(([label, v], i) => (
+          <span key={label} className="whitespace-nowrap" style={{ color: label === '미분류' ? 'var(--mm-muted)' : undefined }}>
+            {i === 0 && <span aria-hidden style={{ color: 'var(--mm-muted)' }}>(</span>}
+            {label}{items.length > 0 ? ` ${v}` : ''}
+            {i < list.length - 1
+              ? <span aria-hidden style={{ color: 'var(--mm-muted)' }}>&nbsp;·</span>
+              : <span aria-hidden style={{ color: 'var(--mm-muted)' }}>)</span>}
           </span>
-        ))}
+        )).flatMap((el, i) => i === 0 ? [el] : [' ', el])}
+      </span>
     </span>
   )
 }
