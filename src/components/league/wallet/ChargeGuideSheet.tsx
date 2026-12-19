@@ -3,6 +3,7 @@
 //   운영진이 따로 연락하던 번거로움을 없앤다).
 //   최소 입금액 · 계좌번호 복사 · 「본인 이름 입금 = 1분 안 자동 충전」을 한 창에.
 //   쓰는 곳: 홈 참가신청 「참」(비정규) · 월렛 「티켓 사기」(정규권·비정규).
+//   mode='charge'(2026-12-19 운영진): 프로필 지갑 카드 「충전」 — 모자란 것 없이 그냥 충전할 때. 제목 「충전」 · 맨 위 = 내 잔액.
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { track } from '@vercel/analytics'
@@ -22,8 +23,10 @@ export type ChargeGuide = {
 
 const won = (n: number) => `${n.toLocaleString()}원`
 
-export default function ChargeGuideSheet({ guide, onClose, walletHref, onOtherName }: {
+export default function ChargeGuideSheet({ guide, onClose, walletHref, onOtherName, mode = 'need' }: {
   guide: ChargeGuide | null
+  /** need = 포인트 부족(기본) · charge = 그냥 충전(프로필 지갑 카드) */
+  mode?: 'need' | 'charge'
   onClose: () => void
   /** 월렛 화면 주소 — 다른 이름으로 입금했을 때 충전 요청을 보내는 곳(월렛 안에서 열면 onOtherName) */
   walletHref?: string
@@ -40,17 +43,27 @@ export default function ChargeGuideSheet({ guide, onClose, walletHref, onOtherNa
     navigator.clipboard?.writeText(digits).then(() => toast.success('계좌번호 복사'), () => toast.error('복사하지 못했어요'))
   }
   return (
-    <Sheet open={!!g} onClose={onClose} title="포인트 부족" width="md">
+    <Sheet open={!!g} onClose={onClose} title={mode === 'charge' ? '충전' : '포인트 부족'} width="md">
       {g && (
         <div className="space-y-3 break-keep">
           <div className="px-4 py-4 text-center" style={{ background: 'var(--mm-yellow-soft)', border: '1px solid var(--mm-yellow-strong)', borderRadius: 'var(--mm-radius-card)' }}>
-            <div className="text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>최소 입금액</div>
-            <div className="text-3xl font-black tabular-nums mt-0.5 whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{won(need)}</div>
-            <div className="text-sm mt-1.5" style={{ color: 'var(--mm-ink-soft)' }}>
-              <span className="whitespace-nowrap">{g.purpose} {g.price.toLocaleString()}P</span>
-              {' · '}
-              <span className="whitespace-nowrap">내 잔액 {g.balance.toLocaleString()}P</span>
-            </div>
+            {mode === 'charge' ? (
+              <>
+                <div className="text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>내 잔액</div>
+                <div className="text-3xl font-black tabular-nums mt-0.5 whitespace-nowrap" style={{ color: g.balance < 0 ? 'var(--mm-live-bg)' : 'var(--mm-ink)' }}>{g.balance.toLocaleString()}P</div>
+                <div className="text-sm mt-1.5" style={{ color: 'var(--mm-ink-soft)' }}>아래 계좌로 입금하면 충전</div>
+              </>
+            ) : (
+              <>
+                <div className="text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>최소 입금액</div>
+                <div className="text-3xl font-black tabular-nums mt-0.5 whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{won(need)}</div>
+                <div className="text-sm mt-1.5" style={{ color: 'var(--mm-ink-soft)' }}>
+                  <span className="whitespace-nowrap">{g.purpose} {g.price.toLocaleString()}P</span>
+                  {' · '}
+                  <span className="whitespace-nowrap">내 잔액 {g.balance.toLocaleString()}P</span>
+                </div>
+              </>
+            )}
           </div>
 
           {g.bank && (
@@ -69,10 +82,10 @@ export default function ChargeGuideSheet({ guide, onClose, walletHref, onOtherNa
                 <li className="font-bold" style={{ color: 'var(--mm-live-bg)' }}>다른 이름 입금은 자동 충전 안 됨.</li>
               </>
             ) : <li>입금 후 월렛에서 충전 요청.</li>}
-            {bonusMin > 0 && bonusPct > 0 && need < bonusMin && (
+            {bonusMin > 0 && bonusPct > 0 && (mode === 'charge' || need < bonusMin) && (
               <li>{won(bonusMin)} 이상 입금 시 {bonusPct}% 보너스.</li>
             )}
-            <li>충전 뒤 다시 누르면 완료.</li>
+            {mode !== 'charge' && <li>충전 뒤 다시 누르면 완료.</li>}
           </ul>
 
           {onOtherName ? (

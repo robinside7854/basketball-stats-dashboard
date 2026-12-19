@@ -16,7 +16,8 @@ import { track } from '@vercel/analytics'
 import { usePathname } from 'next/navigation'
 import type { LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { ClipboardList, Sparkles, Wallet } from 'lucide-react'
+import { ChevronRight, ClipboardList, Sparkles, Wallet } from 'lucide-react'
+import ChargeGuideSheet, { type ChargeGuide } from '@/components/league/wallet/ChargeGuideSheet'
 import { useCurrentUser } from '@/contexts/LeagueAuthContext'
 import { useActiveDraft } from '@/lib/hooks/useActiveDraft'
 import { deriveLeagueBase } from '../_components/LeagueLayoutClient'
@@ -44,30 +45,58 @@ export default function MePageClient({ orgSlug, leagueId }: Props) {
   const clubFeatures = club.features
   const instagram = club.settings.instagram_url ?? null
 
-  // 미라클 월렛(2026-11-09) — 월렛을 켠 팀에서 로그인한 회원에게 잔액과 함께 바로가기를 보인다.
-  const [wallet, setWallet] = useState<{ name: string; balance: number | null } | null>(null)
+  // 미라클 월렛(2026-11-09) — 월렛을 켠 팀에서 로그인한 회원에게 잔액과 함께 보인다.
+  //   (2026-12-19 운영진) 바로가기 줄 전체를 지갑 카드 한 장으로 — 잔액 크게 · 「충전」 바로 · AI·드래프트·인스타는 카드 안 아랫줄.
+  type WalletInfo = {
+    name: string; balance: number | null; bank: string | null; auto_charge: boolean
+    bonus_min: number | null; bonus_pct: number; nonRegular: number; passMonth: string | null
+  }
+  const [wallet, setWallet] = useState<WalletInfo | null>(null)
+  const [chargeOpen, setChargeOpen] = useState(false)
   useEffect(() => {
     if (!user) return
     let alive = true
     fetch(`/api/leagues/${leagueId}/wallet`, { cache: 'no-store' })
       .then(r => (r.ok ? r.json() : null))
-      .then((j: { enabled: boolean; name?: string; me?: { balance: number } | null } | null) => {
-        if (alive) setWallet(j?.enabled ? { name: j.name ?? '월렛', balance: j.me?.balance ?? null } : null)
+      .then((j: {
+        enabled: boolean; name?: string; bank?: string | null; auto_charge?: boolean; months?: string[]
+        rules?: { bonus_min?: number | null; bonus_pct?: number } | null
+        me?: { balance: number; tickets?: { kind: string; month: string | null; status: string }[] } | null
+      } | null) => {
+        if (!alive) return
+        if (!j?.enabled) { setWallet(null); return }
+        const tickets = j.me?.tickets ?? []
+        const thisMonth = j.months?.[0] ?? null
+        const hasPass = !!thisMonth && tickets.some(t => t.kind === 'regular_pass' && t.month === thisMonth && (t.status === 'active' || t.status === 'used'))
+        setWallet({
+          name: j.name ?? '월렛', balance: j.me?.balance ?? null, bank: j.bank ?? null, auto_charge: !!j.auto_charge,
+          bonus_min: j.rules?.bonus_min ?? null, bonus_pct: j.rules?.bonus_pct ?? 0,
+          nonRegular: tickets.filter(t => t.kind === 'non_regular' && t.status === 'active').length,
+          passMonth: hasPass ? thisMonth : null,
+        })
       })
       .catch(() => {})
     return () => { alive = false }
   }, [leagueId, user])
 
-  // 바로가기(월렛·드래프트·인스타그램 — 어드민 가이드는 2026-12-05 삭제) — 아이콘 하나씩 한 줄(2026-12-03 운영진).
-  //   프로필 카드가 맨 위에 오도록 프로필 머리 오른쪽에 둔다.
+  // 지갑 카드 아랫줄 바로가기(AI 분석·드래프트·인스타그램 — 어드민 가이드는 2026-12-05 삭제)
   const items: MenuItem[] = [
-    ...(user && wallet ? [{ track: 'wallet', href: `${base}/wallet`, Icon: Wallet, label: wallet.name, right: wallet.balance != null ? `${wallet.balance.toLocaleString()}P` : undefined }] : []),
     // AI 분석(2026-12-05 운영진) — 「내 얘기」를 보러 오는 곳. 이 화면에선 폰 떠 있는 AI 단추를 숨긴다(겹침)
     ...(user && clubFeatures.ai ? [{ track: 'ai', href: `${base}/analysis`, Icon: Sparkles, label: 'AI 분석', short: 'AI 분석' }] : []),
     ...(showDraft && clubFeatures.draft ? [{ track: 'draft', href: `${base}/draft`, Icon: ClipboardList, label: '드래프트', short: '드래프트' }] : []),
     ...(instagram ? [{ track: 'instagram', href: instagram, Icon: InstaLucide, label: '인스타그램', short: '인스타', external: true }] : []),
   ]
-  const shortcuts = <ShortcutMenu items={items} />
+  const guide: ChargeGuide | null = wallet && chargeOpen ? {
+    purpose: '충전', price: 0, balance: wallet.balance ?? 0, bank: wallet.bank, auto_charge: wallet.auto_charge,
+    bonus_min: wallet.bonus_min, bonus_pct: wallet.bonus_pct,
+  } : null
+  const shortcuts = (
+    <>
+      <WalletCard wallet={user ? wallet : null} walletHref={`${base}/wallet`} items={items}
+        onCharge={() => { track('profile_click', { what: 'charge' }); setChargeOpen(true) }} />
+      <ChargeGuideSheet mode="charge" guide={guide} onClose={() => setChargeOpen(false)} walletHref={`${base}/wallet`} />
+    </>
+  )
   // PC 왼쪽 칸 아래에는 계정만 — 월렛·드래프트는 PC·폰 모두 제목 바로 아래(2026-11-09 운영진 — PC 에서도 안 보였다)
   const side = <AccountCard leagueId={leagueId} />
 
@@ -87,7 +116,7 @@ export default function MePageClient({ orgSlug, leagueId }: Props) {
       ) : (
         <>
           <LoginTeaser />
-          <div className="lg:max-w-[360px]" style={{ background: "var(--mm-panel)", border: "1px solid var(--mm-rule)", borderRadius: "var(--mm-radius-ctl)" }}>{shortcuts}</div>
+          {items.length > 0 && <div className="lg:max-w-[360px]" style={{ background: "var(--mm-panel)", border: "1px solid var(--mm-rule)", borderRadius: "var(--mm-radius-ctl)" }}>{shortcuts}</div>}
           {/* 비로그인: 앱 설치만 남는 계정 카드 */}
           <div className="lg:max-w-[360px]"><AccountCard leagueId={leagueId} /></div>
         </>
@@ -98,24 +127,62 @@ export default function MePageClient({ orgSlug, leagueId }: Props) {
 
 type MenuItem = { track: string; href: string; Icon: LucideIcon | ((p: { size?: number }) => React.ReactElement); label: string; external?: boolean; right?: string; short?: string }
 
-function ShortcutMenu({ items }: { items: MenuItem[] }) {
-  // 바로가기마다 아이콘 하나씩 한 줄(2026-12-03 운영진 — 메뉴 안에 숨기면 찾기 힘들다)
+const monthLabel = (m: string) => `${Number(m.slice(5, 7))}월`
+
+function WalletCard({ wallet, walletHref, items, onCharge }: {
+  wallet: { name: string; balance: number | null; nonRegular: number; passMonth: string | null } | null
+  walletHref: string
+  items: MenuItem[]
+  onCharge: () => void
+}) {
+  if (!wallet && items.length === 0) return null
+  const bal = wallet?.balance ?? null
   return (
-    <nav aria-label="바로가기" className="grid grid-flow-col auto-cols-fr gap-1 px-2 py-2" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
-      {items.map(it => (
-        <Link
-          key={it.href + it.label}
-          href={it.href}
-          title={it.label}
-          onClick={() => track('profile_click', { what: it.track })}
-          {...(it.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-          className="flex flex-col items-center justify-center gap-1 min-h-[56px] px-1 hover:bg-[color:var(--mm-panel-alt)]"
-          style={{ color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}
-        >
-          <it.Icon size={22} aria-hidden />
-          <span className="text-[12px] font-bold whitespace-nowrap tabular-nums">{it.right ?? it.short ?? it.label}</span>
-        </Link>
-      ))}
-    </nav>
+    <section aria-label={wallet ? wallet.name : '바로가기'} className="px-3 sm:px-4 py-3 space-y-2" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
+      {wallet && (
+        <div className="px-3 py-3" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }}>
+          <div className="flex items-end justify-between gap-3">
+            <Link href={walletHref} onClick={() => track('profile_click', { what: 'wallet' })} className="min-w-0 block">
+              <span className="flex items-center gap-1 text-sm font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>
+                <Wallet size={16} aria-hidden />{wallet.name}<ChevronRight size={16} aria-hidden />
+              </span>
+              <span className="block font-black text-[30px] leading-tight tabular-nums whitespace-nowrap" style={{ color: bal != null && bal < 0 ? 'var(--mm-live-bg)' : 'var(--mm-ink)' }}>
+                {bal != null ? `${bal.toLocaleString()}P` : '—'}
+              </span>
+            </Link>
+            {bal != null && (
+              <button type="button" onClick={onCharge} className="mm-press shrink-0 min-h-11 px-5 text-sm font-black"
+                style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}>
+                충전
+              </button>
+            )}
+          </div>
+          {(wallet.passMonth || wallet.nonRegular > 0) && (
+            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>
+              {wallet.passMonth && <span className="whitespace-nowrap">{monthLabel(wallet.passMonth)} 정규권</span>}
+              {wallet.nonRegular > 0 && <span className="whitespace-nowrap">비정규 티켓 {wallet.nonRegular}장</span>}
+            </div>
+          )}
+        </div>
+      )}
+      {items.length > 0 && (
+        <nav aria-label="바로가기" className="grid grid-flow-col auto-cols-fr gap-1">
+          {items.map(it => (
+            <Link
+              key={it.href + it.label}
+              href={it.href}
+              title={it.label}
+              onClick={() => track('profile_click', { what: it.track })}
+              {...(it.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              className="flex items-center justify-center gap-1.5 min-h-11 px-1 hover:bg-[color:var(--mm-panel-alt)]"
+              style={{ color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
+            >
+              <it.Icon size={18} aria-hidden />
+              <span className="text-sm font-bold whitespace-nowrap">{it.short ?? it.label}</span>
+            </Link>
+          ))}
+        </nav>
+      )}
+    </section>
   )
 }
