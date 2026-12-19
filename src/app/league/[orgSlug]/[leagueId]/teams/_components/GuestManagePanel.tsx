@@ -1,5 +1,5 @@
 'use client'
-// 게스트 관리(2026-12-19 운영진) — 명단 편집(?edit=1) 안, 운영진에게만.
+// 게스트 관리(2026-12-19 운영진) — 명단 탭 아래 「게스트 관리」 접힌 줄 안, 운영진에게만.
 //   이름 있는 게스트만 보인다(「…게스트」·「0131게스트A」 같은 기록용 이름은 뺀다).
 //   게스트마다 통산 기록(출전일 · 하루 평균 득점·리바·어시 · 야투율)과 「팀원 등록」 —
 //   누르면 한 번 더 묻고 is_guest 를 끈 뒤 지금·다음 분기에 비정규로 넣는다(기록은 그대로 이어진다).
@@ -76,11 +76,8 @@ export default function GuestManagePanel({ leagueId, guests, quarters, headers, 
   }
 
   return (
-    <section className="rounded-[var(--mm-radius-card)] border border-[var(--mm-rule)] bg-[var(--mm-panel)] p-3 sm:p-4 space-y-3 break-keep">
-      <div className="flex items-baseline justify-between gap-2 flex-wrap">
-        <h3 className="text-base font-black text-[var(--mm-ink)]">게스트 관리 <span className="text-sm font-bold text-[var(--mm-muted)] t-num">{guests.length}명</span></h3>
-        <span className="text-xs font-bold text-[var(--mm-muted)]">운영진만 · 통산 기록</span>
-      </div>
+    <div className="space-y-2 break-keep">
+      <p className="text-xs font-bold text-[var(--mm-muted)] whitespace-nowrap">이름 있는 게스트 · 통산 기록</p>
       {guests.length === 0 ? (
         <p className="text-sm text-[var(--mm-muted)]">이름 있는 게스트 없음</p>
       ) : (
@@ -132,6 +129,6 @@ export default function GuestManagePanel({ leagueId, guests, quarters, headers, 
           })}
         </ul>
       )}
-    </section>
+    </div>
   )
 }

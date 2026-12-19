@@ -7,8 +7,9 @@
 // 고친 달의 경기만 기록 화면 명단이 바뀐다. 순위·팀 이름·스탯은 계속 분기 단위.
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { Loader2, RotateCcw, GripVertical, Crown } from 'lucide-react'
-import SectionCard from '@/components/league/ui/SectionCard'
+import { Loader2, RotateCcw, GripVertical, Crown, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
+import { SegBoard } from '@/components/league/ui/SegBoard'
+import RosterFoldRow from './RosterFoldRow'
 import { UNIFORMS, UNIFORM_LABEL, type Uniform } from '@/lib/league/uniformPhoto'
 import { monthsBetween, monthLabel, monthOf } from '@/lib/league/monthlyRoster'
 import type { Quarter } from '@/types/league'
@@ -35,8 +36,17 @@ function todayKst(): string {
   return new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
 }
 
-export default function MonthlyRosterPanel({ leagueId, quarters, teams, teamOverrides, headers, onChanged, leaders, onToggleLeader }: {
+/** 다음 달(YYYY-MM-01) */
+function nextMonthOf(m: string): string {
+  const y = Number(m.slice(0, 4)), mm = Number(m.slice(5, 7))
+  return mm === 12 ? `${y + 1}-01-01` : `${y}-${String(mm + 1).padStart(2, '0')}-01`
+}
+
+export default function MonthlyRosterPanel({ leagueId, quarters, teams, teamOverrides, headers, onChanged, leaders, onToggleLeader, open, onToggle }: {
   onChanged?: () => void
+  /** 접힌 줄(2026-12-19) — 접혀 있어도 이번 달 요약을 위해 그 달 명단은 읽는다 */
+  open: boolean
+  onToggle: () => void
   /** 분기 → 팀 → 팀장 선수 id. 팀장은 분기 단위다(league_quarter_leaders) */
   leaders: Record<string, Record<string, string | null>>
   onToggleLeader: (quarterId: string, teamId: string, playerId: string) => void
@@ -72,6 +82,10 @@ export default function MonthlyRosterPanel({ leagueId, quarters, teams, teamOver
   const [savingId, setSavingId] = useState<string | null>(null)
   const [dragId, setDragId] = useState<string | null>(null)
   const [overCol, setOverCol] = useState<string | null>(null)
+  // 이름을 눌러 옮기기(폰도 됨, 2026-12-19) · 폰에서 펼친 팀 칸 · 지난 달 넘기기
+  const [moveFor, setMoveFor] = useState<string | null>(null)
+  const [openCols, setOpenCols] = useState<Set<string>>(new Set())
+  const [showPast, setShowPast] = useState(false)
 
   const qId = monthQuarter.get(month)?.id ?? ''
   const key = `${qId}|${month}`
@@ -181,41 +195,56 @@ export default function MonthlyRosterPanel({ leagueId, quarters, teams, teamOver
 
   if (months.length === 0) return null
 
+  // 달 고르기(2026-12-19 운영진 「월이 많아진다」) — 손댈 일이 있는 이번 달 · 다음 달만 판으로, 지난 달은 넘기기로.
+  const nextMonth = nextMonthOf(todayMonth)
+  const nearMonths = [todayMonth, nextMonth].filter(m => months.includes(m))
+  const pastMonths = months.filter(m => m < todayMonth)
+  const pastIdx = pastMonths.indexOf(month)
+  const isQuarterFirst = (m: string) => ['01', '04', '07', '10'].includes(m.slice(5, 7))
+  const uniCount = columnTeams.filter(t => uniforms[t.id]).length
+  const regularCount = rows.filter(r => regularTeamOf(r)).length
+  const summary = loading
+    ? monthLabel(month, refYear)
+    : `${monthLabel(month, refYear)} · 정규 ${regularCount}명 · 유니폼 ${uniCount}/${columnTeams.length}${changedCount > 0 ? ` · 바꾼 사람 ${changedCount}` : ''}`
+  const colName = (key: string) => (key === NONE ? '정규 아님' : teamName(key))
+  const pick = (m: string) => { setMonth(m); setMoveFor(null) }
+
   const renderChip = (r: Row) => {
     const qTeam = quarterRegularTeamOf(r)
+    const tid = regularTeamOf(r)
+    const isLeader = !!(tid && qId && leaders[qId]?.[tid] === r.id)
     return (
       <li
         key={r.id}
         draggable={savingId !== r.id}
         onDragStart={e => { e.dataTransfer.setData('text/plain', r.id); e.dataTransfer.effectAllowed = 'move'; setDragId(r.id) }}
         onDragEnd={() => { setDragId(null); setOverCol(null) }}
-        title={r.month_override ? `분기 기본: ${qTeam ? teamName(qTeam) : '정규 아님'}` : '끌어서 다른 칸에 놓으면 이 달만 옮겨져요'}
-        className={`group flex items-center gap-1 pl-1.5 pr-1 min-h-9 rounded-md border bg-[var(--mm-panel)] cursor-grab active:cursor-grabbing select-none transition-colors duration-200 ${
-          r.month_override ? 'border-[var(--mm-yellow)]' : 'border-[var(--mm-rule)] hover:border-[var(--mm-ink-soft)]'
+        className={`group flex items-center pr-1 min-h-11 rounded-md border bg-[var(--mm-panel)] select-none transition-colors duration-200 ${
+          moveFor === r.id ? 'border-[var(--mm-ink)]' : r.month_override ? 'border-[var(--mm-yellow)]' : 'border-[var(--mm-rule)] hover:border-[var(--mm-ink-soft)]'
         } ${dragId === r.id ? 'opacity-40' : ''}`}
       >
-        <GripVertical size={14} className="text-[var(--mm-muted)] shrink-0" aria-hidden />
-        <span className="text-sm font-bold text-[var(--mm-ink)] whitespace-nowrap">{r.name}</span>
-        {/* 왕관 = 팀장에게만 보인다. 다른 선수는 마우스를 올렸을 때만 흐린 왕관이 나와 눌러서 팀장으로 정한다 */}
-        {(() => {
-          const tid = regularTeamOf(r)
-          if (!tid || !qId) return null
-          const isLeader = leaders[qId]?.[tid] === r.id
-          return (
-            <button
-              type="button"
-              draggable={false}
-              onClick={() => onToggleLeader(qId, tid, r.id)}
-              aria-label={isLeader ? `${r.name} 팀장 해제` : `${r.name} 팀장으로 지정`}
-              title={isLeader ? '팀장 해제' : '팀장으로 지정'}
-              className={`w-7 h-7 inline-flex items-center justify-center rounded-[var(--mm-radius-ctl)] cursor-pointer transition-opacity duration-200 hover:bg-[var(--mm-panel-alt)] ${
-                isLeader ? 'text-[var(--mm-ink)]' : 'text-[var(--mm-muted)] opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
-              }`}
-            >
-              <Crown size={14} />
-            </button>
-          )
-        })()}
+        <button type="button" draggable={false} onClick={() => setMoveFor(v => (v === r.id ? null : r.id))}
+          aria-expanded={moveFor === r.id}
+          title={r.month_override ? `분기 기본: ${qTeam ? teamName(qTeam) : '정규 아님'}` : '누르면 옮길 곳 고르기 · PC 는 끌어 놓기도 됨'}
+          className="inline-flex items-center gap-1 pl-1.5 pr-1 min-h-11 cursor-pointer lg:cursor-grab">
+          <GripVertical size={14} className="hidden lg:block text-[var(--mm-muted)] shrink-0" aria-hidden />
+          <span className="text-sm font-bold text-[var(--mm-ink)] whitespace-nowrap">{r.name}</span>
+        </button>
+        {/* 왕관 = 팀장에게만 보인다. 다른 선수는 마우스를 올렸을 때만 흐린 왕관 */}
+        {tid && qId && (
+          <button
+            type="button"
+            draggable={false}
+            onClick={() => onToggleLeader(qId, tid, r.id)}
+            aria-label={isLeader ? `${r.name} 팀장 해제` : `${r.name} 팀장으로 지정`}
+            title={isLeader ? '팀장 해제' : '팀장으로 지정'}
+            className={`w-7 h-7 inline-flex items-center justify-center rounded-[var(--mm-radius-ctl)] cursor-pointer transition-opacity duration-200 hover:bg-[var(--mm-panel-alt)] ${
+              isLeader ? 'text-[var(--mm-ink)]' : 'hidden lg:inline-flex text-[var(--mm-muted)] opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
+            }`}
+          >
+            <Crown size={14} />
+          </button>
+        )}
         {savingId === r.id && <Loader2 size={12} className="animate-spin text-[var(--mm-muted)]" />}
         {r.month_override && savingId !== r.id && (
           <button
@@ -232,100 +261,143 @@ export default function MonthlyRosterPanel({ leagueId, quarters, teams, teamOver
     )
   }
 
+  // 옮길 곳 — 그 이름이 든 칸 아래에 한 줄
+  const movePicker = (colKey: string, players: Row[]) => {
+    const r = moveFor ? players.find(x => x.id === moveFor) : null
+    if (!r) return null
+    const targets = columns.map(c => c.key).filter(k => k !== colKey)
+    return (
+      <div className="mt-2 space-y-1.5">
+        <p className="text-xs font-bold text-[var(--mm-ink-soft)] whitespace-nowrap">{r.name} → 옮길 곳</p>
+        <div className="mm-seg mm-seg-full gap-1.5">
+          {targets.map(k => (
+            <button key={k} type="button" onClick={() => { setMoveFor(null); void moveTo(r.id, k) }}
+              className="mm-press min-h-11 px-2 text-sm font-bold whitespace-nowrap rounded-[var(--mm-radius-ctl)] border border-[var(--mm-ink)] bg-[var(--mm-panel)] text-[var(--mm-ink)] cursor-pointer">
+              {colName(k)}
+            </button>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <SectionCard variant="standalone" pad="base" className="space-y-3">
-      <div>
-        <h3 className="font-black text-[20px] text-[var(--mm-ink)] tracking-tight">달별 정규 멤버</h3>
-        <p className="text-sm text-[var(--mm-muted)] mt-1">
-          달을 고르고 선수 이름을 끌어 다른 팀 칸에 놓으면 그 달만 옮겨져요. 노란 테두리가 이 달만 바꾼 사람이고, ↺ 를 누르면 분기 소속으로 돌아가요. 이름에 마우스를 올려 왕관을 누르면 팀장이 돼요.
-        </p>
-        <p className="lg:hidden text-sm font-bold text-[var(--mm-ink-soft)] mt-1">끌어 옮기기는 PC 전용.</p>
-      </div>
+    <RosterFoldRow title="달별 정규 멤버" sub={summary} open={open} onToggle={onToggle}>
+      <div className="space-y-3">
+        <div className="space-y-2">
+          {nearMonths.length > 0 && (
+            <SegBoard
+              full
+              ariaLabel="달 고르기"
+              value={nearMonths.includes(month) && !(showPast && pastIdx >= 0) ? month : null}
+              onChange={m => { setShowPast(false); pick(m) }}
+              items={nearMonths.map(m => ({ key: m, label: `${monthLabel(m, refYear)} · ${m === todayMonth ? '이번 달' : '다음 달'}` }))}
+            />
+          )}
+          {pastMonths.length > 0 && (showPast ? (
+            <div className="flex items-center gap-2">
+              <button type="button" aria-label="이전 달" disabled={pastIdx <= 0}
+                onClick={() => pick(pastMonths[pastIdx - 1])}
+                className="mm-press w-11 h-11 inline-flex items-center justify-center rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel)] text-[var(--mm-ink)] disabled:opacity-40 cursor-pointer">
+                <ChevronLeft size={18} />
+              </button>
+              <span className="flex-1 text-center text-sm font-black text-[var(--mm-ink)] whitespace-nowrap t-num">
+                {pastIdx >= 0 ? monthLabel(month, refYear) : '지난 달'}
+              </span>
+              <button type="button" aria-label="다음 달" disabled={pastIdx < 0 || pastIdx >= pastMonths.length - 1}
+                onClick={() => pick(pastMonths[pastIdx + 1])}
+                className="mm-press w-11 h-11 inline-flex items-center justify-center rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel)] text-[var(--mm-ink)] disabled:opacity-40 cursor-pointer">
+                <ChevronRight size={18} />
+              </button>
+              <button type="button" onClick={() => { setShowPast(false); pick(todayMonth) }}
+                className="min-h-11 px-2 text-xs font-bold underline underline-offset-2 text-[var(--mm-ink-soft)] whitespace-nowrap cursor-pointer">
+                닫기
+              </button>
+            </div>
+          ) : (
+            <button type="button" onClick={() => { setShowPast(true); pick(pastMonths[pastMonths.length - 1]) }}
+              className="min-h-11 text-xs font-bold underline underline-offset-2 text-[var(--mm-ink-soft)] whitespace-nowrap cursor-pointer">
+              지난 달 보기
+            </button>
+          ))}
+        </div>
 
-      <div className="flex flex-wrap gap-2">
-        {months.map(m => (
-          <button
-            key={m}
-            type="button"
-            onClick={() => setMonth(m)}
-            aria-pressed={m === month}
-            className={`mm-press min-h-11 px-3.5 rounded-[var(--mm-radius-ctl)] text-sm font-black border cursor-pointer transition-colors duration-200 ${
-              m === month
-                ? 'bg-[var(--mm-ink)] text-[var(--mm-panel)] border-[var(--mm-ink)]'
-                : 'border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)]'
-            }`}
-          >
-            {monthLabel(m, refYear)}
-          </button>
-        ))}
-      </div>
-
-      {loading ? (
-        <div className="py-6 flex justify-center"><Loader2 className="animate-spin text-[var(--mm-muted)]" /></div>
-      ) : (
-        <>
-          <p className="text-sm font-bold text-[var(--mm-ink-soft)]">
-            {monthLabel(month, refYear)} · {changedCount > 0 ? `분기와 다른 사람 ${changedCount}명` : '분기 소속 그대로'}
-          </p>
-          {/* PC 작업 화면(운영진) — lg 부터 칸을 나란히. 그 아래는 칸을 위아래로 쌓아 깨지지 않게만 둔다 */}
-          <div
-            className="grid gap-3 sm:grid-cols-2 lg:[grid-template-columns:var(--mrp-cols)]"
-            style={{ ['--mrp-cols' as string]: `repeat(${columns.length}, minmax(0, 1fr))` }}
-          >
-            {columns.map(c => {
-              const isNone = c.key === NONE
-              return (
-                <div
-                  key={c.key}
-                  onDragOver={e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (overCol !== c.key) setOverCol(c.key) }}
-                  onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOverCol(null) }}
-                  onDrop={e => {
-                    e.preventDefault()
-                    const id = e.dataTransfer.getData('text/plain')
-                    setOverCol(null); setDragId(null)
-                    if (id) moveTo(id, c.key)
-                  }}
-                  className={`min-w-0 rounded-md border-2 px-2.5 py-2 min-h-40 transition-colors duration-200 ${
-                    overCol === c.key
-                      ? 'border-[var(--mm-ink)] bg-[var(--mm-panel-alt)]'
-                      : isNone ? 'border-dashed border-[var(--mm-rule)]' : 'border-[var(--mm-rule)]'
-                  }`}
-                >
-                  <p className="flex items-center gap-2 font-black text-[var(--mm-ink)] pb-2">
-                    {isNone ? '정규 아님' : teamName(c.key)}
-                    <span className="text-sm font-bold text-[var(--mm-muted)]">{c.players.length}명</span>
-                  </p>
-                  {/* 이 달 유니폼 색 — 고르면 그 팀 선수 프로필 사진이 그 색으로(정규 아님 칸 = 회색 고정) */}
-                  {!isNone && uniKey === month && (
-                    <div role="group" aria-label={`${teamName(c.key)} ${monthLabel(month, refYear)} 유니폼 색`} className="flex flex-wrap items-center gap-1 pb-2">
-                      <span className="text-xs font-bold text-[var(--mm-muted)] mr-0.5">유니폼</span>
-                      <span className="mm-seg gap-1">
-                      {UNIFORMS.map(u => {
-                        const on = (uniforms[c.key] ?? null) === u
-                        return (
-                          <button key={u} type="button" aria-pressed={on} onClick={() => pickUniform(c.key, u)}
-                            className={`mm-press inline-flex items-center gap-1 h-8 px-2 rounded-[var(--mm-radius-ctl)] border text-xs font-bold cursor-pointer transition-colors duration-200 ${
-                              on ? 'border-[var(--mm-ink)] text-[var(--mm-ink)] bg-[var(--mm-panel-alt)]' : 'border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)]'
-                            }`}>
-                            <span aria-hidden className="w-3 h-3 rounded-full shrink-0"
-                              style={{ background: u === 'yellow' ? '#F2B705' : u === 'white' ? '#ffffff' : '#1a1a1a', boxShadow: 'inset 0 0 0 1.5px var(--mm-ink-soft)' }} />
-                            {UNIFORM_LABEL[u]}
-                          </button>
-                        )
-                      })}
-                      </span>
-                      {!uniforms[c.key] && <span className="text-[12px] text-[var(--mm-muted)]">안 고르면 노랑</span>}
+        {loading ? (
+          <div className="py-6 flex justify-center"><Loader2 className="animate-spin text-[var(--mm-muted)]" /></div>
+        ) : (
+          <>
+            <p className="text-xs font-bold text-[var(--mm-ink-soft)] whitespace-nowrap">
+              {month > todayMonth && isQuarterFirst(month) ? '분기 첫 달 · 드래프트 반영으로 정해짐' : '이름 누르면 옮기기 · 노란 테 = 이 달만'}
+            </p>
+            {/* PC(lg↑) = 칸을 나란히 + 끌어 놓기 · 그 아래 = 팀마다 한 줄, 누르면 이름이 펼쳐짐 */}
+            <div
+              className="grid gap-2 lg:gap-3 lg:[grid-template-columns:var(--mrp-cols)]"
+              style={{ ['--mrp-cols' as string]: `repeat(${columns.length}, minmax(0, 1fr))` }}
+            >
+              {columns.map(c => {
+                const isNone = c.key === NONE
+                const colOpen = openCols.has(c.key) || c.players.some(p => p.id === moveFor)
+                const changed = c.players.filter(p => p.month_override).length
+                return (
+                  <div
+                    key={c.key}
+                    onDragOver={e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (overCol !== c.key) setOverCol(c.key) }}
+                    onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOverCol(null) }}
+                    onDrop={e => {
+                      e.preventDefault()
+                      const id = e.dataTransfer.getData('text/plain')
+                      setOverCol(null); setDragId(null)
+                      if (id) moveTo(id, c.key)
+                    }}
+                    className={`min-w-0 rounded-md border-2 px-2.5 py-1 lg:py-2 lg:min-h-40 transition-colors duration-200 ${
+                      overCol === c.key
+                        ? 'border-[var(--mm-ink)] bg-[var(--mm-panel-alt)]'
+                        : isNone ? 'border-dashed border-[var(--mm-rule)]' : 'border-[var(--mm-rule)]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1">
+                      <button type="button" aria-expanded={colOpen}
+                        onClick={() => setOpenCols(prev => { const n = new Set(prev); if (n.has(c.key)) n.delete(c.key); else n.add(c.key); return n })}
+                        className="min-w-0 flex-1 flex items-center gap-2 min-h-11 text-left cursor-pointer lg:cursor-default lg:pointer-events-none">
+                        <span className="font-black text-[var(--mm-ink)] whitespace-nowrap">{colName(c.key)}</span>
+                        <span className="text-sm font-bold text-[var(--mm-muted)] whitespace-nowrap t-num">{c.players.length}명</span>
+                        {changed > 0 && <span className="text-xs font-bold text-[var(--mm-ink-soft)] whitespace-nowrap t-num">바꾼 {changed}</span>}
+                        <ChevronDown size={16} aria-hidden className={`lg:hidden ml-auto shrink-0 text-[var(--mm-ink-soft)] transition-transform duration-200 ${colOpen ? 'rotate-180' : ''}`} />
+                      </button>
+                      {/* 이 달 유니폼 색 — 동그라미 셋(정규 아님 칸 = 회색 고정) */}
+                      {!isNone && uniKey === month && (
+                        <div role="group" aria-label={`${colName(c.key)} ${monthLabel(month, refYear)} 유니폼 색`} className="shrink-0 flex items-center">
+                          {UNIFORMS.map(u => {
+                            const on = (uniforms[c.key] ?? null) === u
+                            return (
+                              <button key={u} type="button" aria-pressed={on} onClick={() => pickUniform(c.key, u)}
+                                aria-label={`유니폼 ${UNIFORM_LABEL[u]}`} title={`유니폼 ${UNIFORM_LABEL[u]}${on ? ' (다시 누르면 해제)' : ''}`}
+                                className="w-9 h-11 inline-flex items-center justify-center cursor-pointer">
+                                <span aria-hidden className="w-5 h-5 rounded-full"
+                                  style={{
+                                    background: u === 'yellow' ? '#F2B705' : u === 'white' ? '#ffffff' : '#1a1a1a',
+                                    boxShadow: on ? '0 0 0 2px var(--mm-panel), 0 0 0 4px var(--mm-ink)' : 'inset 0 0 0 1.5px var(--mm-ink-soft)',
+                                    opacity: on || !uniforms[c.key] ? 1 : 0.45,
+                                  }} />
+                              </button>
+                            )
+                          })}
+                        </div>
+                      )}
                     </div>
-                  )}
-                  {c.players.length === 0
-                    ? <p className="text-sm text-[var(--mm-muted)] py-2">여기로 끌어 놓으세요</p>
-                    : <ul className="flex flex-wrap gap-1.5">{c.players.map(renderChip)}</ul>}
-                </div>
-              )
-            })}
-          </div>
-        </>
-      )}
-    </SectionCard>
+                    <div className={`${colOpen ? '' : 'hidden'} lg:block pb-1.5`}>
+                      {c.players.length === 0
+                        ? <p className="text-sm text-[var(--mm-muted)] py-2">비어 있음</p>
+                        : <ul className="flex flex-wrap gap-1.5">{c.players.map(renderChip)}</ul>}
+                      {movePicker(c.key, c.players)}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </>
+        )}
+      </div>
+    </RosterFoldRow>
   )
 }

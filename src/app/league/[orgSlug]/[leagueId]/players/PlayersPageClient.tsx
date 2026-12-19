@@ -10,11 +10,10 @@ import { parseRosterPaste } from '@/lib/club/rosterPaste'
 import { teamChipName } from '@/lib/league/teamShortName'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
-import { BadgeCheck, Check, ChevronDown, Download, Loader2, SlidersHorizontal, Pencil, Plus, Search, Upload, UserX, Users } from 'lucide-react'
+import { BadgeCheck, Check, ChevronDown, Download, Loader2, SlidersHorizontal, Plus, Search, Upload, UserX, Users } from 'lucide-react'
 import SlideMark from '@/components/league/ui/SlideMark'
 import Fold from '@/components/league/ui/Fold'
 import dynamic from 'next/dynamic'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { track } from '@vercel/analytics'
 import { Chip, EmptyState, SectionCard, Sheet } from '@/components/league/ui'
@@ -56,7 +55,7 @@ function useIsPhone() {
   return phone
 }
 
-// 명단 편집(선수 정보·키·+1·가입률·달별 정규·분기 관리) — 2026-11-14 운영진: 팀 탭에서 「명단」 탭 「편집」으로 옮김. ?edit=1 일 때만 받는다.
+// 명단 아래 운영진 칸(달별 정규 멤버 · 게스트 관리) — 2026-12-19 운영진: 「편집」 단추를 없애고 운영진에게 접힌 줄로 늘 보인다(옛 ?edit=1 은 무시).
 const RosterEditor = dynamic(() => import('../teams/_components/RosterEditor'), { ssr: false })
 
 export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
@@ -75,11 +74,9 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
   const [addOpen, setAddOpen] = useState(false)
   // 등록하면 명단 편집(게스트 이름 칸)도 다시 읽게 한다
   const [rosterKey, setRosterKey] = useState(0)
-  const searchParams = useSearchParams()
-  const router = useRouter()
-  const pathname = usePathname()
-  const editing = isEditMode && searchParams.get('edit') === '1'
-  const { selectedQuarterId: editQId, quarters: editQuarters, reloadQuarters } = useLeagueQuarter()
+  // 운영진이면 늘 편집 가능 — 선수 카드의 고치기·삭제, 아래 접힌 칸(2026-12-19 운영진 「편집 단추 불필요」)
+  const editing = isEditMode
+  const { selectedQuarterId: editQId, quarters: editQuarters } = useLeagueQuarter()
   const [editTeams, setEditTeams] = useState<React.ComponentProps<typeof RosterEditor>['teams']>([])
   useEffect(() => {
     if (!editing || !editQId) return
@@ -88,13 +85,6 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
     fetch(url).then(r => (r.ok ? r.json() : null)).then(ts => { if (!cancelled && Array.isArray(ts)) setEditTeams(ts) }).catch(() => null)
     return () => { cancelled = true }
   }, [leagueId, editQId, editing])
-  function toggleEditing() {
-    track('roster_click', { what: editing ? 'edit_close' : 'edit' })
-    const qs = new URLSearchParams(searchParams.toString())
-    if (editing) { qs.delete('edit'); void reloadQuarters(); refetchRef.current?.() } else qs.set('edit', '1')
-    const q = qs.toString()
-    router.replace(q ? `${pathname}?${q}` : pathname, { scroll: false })
-  }
   const refetchRef = useRef<(() => void) | null>(null)
 
   // 분기는 고르지 않는다(2026-12-08 운영진) — 늘 서버가 고른 지금 분기 기준.
@@ -118,7 +108,7 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
     load().then(d => { setData(d); setError(false) }).catch(() => {})
   }, [load])
   useEffect(() => { refetchRef.current = refetch }, [refetch])
-  // 편집 중(?edit=1)이면 위 명단 카드를 눌러 연 선수 카드에서 고치고 지운다 — 아래 「선수 정보 고치기」 목록과 명단이 두 벌이던 것을 합쳤다(2026-12-08 운영진)
+  // 운영진은 위 명단 카드를 눌러 연 선수 카드에서 고치고 지운다(삭제는 한 번 더 묻는다) — 아래 「선수 정보 고치기」 목록과 명단이 두 벌이던 것을 합쳤다(2026-12-08 운영진)
   const editHooks = editing ? { onSaved: refetch, onDeleted: refetch } : {}
 
   // 기본 기간 = 이번 분기. 분기에 열린 날이 아직 0일이면(분기 첫 주 전) 전체로 시작한다.
@@ -159,22 +149,8 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
               <p className="text-sm mt-1 tabular-nums" style={{ color: 'var(--mm-muted)' }}>
                 {data ? <>선수 {total}명{isEditMode && <> · 가입 {members}명</>}</> : ' '}
               </p>
-              {editing && <p className="text-sm mt-0.5 font-bold break-keep" style={{ color: 'var(--mm-ink-soft)' }}>선수를 누르면 고치기·삭제.</p>}
             </div>
             <div className="flex items-center gap-2 flex-wrap">
-              {isEditMode && (
-                <button
-                  type="button"
-                  onClick={toggleEditing}
-                  aria-pressed={editing}
-                  className="inline-flex items-center gap-1 px-3 min-h-11 text-sm font-black whitespace-nowrap cursor-pointer"
-                  style={editing
-                    ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-chip)' }
-                    : { background: 'var(--mm-panel)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}
-                >
-                  <Pencil size={15} aria-hidden /><span className="hidden sm:inline">{editing ? '편집 닫기' : '편집'}</span><span className="sm:hidden">{editing ? '닫기' : '편집'}</span>
-                </button>
-              )}
               {isEditMode && (
                 <button
                   type="button"

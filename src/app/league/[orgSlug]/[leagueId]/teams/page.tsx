@@ -31,7 +31,7 @@ function LeagueTeamsPageInner() {
   const router = useRouter()
   // 명단 편집은 2026-11-14 운영진 지시로 「명단」 탭(/players?edit=1)으로 옮겼다 — 옛 주소는 그리로 보낸다
   useEffect(() => {
-    if (searchParams.get('edit') === '1') router.replace(`/league/${orgSlug}/${leagueId}/players?edit=1`)
+    if (searchParams.get('edit') === '1') router.replace(`/league/${orgSlug}/${leagueId}/players`)
   }, [searchParams, router, orgSlug, leagueId])
   // 동호회 기능 스위치(2026-12-15) — 팀 기록을 끈 동호회는 리더보드로(서버 데이터는 공개라 화면만 보냄)
   const teamStatsOn = useClub().features.team_stats

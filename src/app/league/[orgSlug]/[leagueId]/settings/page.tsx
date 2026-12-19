@@ -366,7 +366,7 @@ export default function LeagueSettingsPage() {
           같은 곳으로 가는 입구가 다른 화면에도 있다(명단 탭 편집 · 「나」 월렛 · 드래프트 탭).
           아래 「기본·회원·일정·영상·분기」 바로가기 칩은 없앴다 — 화면이 짧아져 내리면 보인다. */}
       <nav aria-label="운영 바로가기" className="grid grid-cols-3 gap-2">
-        <Link onClick={() => track('settings_click', { what: 'go_roster' })} href={`/league/${orgSlug}/${leagueId}/players?edit=1`} className="mm-press relative flex flex-col items-center justify-center gap-1 min-h-16 px-1 text-xs font-bold text-center border rounded-[var(--mm-radius-ctl)]" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderColor: 'var(--mm-black)' }}>
+        <Link onClick={() => track('settings_click', { what: 'go_roster' })} href={`/league/${orgSlug}/${leagueId}/players`} className="mm-press relative flex flex-col items-center justify-center gap-1 min-h-16 px-1 text-xs font-bold text-center border rounded-[var(--mm-radius-ctl)]" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderColor: 'var(--mm-black)' }}>
           <Users size={18} aria-hidden />명단
         </Link>
         {clubFeatures.wallet && (
