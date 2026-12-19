@@ -21,6 +21,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronDown, ChevronUp, Clapperboard, Play } from 'lucide-react'
 import HighlightsPlayer, { type HighlightsPlayerHandle } from '@/components/highlights/HighlightsPlayer'
+import { useShortformMarks } from '@/components/highlights/ShortformMarkButton'
 import SegmentedTabs from '@/components/league/ui/SegmentedTabs'
 import { useCurrentUser } from '@/contexts/LeagueAuthContext'
 import type { HighlightClip } from '@/lib/highlights/types'
@@ -58,6 +59,8 @@ export default function DayHighlightsLauncher({
   // 재생기를 새로 띄우는 열쇠 — 범위를 바꾸거나 전체화면을 닫으면 처음 클립에 멈춘 새 재생기로 갈아 끼운다
   const [playerKey, setPlayerKey] = useState(0)
   const playerRef = useRef<HighlightsPlayerHandle | null>(null)
+  // 운영진 「숏폼에 담기」 ★ — 박스스코어 하이라이트 전체화면에도(2026-12-19 운영진)
+  const shortform = useShortformMarks()
 
   // 슬롯 id → 슬롯 번호 · 슬롯 id → 그 슬롯이 속한 경기(롤업)
   const { slotNumOf, gameOf } = useMemo(() => {
@@ -239,6 +242,7 @@ export default function DayHighlightsLauncher({
           onIndexChange={setIdx}
           onImmersiveChange={onImmersiveChange}
           immersiveOnly
+          shortform={shortform}
         />,
         document.body,
       )}

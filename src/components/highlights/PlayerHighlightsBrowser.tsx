@@ -24,6 +24,7 @@ import { availabilityCounts, availabilityCountsBy, gameQuarterLabel } from '@/li
 import { shortenUrl } from '@/lib/shortUrl'
 import ClipShareButton from './ClipShareButton'
 import CollectionShareButton from './CollectionShareButton'
+import ShortformMarkButton, { useShortformMarks } from './ShortformMarkButton'
 import { SHARE_CLIP_PARAM, sharedCategoryFor, collectionTitle } from './clipShare'
 import { DateOrderToggle, orderClipsByDate, orderParam, spansDays, useStoredOrder, type DateOrder } from './dateOrder'
 import { FEED_LIST_COL, FEED_LIST_SCROLL, FEED_PLAYER_COL, replaceFeedUrl, scrollToPlayer, type HighlightsFeedOptions } from './feed'
@@ -179,6 +180,8 @@ export default function PlayerHighlightsBrowser({
   // 피드 전용 「전체화면 연속 재생」 — 열려 있는 동안 고정(sticky) 칸의 z-index 를 올려
   // 무대(fixed)가 하단 탭바·상단 바 위로 올라오게 한다 (z-[5] 칸이 쌓임 맥락을 만든다)
   const playerHandleRef = useRef<HighlightsPlayerHandle | null>(null)
+  // 운영진 「숏폼에 담기」 — 재생기 아래 단추·전체화면 ★ 가 같은 목록(2026-12-19 운영진: 선수·내 클립 화면에도)
+  const shortform = useShortformMarks()
   const [immersiveOpen, setImmersiveOpen] = useState(false)
 
   // 공유 링크 — 현재 필터/클립 상태 URL 을 shortener 로 축약해 클립보드에 복사
@@ -427,6 +430,7 @@ export default function PlayerHighlightsBrowser({
             onIndexChange={onSelectIdx}
             onImmersiveChange={feed ? setImmersiveOpen : undefined}
             autoStart={!!feed && init.autoStart}
+            shortform={feed ? shortform : null}
           />
           {pinsEnabled && leagueId && filteredClips[currentIdx] && (
             <PinBestShotToolbar
@@ -447,6 +451,7 @@ export default function PlayerHighlightsBrowser({
                 count={filteredClips.length}
                 source="highlights_player"
               />
+              <ShortformMarkButton clip={filteredClips[currentIdx]} marks={shortform} />
             </div>
           )}
         </div>
