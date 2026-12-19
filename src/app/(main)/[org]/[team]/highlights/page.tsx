@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation'
 import { Film, PlayCircle, ChevronRight, Clock, VideoOff } from 'lucide-react'
 import { createClient } from '@/lib/supabase/admin'
 import TeamHighlightsPlayerPicker from '@/components/highlights/TeamHighlightsPlayerPicker'
+import TeamShortformLink from '@/components/highlights/TeamShortformLink'
 import { loadTeamTournamentHighlights } from '@/lib/highlights/teamLoader'
 import { TEAM_HIGHLIGHT_META } from '@/lib/highlights/teamMeta'
 
@@ -60,6 +61,9 @@ export default async function TeamHighlightsLandingPage({
           </p>
         </div>
       </div>
+
+      {/* 편집 모드 — 「숏폼에 담기」로 모은 장면 (2026-12-19 사용자) */}
+      <TeamShortformLink href={`${base}/highlights/shortform`} />
 
       {/* 선수별 하이라이트 진입 */}
       <TeamHighlightsPlayerPicker org={org} team={team} />

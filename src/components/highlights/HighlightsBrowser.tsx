@@ -264,12 +264,19 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
         </div>
       ) : (
       <div className="grid gap-3 lg:grid-cols-12">
-        <div className="lg:col-span-8">
+        <div className="lg:col-span-8 space-y-2">
           <HighlightsPlayer
             clips={filteredClips}
             currentIdx={currentIdx}
             onIndexChange={onSelectIdx}
+            shortform={shortform}
           />
+          {/* 파란날개 편집 모드 「숏폼에 담기」(2026-12-19 사용자) — 편집 모드가 아니면 안 그린다 */}
+          {shortform && (
+            <div className="flex justify-end">
+              <ShortformMarkButton clip={filteredClips[currentIdx]} marks={shortform} />
+            </div>
+          )}
         </div>
         {/* 레이아웃(LeagueLayoutClient)이 이미 pb-[56px+safe-area] 처리 · 플레이리스트 자체 스크롤로 재생기 자연스럽게 상단 유지 */}
         <div className="lg:col-span-4">

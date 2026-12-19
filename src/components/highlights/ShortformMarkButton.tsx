@@ -3,11 +3,14 @@
 // 기록 화면의 ★ 버튼(되돌릴 수 없었다)을 대신한다 — 다시 누르면 빠진다.
 // (2026-12-12 운영진) 전체화면 연속 재생 띠에도 ★ 아이콘 — 담긴 목록은 `useShortformMarks` 한 벌을
 //   재생기 아래 단추와 전체화면 단추가 같이 쓴다(따로 받으면 한쪽에서 담은 게 다른 쪽에 안 보인다).
+// (2026-12-19 사용자) 파란날개(팀 트리)도 같은 단추 — 주소에 leagueId 가 없으면 팀 PIN 편집 모드로
+//   `/api/highlights/shortform-marks?org=&team=` 에 쓴다(표 team_game_marks).
 import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { Star } from 'lucide-react'
 import { toast } from 'sonner'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
+import { useEditMode } from '@/contexts/EditModeContext'
 import { youtubeWatchUrl } from './YouTubeOpenLink'
 import type { HighlightClip } from '@/lib/highlights/types'
 
@@ -20,20 +23,28 @@ export interface ShortformMarks {
 
 /** 운영진이 아니면(또는 아직 못 읽었으면) null */
 export function useShortformMarks(): ShortformMarks | null {
-  const { leagueId } = useParams<{ leagueId: string }>()
-  const { isEditMode } = useLeagueEditMode()
+  const { leagueId, org, team } = useParams<{ leagueId?: string; org?: string; team?: string }>()
+  const { isEditMode: leagueEdit } = useLeagueEditMode()
+  const { isEditMode: teamEdit, teamHeaders } = useEditMode()
+  const isEditMode = leagueId ? leagueEdit : teamEdit
+  // 리그 = 리그 API · 파란날개 = 팀 API(PIN 헤더). 둘 다 없으면 쓰지 않는다.
+  const api = leagueId ? `/api/leagues/${leagueId}/shortform-marks`
+    : org && team ? `/api/highlights/shortform-marks?org=${encodeURIComponent(org)}&team=${encodeURIComponent(team)}` : null
+  const join = (q: string) => api ? `${api}${api.includes('?') ? '&' : '?'}${q}` : ''
+  const pinKey = teamHeaders['X-Team-Pin'] ?? ''
   // 담긴 장면 → 경기 날짜. 개수는 지금 클립 날짜 것만 센다(날짜가 바뀌면 처음부터, 2026-11-28 운영진)
   const [saved, setSaved] = useState<Map<string, string | null> | null>(null)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    if (!isEditMode || !leagueId) return
+    if (!isEditMode || !api) return
     let alive = true
-    fetch(`/api/leagues/${leagueId}/shortform-marks`).then(r => r.ok ? r.json() : null).then(d => {
+    fetch(api, { headers: leagueId ? {} : teamHeaders }).then(r => r.ok ? r.json() : null).then(d => {
       if (alive && d) setSaved(new Map(((d.marks ?? []) as Array<{ event_id: string; date: string | null }>).map(m => [m.event_id, m.date])))
     }).catch(() => {})
     return () => { alive = false }
-  }, [isEditMode, leagueId])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEditMode, api, pinKey])
 
   const toggle = useCallback(async (clip: HighlightClip) => {
     if (!saved || busy) return
@@ -41,15 +52,16 @@ export function useShortformMarks(): ShortformMarks | null {
     const id = clip.event_id
     const on = saved.has(id)
     const r = on
-      ? await fetch(`/api/leagues/${leagueId}/shortform-marks?eventId=${id}`, { method: 'DELETE' }).catch(() => null)
-      : await fetch(`/api/leagues/${leagueId}/shortform-marks`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
+      ? await fetch(join(`eventId=${id}`), { method: 'DELETE', headers: leagueId ? {} : teamHeaders }).catch(() => null)
+      : await fetch(api!, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', ...(leagueId ? {} : teamHeaders) },
           body: JSON.stringify({ event_id: id, youtube_url: clip.video_id ? youtubeWatchUrl(clip) : null }),
         }).catch(() => null)
     setBusy(false)
     if (!r?.ok) { toast.error('숏폼 저장 실패'); return }
     setSaved(prev => { const n = new Map(prev); if (on) n.delete(id); else n.set(id, clip.game_date ?? null); return n })
-  }, [saved, busy, leagueId])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saved, busy, api, pinKey])
 
   if (!isEditMode || !saved) return null
   return {

@@ -430,7 +430,7 @@ export default function PlayerHighlightsBrowser({
             onIndexChange={onSelectIdx}
             onImmersiveChange={feed ? setImmersiveOpen : undefined}
             autoStart={!!feed && init.autoStart}
-            shortform={feed ? shortform : null}
+            shortform={shortform}
           />
           {pinsEnabled && leagueId && filteredClips[currentIdx] && (
             <PinBestShotToolbar
@@ -441,6 +441,11 @@ export default function PlayerHighlightsBrowser({
               pinnedEventIds={pinnedEventIds}
               onChange={setPinnedEventIds}
             />
+          )}
+          {!feed && shortform && (
+            <div className="flex justify-end">
+              <ShortformMarkButton clip={filteredClips[currentIdx]} marks={shortform} />
+            </div>
           )}
           {feed && (
             <div className="grid grid-cols-2 gap-2 [&>*:first-child]:col-span-2 [&>*:nth-child(even):last-child]:col-span-2 sm:flex sm:flex-wrap sm:[&>*:first-child]:flex-1">

@@ -463,3 +463,69 @@ export async function loadTeamPlayerHighlights(
   // 앤드원 흡수 — 리그 로더와 같은 공용 처리를 쓴다.
   return { player, clips: mergeAndOneClips(clips), quarters, shotTypes }
 }
+
+// 숏폼 모음(2026-12-19 사용자) — 파란날개 「숏폼에 담기」로 모은 장면(team_game_marks)을 재생 클립으로 푼다.
+//   팀 스코프: 그 팀 대회 경기의 이벤트만. 순서 = 최근 경기일 → 영상 시각. 클러치 판정은 하지 않는다(모음 화면이라).
+export async function loadTeamClipsByEventIds(
+  supabase: SupabaseClient,
+  teamId: string,
+  eventIds: string[],
+  teamLabel: string,
+  teamColor: string,
+): Promise<HighlightRoundDetail> {
+  const empty: HighlightRoundDetail = { date: '', clips: [], players: [], teams: [] }
+  if (eventIds.length === 0) return empty
+  const events: TeamEvtRow[] = []
+  for (let i = 0; i < eventIds.length; i += 200) {
+    const { data } = await supabase.from('game_events')
+      .select('id, game_id, player_id, related_player_id, type, quarter, points, video_timestamp')
+      .in('id', eventIds.slice(i, i + 200)).not('video_timestamp', 'is', null)
+    events.push(...((data ?? []) as unknown as TeamEvtRow[]))
+  }
+  if (events.length === 0) return empty
+  const { data: games } = await supabase.from('games')
+    .select('id, date, opponent, youtube_url, tournaments!inner(team_id)')
+    .in('id', Array.from(new Set(events.map(e => e.game_id))))
+    .eq('tournaments.team_id', teamId)
+  const gameMap: Record<string, { id: string; date: string; opponent: string; youtube_url: string | null }> = {}
+  for (const g of (games ?? []) as unknown as Array<{ id: string; date: string; opponent: string; youtube_url: string | null }>) gameMap[g.id] = g
+  const playerIds = Array.from(new Set(events.flatMap(e => [e.player_id, e.related_player_id]).filter((x): x is string => !!x)))
+  const playerMap: Record<string, { id: string; name: string; number: number | null; photo_url: string | null }> = {}
+  if (playerIds.length > 0) {
+    const { data: players } = await supabase.from('players').select('id, name, number, photo_url').in('id', playerIds)
+    for (const p of (players ?? []) as Array<{ id: string; name: string; number: number | null; photo_url: string | null }>) playerMap[p.id] = p
+  }
+  const clips: HighlightClip[] = []
+  const playerCounts: Record<string, HighlightPlayerOption> = {}
+  const oppCounts: Record<string, number> = {}
+  for (const ev of events) {
+    const game = gameMap[ev.game_id]
+    const videoId = game ? (game.youtube_url ? extractYouTubeId(game.youtube_url) : null) : null
+    if (!game || !videoId) continue
+    const player = ev.player_id ? playerMap[ev.player_id] : null
+    const { start, end } = getClipBounds(ev.type, ev.video_timestamp)
+    const assist = (shouldShowAssist(ev.type) && ev.related_player_id) ? playerMap[ev.related_player_id] ?? null : null
+    clips.push({
+      event_id: ev.id, video_url: game.youtube_url!, video_id: videoId, video_timestamp: ev.video_timestamp,
+      clip_start: start, clip_end: end, player_id: ev.player_id,
+      player_name: player?.name ?? '알 수 없음', player_number: player?.number ?? null, player_photo: player?.photo_url ?? null,
+      team_id: game.opponent, team_name: teamLabel, team_color: teamColor,
+      shot_type: ev.type, points: ev.points ?? 0, game_id: game.id,
+      home_team_name: teamLabel, away_team_name: game.opponent, game_date: game.date, opponent_name: game.opponent,
+      assist_player_id: assist?.id ?? null, assist_player_name: assist?.name ?? null, assist_player_number: assist?.number ?? null,
+      is_clutch: false, game_quarter: ev.quarter,
+    })
+    if (ev.player_id && player) {
+      playerCounts[ev.player_id] ??= { id: ev.player_id, name: player.name, number: player.number, count: 0 }
+      playerCounts[ev.player_id].count++
+    }
+    oppCounts[game.opponent] = (oppCounts[game.opponent] ?? 0) + 1
+  }
+  clips.sort((a, b) => (b.game_date ?? '').localeCompare(a.game_date ?? '') || compareClipsInDay(a, b))
+  return {
+    date: '',
+    clips,
+    players: Object.values(playerCounts).sort((a, b) => b.count - a.count),
+    teams: Object.entries(oppCounts).map(([name, count]) => ({ id: name, name: `vs ${name}`, color: '', count })),
+  }
+}
