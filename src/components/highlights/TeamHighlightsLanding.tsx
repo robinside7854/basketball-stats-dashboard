@@ -10,6 +10,7 @@ import { Play, ChevronRight, Film } from 'lucide-react'
 import { SegBoard } from '@/components/league/ui/SegBoard'
 import TeamHighlightsPlayerPicker from './TeamHighlightsPlayerPicker'
 import type { TeamTournamentHighlight } from '@/lib/highlights/teamLoader'
+import { tournamentShortName, tournamentShortParts } from '@/lib/tournament/shortName'
 
 type View = 'latest' | 'players' | 'all'
 
@@ -41,7 +42,8 @@ function LatestCard({ t, href }: { t: TeamTournamentHighlight; href: string }) {
       </div>
       <div className="flex items-center gap-4 p-4 lg:p-5">
         <div className="min-w-0 flex-1">
-          <div className="font-black text-xl lg:text-2xl break-keep" style={{ color: 'var(--mm-ink)' }}>{t.name}</div>
+          <div className="text-xs font-black" style={{ color: 'var(--pnd-wing, var(--mm-ink))' }}>{tournamentShortParts(t.name, t.year).year}</div>
+          <div className="font-black text-lg sm:text-xl lg:text-2xl whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{tournamentShortParts(t.name, t.year).title}</div>
           <div className="mt-1 text-sm font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>
             <span className="whitespace-nowrap">{dateSpan(t.first_date, t.last_date) || `${t.year}년`}</span>
             {' · '}<span className="whitespace-nowrap">클립 {t.clips_count}개</span>
@@ -62,7 +64,7 @@ function Row({ t, href }: { t: TeamTournamentHighlight; href: string | null }) {
   const inner = (
     <>
       <div className="min-w-0 flex-1">
-        <div className="font-bold text-sm sm:text-base break-keep" style={{ color: ready ? 'var(--mm-ink)' : 'var(--mm-ink-soft)' }}>{t.name}</div>
+        <div className="font-bold text-sm sm:text-base break-keep" style={{ color: ready ? 'var(--mm-ink)' : 'var(--mm-ink-soft)' }}><span className="whitespace-nowrap">{tournamentShortName(t.name, t.year)}</span></div>
         <div className="mt-0.5 text-xs font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>
           {t.first_date && <span className="whitespace-nowrap">{dateSpan(t.first_date, t.last_date)}</span>}
           {t.first_date && ' · '}

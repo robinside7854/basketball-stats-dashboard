@@ -23,6 +23,7 @@ import {
   STATS_MIN_ROUND_RATIO, splitEligible, leagueMinRounds, isPctStatKey, meetsAttemptMin,
   MIN_ATTEMPTS_PER_DAY, PCT_ATTEMPT_RULE, type PctStatKey,
 } from '@/lib/stats/eligibility'
+import { tournamentShortName } from '@/lib/tournament/shortName'
 
 const PlayerDetailModal = dynamic(() => import('@/components/roster/PlayerDetailModal'), { ssr: false })
 
@@ -456,8 +457,8 @@ export default function StatsPage() {
     : { background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)' }
   const switchBtnCls = 'min-h-11 px-1 text-sm font-bold whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--mm-yellow-strong)]'
   const scopeOpts: { v: 'all' | CourtGroupCode; label: string }[] = [{ v: 'all', label: '전체' }, ...COURT_GROUPS.map(g => ({ v: g.code, label: g.label }))]
-  const tourSorted = [...tournaments].sort((a, b) => (b.year - a.year) || (String(b.created_at ?? '').localeCompare(String(a.created_at ?? ''))))
-  const tourLabel = (t: Tournament) => (t.name.includes(String(t.year)) ? t.name : `${t.name} (${t.year})`)
+  const tourSorted = tournaments  // 목록 API = 경기 날짜 최신순(위 최신 · 아래 가장 오래전)
+  const tourLabel = (t: Tournament) => tournamentShortName(t.name, t.year)
   const tSel = tournaments.find(t => t.id === selectedTId)
   const filterSummary = [
     tSel ? tourLabel(tSel) : '전체 경기',

@@ -17,6 +17,7 @@ import { gameSubTabs } from '@/components/layout/subTabs'
 import { CLUB_BASELINE, baselineCaption, type PctKind } from '@/lib/stats/shootingBaseline'
 import TeamScrollTable from '@/components/boxscore/TeamScrollTable'
 import { ROUND_PRIORITY, UNKNOWN_ROUND_PRIORITY } from '@/lib/tournament/rounds'
+import { tournamentShortName } from '@/lib/tournament/shortName'
 
 type SortKey = 'player_number' | 'pts' | 'fg_pct' | 'fg3_pct' | 'ft_pct' | 'oreb' | 'dreb' | 'reb' | 'ast' | 'stl' | 'blk' | 'tov' | 'pf' | 'efg_pct' | 'ts_pct'
 
@@ -223,9 +224,9 @@ function KeyStatSummary({ boxScores, teamTotals, onPlayer, gp, teamGp }: {
   )
 }
 
-// 가장 최근 대회 — 연도 → 등록 시각 순(목록 API 는 연도로만 정렬한다)
+// 가장 최근 대회 — 목록 API 가 경기 날짜 최신순으로 준다. 경기가 있는 대회를 먼저.
 function latestTournament(ts: Tournament[]): Tournament {
-  return [...ts].sort((a, b) => (b.year - a.year) || String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')))[0]
+  return ts.find(t => (t as { last_date?: string | null }).last_date) ?? ts[0]
 }
 
 export default function BoxScoreClient() {
@@ -409,7 +410,7 @@ export default function BoxScoreClient() {
               style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', color: 'var(--mm-ink)' }}
               aria-label="대회 바꾸기">
               <Trophy size={16} aria-hidden className="shrink-0" style={{ color: 'var(--pnd-wing, var(--mm-yellow-strong))' }} />
-              <span className="flex-1">{selT.name}</span>
+              <span className="flex-1">{tournamentShortName(selT.name, selT.year)}</span>
               <span className="hidden sm:inline shrink-0 text-xs" style={{ color: 'var(--mm-muted)' }}>대회 바꾸기</span>
               <ChevronRight size={16} aria-hidden className="shrink-0" style={{ color: 'var(--mm-muted)' }} />
             </button>
@@ -437,7 +438,7 @@ export default function BoxScoreClient() {
                       onClick={() => { setSelectedTId(t.id); setExpandedGIds(new Set()); setGameData({}); setPickOpen(false) }}
                       className="mm-press flex w-full items-center gap-2 min-h-11 px-3 py-2 text-left text-sm font-bold break-keep cursor-pointer"
                       style={on ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)' } : { background: 'var(--mm-panel)', color: 'var(--mm-ink)' }}>
-                      <span className="flex-1">{t.name}</span>
+                      <span className="flex-1">{tournamentShortName(t.name, t.year)}</span>
                       {on && <Check size={16} aria-hidden className="shrink-0" />}
                     </button>
                   )

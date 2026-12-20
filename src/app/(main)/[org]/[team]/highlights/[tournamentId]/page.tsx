@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/admin'
 import HighlightsBrowser from '@/components/highlights/HighlightsBrowser'
 import { loadTournamentHighlightDetail } from '@/lib/highlights/teamLoader'
 import { TEAM_HIGHLIGHT_META } from '@/lib/highlights/teamMeta'
+import { tournamentShortName } from '@/lib/tournament/shortName'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -56,7 +57,7 @@ export default async function TournamentHighlightsPage({
           </Link>
           <div className="min-w-0">
             <h1 className="mm-page-title break-keep" style={{ color: 'var(--mm-ink)' }}>
-              {tournament.name}
+              {tournamentShortName(tournament.name, tournament.year)}
             </h1>
             <p className="text-sm font-bold mt-0.5 break-keep" style={{ color: 'var(--mm-muted)' }}>
               <span className="whitespace-nowrap">{tournament.year}년</span>

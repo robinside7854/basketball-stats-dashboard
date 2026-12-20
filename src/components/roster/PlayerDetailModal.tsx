@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { LineChart, Line, BarChart, Bar, Cell, LabelList, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import type { Player, PlayerBoxScore, Tournament } from '@/types/database'
 import { CLUB_BASELINE } from '@/lib/stats/shootingBaseline'
+import { tournamentShortName } from '@/lib/tournament/shortName'
 
 const GameBoxScoreModal = dynamic(() => import('@/components/GameBoxScoreModal'), { ssr: false })
 const HalfCourtShotChart = dynamic(() => import('@/components/league/HalfCourtShotChart'), { ssr: false })
@@ -473,7 +474,7 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                                 <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${isWin ? 'bg-green-900/60 text-green-400' : 'bg-red-900/60 text-red-400'}`}>
                                   {isWin ? 'W' : 'L'} {h.our_score}-{h.opponent_score}
                                 </span>
-                                <span className="text-xs text-[var(--mm-muted)] truncate">{h.tournament_name}</span>
+                                <span className="text-xs text-[var(--mm-muted)] whitespace-nowrap">{tournamentShortName(h.tournament_name)}</span>
                               </div>
                             </div>
                           </button>
@@ -625,7 +626,7 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                 const chartData = tournamentStats
                   .filter(t => t.games_played > 0 && t.stats)
                   .map(t => ({
-                    name: t.tournament.name,  // 말줄임 금지(2026-11-07) — 대회 이름은 자르지 않는다
+                    name: tournamentShortName(t.tournament.name, t.tournament.year),  // 말줄임 금지(2026-11-07) — 대회 이름은 자르지 않는다
                     PPG: t.stats!.pts_avg,
                     RPG: t.stats!.reb_avg,
                     APG: t.stats!.ast_avg,
@@ -806,7 +807,7 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                               >
                                 <td className="px-3 py-2 text-left whitespace-nowrap">
                                   <span className={`font-medium text-xs ${games_played > 0 ? 'text-[var(--mm-yellow-strong)]' : 'text-[var(--mm-ink)]'}`}>
-                                    {tournament.name}
+                                    {tournamentShortName(tournament.name, tournament.year)}
                                     {games_played > 0 && <span className="ml-1 text-[var(--mm-muted)]">{isExpanded ? '▲' : '▼'}</span>}
                                   </span>
                                 </td>
@@ -900,7 +901,7 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                               <td className="px-3 py-2 text-left whitespace-nowrap text-xs text-[var(--mm-ink)]">
                                 vs {g.opponent}
                                 {g.round && <span className="ml-1 text-[var(--mm-muted)]">[{g.round}]</span>}
-                                {g.tournament_name && <span className="ml-1 text-[var(--mm-muted)]">({g.tournament_name})</span>}
+                                {g.tournament_name && <span className="ml-1 text-[var(--mm-muted)]">({tournamentShortName(g.tournament_name)})</span>}
                               </td>
                               <td className="px-3 py-2">
                                 <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${isWin ? 'bg-green-900/60 text-green-400' : 'bg-red-900/60 text-red-400'}`}>

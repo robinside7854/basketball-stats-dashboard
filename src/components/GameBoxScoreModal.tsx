@@ -5,6 +5,7 @@ import PlayerDetailModal from '@/components/roster/PlayerDetailModal'
 import type { PlayerBoxScore } from '@/types/database'
 import { extractYouTubeId } from '@/lib/youtube/utils'
 import { CLUB_BASELINE, baselineCaption, type PctKind } from '@/lib/stats/shootingBaseline'
+import { tournamentShortName } from '@/lib/tournament/shortName'
 
 interface GameInfo {
   game_id: string
@@ -235,7 +236,7 @@ export default function GameBoxScoreModal({ gameInfo, onClose, onPlayerClick }: 
             <div className="text-xs text-gray-400 truncate hidden sm:block">
               {gameInfo.date}
               {gameInfo.round && ` · ${gameInfo.round}`}
-              {gameInfo.tournament_name && ` · ${gameInfo.tournament_name}`}
+              {gameInfo.tournament_name && ` · ${tournamentShortName(gameInfo.tournament_name)}`}
             </div>
           </div>
           <button onClick={onClose} className="text-gray-400 hover:text-white transition-colors rounded-lg hover:bg-gray-800 shrink-0 inline-flex items-center justify-center min-h-11 min-w-11">

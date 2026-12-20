@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { SegBoard } from '@/components/league/ui/SegBoard'
 import { Basketball } from '@/components/league/BasketballIcons'
+import { tournamentShortName, tournamentShortParts } from '@/lib/tournament/shortName'
 
 const GameBoxScoreModal = dynamic(() => import('@/components/GameBoxScoreModal'), { ssr: false })
 const PlayerDetailModal = dynamic(() => import('@/components/roster/PlayerDetailModal'), { ssr: false })
@@ -111,10 +112,8 @@ function GameRecordCard({ icon: Icon, title, value, unit, record, onClick }: {
           <span className="text-[var(--mm-ink-soft)] whitespace-nowrap">{record.date}</span>
           {record.round && <span className="text-[var(--mm-muted)]">· {record.round}</span>}
         </div>
-        <div className="text-[var(--mm-ink-soft)]">
-          vs {record.opponent}
-          {record.tournament_name && <span className="text-[var(--mm-muted)] ml-1">({record.tournament_name})</span>}
-        </div>
+        <div className="text-[var(--mm-ink-soft)]">vs {record.opponent}</div>
+        {record.tournament_name && <div className="text-[var(--mm-muted)] whitespace-nowrap">{tournamentShortParts(record.tournament_name).title}</div>}
         <div className="text-[var(--mm-muted)]">
           {record.our_score} - {record.opponent_score}
         </div>
@@ -164,7 +163,7 @@ function LastTournamentCard({ t, org, team, onGame }: {
             <Trophy size={28} className="text-[var(--mm-yellow-strong)]" aria-hidden />
           </div>
           <div className="min-w-0 break-keep">
-            <h2 className="text-[15px] font-black leading-snug text-[var(--mm-ink)]">{t.name}</h2>
+            <h2 className="text-[15px] font-black leading-snug text-[var(--mm-ink)]">{tournamentShortName(t.name, Number(String(t.last_date ?? '').slice(0, 4)) || null)}</h2>
             <p className="text-[13px] text-[var(--mm-muted)]">
               <span className="whitespace-nowrap">{dateSpan(t.first_date, t.last_date)}</span>
               {(t.wins ?? 0) + (t.losses ?? 0) > 0 && (
@@ -226,7 +225,7 @@ function YearTournaments({ year, list, org, team }: { year: string; list: YearTo
             <Link href={`/${org}/${team}/boxscore?t=${t.id}`}
               className="flex min-h-11 items-center gap-3 py-2 text-sm">
               <span className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
-                <span className="block font-bold text-[var(--mm-ink)] break-keep sm:flex-1 sm:min-w-0">{t.name}</span>
+                <span className="block font-bold text-[var(--mm-ink)] break-keep sm:flex-1 sm:min-w-0">{tournamentShortName(t.name, Number(String(t.last_date ?? '').slice(0, 4)) || null)}</span>
                 <span className="mt-0.5 flex items-center gap-2 text-[13px] sm:mt-0 sm:gap-3 sm:text-sm">
                   <span className="text-[var(--mm-muted)] whitespace-nowrap sm:w-9 sm:text-right">{Number(t.last_date.slice(5, 7))}월</span>
                   {t.wins + t.losses === 0 ? (

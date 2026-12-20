@@ -16,6 +16,7 @@ import { gameSubTabs } from '@/components/layout/subTabs'
 import HighlightsPlayer, { type HighlightsPlayerHandle } from '@/components/highlights/HighlightsPlayer'
 import type { HighlightClip } from '@/lib/highlights/types'
 import { PLAY_CHIPS, chipOf, matchesFilter, playWindow, quarterLabel, type PlayChip } from '@/lib/playViewer'
+import { tournamentShortName } from '@/lib/tournament/shortName'
 
 const AUTO_ADVANCE_KEY = 'gamelog:autoAdvance'
 
@@ -102,7 +103,7 @@ export default function GameLogPage() {
   useEffect(() => {
     if (autoPickRef.current !== 'idle' || tournaments.length === 0) return
     if (new URLSearchParams(window.location.search).get('game') || selectedTId) { autoPickRef.current = 'done'; return }
-    const latest = [...tournaments].sort((a, b) => (b.year - a.year) || String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')))[0]
+    const latest = tournaments.find(t => (t as { last_date?: string | null }).last_date) ?? tournaments[0]  // 목록 API = 경기 날짜 최신순
     autoPickRef.current = 'tournament'
     setSelectedTId(latest.id)
   }, [tournaments, selectedTId])
@@ -234,11 +235,11 @@ export default function GameLogPage() {
         <Select value={selectedTId} onValueChange={v => { setSelectedTId(v ?? ''); setSelectedGId(''); setCurrentPlayId(null) }}>
           <SelectTrigger className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)] w-full sm:w-52 h-auto! min-h-9 whitespace-normal break-keep text-left *:data-[slot=select-value]:line-clamp-none cursor-pointer">
             <SelectValue placeholder="대회 선택">
-              {selectedTId ? (() => { const t = tournaments.find(t => t.id === selectedTId); return t ? `${t.name} (${t.year})` : undefined })() : undefined}
+              {selectedTId ? (() => { const t = tournaments.find(t => t.id === selectedTId); return t ? tournamentShortName(t.name, t.year) : undefined })() : undefined}
             </SelectValue>
           </SelectTrigger>
           <SelectContent className="bg-[var(--mm-panel)] border-[var(--mm-rule)] text-[var(--mm-ink)]">
-            {tournaments.map(t => <SelectItem key={t.id} value={t.id}>{t.name} ({t.year})</SelectItem>)}
+            {tournaments.map(t => <SelectItem key={t.id} value={t.id}>{tournamentShortName(t.name, t.year)}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={selectedGId} onValueChange={v => { setSelectedGId(v ?? ''); setCurrentPlayId(null) }} disabled={!selectedTId}>

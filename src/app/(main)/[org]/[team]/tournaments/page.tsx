@@ -13,6 +13,7 @@ import { useOrg } from '@/contexts/OrgContext'
 import { ArrowUpDown } from 'lucide-react'
 import { ROUND_DEPTH } from '@/lib/tournament/rounds'
 import { tournamentFinish } from '@/lib/tournament/finish'
+import { tournamentShortName } from '@/lib/tournament/shortName'
 
 const TYPE_LABELS: Record<string, string> = { pro: '선출부', amateur: '비선출부' }
 
@@ -117,7 +118,7 @@ export default function TournamentsPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {[...tournaments].sort((a, b) => sortDesc ? b.year - a.year : a.year - b.year).map(t => {
+          {(sortDesc ? tournaments : [...tournaments].reverse()).map(t => {  // 목록 API = 경기 날짜 최신순
             const tGames = games[t.id] || []
             const summary = getTournamentSummary(tGames)
             const sorted = sortGamesByRound(tGames)
@@ -134,10 +135,10 @@ export default function TournamentsPage() {
                   >
                     {expanded === t.id ? <ChevronUp size={20} className="text-[var(--mm-muted)] shrink-0" /> : <ChevronDown size={20} className="text-[var(--mm-muted)] shrink-0" />}
                     <div className="min-w-0">
-                      <span className="font-semibold text-[var(--mm-ink)]">{t.name}</span>
-                      <span className="ml-3 text-sm text-[var(--mm-ink-soft)]">{t.year}년 · {TYPE_LABELS[t.type]}</span>
+                      <span className="block font-semibold text-[var(--mm-ink)] whitespace-nowrap">{tournamentShortName(t.name, t.year)}</span>
+                      <span className="text-sm text-[var(--mm-ink-soft)] whitespace-nowrap">{TYPE_LABELS[t.type]}</span>
                       {summary && (
-                        <span className="ml-3 text-sm text-[var(--mm-ink-soft)]">
+                        <span className="ml-2 text-sm text-[var(--mm-ink-soft)] whitespace-nowrap">
                           {summary.record}
                           {summary.placement && (
                             <span className={`ml-2 font-semibold ${summary.placement.includes('우승') ? 'text-[var(--mm-yellow-strong)]' : 'text-[var(--mm-ink)]'}`}>
