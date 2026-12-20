@@ -49,24 +49,19 @@ export default async function TournamentHighlightsPage({
           <Link
             href={`${base}/highlights`}
             className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] cursor-pointer transition-colors"
-            style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink-soft)', borderRadius: '4px' }}
+            style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink-soft)', borderRadius: 'var(--mm-radius-ctl)' }}
             aria-label="대회 목록으로"
           >
             <ChevronLeft size={20} />
           </Link>
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <Film size={20} style={{ color: 'var(--mm-yellow-strong)' }} aria-hidden />
-              <h1
-                className="font-bold text-2xl lg:text-3xl truncate"
-                style={{ color: 'var(--mm-ink)', letterSpacing: '-0.005em' }}
-              >
-                {tournament.name}
-                <span className="text-base ml-2" style={{ color: 'var(--mm-muted)' }}>{tournament.year}</span>
-              </h1>
-            </div>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--mm-muted)' }}>
-              {detail.clips.length}개 클립 · {detail.players.length}명 선수
+            <h1 className="mm-page-title break-keep" style={{ color: 'var(--mm-ink)' }}>
+              {tournament.name}
+            </h1>
+            <p className="text-sm font-bold mt-0.5 break-keep" style={{ color: 'var(--mm-muted)' }}>
+              <span className="whitespace-nowrap">{tournament.year}년</span>
+              {' · '}<span className="whitespace-nowrap">클립 {detail.clips.length}개</span>
+              {' · '}<span className="whitespace-nowrap">선수 {detail.players.length}명</span>
             </p>
           </div>
         </div>

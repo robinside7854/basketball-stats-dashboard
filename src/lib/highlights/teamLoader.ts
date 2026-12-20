@@ -19,6 +19,9 @@ export type TeamTournamentHighlight = {
   games_with_video: number
   clips_count: number
   status: 'ready' | 'pending_record' | 'pending_video'
+  /** 그 대회 경기 날짜 범위(YYYY-MM-DD) — 경기가 없으면 null */
+  first_date: string | null
+  last_date: string | null
 }
 
 export type TournamentHighlightDetail = {
@@ -129,10 +132,10 @@ export async function loadTeamTournamentHighlights(
 
   const { data: games, error: gErr } = await supabase
     .from('games')
-    .select('id, tournament_id, youtube_url')
+    .select('id, tournament_id, youtube_url, date')
     .in('tournament_id', tRows.map(t => t.id))
   if (gErr) return []
-  const gameRows = (games ?? []) as Array<{ id: string; tournament_id: string; youtube_url: string | null }>
+  const gameRows = (games ?? []) as Array<{ id: string; tournament_id: string; youtube_url: string | null; date: string | null }>
 
   const events = gameRows.length > 0 ? await fetchMadeEvents(supabase, gameRows.map(g => g.id)) : []
   const gameToClips: Record<string, number> = {}
@@ -149,6 +152,7 @@ export async function loadTeamTournamentHighlights(
       clipsSum > 0 ? 'ready'
       : videoCount > 0 ? 'pending_record'
       : 'pending_video'
+    const dates = gs.map(g => g.date).filter((d): d is string => !!d).sort()
     return {
       id: t.id,
       name: t.name,
@@ -157,8 +161,14 @@ export async function loadTeamTournamentHighlights(
       games_with_video: videoCount,
       clips_count: clipsSum,
       status,
+      first_date: dates[0] ?? null,
+      last_date: dates[dates.length - 1] ?? null,
     }
   })
+    // 최근 대회 먼저 — 경기 날짜 기준(같으면 원래 순서 = 연도·만든 순)
+    .map((t, i) => ({ t, i }))
+    .sort((a, b) => (b.t.last_date ?? '').localeCompare(a.t.last_date ?? '') || a.i - b.i)
+    .map(x => x.t)
 }
 
 // 대회 상세 — 해당 대회 모든 경기의 클립 + 선수 필터 옵션
