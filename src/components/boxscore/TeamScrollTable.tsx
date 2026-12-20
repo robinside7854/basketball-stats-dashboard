@@ -3,8 +3,9 @@
 //   이름 칸 왼쪽 고정 · 첫 화면 = 득점·리바·어시·스틸·블록·턴오버 · 옆으로 밀면 야투·3점·자유투·공격/수비 리바.
 //   머리글을 누르면 정렬(다시 누르면 방향 뒤집힘) · 득점~블록 10 이상 = 노란 동그라미(두 자리 기록).
 //   「가로 스크롤 금지」의 운영진 지정 예외(폰 박스스코어·리더보드와 같음).
-import { useState } from 'react'
-import { ChevronsRight } from 'lucide-react'
+import { Fragment, useState } from 'react'
+import { ChevronDown, ChevronsRight } from 'lucide-react'
+import { TeamShotBox, type ShotFields } from './teamShots'
 import type { PlayerBoxScore } from '@/types/database'
 
 type Row = PlayerBoxScore & { games_played?: number }
@@ -28,7 +29,7 @@ const COLS: Col[] = [
 const num = (r: Partial<Row>, k: string) => Number((r as Record<string, unknown>)[k] ?? 0)
 const pct = (m: number, a: number) => (a ? `${Math.round((m / a) * 1000) / 10}%` : '-')
 
-export default function TeamScrollTable({ rows, total, totalLabel = '팀 합계', fmt = String, gp = false, totalGp, onPlayer }: {
+export default function TeamScrollTable({ rows, total, totalLabel = '팀 합계', fmt = String, gp = false, totalGp, onPlayer, shotsOf, totalShots }: {
   rows: Row[]
   total?: Partial<PlayerBoxScore>
   totalLabel?: string
@@ -38,7 +39,12 @@ export default function TeamScrollTable({ rows, total, totalLabel = '팀 합계'
   gp?: boolean
   totalGp?: number
   onPlayer: (id: string) => void
+  /** 야투 칸을 누르면 줄마다 슛 종류 표(2026-12-20 사용자) — 누적 개수로 준다(평균 보기여도) */
+  shotsOf?: (r: Row) => ShotFields
+  totalShots?: ShotFields
 }) {
+  const [shotOpen, setShotOpen] = useState(false)
+  const [boxW, setBoxW] = useState(0)
   const [sort, setSort] = useState<SortKey>('pts')
   const [desc, setDesc] = useState(true)
   const cols: Col[] = gp ? [{ key: 'games_played', label: '경기', sort: 'games_played' }, ...COLS] : COLS
@@ -48,12 +54,24 @@ export default function TeamScrollTable({ rows, total, totalLabel = '팀 합계'
   const cell = (r: Partial<Row>, c: Col, isTotal: boolean) => {
     if (c.pair) {
       const m = num(r, c.pair[0] as string), a = num(r, c.pair[1] as string)
-      return (
+      const body = (
         <>
           <div className="whitespace-nowrap">{fmt(m)}/{fmt(a)}</div>
-          <div className="text-[12px] font-normal whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{pct(m, a)}</div>
+          <div className="text-[12px] font-normal whitespace-nowrap inline-flex items-center gap-0.5" style={{ color: 'var(--mm-muted)' }}>
+            {pct(m, a)}{c.key === 'fg' && shotsOf && <ChevronDown size={12} aria-hidden className={shotOpen ? 'rotate-180' : ''} />}
+          </div>
         </>
       )
+      if (c.key === 'fg' && shotsOf) {
+        return (
+          <button type="button" onClick={() => setShotOpen(o => !o)} aria-expanded={shotOpen}
+            aria-label={shotOpen ? '슛 종류 접기' : '슛 종류 보기'}
+            className="min-h-11 w-full flex flex-col items-center justify-center cursor-pointer underline decoration-dotted underline-offset-2">
+            {body}
+          </button>
+        )
+      }
+      return body
     }
     if (c.key === 'games_played') return isTotal ? (totalGp ?? '-') : (r.games_played ?? 0)
     const v = num(r, c.key)
@@ -68,9 +86,9 @@ export default function TeamScrollTable({ rows, total, totalLabel = '팀 합계'
   return (
     <div>
       <p className="mb-1.5 inline-flex items-center gap-1 text-[12px] font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>
-        <ChevronsRight size={14} aria-hidden /> 옆으로 밀기 · 지표명 누르면 정렬 · 동그라미 = 두 자리 기록
+        <ChevronsRight size={14} aria-hidden /> 옆으로 밀기 · 지표명 누르면 정렬 · 동그라미 = 두 자리 기록{shotsOf ? ' · 야투 누르면 슛 종류' : ''}
       </p>
-      <div className="overflow-x-auto overscroll-x-contain"
+      <div className="overflow-x-auto overscroll-x-contain" ref={el => { if (el && el.clientWidth !== boxW) setBoxW(el.clientWidth) }}
         style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
         <table className="text-sm text-center border-collapse tabular-nums w-max min-w-full">
           <thead>
@@ -91,7 +109,8 @@ export default function TeamScrollTable({ rows, total, totalLabel = '팀 합계'
           </thead>
           <tbody>
             {sorted.map(r => (
-              <tr key={r.player_id} className="border-t" style={{ borderColor: 'var(--mm-rule)' }}>
+              <Fragment key={r.player_id}>
+              <tr className="border-t" style={{ borderColor: 'var(--mm-rule)' }}>
                 <td className="sticky left-0 z-10 p-0 text-left" style={stickyBg('var(--mm-panel)')}>
                   <button type="button" onClick={() => onPlayer(r.player_id)}
                     className="min-h-11 w-full px-2 flex items-center gap-1.5 text-left cursor-pointer">
@@ -105,6 +124,8 @@ export default function TeamScrollTable({ rows, total, totalLabel = '팀 합계'
                   </td>
                 ))}
               </tr>
+              {shotOpen && shotsOf && <ShotRow span={cols.length + 1} w={boxW}><TeamShotBox r={shotsOf(r)} /></ShotRow>}
+              </Fragment>
             ))}
             {total && (
               <tr className="border-t-2 font-bold" style={{ borderColor: 'var(--mm-ink)', background: 'var(--mm-panel-alt)' }}>
@@ -114,9 +135,24 @@ export default function TeamScrollTable({ rows, total, totalLabel = '팀 합계'
                 ))}
               </tr>
             )}
+            {total && shotOpen && totalShots && <ShotRow span={cols.length + 1} w={boxW} label={totalLabel}><TeamShotBox r={totalShots} /></ShotRow>}
           </tbody>
         </table>
       </div>
     </div>
+  )
+}
+
+/** 펼친 슛 종류 줄 — 표가 옆으로 밀려도 화면 폭 그대로 왼쪽에 붙어 있게(sticky) */
+function ShotRow({ span, w, label, children }: { span: number; w: number; label?: string; children: React.ReactNode }) {
+  return (
+    <tr style={{ background: 'var(--mm-panel)' }}>
+      <td colSpan={span} className="p-0">
+        <div className="sticky left-0 px-2 pb-2 pt-0.5" style={{ width: w || undefined }}>
+          {label && <p className="text-[12px] font-bold mb-1" style={{ color: 'var(--mm-muted)' }}>{label}</p>}
+          {children}
+        </div>
+      </td>
+    </tr>
   )
 }

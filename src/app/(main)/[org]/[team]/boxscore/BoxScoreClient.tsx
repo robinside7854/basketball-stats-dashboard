@@ -1,11 +1,11 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { sortJerseyNum } from '@/lib/utils'
 import { useTeam } from '@/contexts/TeamContext'
 import { useEditMode } from '@/contexts/EditModeContext'
-import { Trophy, ChevronRight, Check } from 'lucide-react'
+import { Trophy, ChevronRight, ChevronDown, Check } from 'lucide-react'
 import { SegBoard } from '@/components/league/ui/SegBoard'
 import Sheet from '@/components/league/ui/Sheet'
 
@@ -16,6 +16,7 @@ import ShareBoxscoreButton from '@/components/ShareBoxscoreButton'
 import { gameSubTabs } from '@/components/layout/subTabs'
 import { CLUB_BASELINE, baselineCaption, type PctKind } from '@/lib/stats/shootingBaseline'
 import TeamScrollTable from '@/components/boxscore/TeamScrollTable'
+import { shotsFromEvents, sumShots, TeamShotBox, type ShotFields } from '@/components/boxscore/teamShots'
 import { ROUND_PRIORITY, UNKNOWN_ROUND_PRIORITY } from '@/lib/tournament/rounds'
 import { tournamentShortName } from '@/lib/tournament/shortName'
 
@@ -24,7 +25,7 @@ type SortKey = 'player_number' | 'pts' | 'fg_pct' | 'fg3_pct' | 'ft_pct' | 'oreb
 type SeasonSortKey = SortKey | 'pts_avg' | 'reb_avg' | 'ast_avg'
 type ViewMode = 'game' | 'season'
 
-type SeasonBoxScore = PlayerBoxScore & { pts_avg: number; reb_avg: number; ast_avg: number; games_played: number }
+type SeasonBoxScore = PlayerBoxScore & ShotFields & { pts_avg: number; reb_avg: number; ast_avg: number; games_played: number }
 
 // 누적 ↔ 평균 전환 대상(개수 스탯). 성공률·eFG%·TS% 는 나누지 않는다.
 const COUNT_KEYS = ['pts', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta', 'oreb', 'dreb', 'reb', 'ast', 'stl', 'blk', 'tov', 'pf'] as const
@@ -41,7 +42,7 @@ type GameSummary = {
 }
 
 type GameBoxData = {
-  boxScores: PlayerBoxScore[]
+  boxScores: (PlayerBoxScore & ShotFields)[]
   teamTotals: Partial<PlayerBoxScore>
   quarterPts: Record<string, Record<number, number>>
 }
@@ -229,6 +230,28 @@ function latestTournament(ts: Tournament[]): Tournament {
   return ts.find(t => (t as { last_date?: string | null }).last_date) ?? ts[0]
 }
 
+// PC 표 야투 칸 — 누르면 모든 줄 아래 슛 종류(레이업·골밑·미들·3점) 표가 펼쳐진다
+function FgButton({ open, onClick, children }: { open: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} aria-expanded={open} aria-label={open ? '슛 종류 접기' : '슛 종류 보기'}
+      className="min-h-11 w-full px-1 inline-flex items-center justify-center gap-0.5 whitespace-nowrap cursor-pointer text-[var(--mm-ink)] underline decoration-dotted underline-offset-2">
+      {children}<ChevronDown size={12} aria-hidden className={open ? 'rotate-180' : ''} />
+    </button>
+  )
+}
+function PcShotRow({ span, name, children }: { span: number; name: string; children: React.ReactNode }) {
+  return (
+    <tr className="border-b border-[var(--mm-rule)]">
+      <td colSpan={span} className="px-2 pb-2 pt-1 text-left">
+        <div className="max-w-md">
+          <p className="text-xs font-bold text-[var(--mm-muted)] mb-1">{name} · 슛 종류</p>
+          {children}
+        </div>
+      </td>
+    </tr>
+  )
+}
+
 export default function BoxScoreClient() {
   const team = useTeam()
   const { isEditMode } = useEditMode()
@@ -261,6 +284,8 @@ export default function BoxScoreClient() {
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
 
   const [playerModal, setPlayerModal] = useState<string | null>(null)
+  // PC 표 — 야투 칸을 누르면 모든 줄 아래 슛 종류(2026-12-20 사용자)
+  const [pcShots, setPcShots] = useState(false)
 
   async function toggleExpand(gameId: string) {
     // 이미 펼쳐진 경기는 닫기
@@ -276,10 +301,12 @@ export default function BoxScoreClient() {
       setGameData(prev => ({ ...prev, [gameId]: 'loading' }))
       try {
         const d = await fetch(`/api/stats/${gameId}`).then(r => r.json())
+        // 야투 상세(슛 종류)는 이 경기 기록에서 센다 — 응답 events 에 종류·결과가 있다
+        const shots = shotsFromEvents(d.events || [])
         setGameData(prev => ({
           ...prev,
           [gameId]: {
-            boxScores: d.boxScores || [],
+            boxScores: (d.boxScores || []).map((b: PlayerBoxScore) => ({ ...b, ...(shots[b.player_id] ?? {}) })),
             teamTotals: d.teamTotals || {},
             quarterPts: d.quarterPts || {},
           },
@@ -354,6 +381,8 @@ export default function BoxScoreClient() {
     const bv = b[seasonSortKey as keyof SeasonBoxScore] as number
     return seasonSortDir === 'desc' ? bv - av : av - bv
   })
+  // 슛 종류 표는 평균 보기여도 누적 개수로(성공률·비중은 같다)
+  const seasonRaw = new Map(seasonScores.map(s => [s.player_id, s as ShotFields]))
   const fmtN = (v: number) => (seasonAvg ? v.toFixed(1) : String(v))
   const teamN = (v?: number) => fmtN(seasonAvg ? (totalGames ? Math.round(((v ?? 0) / totalGames) * 10) / 10 : 0) : (v ?? 0))
 
@@ -509,7 +538,8 @@ export default function BoxScoreClient() {
 
                       {/* 폰 = 이름 고정 · 옆으로 밀기 표 (2026-12-20 리뉴얼 4단계) */}
                       <div className="md:hidden">
-                        <TeamScrollTable rows={boxScores} total={teamTotals} onPlayer={setPlayerModal} />
+                        <TeamScrollTable rows={boxScores} total={teamTotals} onPlayer={setPlayerModal}
+                          shotsOf={r => r as PlayerBoxScore & ShotFields} totalShots={sumShots(boxScores)} />
                       </div>
 
                       {/* 데스크탑 테이블 (md 이상) */}
@@ -545,7 +575,8 @@ export default function BoxScoreClient() {
                         </thead>
                         <tbody>
                           {sorted.map(s => (
-                            <tr key={s.player_id} className="border-b border-[var(--mm-rule)] hover:bg-[var(--mm-panel-alt)] transition-colors">
+                            <Fragment key={s.player_id}>
+                            <tr className="border-b border-[var(--mm-rule)] hover:bg-[var(--mm-panel-alt)] transition-colors">
                               <td className="px-2 py-2 font-bold text-[var(--mm-ink)] text-left">{s.player_number}</td>
                               <td className="px-2 py-2 text-left font-medium whitespace-nowrap">
                                 <button onClick={() => setPlayerModal(s.player_id)} className="hover:text-[var(--mm-yellow-strong)] hover:underline underline-offset-2 transition-colors cursor-pointer">
@@ -560,7 +591,7 @@ export default function BoxScoreClient() {
                               <td className="px-2 py-2 text-[var(--mm-muted)] text-xs">{quarterPts[s.player_id]?.[3] || '-'}</td>
                               <td className="px-2 py-2 text-[var(--mm-muted)] text-xs">{quarterPts[s.player_id]?.[4] || '-'}</td>
                               <td className="px-2 py-2 text-[var(--mm-muted)] text-xs">{quarterPts[s.player_id]?.[5] || '-'}</td>
-                              <td className="px-2 py-2 text-[var(--mm-ink)]">{s.fgm}-{s.fga}</td>
+                              <td className="px-1 py-1"><FgButton open={pcShots} onClick={() => setPcShots(o => !o)}>{s.fgm}-{s.fga}</FgButton></td>
                               <td className="px-2 py-2"><Pct val={s.fg_pct} kind="fg" /></td>
                               <td className="px-2 py-2 text-[var(--mm-ink)]">{s.fg3m}-{s.fg3a}</td>
                               <td className="px-2 py-2"><Pct val={s.fg3_pct} kind="fg3" /></td>
@@ -577,6 +608,8 @@ export default function BoxScoreClient() {
                               <td className="px-2 py-2"><Pct val={s.efg_pct} /></td>
                               <td className="px-2 py-2"><Pct val={s.ts_pct} /></td>
                             </tr>
+                            {pcShots && <PcShotRow span={24} name={s.player_name}><TeamShotBox r={s} /></PcShotRow>}
+                            </Fragment>
                           ))}
                           <tr className="bg-[var(--mm-panel-alt)] font-bold border-t-2 border-[var(--mm-ink)]">
                             <td colSpan={2} className="px-2 py-2 text-left text-[var(--mm-ink)]">팀 합계</td>
@@ -585,7 +618,7 @@ export default function BoxScoreClient() {
                               const qTotal = Object.values(quarterPts).reduce((sum, pMap) => sum + (pMap[q] || 0), 0)
                               return <td key={q} className="px-2 py-2 text-[var(--mm-ink)] text-xs">{qTotal || '-'}</td>
                             })}
-                            <td className="px-2 py-2">{teamTotals.fgm ?? 0}-{teamTotals.fga ?? 0}</td>
+                            <td className="px-1 py-1"><FgButton open={pcShots} onClick={() => setPcShots(o => !o)}>{teamTotals.fgm ?? 0}-{teamTotals.fga ?? 0}</FgButton></td>
                             <td className="px-2 py-2"><Pct val={teamTotals.fga ? pctOf(teamTotals.fgm, teamTotals.fga) : 0} kind="fg" /></td>
                             <td className="px-2 py-2">{teamTotals.fg3m ?? 0}-{teamTotals.fg3a ?? 0}</td>
                             <td className="px-2 py-2"><Pct val={teamTotals.fg3a ? pctOf(teamTotals.fg3m, teamTotals.fg3a) : 0} kind="fg3" /></td>
@@ -601,10 +634,11 @@ export default function BoxScoreClient() {
                             <td className="px-2 py-2 text-[var(--mm-yellow-strong)]">{teamTotals.pf ?? 0}</td>
                             <td colSpan={2} />
                           </tr>
+                          {pcShots && <PcShotRow span={24} name="팀 합계"><TeamShotBox r={sumShots(boxScores)} /></PcShotRow>}
                         </tbody>
                       </table>
                       </div>
-                      <p className="hidden md:block text-xs text-[var(--mm-muted)] mt-2">헤더 클릭 시 해당 스탯 기준 정렬 (↓ 내림차순 / ↑ 오름차순)</p>
+                      <p className="hidden md:block text-xs text-[var(--mm-muted)] mt-2">헤더 클릭 시 해당 스탯 기준 정렬 (↓ 내림차순 / ↑ 오름차순) · 야투 누르면 슛 종류</p>
                       {/* 색이 무슨 뜻인지 밝히지 않으면 "38%인데 왜 초록?" 이 된다 */}
                       <p className="text-[11px] text-[var(--mm-muted)] mt-1 break-keep">{baselineCaption(CLUB_BASELINE)}</p>
 
@@ -767,7 +801,8 @@ export default function BoxScoreClient() {
               <p className="text-[11px] text-[var(--mm-muted)] mb-3 h-4">{seasonAvg ? '경기당 평균 = 각 선수가 실제 뛴 경기 수로 나눈 값' : '대회 누적 기록'}</p>
               {/* 폰 = 이름 고정 · 옆으로 밀기 표 (2026-12-20 리뉴얼 4단계) */}
               <div className="md:hidden">
-                <TeamScrollTable rows={seasonView} total={seasonAvg ? undefined : seasonTotals} fmt={fmtN} gp totalGp={totalGames} onPlayer={setPlayerModal} />
+                <TeamScrollTable rows={seasonView} total={seasonAvg ? undefined : seasonTotals} fmt={fmtN} gp totalGp={totalGames} onPlayer={setPlayerModal}
+                  shotsOf={r => seasonRaw.get(r.player_id) ?? {}} totalShots={sumShots(seasonScores)} />
               </div>
               <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm text-center border-collapse">
@@ -797,7 +832,8 @@ export default function BoxScoreClient() {
                 </thead>
                 <tbody>
                   {seasonSorted.map(s => (
-                    <tr key={s.player_id} className="border-b border-[var(--mm-rule)] hover:bg-[var(--mm-panel-alt)] transition-colors">
+                    <Fragment key={s.player_id}>
+                    <tr className="border-b border-[var(--mm-rule)] hover:bg-[var(--mm-panel-alt)] transition-colors">
                       <td className="px-2 py-2 font-bold text-[var(--mm-ink)] text-left">{s.player_number}</td>
                       <td className="px-2 py-2 text-left font-medium whitespace-nowrap">
                         <button onClick={() => setPlayerModal(s.player_id)} className="hover:text-[var(--mm-yellow-strong)] hover:underline underline-offset-2 transition-colors cursor-pointer">
@@ -806,7 +842,7 @@ export default function BoxScoreClient() {
                       </td>
                       <td className="px-2 py-2 text-[var(--mm-muted)] text-xs">{s.games_played}</td>
                       <td className={`px-2 py-2 font-bold ${seasonSortKey === 'pts' ? 'text-[var(--mm-yellow-strong)]' : 'text-[var(--mm-ink)]'}`}>{fmtN(s.pts)}</td>
-                      <td className="px-2 py-2 text-[var(--mm-ink)]">{fmtN(s.fgm)}-{fmtN(s.fga)}</td>
+                      <td className="px-1 py-1"><FgButton open={pcShots} onClick={() => setPcShots(o => !o)}>{fmtN(s.fgm)}-{fmtN(s.fga)}</FgButton></td>
                       <td className="px-2 py-2"><Pct val={s.fg_pct} kind="fg" /></td>
                       <td className="px-2 py-2 text-[var(--mm-ink)]">{fmtN(s.fg3m)}-{fmtN(s.fg3a)}</td>
                       <td className="px-2 py-2"><Pct val={s.fg3_pct} kind="fg3" /></td>
@@ -823,12 +859,14 @@ export default function BoxScoreClient() {
                       <td className="px-2 py-2"><Pct val={s.efg_pct} /></td>
                       <td className="px-2 py-2"><Pct val={s.ts_pct} /></td>
                     </tr>
+                    {pcShots && <PcShotRow span={20} name={s.player_name}><TeamShotBox r={seasonRaw.get(s.player_id) ?? {}} /></PcShotRow>}
+                    </Fragment>
                   ))}
                   <tr className="bg-[var(--mm-panel-alt)] font-bold border-t-2 border-[var(--mm-ink)]">
                     <td colSpan={2} className="px-2 py-2 text-left text-[var(--mm-ink)]">{seasonAvg ? '팀 경기당' : '팀 합계'}</td>
                     <td className="px-2 py-2 text-[var(--mm-muted)] text-xs">{totalGames}</td>
                     <td className="px-2 py-2 text-[var(--mm-ink)]">{teamN(seasonTotals.pts)}</td>
-                    <td className="px-2 py-2">{teamN(seasonTotals.fgm)}-{teamN(seasonTotals.fga)}</td>
+                    <td className="px-1 py-1"><FgButton open={pcShots} onClick={() => setPcShots(o => !o)}>{teamN(seasonTotals.fgm)}-{teamN(seasonTotals.fga)}</FgButton></td>
                     <td className="px-2 py-2"><Pct val={seasonTotals.fga ? Math.round((seasonTotals.fgm! / seasonTotals.fga!) * 1000) / 10 : 0} kind="fg" /></td>
                     <td className="px-2 py-2">{teamN(seasonTotals.fg3m)}-{teamN(seasonTotals.fg3a)}</td>
                     <td className="px-2 py-2"><Pct val={seasonTotals.fg3a ? Math.round((seasonTotals.fg3m! / seasonTotals.fg3a!) * 1000) / 10 : 0} kind="fg3" /></td>
@@ -844,10 +882,11 @@ export default function BoxScoreClient() {
                     <td className="px-2 py-2 text-[var(--mm-yellow-strong)]">{teamN(seasonTotals.pf)}</td>
                     <td colSpan={2} />
                   </tr>
+                  {pcShots && <PcShotRow span={20} name="팀 합계"><TeamShotBox r={sumShots(seasonScores)} /></PcShotRow>}
                 </tbody>
               </table>
               </div>
-              <p className="hidden md:block text-xs text-[var(--mm-muted)] mt-2">헤더 클릭 시 해당 스탯 기준 정렬{seasonAvg ? ' · 경기당 평균' : ' · 대회 누적'}</p>
+              <p className="hidden md:block text-xs text-[var(--mm-muted)] mt-2">헤더 클릭 시 해당 스탯 기준 정렬{seasonAvg ? ' · 경기당 평균' : ' · 대회 누적'} · 야투 누르면 슛 종류</p>
             </div>
           )}
         </>

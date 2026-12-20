@@ -6,7 +6,8 @@ import { toast } from 'sonner'
 import { LineChart, Line, BarChart, Bar, Cell, LabelList, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import type { Player, PlayerBoxScore, Tournament } from '@/types/database'
 import { CLUB_BASELINE } from '@/lib/stats/shootingBaseline'
-import { tournamentShortName } from '@/lib/tournament/shortName'
+import { tournamentShortName, tournamentShortParts } from '@/lib/tournament/shortName'
+import { SegBoard } from '@/components/league/ui/SegBoard'
 
 const GameBoxScoreModal = dynamic(() => import('@/components/GameBoxScoreModal'), { ssr: false })
 const HalfCourtShotChart = dynamic(() => import('@/components/league/HalfCourtShotChart'), { ssr: false })
@@ -258,7 +259,7 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
 
                       <div className="flex items-stretch">
                         {/* 선수 사진 */}
-                        <div className="relative w-36 sm:w-44 shrink-0" style={{ minHeight: '200px' }}>
+                        <div className="relative w-28 sm:w-44 shrink-0" style={{ minHeight: '200px' }}>
                           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
                           <div
                             className="w-full h-full cursor-pointer group overflow-hidden"
@@ -277,7 +278,7 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                         </div>
 
                         {/* 선수 정보 */}
-                        <div className="flex-1 px-5 py-5 z-10 flex flex-col justify-center">
+                        <div className="flex-1 min-w-0 px-4 sm:px-5 py-5 z-10 flex flex-col justify-center">
                           <p className="text-xs text-gray-400 uppercase tracking-widest mb-1">
                             파란날개 &nbsp;|&nbsp; #{player.number}{positions[0] && ` | ${positions[0]}`}
                           </p>
@@ -290,11 +291,11 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                             ))}
                             {player.is_pro && <span className="text-xs bg-[var(--mm-yellow)] text-[var(--mm-black)] px-2 py-0.5 rounded font-bold">선출</span>}
                           </div>
-                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-5 gap-y-2 border-t border-white/10 pt-3">
-                            {player.height_cm && <div><p className="text-xs text-gray-500 uppercase tracking-wider mb-0.5">HEIGHT</p><p className="text-sm font-bold text-white">{player.height_cm}cm</p></div>}
-                            {player.weight_kg && <div><p className="text-xs text-gray-500 uppercase tracking-wider mb-0.5">WEIGHT</p><p className="text-sm font-bold text-white">{player.weight_kg}kg</p></div>}
-                            {age !== null && <div><p className="text-xs text-gray-500 uppercase tracking-wider mb-0.5">AGE</p><p className="text-sm font-bold text-white">만 {age}세</p></div>}
-                            {player.birthdate && <div><p className="text-xs text-gray-500 uppercase tracking-wider mb-0.5">BIRTHDATE</p><p className="text-sm font-bold text-white">{player.birthdate.replace(/-/g, '.')}</p></div>}
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 sm:gap-x-5 gap-y-2 border-t border-white/10 pt-3 whitespace-nowrap">
+                            {player.height_cm && <div><p className="text-xs text-gray-500 mb-0.5">키</p><p className="text-sm font-bold text-white">{player.height_cm}cm</p></div>}
+                            {player.weight_kg && <div><p className="text-xs text-gray-500 mb-0.5">몸무게</p><p className="text-sm font-bold text-white">{player.weight_kg}kg</p></div>}
+                            {age !== null && <div><p className="text-xs text-gray-500 mb-0.5">나이</p><p className="text-sm font-bold text-white">만 {age}세</p></div>}
+                            {player.birthdate && <div><p className="text-xs text-gray-500 mb-0.5">생년월일</p><p className="text-sm font-bold text-white">{player.birthdate.replace(/-/g, '.')}</p></div>}
                           </div>
                         </div>
                       </div>
@@ -322,15 +323,15 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                       return (
                         <div className="grid grid-cols-3 sm:grid-cols-6 border-t border-gray-800" style={{ background: '#070E1A' }}>
                           {[
-                            { label: 'GP',  value: String(totalGP), key: 'gp' },
-                            { label: 'PPG', value: ppg, key: 'ppg' },
-                            { label: 'RPG', value: rpg, key: 'rpg' },
-                            { label: 'APG', value: apg, key: 'apg' },
-                            { label: 'STL', value: slg, key: 'stl' },
-                            { label: 'BLK', value: bpg, key: 'blk' },
+                            { label: '경기', value: String(totalGP), key: 'gp' },
+                            { label: '득점', value: ppg, key: 'ppg' },
+                            { label: '리바', value: rpg, key: 'rpg' },
+                            { label: '어시', value: apg, key: 'apg' },
+                            { label: '스틸', value: slg, key: 'stl' },
+                            { label: '블록', value: bpg, key: 'blk' },
                           ].map(({ label, value, key }, i) => (
                             <div key={label} className={`py-3 text-center ${i > 0 ? 'border-l border-gray-800' : ''}`}>
-                              <p className="text-xs text-gray-500 uppercase tracking-widest mb-1">{label}</p>
+                              <p className="text-xs text-gray-500 mb-1 whitespace-nowrap">{label}</p>
                               <p className="text-2xl font-black font-mono text-white">{value}</p>
                               <RankBadge statKey={key} />
                             </div>
@@ -409,29 +410,29 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
 
                 const highs = {
                   pts:    best(s => s.pts,    [s => s.fg_pct, s => s.fga], undefined,
-                               s => s.fga > 0 ? `FG ${s.fg_pct.toFixed(1)}% (${s.fgm}/${s.fga})` : ''),
+                               s => s.fga > 0 ? `야투 ${s.fgm}/${s.fga} · ${s.fg_pct.toFixed(1)}%` : ''),
                   reb:    best(s => s.reb,    [], undefined,
-                               s => `OR ${s.oreb} / DR ${s.dreb}`),
+                               s => `공격 ${s.oreb} · 수비 ${s.dreb}`),
                   ast:    best(s => s.ast),
                   stl:    best(s => s.stl),
                   blk:    best(s => s.blk),
                   fg_pct: best(s => s.fg_pct, [s => s.fga, s => s.pts], s => s.fga >= 4),
                   fg3m:   best(s => s.fg3m,   [s => s.fg3_pct]),
                   ftm:    best(s => s.ftm,    [s => s.ft_pct], undefined,
-                               s => s.fta > 0 ? `FT ${s.ft_pct.toFixed(1)}% (${s.ftm}/${s.fta})` : ''),
+                               s => s.fta > 0 ? `자유투 ${s.ftm}/${s.fta} · ${s.ft_pct.toFixed(1)}%` : ''),
                 }
 
                 if (Object.values(highs).every(v => v === null)) return null
 
                 const ITEMS: { key: keyof typeof highs; label: string; color: string; fmt?: (v: number) => string }[] = [
-                  { key: 'pts',    label: 'PTS',  color: 'text-[var(--mm-yellow-strong)]' },
-                  { key: 'reb',    label: 'REB',  color: 'text-orange-400' },
-                  { key: 'ast',    label: 'AST',  color: 'text-[var(--mm-yellow-strong)]' },
-                  { key: 'stl',    label: 'STL',  color: 'text-green-400' },
-                  { key: 'blk',    label: 'BLK',  color: 'text-indigo-400' },
-                  { key: 'fg_pct', label: 'FG%',  color: 'text-teal-400', fmt: v => `${v.toFixed(1)}%` },
-                  { key: 'fg3m',   label: '3PM',  color: 'text-purple-400' },
-                  { key: 'ftm',    label: 'FTM',  color: 'text-pink-400' },
+                  { key: 'pts',    label: '득점',      color: 'text-[var(--mm-yellow-strong)]' },
+                  { key: 'reb',    label: '리바운드',  color: 'text-orange-400' },
+                  { key: 'ast',    label: '어시스트',  color: 'text-[var(--mm-yellow-strong)]' },
+                  { key: 'stl',    label: '스틸',      color: 'text-green-400' },
+                  { key: 'blk',    label: '블록',      color: 'text-indigo-400' },
+                  { key: 'fg_pct', label: '야투율',    color: 'text-teal-400', fmt: v => `${v.toFixed(1)}%` },
+                  { key: 'fg3m',   label: '3점 성공',  color: 'text-purple-400' },
+                  { key: 'ftm',    label: '자유투 성공', color: 'text-pink-400' },
                 ]
 
                 return (
@@ -456,26 +457,26 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                               opponent_score: h.opponent_score,
                               tournament_name: h.tournament_name,
                             })}
-                            className="text-left bg-[var(--mm-panel-alt)]/60 rounded-xl p-3.5 border border-[var(--mm-rule)] hover:border-[color:var(--mm-yellow)] hover:bg-[var(--mm-panel-alt)] transition-colors cursor-pointer"
+                            className="min-w-0 flex flex-col justify-start text-left bg-[var(--mm-panel-alt)]/60 rounded-xl p-3 sm:p-3.5 border border-[var(--mm-rule)] hover:border-[color:var(--mm-yellow)] hover:bg-[var(--mm-panel-alt)] transition-colors cursor-pointer"
                           >
-                            <div className="flex items-end gap-1.5 mb-1">
-                              <span className={`text-3xl font-black font-mono leading-none ${color}`}>{displayVal}</span>
-                              <span className="text-xs text-[var(--mm-muted)] mb-0.5 uppercase tracking-wider">{label}</span>
-                            </div>
-                            {h.sub && <p className="text-[11px] text-[var(--mm-muted)] mb-2 font-mono">{h.sub}</p>}
-                            {!h.sub && <div className="h-2" />}
-                            <div className="border-t border-[var(--mm-rule)] pt-2.5 space-y-1">
-                              <p className="text-xs text-[var(--mm-muted)]">{h.date}</p>
-                              <p className="text-xs text-[var(--mm-ink)] font-medium">
-                                vs {h.opponent}
-                                {h.round && <span className="text-[var(--mm-muted)] ml-1">[{h.round}]</span>}
+                            {/* 2026-12-20 사용자 「카드 밖으로 글자가 나간다」 — 이름 한 줄 · 큰 숫자 한 줄로 나눔 */}
+                            <p className="text-xs font-bold text-[var(--mm-muted)] whitespace-nowrap">{label}</p>
+                            <p className={`mt-0.5 text-2xl sm:text-3xl font-black font-mono leading-none tabular-nums whitespace-nowrap ${color}`}>{displayVal}</p>
+                            {h.sub
+                              ? <p className="mt-1 mb-2 text-xs text-[var(--mm-muted)] tabular-nums">{h.sub.split(' · ').map((x, i) => <span key={i} className="block whitespace-nowrap">{x}</span>)}</p>
+                              : <div className="h-3" />}
+                            <div className="border-t border-[var(--mm-rule)] pt-2 space-y-1 text-xs break-keep">
+                              <p className="text-[var(--mm-muted)] tabular-nums whitespace-nowrap">{h.date}</p>
+                              <p className="text-[var(--mm-ink)] font-medium">
+                                <span className="whitespace-nowrap">vs {h.opponent}</span>
+                                {h.round && <> <span className="text-[var(--mm-muted)] whitespace-nowrap">{h.round}</span></>}
                               </p>
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${isWin ? 'bg-green-900/60 text-green-400' : 'bg-red-900/60 text-red-400'}`}>
-                                  {isWin ? 'W' : 'L'} {h.our_score}-{h.opponent_score}
+                              <p>
+                                <span className={`inline-block font-bold px-1.5 py-0.5 rounded tabular-nums whitespace-nowrap ${isWin ? 'bg-emerald-600 text-[#fff]' : 'bg-red-600 text-[#fff]'}`}>
+                                  {isWin ? '승' : '패'} {h.our_score}-{h.opponent_score}
                                 </span>
-                                <span className="text-xs text-[var(--mm-muted)] whitespace-nowrap">{tournamentShortName(h.tournament_name)}</span>
-                              </div>
+                              </p>
+                              <p className="text-[var(--mm-muted)]">{tournamentShortParts(h.tournament_name).title}</p>
                             </div>
                           </button>
                         )
@@ -556,9 +557,9 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                 const top = Math.max(...data.map(d => d.avg))
                 return (
                   <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-5">
-                    <div className="flex items-baseline justify-between mb-3">
-                      <h2 className="text-base font-semibold text-[var(--mm-ink)]">쿼터별 득점</h2>
-                      <span className="text-[11px] text-[var(--mm-muted)]">경기당 평균 · {gp}경기</span>
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 mb-3">
+                      <h2 className="text-base font-semibold text-[var(--mm-ink)] whitespace-nowrap">쿼터별 득점</h2>
+                      <span className="text-xs text-[var(--mm-muted)] whitespace-nowrap">경기당 평균 · {gp}경기</span>
                     </div>
                     <div className="h-44">
                       <ResponsiveContainer width="100%" height="100%">
@@ -608,13 +609,14 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
               <div className={`${mobileTab === 'offense' ? 'block' : 'hidden'} md:block`}>
               {(courtZones.post.a + courtZones.layup.a + courtZones.mid.a + courtZones.three.a) > 0 && (
                 <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-5">
-                  <div className="flex items-baseline justify-between mb-3">
-                    <h2 className="text-base font-semibold text-[var(--mm-ink)]">슛 차트</h2>
-                    <span className="text-[11px] text-[var(--mm-muted)]">코트 위치별 야투율</span>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 mb-3">
+                    <h2 className="text-base font-semibold text-[var(--mm-ink)] whitespace-nowrap">슛 차트</h2>
+                    <span className="text-xs text-[var(--mm-muted)] whitespace-nowrap">코트 위치별 야투율</span>
                   </div>
-                  <div className="flex justify-center">
+                  {/* 2026-12-20 사용자 「슛 차트가 작다」 — 폰은 카드 폭을 꽉 채우고(바깥 여백 줄임) PC 는 680 까지 */}
+                  <div className="-mx-3 sm:mx-0 flex justify-center">
                     {/* 팀 대시보드이므로 리그가 아니라 우리 팀 평균과 비교한다 */}
-                    <HalfCourtShotChart zones={courtZones} size={420} baseline={CLUB_BASELINE} />
+                    <HalfCourtShotChart zones={courtZones} size={680} baseline={CLUB_BASELINE} />
                   </div>
                 </div>
               )}
@@ -623,55 +625,65 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
               {/* 대회별 추이 차트 */}
               <div className={`${mobileTab === 'tournaments' ? 'block' : 'hidden'} md:block`}>
               {(() => {
+                // 2026-12-20 사용자 「제목이 한 글자씩 꺾이고 아래 대회 이름이 잘린다」 —
+                //   제목 한 줄 · 아래 지표 판 · 가로축은 대회 마지막 경기 「26.11」(대회 이름은 누르면 말풍선)
                 const chartData = tournamentStats
                   .filter(t => t.games_played > 0 && t.stats)
-                  .map(t => ({
-                    name: tournamentShortName(t.tournament.name, t.tournament.year),  // 말줄임 금지(2026-11-07) — 대회 이름은 자르지 않는다
-                    PPG: t.stats!.pts_avg,
-                    RPG: t.stats!.reb_avg,
-                    APG: t.stats!.ast_avg,
-                    'FG%': t.stats!.fg_pct,
-                    '3P%': t.stats!.fg3_pct,
-                  }))
+                  .map(t => {
+                    const last = t.games.reduce((m, g) => (g.date > m ? g.date : m), '')
+                    return {
+                      last,
+                      tick: last ? `${last.slice(2, 4)}.${last.slice(5, 7)}` : String(t.tournament.year).slice(2),
+                      full: tournamentShortName(t.tournament.name, t.tournament.year),
+                      PPG: t.stats!.pts_avg,
+                      RPG: t.stats!.reb_avg,
+                      APG: t.stats!.ast_avg,
+                      'FG%': t.stats!.fg_pct,
+                      '3P%': t.stats!.fg3_pct,
+                    }
+                  })
+                  .sort((x, y) => x.last.localeCompare(y.last))
                 if (chartData.length < 2) return null
                 const METRIC_COLOR: Record<string, string> = {
                   PPG: '#3b82f6', RPG: '#f97316', APG: '#22c55e', 'FG%': '#eab308', '3P%': '#a855f7'
                 }
-                const METRIC_TABS = ['PPG', 'RPG', 'APG', 'FG%', '3P%'] as const
+                const METRIC_TABS = [
+                  { key: 'PPG', label: '득점' }, { key: 'RPG', label: '리바' }, { key: 'APG', label: '어시' },
+                  { key: 'FG%', label: '야투율' }, { key: '3P%', label: '3점률' },
+                ] as const
+                const unit = chartMetric === 'FG%' || chartMetric === '3P%' ? '%' : ''
                 return (
-                  <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-5">
-                    <div className="flex items-center justify-between mb-4">
-                      <h2 className="text-base font-semibold text-[var(--mm-ink)]">대회별 추이</h2>
-                      <div className="flex gap-1">
-                        {METRIC_TABS.map(m => (
-                          <button
-                            key={m}
-                            onClick={() => setChartMetric(m)}
-                            className={`px-2.5 py-1 text-xs font-bold rounded transition-colors cursor-pointer ${chartMetric === m ? 'text-white' : 'bg-[var(--mm-panel-alt)] text-[var(--mm-muted)] hover:text-[var(--mm-ink)]'}`}
-                            style={chartMetric === m ? { backgroundColor: METRIC_COLOR[m] } : undefined}
-                          >
-                            {m}
-                          </button>
-                        ))}
-                      </div>
+                  <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-5 space-y-3">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                      <h2 className="text-base font-semibold text-[var(--mm-ink)] whitespace-nowrap">대회별 추이</h2>
+                      <span className="text-xs text-[var(--mm-muted)] whitespace-nowrap">경기당 · 대회 마지막 경기 달</span>
                     </div>
+                    <SegBoard
+                      ariaLabel="추이 지표"
+                      full
+                      items={METRIC_TABS.map(m => ({ key: m.key, label: m.label }))}
+                      value={chartMetric}
+                      onChange={k => setChartMetric(k)}
+                    />
                     <ResponsiveContainer width="100%" height={210}>
-                      <LineChart data={chartData} margin={{ top: 4, right: 16, left: -20, bottom: 30 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="var(--mm-rule)" />
+                      <LineChart data={chartData} margin={{ top: 16, right: 12, left: 0, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--mm-rule)" vertical={false} />
                         <XAxis
-                          dataKey="name"
-                          tick={{ fill: 'var(--mm-muted)', fontSize: 11 }}
+                          dataKey="tick"
+                          tick={{ fill: 'var(--mm-muted)', fontSize: 12 }}
                           tickLine={false}
                           axisLine={false}
-                          angle={-30}
-                          textAnchor="end"
-                          height={50}
-                          interval={0}
+                          interval="preserveStartEnd"
+                          minTickGap={8}
+                          padding={{ left: 12, right: 12 }}
                         />
-                        <YAxis tick={{ fill: 'var(--mm-muted)', fontSize: 11 }} tickLine={false} axisLine={false} />
+                        <YAxis width={32} tick={{ fill: 'var(--mm-muted)', fontSize: 12 }} tickLine={false} axisLine={false} />
                         <Tooltip
                           contentStyle={{ backgroundColor: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: '8px', fontSize: '12px' }}
                           labelStyle={{ color: 'var(--mm-ink)' }}
+                          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                          labelFormatter={(_l: any, p: any) => p?.[0]?.payload?.full ?? ''}
+                          formatter={(v) => [`${v}${unit}`, METRIC_TABS.find(m => m.key === chartMetric)?.label ?? '']}
                           itemStyle={{ color: METRIC_COLOR[chartMetric] }}
                         />
                         <Line
@@ -700,23 +712,23 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                       <div className="overflow-x-auto">
                         <table className="w-full text-sm text-center border-collapse">
                           <thead>
-                            <tr className="bg-[var(--mm-panel-alt)]/60 text-xs text-[var(--mm-muted)]">
-                              <th className="px-3 py-2 text-left">결과</th>
-                              <th className="px-3 py-2">GP</th>
-                              <th className="px-3 py-2">PPG</th>
-                              <th className="px-3 py-2">RPG</th>
-                              <th className="px-3 py-2">APG</th>
-                              <th className="px-3 py-2">FG%</th>
-                              <th className="px-3 py-2">3P%</th>
+                            <tr className="bg-[var(--mm-panel-alt)] text-xs text-[var(--mm-muted)] whitespace-nowrap">
+                              <th className="sticky left-0 z-[1] shadow-[1px_0_0_var(--mm-rule)] bg-[var(--mm-panel-alt)] px-3 py-2 text-left">결과</th>
+                              <th className="px-3 py-2">경기</th>
+                              <th className="px-3 py-2">득점</th>
+                              <th className="px-3 py-2">리바</th>
+                              <th className="px-3 py-2">어시</th>
+                              <th className="px-3 py-2">야투율</th>
+                              <th className="px-3 py-2">3점률</th>
                             </tr>
                           </thead>
                           <tbody>
                             {[
-                              { label: 'W', tone: 'text-green-400', stat: splits.wins },
-                              { label: 'L', tone: 'text-red-400', stat: splits.losses },
+                              { label: '승', tone: 'text-green-400', stat: splits.wins },
+                              { label: '패', tone: 'text-red-400', stat: splits.losses },
                             ].map(({ label, tone, stat }) => (
                               <tr key={label} className="border-b border-[var(--mm-rule)]/40">
-                                <td className={`px-3 py-2 text-left font-bold ${tone}`}>{label}</td>
+                                <td className={`sticky left-0 z-[1] shadow-[1px_0_0_var(--mm-rule)] bg-[var(--mm-panel)] px-3 py-2 text-left font-bold ${tone}`}>{label}</td>
                                 {stat ? (
                                   <>
                                     <td className="px-3 py-2 text-[var(--mm-muted)] text-xs">{stat.gp}</td>
@@ -744,20 +756,20 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                       <div className="overflow-x-auto">
                         <table className="w-full text-sm text-center border-collapse">
                           <thead>
-                            <tr className="bg-[var(--mm-panel-alt)]/60 text-xs text-[var(--mm-muted)]">
-                              <th className="px-3 py-2 text-left whitespace-nowrap">라운드</th>
-                              <th className="px-3 py-2">GP</th>
-                              <th className="px-3 py-2">PPG</th>
-                              <th className="px-3 py-2">RPG</th>
-                              <th className="px-3 py-2">APG</th>
-                              <th className="px-3 py-2">FG%</th>
-                              <th className="px-3 py-2">3P%</th>
+                            <tr className="bg-[var(--mm-panel-alt)] text-xs text-[var(--mm-muted)] whitespace-nowrap">
+                              <th className="sticky left-0 z-[1] shadow-[1px_0_0_var(--mm-rule)] bg-[var(--mm-panel-alt)] px-3 py-2 text-left">라운드</th>
+                              <th className="px-3 py-2">경기</th>
+                              <th className="px-3 py-2">득점</th>
+                              <th className="px-3 py-2">리바</th>
+                              <th className="px-3 py-2">어시</th>
+                              <th className="px-3 py-2">야투율</th>
+                              <th className="px-3 py-2">3점률</th>
                             </tr>
                           </thead>
                           <tbody>
                             {splits.byRound.map(r => (
                               <tr key={r.name} className="border-b border-[var(--mm-rule)]/40">
-                                <td className="px-3 py-2 text-left font-medium text-[var(--mm-ink)] whitespace-nowrap">{r.name}</td>
+                                <td className="sticky left-0 z-[1] shadow-[1px_0_0_var(--mm-rule)] bg-[var(--mm-panel)] px-3 py-2 text-left font-medium text-[var(--mm-ink)] whitespace-nowrap">{r.name}</td>
                                 <td className="px-3 py-2 text-[var(--mm-muted)] text-xs">{r.gp}</td>
                                 <td className="px-3 py-2 font-bold text-[var(--mm-ink)]">{r.pts_avg.toFixed(1)}</td>
                                 <td className="px-3 py-2 text-[var(--mm-ink)]">{r.reb_avg.toFixed(1)}</td>
@@ -769,7 +781,7 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                           </tbody>
                         </table>
                       </div>
-                      <p className="text-[11px] text-[var(--mm-muted)] mt-2">결승에 가까울수록 압박 큰 환경 — 빅게임 퍼포먼스 가늠</p>
+                      <p className="text-xs text-[var(--mm-muted)] mt-2 break-keep">결승에 가까울수록 큰 경기 · 빅게임 기록 가늠</p>
                     </div>
                   )}
                 </div>
@@ -782,18 +794,17 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm text-center border-collapse">
                       <thead>
-                        <tr className="bg-[var(--mm-panel-alt)] text-[var(--mm-muted)] text-xs">
-                          <th className="px-3 py-2 text-left whitespace-nowrap">대회</th>
-                          <th className="px-3 py-2 whitespace-nowrap">연도</th>
-                          <th className="px-3 py-2 whitespace-nowrap">GP</th>
-                          <th className="px-3 py-2">PPG</th>
-                          <th className="px-3 py-2">RPG</th>
-                          <th className="px-3 py-2">APG</th>
-                          <th className="px-3 py-2">STLPG</th>
-                          <th className="px-3 py-2">BLKPG</th>
-                          <th className="px-3 py-2">TOVPG</th>
-                          <th className="px-3 py-2">FG%</th>
-                          <th className="px-3 py-2">3P%</th>
+                        <tr className="bg-[var(--mm-panel-alt)] text-[var(--mm-muted)] text-xs whitespace-nowrap">
+                          <th className="sticky left-0 z-[1] shadow-[1px_0_0_var(--mm-rule)] bg-[var(--mm-panel-alt)] px-3 py-2 text-left">대회</th>
+                          <th className="px-3 py-2">경기</th>
+                          <th className="px-3 py-2">득점</th>
+                          <th className="px-3 py-2">리바</th>
+                          <th className="px-3 py-2">어시</th>
+                          <th className="px-3 py-2">스틸</th>
+                          <th className="px-3 py-2">블록</th>
+                          <th className="px-3 py-2">턴오버</th>
+                          <th className="px-3 py-2">야투율</th>
+                          <th className="px-3 py-2">3점률</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -805,15 +816,17 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                                 className="border-b border-[var(--mm-rule)] hover:bg-[var(--mm-panel-alt)]/50 cursor-pointer"
                                 onClick={() => games_played > 0 ? setExpandedTournament(isExpanded ? null : tournament.id) : undefined}
                               >
-                                <td className="px-3 py-2 text-left whitespace-nowrap">
-                                  <span className={`font-medium text-xs ${games_played > 0 ? 'text-[var(--mm-yellow-strong)]' : 'text-[var(--mm-ink)]'}`}>
-                                    {tournamentShortName(tournament.name, tournament.year)}
-                                    {games_played > 0 && <span className="ml-1 text-[var(--mm-muted)]">{isExpanded ? '▲' : '▼'}</span>}
-                                  </span>
+                                <td className="sticky left-0 z-[1] shadow-[1px_0_0_var(--mm-rule)] bg-[var(--mm-panel)] px-3 py-2 text-left whitespace-nowrap">
+                                  {(() => { const sp = tournamentShortParts(tournament.name, tournament.year); return (
+                                    <span className={`block font-medium text-xs ${games_played > 0 ? 'text-[var(--mm-yellow-strong)]' : 'text-[var(--mm-ink)]'}`}>
+                                      <span className="block text-[var(--mm-muted)] tabular-nums">{sp.year}</span>
+                                      {sp.title}
+                                      {games_played > 0 && <span className="ml-1 text-[var(--mm-muted)]">{isExpanded ? '▲' : '▼'}</span>}
+                                    </span>
+                                  ) })()}
                                 </td>
-                                <td className="px-3 py-2 text-[var(--mm-muted)] text-xs">{tournament.year}</td>
                                 {games_played === 0 ? (
-                                  <td colSpan={9} className="px-3 py-2 text-[var(--mm-muted)] italic text-xs">DNP</td>
+                                  <td colSpan={9} className="px-3 py-2 text-[var(--mm-muted)] italic text-xs">미출전</td>
                                 ) : stats ? (
                                   <>
                                     <td className="px-3 py-2 text-[var(--mm-muted)] text-xs">{games_played}</td>
@@ -835,14 +848,13 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                                 const s = g.stats
                                 return (
                                   <tr key={g.game_id} className="border-b border-[var(--mm-rule)]/40 bg-[var(--mm-panel-alt)]/20 text-xs">
-                                    <td className="px-3 py-1.5 text-left text-[var(--mm-muted)] pl-6 whitespace-nowrap">
-                                      {g.date}
-                                      {g.round && <span className="ml-1 text-[var(--mm-muted)]">({g.round})</span>}
+                                    <td className="sticky left-0 z-[1] shadow-[1px_0_0_var(--mm-rule)] bg-[var(--mm-panel-alt)] px-3 py-1.5 pl-5 text-left text-[var(--mm-muted)] whitespace-nowrap">
+                                      <span className="block tabular-nums">{g.date}{g.round && <span className="ml-1">{g.round}</span>}</span>
+                                      <span className="block text-[var(--mm-ink)]">vs {g.opponent}</span>
                                     </td>
-                                    <td className="px-3 py-1.5 text-left text-[var(--mm-muted)] whitespace-nowrap">vs {g.opponent}</td>
-                                    <td className="px-3 py-1.5">
-                                      <span className={`px-1.5 py-0.5 rounded font-bold ${isWin ? 'bg-green-900/60 text-green-400' : 'bg-red-900/60 text-red-400'}`}>
-                                        {isWin ? 'W' : 'L'} {g.our_score}-{g.opponent_score}
+                                    <td className="px-3 py-1.5 whitespace-nowrap">
+                                      <span className={`px-1.5 py-0.5 rounded font-bold tabular-nums ${isWin ? 'bg-emerald-600 text-[#fff]' : 'bg-red-600 text-[#fff]'}`}>
+                                        {isWin ? '승' : '패'} {g.our_score}-{g.opponent_score}
                                       </span>
                                     </td>
                                     {s ? (
@@ -880,15 +892,14 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm text-center border-collapse">
                       <thead>
-                        <tr className="bg-[var(--mm-panel-alt)] text-[var(--mm-muted)] text-xs">
-                          <th className="px-3 py-2 text-left">날짜</th>
-                          <th className="px-3 py-2 text-left">상대</th>
+                        <tr className="bg-[var(--mm-panel-alt)] text-[var(--mm-muted)] text-xs whitespace-nowrap">
+                          <th className="sticky left-0 z-[1] shadow-[1px_0_0_var(--mm-rule)] bg-[var(--mm-panel-alt)] px-3 py-2 text-left">경기</th>
                           <th className="px-3 py-2">결과</th>
-                          <th className="px-3 py-2">PTS</th>
-                          <th className="px-3 py-2">REB</th>
-                          <th className="px-3 py-2">AST</th>
-                          <th className="px-3 py-2">FG</th>
-                          <th className="px-3 py-2">3P</th>
+                          <th className="px-3 py-2">득점</th>
+                          <th className="px-3 py-2">리바</th>
+                          <th className="px-3 py-2">어시</th>
+                          <th className="px-3 py-2">야투</th>
+                          <th className="px-3 py-2">3점</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -897,15 +908,14 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                           const s = g.stats
                           return (
                             <tr key={g.game_id} className="border-b border-[var(--mm-rule)] hover:bg-[var(--mm-panel-alt)]/50">
-                              <td className="px-3 py-2 text-left text-[var(--mm-muted)] whitespace-nowrap text-xs">{g.date}</td>
-                              <td className="px-3 py-2 text-left whitespace-nowrap text-xs text-[var(--mm-ink)]">
-                                vs {g.opponent}
-                                {g.round && <span className="ml-1 text-[var(--mm-muted)]">[{g.round}]</span>}
-                                {g.tournament_name && <span className="ml-1 text-[var(--mm-muted)]">({tournamentShortName(g.tournament_name)})</span>}
+                              <td className="sticky left-0 z-[1] shadow-[1px_0_0_var(--mm-rule)] bg-[var(--mm-panel)] px-3 py-2 text-left whitespace-nowrap text-xs">
+                                <span className="block text-[var(--mm-muted)] tabular-nums">{g.date}{g.round && <span className="ml-1">{g.round}</span>}</span>
+                                <span className="block text-[var(--mm-ink)] font-medium">vs {g.opponent}</span>
+                                {g.tournament_name && <span className="block text-[var(--mm-muted)]">{tournamentShortName(g.tournament_name)}</span>}
                               </td>
-                              <td className="px-3 py-2">
-                                <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${isWin ? 'bg-green-900/60 text-green-400' : 'bg-red-900/60 text-red-400'}`}>
-                                  {isWin ? 'W' : 'L'} {g.our_score}-{g.opponent_score}
+                              <td className="px-3 py-2 whitespace-nowrap">
+                                <span className={`text-xs font-bold px-1.5 py-0.5 rounded tabular-nums ${isWin ? 'bg-emerald-600 text-[#fff]' : 'bg-red-600 text-[#fff]'}`}>
+                                  {isWin ? '승' : '패'} {g.our_score}-{g.opponent_score}
                                 </span>
                               </td>
                               {s ? (
@@ -917,7 +927,7 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                                   <td className="px-3 py-2 text-xs text-[var(--mm-ink)]">{s.fg3m}/{s.fg3a}</td>
                                 </>
                               ) : (
-                                <td colSpan={6} className="px-3 py-2 text-[var(--mm-muted)] italic text-xs">기록 없음</td>
+                                <td colSpan={5} className="px-3 py-2 text-[var(--mm-muted)] italic text-xs">기록 없음</td>
                               )}
                             </tr>
                           )
