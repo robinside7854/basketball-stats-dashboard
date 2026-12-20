@@ -83,7 +83,7 @@ export default async function TournamentHighlightsPage({
         <HighlightsBrowser
           detail={detail}
           teamSectionLabel="상대"
-          hideCategories={['andones']}
+          hideCategories={['andones', 'defense']}
           clutchTitle="4쿼터·연장 종료 5분 이내 · 최종 6점차 이내 접전 경기"
         />
       )}

@@ -11,7 +11,7 @@ import { HeartCrack, SlidersHorizontal, ChevronDown, ChevronUp } from 'lucide-re
 import type {
   HighlightPlayerOption, HighlightTeamOption, HighlightGameQuarterOption,
 } from '@/lib/highlights/types'
-import { SHOT_CATEGORY_OPTIONS, type HighlightFilterCategory, type ShotCategory } from '@/lib/highlights/clip'
+import { SHOT_CATEGORY_OPTIONS, DEFAULT_HIDDEN_CATEGORIES, type HighlightFilterCategory, type ShotCategory } from '@/lib/highlights/clip'
 import { swatchEdge, textOnBg } from '@/lib/util/contrastColor'
 
 export type FilterState = {
@@ -52,9 +52,8 @@ export default function HighlightsFilterBar({
   players, teams, quarters = [], filter, onChange, totalClips, filteredCount, counts,
   teamSectionLabel = '팀', hideCategories, clutchTitle,
 }: Props) {
-  const CATEGORIES = hideCategories && hideCategories.length > 0
-    ? SHOT_CATEGORY_OPTIONS.filter(o => !hideCategories.includes(o.key))
-    : SHOT_CATEGORY_OPTIONS
+  const hideCats = hideCategories ?? DEFAULT_HIDDEN_CATEGORIES
+  const CATEGORIES = SHOT_CATEGORY_OPTIONS.filter(o => !hideCats.includes(o.key))
   const setTeam = (teamId: string | null) => onChange({ ...filter, teamId })
   const setPlayer = (playerId: string | null) => onChange({ ...filter, playerId })
   const setCategory = (category: HighlightFilterCategory | null) => onChange({ ...filter, category })

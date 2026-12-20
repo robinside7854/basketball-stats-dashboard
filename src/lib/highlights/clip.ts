@@ -47,7 +47,7 @@ export function getClipBounds(type: string, timestamp: number): { start: number;
 // 슛 유형 카테고리 매핑 (필터바에서 사용)
 // 2점은 기록 단계에서 레이업/골밑/미들로 구분 입력하므로 필터도 동일하게 세분화
 // 앤드원(and_one)은 파울과 함께 성공한 야투 상황(플러스 자유투) — 자유투와 구분되는 하이라이트
-export type ShotCategory = 'threes' | 'layups' | 'posts' | 'mids' | 'freethrows' | 'andones' | 'defense'
+export type ShotCategory = 'threes' | 'layups' | 'posts' | 'mids' | 'freethrows' | 'andones' | 'defense' | 'steals' | 'blocks'
 
 // 필터바 칩 목록 (표시 순서 그대로)
 export const SHOT_CATEGORY_OPTIONS: { key: ShotCategory; label: string }[] = [
@@ -58,7 +58,13 @@ export const SHOT_CATEGORY_OPTIONS: { key: ShotCategory; label: string }[] = [
   { key: 'freethrows', label: '자유투' },
   { key: 'andones',    label: '앤드원' },
   { key: 'defense',    label: '수비' },
+  // 파란날개는 「수비」 대신 스틸·블록 두 칸(2026-12-20 사용자) — 리그(미라클)는 「수비」 한 칸 그대로(DEFAULT_HIDDEN_CATEGORIES)
+  { key: 'steals',     label: '스틸' },
+  { key: 'blocks',     label: '블록' },
 ]
+
+/** hideCategories 를 안 넘긴 화면(리그)에서 숨기는 칸 */
+export const DEFAULT_HIDDEN_CATEGORIES: ShotCategory[] = ['steals', 'blocks']
 
 // URL 쿼리 값 → ShotCategory (유효하지 않으면 null = 전체)
 export function parseShotCategory(v: string | null): ShotCategory | null {
@@ -79,6 +85,8 @@ export function clipMatchesCategory(
   category: ShotCategory,
 ): boolean {
   if (category === 'andones') return clip.shot_type === 'and_one' || clip.has_and_one === true
+  if (category === 'steals') return clip.shot_type === 'steal'
+  if (category === 'blocks') return clip.shot_type === 'block'
   return categoryOfType(clip.shot_type) === category
 }
 

@@ -5,7 +5,7 @@ import { compareClipsInDay } from './order'
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { extractYouTubeId } from '@/lib/youtube/utils'
-import { isHighlightShot, getClipBounds, SHOT_TYPE_LABEL, shouldShowAssist, mergeAndOneClips } from './clip'
+import { isHighlightPlay, isDefensePlay, getClipBounds, SHOT_TYPE_LABEL, shouldShowAssist, mergeAndOneClips } from './clip'
 import type {
   HighlightClip, HighlightRoundDetail, HighlightPlayerOption,
   PlayerHighlightsData, HighlightQuarterOption, HighlightShotTypeOption,
@@ -71,7 +71,8 @@ async function fetchMadeEvents(
       .from('game_events')
       .select('id, game_id, player_id, related_player_id, type, quarter, result, points, video_timestamp, created_at')
       .in('game_id', gameIds)
-      .eq('result', 'made')
+      // 성공 슛 + 수비(스틸·블록 — result 가 비어 있다, 2026-12-20 사용자 「스틸·블록 필터」)
+      .or('result.eq.made,type.in.(steal,block)')
       .not('video_timestamp', 'is', null)
       .order('created_at', { ascending: true })
       .range(pg * PAGE, (pg + 1) * PAGE - 1)
@@ -140,7 +141,7 @@ export async function loadTeamTournamentHighlights(
   const events = gameRows.length > 0 ? await fetchMadeEvents(supabase, gameRows.map(g => g.id)) : []
   const gameToClips: Record<string, number> = {}
   for (const e of events ?? []) {
-    if (!isHighlightShot(e.type)) continue
+    if (!isHighlightPlay(e.type)) continue
     gameToClips[e.game_id] = (gameToClips[e.game_id] ?? 0) + 1
   }
 
@@ -240,7 +241,7 @@ export async function loadTournamentHighlightDetail(
   const clips: HighlightClip[] = []
   const playerCounts: Record<string, HighlightPlayerOption> = {}
   for (const ev of events) {
-    if (!isHighlightShot(ev.type)) continue
+    if (!isHighlightPlay(ev.type)) continue
     const game = gameMap[ev.game_id]
     if (!game) continue
     const videoId = extractYouTubeId(game.youtube_url)
@@ -276,7 +277,7 @@ export async function loadTournamentHighlightDetail(
       assist_player_id: assistPlayer?.id ?? null,
       assist_player_name: assistPlayer?.name ?? null,
       assist_player_number: assistPlayer?.number ?? null,
-      is_clutch: isTournamentClutch(ev, gameQ4EndMap[ev.game_id], gameFinalMargin[ev.game_id] ?? null),
+      is_clutch: !isDefensePlay(ev.type) && isTournamentClutch(ev, gameQ4EndMap[ev.game_id], gameFinalMargin[ev.game_id] ?? null),
       game_quarter: ev.quarter,
     })
 
@@ -406,7 +407,7 @@ export async function loadTeamPlayerHighlights(
   const shotTypeCount: Record<string, number> = {}
 
   for (const ev of events) {
-    if (!isHighlightShot(ev.type)) continue
+    if (!isHighlightPlay(ev.type)) continue
     const game = gameMap[ev.game_id]
     if (!game) continue
     const videoId = extractYouTubeId(game.youtube_url)
@@ -442,7 +443,7 @@ export async function loadTeamPlayerHighlights(
       assist_player_id: assistPlayer?.id ?? null,
       assist_player_name: assistPlayer?.name ?? null,
       assist_player_number: assistPlayer?.number ?? null,
-      is_clutch: isTournamentClutch(ev, gameQ4EndMap[ev.game_id], gameFinalMargin[ev.game_id] ?? null),
+      is_clutch: !isDefensePlay(ev.type) && isTournamentClutch(ev, gameQ4EndMap[ev.game_id], gameFinalMargin[ev.game_id] ?? null),
       game_quarter: ev.quarter,
     })
 

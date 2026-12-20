@@ -71,7 +71,7 @@ export default function TeamShortformPage() {
           <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>재생기 아래 「숏폼에 담기」로 모으기</p>
         </div>
       ) : (
-        <HighlightsBrowser detail={data.detail} teamSectionLabel="상대" hideCategories={['andones']} />
+        <HighlightsBrowser detail={data.detail} teamSectionLabel="상대" hideCategories={['andones', 'defense']} />
       )}
     </div>
   )

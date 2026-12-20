@@ -16,7 +16,7 @@ import {
   categoryOfType,
   clipMatchesCategory, hiddenByDefault,
   parseShotCategory,
-  SHOT_CATEGORY_OPTIONS,
+  SHOT_CATEGORY_OPTIONS, DEFAULT_HIDDEN_CATEGORIES,
   type HighlightFilterCategory,
   type ShotCategory,
 } from '@/lib/highlights/clip'
@@ -73,9 +73,8 @@ export default function PlayerHighlightsBrowser({
   const [pinnedEventIds, setPinnedEventIds] = useState<string[]>(initialPinnedEventIds ?? [])
   // 정형 슛 카테고리 (레이업/골밑/미들 세분화) · 'clutch' 는 별도 chip 으로 처리
   // 대회 컨텍스트에서는 앤드원(andones) chip 숨김
-  const CATEGORIES = hideCategories && hideCategories.length > 0
-    ? SHOT_CATEGORY_OPTIONS.filter(o => !hideCategories.includes(o.key))
-    : SHOT_CATEGORY_OPTIONS
+  const hideCats = hideCategories ?? DEFAULT_HIDDEN_CATEGORIES
+  const CATEGORIES = SHOT_CATEGORY_OPTIONS.filter(o => !hideCats.includes(o.key))
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
