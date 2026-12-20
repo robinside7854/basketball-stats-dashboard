@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { toast } from 'sonner'
 import { sortJerseyNum } from '@/lib/utils'
-import { Plus, Upload, X, Check, Merge, ChevronUp, ChevronDown, Download } from 'lucide-react'
+import { Plus, Upload, X, Check, Merge, Download } from 'lucide-react'
+import { SegBoard } from '@/components/league/ui/SegBoard'
 import { Button } from '@/components/ui/button'
 import PlayerCard from '@/components/roster/PlayerCard'
 import PlayerForm from '@/components/roster/PlayerForm'
@@ -154,15 +155,6 @@ export default function RosterPage() {
     toast.success(`${success}명 업로드 완료`)
   }
 
-  function handleSortClick(key: SortKey) {
-    if (sortKey === key) {
-      setSortDir(d => d === 'asc' ? 'desc' : 'asc')
-    } else {
-      setSortKey(key)
-      setSortDir(key === 'number' ? 'asc' : 'desc')
-    }
-  }
-
   const displayed = useMemo(() => {
     let list = filterPos
       ? players.filter(p => p.position?.split(',').map(s => s.trim()).includes(filterPos))
@@ -187,81 +179,62 @@ export default function RosterPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
-        <h1 className="font-bold text-[28px] leading-none text-[var(--mm-ink)] tracking-tight">선수 명단</h1>
+      {/* 라커룸 머리 (2026-12-20 리뉴얼 4단계) — 제목 · 선수 수 · 비교(편집 모드면 명단 관리 단추) */}
+      <div className="mb-3 flex items-end justify-between gap-3 flex-wrap">
+        <div>
+          <h1 className="mm-page-title" style={{ color: 'var(--mm-ink)' }}>라커룸</h1>
+          <p className="mt-1 text-sm font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>선수 {players.length}명</p>
+        </div>
         <div className="flex gap-2 flex-wrap">
-          <Button variant="outline" onClick={() => setShowCompare(true)} className="border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] hover:border-[var(--mm-ink-soft)] cursor-pointer">
-            <ArrowLeftRight size={16} className="mr-2" /> 선수 비교
-          </Button>
-          <Button variant="outline" onClick={downloadTemplate} className="border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] hover:border-[var(--mm-ink-soft)] cursor-pointer">
-            <Download size={16} className="mr-2" /> 템플릿 다운로드
+          <Button variant="outline" onClick={() => setShowCompare(true)} className="min-h-11 border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] cursor-pointer">
+            <ArrowLeftRight size={16} className="mr-1.5" /> 선수 비교
           </Button>
           {isEditMode && (
             <>
+              <Button variant="outline" onClick={downloadTemplate} className="min-h-11 border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] cursor-pointer">
+                <Download size={16} className="mr-1.5" /> 템플릿
+              </Button>
               <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleFileChange} />
-              <Button variant="outline" onClick={() => fileRef.current?.click()} className="border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] hover:border-[var(--mm-ink-soft)] cursor-pointer">
-                <Upload size={16} className="mr-2" /> 엑셀 업로드
+              <Button variant="outline" onClick={() => fileRef.current?.click()} className="min-h-11 border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] cursor-pointer">
+                <Upload size={16} className="mr-1.5" /> 엑셀 업로드
               </Button>
-              <Button variant="outline" onClick={() => setShowMerge(true)} className="border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] hover:border-[var(--mm-ink-soft)] cursor-pointer">
-                <Merge size={16} className="mr-2" /> 선수 통합
+              <Button variant="outline" onClick={() => setShowMerge(true)} className="min-h-11 border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] cursor-pointer">
+                <Merge size={16} className="mr-1.5" /> 선수 통합
               </Button>
-              <Button onClick={() => { setEditPlayer(null); setShowForm(true) }} className="bg-[var(--mm-ink)] text-[var(--mm-panel)] hover:brightness-95 cursor-pointer">
-                <Plus size={16} className="mr-2" /> 선수 추가
+              <Button onClick={() => { setEditPlayer(null); setShowForm(true) }} className="min-h-11 bg-[var(--mm-ink)] text-[var(--mm-panel)] hover:brightness-95 cursor-pointer">
+                <Plus size={16} className="mr-1.5" /> 선수 추가
               </Button>
             </>
           )}
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 mb-5">
-        <div className="flex gap-1.5 flex-wrap">
-          <button
-            onClick={() => setFilterPos('')}
-            className={`px-3 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
-              filterPos === '' ? 'bg-[var(--mm-ink)] border-[var(--mm-ink)] text-[var(--mm-panel)]' : 'bg-[var(--mm-panel)] border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] hover:border-[var(--mm-ink-soft)]'
-            }`}
-          >
-            전체
-          </button>
-          {POSITIONS.map(pos => (
-            <button
-              key={pos}
-              onClick={() => setFilterPos(p => p === pos ? '' : pos)}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
-                filterPos === pos ? 'bg-[var(--mm-ink)] border-[var(--mm-ink)] text-[var(--mm-panel)]' : 'bg-[var(--mm-panel)] border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] hover:border-[var(--mm-ink-soft)]'
-              }`}
-            >
-              {pos}
-            </button>
-          ))}
+      {/* 고르기 — 포지션 · 정렬 = 맞붙은 판 (드롭다운 없음) */}
+      <div className="mb-4 space-y-2">
+        <div className="flex items-center gap-2">
+          <span className="w-12 shrink-0 text-xs font-black" style={{ color: 'var(--mm-muted)' }}>포지션</span>
+          <SegBoard<string>
+            ariaLabel="포지션"
+            full
+            size="sm"
+            className="flex-1"
+            value={filterPos}
+            onChange={setFilterPos}
+            items={[{ key: '', label: '전체' }, ...POSITIONS.map(p => ({ key: p, label: p }))]}
+          />
         </div>
-
-        <div className="h-4 w-px bg-[var(--mm-rule)] mx-1 hidden sm:block" />
-
-        <div className="flex gap-1.5 flex-wrap">
-          {([
-            { key: 'number', label: '등번호' },
-            { key: 'age',    label: '나이' },
-            { key: 'games',  label: '출전경기' },
-          ] as { key: SortKey; label: string }[]).map(({ key, label }) => {
-            const active = sortKey === key
-            const Icon = sortDir === 'asc' ? ChevronUp : ChevronDown
-            return (
-              <button
-                key={key}
-                onClick={() => handleSortClick(key)}
-                className={`flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
-                  active ? 'bg-[var(--mm-ink)] border-[var(--mm-ink)] text-[var(--mm-panel)]' : 'bg-[var(--mm-panel)] border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] hover:border-[var(--mm-ink-soft)]'
-                }`}
-              >
-                {label}
-                {active && <Icon size={14} />}
-              </button>
-            )
-          })}
+        <div className="flex items-center gap-2">
+          <span className="w-12 shrink-0 text-xs font-black" style={{ color: 'var(--mm-muted)' }}>정렬</span>
+          <SegBoard<SortKey>
+            ariaLabel="정렬"
+            full
+            size="sm"
+            className="flex-1"
+            value={sortKey}
+            onChange={k => { setSortKey(k); setSortDir(k === 'games' ? 'desc' : 'asc') }}
+            items={[{ key: 'number', label: '등번호' }, { key: 'age', label: '나이 많은 순' }, { key: 'games', label: '출전 많은 순' }]}
+          />
         </div>
-
-        <span className="ml-auto text-xs text-[var(--mm-muted)]">{displayed.length}명</span>
       </div>
 
       {uploadRows && (
@@ -310,11 +283,12 @@ export default function RosterPage() {
           {players.length === 0 && <p className="text-sm mt-2">선수 추가 버튼을 눌러 시작하세요</p>}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-3">
+        <div className="grid grid-cols-3 min-[480px]:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 sm:gap-3">
           {displayed.map((player) => (
             <PlayerCard
               key={player.id}
               player={player}
+              games={gamesCount[player.id] ?? 0}
               onEdit={isEditMode ? () => { setEditPlayer(player); setShowForm(true) } : undefined}
               onDelete={isEditMode ? () => handleDelete(player.id) : undefined}
               onDetail={() => setDetailPlayerId(player.id)}

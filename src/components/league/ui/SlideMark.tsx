@@ -32,6 +32,8 @@ export default function SlideMark() {
     mo.observe(board, { subtree: true, attributes: true, attributeFilter: ['aria-pressed', 'aria-selected', 'aria-current'], childList: true })
     const ro = new ResizeObserver(place)
     ro.observe(board)
+    // 칸 폭이 글자 폭을 따라가는 판(mm-seg-full)은 판 크기가 그대로여도 글꼴이 늦게 오면 칸 폭이 바뀐다 — 칸도 지켜본다(2026-12-20)
+    for (const c of Array.from(board.children)) if (c !== mark) ro.observe(c)
     return () => { cancelAnimationFrame(raf); mo.disconnect(); ro.disconnect(); delete board.dataset.slideReady }
   }, [])
   return <span ref={ref} className="mm-slide-mark" aria-hidden />

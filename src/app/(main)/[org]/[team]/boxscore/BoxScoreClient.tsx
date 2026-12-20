@@ -5,7 +5,9 @@ import dynamic from 'next/dynamic'
 import { sortJerseyNum } from '@/lib/utils'
 import { useTeam } from '@/contexts/TeamContext'
 import { useEditMode } from '@/contexts/EditModeContext'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Trophy, ChevronRight, Check } from 'lucide-react'
+import { SegBoard } from '@/components/league/ui/SegBoard'
+import Sheet from '@/components/league/ui/Sheet'
 
 const PlayerDetailModal = dynamic(() => import('@/components/roster/PlayerDetailModal'), { ssr: false })
 import type { Tournament, Game, PlayerBoxScore } from '@/types/database'
@@ -13,7 +15,8 @@ import SubTabNav from '@/components/layout/SubTabNav'
 import ShareBoxscoreButton from '@/components/ShareBoxscoreButton'
 import { gameSubTabs } from '@/components/layout/subTabs'
 import { CLUB_BASELINE, baselineCaption, type PctKind } from '@/lib/stats/shootingBaseline'
-import { ROUND_PRIORITY, UNKNOWN_ROUND_PRIORITY, KNOCKOUT_ROUNDS } from '@/lib/tournament/rounds'
+import TeamScrollTable from '@/components/boxscore/TeamScrollTable'
+import { ROUND_PRIORITY, UNKNOWN_ROUND_PRIORITY } from '@/lib/tournament/rounds'
 
 type SortKey = 'player_number' | 'pts' | 'fg_pct' | 'fg3_pct' | 'ft_pct' | 'oreb' | 'dreb' | 'reb' | 'ast' | 'stl' | 'blk' | 'tov' | 'pf' | 'efg_pct' | 'ts_pct'
 
@@ -57,58 +60,6 @@ function Pct({ val, kind, suffix = '' }: { val: number; kind?: PctKind; suffix?:
       ? 'text-[var(--mm-ink)]'
       : val >= good ? 'text-green-400' : 'text-[var(--mm-yellow-strong)]'
   return <span className={cls}>{val > 0 ? `${val.toFixed(1)}${suffix}` : '-'}</span>
-}
-
-// 모바일 카드 본문 — 경기별·대회 전체가 같은 모양을 쓴다(스탯 탭 카드와 같은 구조).
-//   종전에는 REB·AST·FG%·3P% 네 칸뿐이라 스틸·블록·야투 볼륨(성공/시도)을 폰에서 볼 수 없었다.
-//   (모듈 최상단 정의: 페이지 함수 안에 두면 리렌더마다 unmount 된다)
-type ShotLine = Pick<PlayerBoxScore, 'fgm' | 'fga' | 'fg_pct' | 'fg3m' | 'fg3a' | 'fg3_pct' | 'ftm' | 'fta' | 'ft_pct'>
-
-function MobileStatBody({ cells, s, quarters, fmt = String }: {
-  cells: { label: string; value: React.ReactNode; sub?: React.ReactNode }[]
-  s: ShotLine
-  // 성공/시도 숫자 표기 — 경기당 평균 모드에서 소수 한 자리
-  fmt?: (v: number) => string
-  // 경기별 카드에만 넘긴다 — 쿼터 득점은 PC 표에만 있어 폰에서 볼 수 없었다
-  quarters?: { label: string; value: number }[]
-}) {
-  const shots: { label: string; made: number; att: number; pct: number; kind: PctKind }[] = [
-    { label: 'FG', made: s.fgm, att: s.fga, pct: s.fg_pct, kind: 'fg' },
-    { label: '3P', made: s.fg3m, att: s.fg3a, pct: s.fg3_pct, kind: 'fg3' },
-    { label: 'FT', made: s.ftm, att: s.fta, pct: s.ft_pct, kind: 'ft' },
-  ]
-  return (
-    <>
-      <div className="grid grid-cols-3 gap-x-1 gap-y-2 pt-2 border-t border-[var(--mm-rule)]/60">
-        {cells.map(c => (
-          <div key={c.label} className="text-center">
-            <div className="text-xs text-[var(--mm-muted)]">{c.label}</div>
-            <div className="text-sm font-bold tabular-nums text-[var(--mm-ink)]">{c.value}</div>
-            {c.sub != null && <div className="text-[12px] text-[var(--mm-muted)] tabular-nums whitespace-nowrap">{c.sub}</div>}
-          </div>
-        ))}
-      </div>
-      {quarters && (
-        <div className="grid gap-1 mt-2 pt-2 border-t border-[var(--mm-rule)]/60" style={{ gridTemplateColumns: `repeat(${quarters.length}, minmax(0, 1fr))` }}>
-          {quarters.map(q => (
-            <div key={q.label} className="text-center">
-              <div className="text-xs text-[var(--mm-muted)]">{q.label}</div>
-              <div className={`text-sm font-bold tabular-nums ${q.value ? 'text-[var(--mm-ink)]' : 'text-[var(--mm-muted)]'}`}>{q.value || '-'}</div>
-            </div>
-          ))}
-        </div>
-      )}
-      <div className="grid grid-cols-3 gap-1 mt-2 pt-2 border-t border-[var(--mm-rule)]/60">
-        {shots.map(g => (
-          <div key={g.label} className="text-center">
-            <div className="text-xs text-[var(--mm-muted)]">{g.label} 성공/시도</div>
-            <div className="text-sm font-bold tabular-nums text-[var(--mm-ink)]">{fmt(g.made)}/{fmt(g.att)}</div>
-            <div className="text-xs font-medium tabular-nums"><Pct val={g.pct} kind={g.kind} suffix="%" /></div>
-          </div>
-        ))}
-      </div>
-    </>
-  )
 }
 
 // 「상대별 팀 스탯」 고정 열 (2026-10-06) — 폰에서 가로로 밀면 상대 이름이 사라져 어느 경기 줄인지 알 수 없었다.
@@ -208,15 +159,15 @@ function KeyStatSummary({ boxScores, teamTotals, onPlayer, gp, teamGp }: {
     fg_pct: pctOf(teamTotals.fgm, teamTotals.fga), fg3_pct: pctOf(teamTotals.fg3m, teamTotals.fg3a), ft_pct: pctOf(teamTotals.ftm, teamTotals.fta),
   }
   return (
-    <div className="mb-4">
+    <div className="mb-4 hidden md:block">
       <div className="flex items-center gap-2 mb-1">
         <h4 className="text-sm font-bold text-[var(--mm-ink)] flex-1">주요 기록 요약</h4>
-        <div className="md:hidden mm-seg gap-1" role="group" aria-label="보기">
+        <div className="md:hidden"><div className="mm-seg gap-1" role="group" aria-label="보기">
           {([['vol', '기록'], ['shot', '슈팅']] as const).map(([k, t]) => (
             <button key={k} type="button" onClick={() => setView(k)} aria-pressed={view === k}
               className={`min-h-9 px-3 rounded-lg text-xs font-bold cursor-pointer ${view === k ? 'bg-[var(--mm-ink)] text-[var(--mm-panel)]' : 'border border-[var(--mm-rule)] text-[var(--mm-ink-soft)]'}`}>{t}</button>
           ))}
-        </div>
+        </div></div>
       </div>
       <p className="md:hidden text-[12px] text-[var(--mm-muted)] mb-2 break-keep">
         {view === 'vol' ? '기본은 득점·리바·어시·스틸·블록이에요. 숫자를 누르면 슈팅 성공률로 바뀌어요.' : '야투·3점·자유투 성공률이에요. 숫자를 누르면 기록으로 돌아가요.'}
@@ -284,6 +235,7 @@ export default function BoxScoreClient() {
   const [games, setGames] = useState<Game[]>([])
   const [selectedTId, setSelectedTId] = useState('')
   const [viewMode, setViewMode] = useState<ViewMode>('game')
+  const [pickOpen, setPickOpen] = useState(false)
 
   // 공유 링크로 들어온 경우(?t=대회&g=경기 / ?t=대회&view=season) 그 화면으로 바로 연다.
   //   경기는 목록이 로드된 뒤에야 펼칠 수 있으므로 id 를 잡아 두었다가 아래 effect 에서 연다.
@@ -447,47 +399,59 @@ export default function BoxScoreClient() {
     <div>
       <SubTabNav tabs={gameSubTabs(isEditMode)} />
 
-      <div className="flex flex-wrap items-center gap-3 mb-6">
-        <div className="flex rounded-lg overflow-hidden border border-[var(--mm-rule)]">
-          <button
-            onClick={() => setViewMode('game')}
-            className={`px-3 py-1.5 text-sm font-medium transition-colors cursor-pointer ${viewMode === 'game' ? 'bg-[var(--mm-ink)] text-[var(--mm-panel)]' : 'bg-[var(--mm-panel-alt)] text-[var(--mm-muted)] hover:text-[var(--mm-ink)]'}`}
-          >
-            경기별
-          </button>
-          <button
-            onClick={() => setViewMode('season')}
-            className={`px-3 py-1.5 text-sm font-medium transition-colors cursor-pointer ${viewMode === 'season' ? 'bg-[var(--mm-ink)] text-[var(--mm-panel)]' : 'bg-[var(--mm-panel-alt)] text-[var(--mm-muted)] hover:text-[var(--mm-ink)]'}`}
-          >
-            대회 전체
-          </button>
+      {/* 머리 = 제목 · 대회 고르기 · [경기별 | 대회 전체] (2026-12-20 리뉴얼 4단계 — 고르기 상자 없앰) */}
+      <div className="mb-4 space-y-3">
+        <div>
+          <h1 className="mm-page-title" style={{ color: 'var(--mm-ink)' }}>박스스코어</h1>
+          {selT && (
+            <button type="button" onClick={() => setPickOpen(true)}
+              className="mm-press mt-2 flex w-full sm:w-auto items-center gap-2 min-h-11 px-3 py-2 text-left font-bold text-sm break-keep"
+              style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', color: 'var(--mm-ink)' }}
+              aria-label="대회 바꾸기">
+              <Trophy size={16} aria-hidden className="shrink-0" style={{ color: 'var(--pnd-wing, var(--mm-yellow-strong))' }} />
+              <span className="flex-1">{selT.name}</span>
+              <span className="hidden sm:inline shrink-0 text-xs" style={{ color: 'var(--mm-muted)' }}>대회 바꾸기</span>
+              <ChevronRight size={16} aria-hidden className="shrink-0" style={{ color: 'var(--mm-muted)' }} />
+            </button>
+          )}
         </div>
-
-        <Select
-          key={`t-${tournaments.map(t => t.id).join('')}`}
-          value={selectedTId}
-          onValueChange={v => {
-            setSelectedTId(v ?? '')
-            setExpandedGIds(new Set())
-            setGameData({})
-          }}
-        >
-          <SelectTrigger className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)] w-full sm:w-auto sm:min-w-52 sm:max-w-xs h-auto! min-h-9 whitespace-normal break-keep text-left *:data-[slot=select-value]:line-clamp-none">
-            <SelectValue placeholder="대회 선택">{selT ? `${selT.name} (${selT.year})` : undefined}</SelectValue>
-          </SelectTrigger>
-          <SelectContent className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)]">
-            {tournaments.map(t => <SelectItem key={t.id} value={t.id}>{t.name} ({t.year})</SelectItem>)}
-          </SelectContent>
-        </Select>
-
+        <SegBoard<ViewMode>
+          ariaLabel="보기"
+          full
+          value={viewMode}
+          onChange={setViewMode}
+          items={[{ key: 'game', label: '경기별' }, { key: 'season', label: '대회 전체' }]}
+        />
       </div>
+
+      <Sheet open={pickOpen} onClose={() => setPickOpen(false)} title="대회 고르기" width="lg">
+        <div className="space-y-4">
+          {Array.from(new Set(tournaments.map(t => t.year))).sort((x, y) => y - x).map(y => (
+            <div key={y}>
+              <div className="mb-1.5 text-xs font-black" style={{ color: 'var(--mm-muted)' }}>{y}년</div>
+              <div className="divide-y overflow-hidden" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', borderColor: 'var(--mm-rule)' }}>
+                {tournaments.filter(t => t.year === y).map(t => {
+                  const on = t.id === selectedTId
+                  return (
+                    <button key={t.id} type="button" aria-pressed={on}
+                      onClick={() => { setSelectedTId(t.id); setExpandedGIds(new Set()); setGameData({}); setPickOpen(false) }}
+                      className="mm-press flex w-full items-center gap-2 min-h-11 px-3 py-2 text-left text-sm font-bold break-keep cursor-pointer"
+                      style={on ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)' } : { background: 'var(--mm-panel)', color: 'var(--mm-ink)' }}>
+                      <span className="flex-1">{t.name}</span>
+                      {on && <Check size={16} aria-hidden className="shrink-0" />}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </Sheet>
 
       {viewMode === 'game' && selectedTId && games.length > 0 && (() => {
         // 정본 = src/lib/tournament/rounds.ts. 종전에는 여기 '준결승' 이 빠져 있어
         // 준결승 경기 묶음이 '친선' 과 같은 폴백값으로 밀려 맨 뒤에 붙었다.
-        const groupRounds = [...new Set(games.map(g => g.round ?? '친선'))]
-          .sort((a, b) =>
-            (ROUND_PRIORITY[a] ?? UNKNOWN_ROUND_PRIORITY) - (ROUND_PRIORITY[b] ?? UNKNOWN_ROUND_PRIORITY))
+        // 라운드 묶음 목록은 경기별 스코어 판으로 바뀌었다(2026-12-20 리뉴얼 4단계)
 
         function GameCardWithScore({ g }: { g: Game }) {
           const isWin = g.our_score > g.opponent_score
@@ -511,38 +475,22 @@ export default function BoxScoreClient() {
 
           return (
             <div id={`game-${g.id}`} className="scroll-mt-20">
-              <button
-                onClick={() => toggleExpand(g.id)}
-                className={`flex items-center gap-4 px-5 py-3 rounded-xl border text-left w-full transition-all cursor-pointer
-                  ${isExpanded
-                    ? 'bg-[var(--mm-yellow-soft)] border-[color:var(--mm-yellow)] shadow-lg rounded-b-none border-b-0'
-                    : 'bg-[var(--mm-panel)] border-[var(--mm-rule)] hover:border-[color:var(--mm-yellow)]/60'
-                  }`}
-              >
-                <span className={`text-sm font-bold px-2 py-1 rounded-lg shrink-0 min-w-[2.5rem] text-center
-                  ${isWin ? 'bg-[rgba(16,185,129,0.12)] text-[var(--mm-positive)]' : isDraw ? 'bg-[rgba(148,163,184,0.15)] text-[var(--mm-neutral-strong)]' : 'bg-[rgba(220,38,38,0.12)] text-[var(--mm-negative)]'}`}>
-                  {isWin ? '승' : isDraw ? '무' : '패'}
-                </span>
-                <div className="flex-1 min-w-0">
-                  <div className="text-xs text-[var(--mm-muted)] mb-0.5">{g.date}</div>
-                  <div className="text-base font-semibold text-[var(--mm-ink)] truncate">
-                    vs <span className="text-[var(--mm-ink)]">{g.opponent}</span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="text-right shrink-0">
-                    <div className="text-xl font-black">
-                      <span className={isWin ? 'text-[var(--mm-positive)]' : isDraw ? 'text-[var(--mm-neutral-strong)]' : 'text-[var(--mm-negative)]'}>{g.our_score}</span>
-                      <span className="text-[var(--mm-muted)] mx-1.5 font-normal text-base">-</span>
-                      <span className="text-[var(--mm-muted)]">{g.opponent_score}</span>
-                    </div>
-                  </div>
-                  <span className={`text-[var(--mm-muted)] text-xs transition-transform ${isExpanded ? 'rotate-180' : ''}`}>▼</span>
-                </div>
-              </button>
-
               {isExpanded && (
-                <div className="border border-[color:var(--mm-yellow)] border-t-0 rounded-b-xl bg-[var(--mm-ground)] p-3">
+                <div className="flex items-center gap-2 px-4 py-2.5 font-bold text-sm break-keep"
+                  style={{ background: 'var(--mm-ink)', color: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-ctl) var(--mm-radius-ctl) 0 0' }}>
+                  <span className="flex-1">
+                    <span className="whitespace-nowrap">{g.round ?? '친선'}</span>{' · '}
+                    <span className="whitespace-nowrap">vs {g.opponent}</span>
+                  </span>
+                  <span className="whitespace-nowrap tabular-nums text-base font-black">{g.our_score} : {g.opponent_score}</span>
+                  <span className="whitespace-nowrap text-xs font-black px-1.5 py-0.5 rounded"
+                    style={{ background: isWin ? 'var(--mm-positive)' : isDraw ? 'var(--mm-muted)' : 'var(--mm-negative)', color: '#fff' }}>
+                    {isWin ? '승' : isDraw ? '무' : '패'}
+                  </span>
+                </div>
+              )}
+              {isExpanded && (
+                <div className="border border-[var(--mm-rule)] border-t-0 rounded-b-[var(--mm-radius-ctl)] bg-[var(--mm-panel)] p-3">
                   {isLoading ? (
                     <div className="flex items-center justify-center gap-2 py-8 text-sm text-[var(--mm-muted)]">
                       <span className="inline-block w-4 h-4 border-2 border-[var(--mm-ink)] border-t-transparent rounded-full animate-spin" />
@@ -558,53 +506,9 @@ export default function BoxScoreClient() {
                       <KeyStatSummary boxScores={boxScores} teamTotals={teamTotals} onPlayer={setPlayerModal} />
                       <h4 className="text-sm font-bold text-[var(--mm-ink)] mb-2">전체 박스스코어</h4>
 
-                      {/* 모바일 카드뷰 (md 미만) */}
-                      <div className="md:hidden space-y-2">
-                        {sorted.map(s => (
-                          <button key={s.player_id} onClick={() => setPlayerModal(s.player_id)}
-                            className="w-full text-left bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl px-3 py-2.5 hover:bg-[var(--mm-panel-alt)] transition-colors active:bg-[var(--mm-panel-alt)]/80 cursor-pointer">
-                            <div className="flex items-center gap-2 mb-1.5">
-                              <span className="text-[var(--mm-ink)] font-bold font-mono text-xs w-6 shrink-0">{s.player_number}</span>
-                              <div className="flex-1 min-w-0">
-                                <div className="font-bold text-[var(--mm-ink)] text-sm truncate">
-                                  {s.player_name}
-                                  {s.double_double && !s.triple_double && <span className="ml-1 text-xs bg-[var(--mm-yellow)] text-[var(--mm-black)] px-1 rounded">DD</span>}
-                                  {s.triple_double && <span className="ml-1 text-xs bg-[var(--mm-ink)] text-[var(--mm-panel)] px-1 rounded">TD</span>}
-                                </div>
-                              </div>
-                              <div className="text-right shrink-0">
-                                <div className="text-2xl font-black text-[var(--mm-yellow-strong)] leading-none">{s.pts}</div>
-                                <div className="text-xs text-[var(--mm-muted)] font-bold mt-0.5">PTS</div>
-                              </div>
-                            </div>
-                            <MobileStatBody s={s} cells={[
-                              { label: 'REB', value: s.reb, sub: `공 ${s.oreb} · 수 ${s.dreb}` }, { label: 'AST', value: s.ast }, { label: 'STL', value: s.stl },
-                              { label: 'BLK', value: s.blk }, { label: 'TOV', value: s.tov }, { label: 'PF', value: s.pf },
-                            ]} />
-                          </button>
-                        ))}
-                        {/* 팀 합계 — PC 표 맨 아래 줄과 같은 숫자 */}
-                        <div className="bg-[var(--mm-panel-alt)] border-2 border-[var(--mm-ink)] rounded-xl px-3 py-2.5">
-                          <div className="flex items-center gap-2 mb-1.5">
-                            <div className="flex-1 font-bold text-[var(--mm-ink)] text-sm">팀 합계</div>
-                            <div className="text-right shrink-0">
-                              <div className="text-2xl font-black text-[var(--mm-ink)] leading-none">{teamTotals.pts ?? 0}</div>
-                              <div className="text-xs text-[var(--mm-muted)] font-bold mt-0.5">PTS</div>
-                            </div>
-                          </div>
-                          <MobileStatBody
-                            s={{
-                              fgm: teamTotals.fgm ?? 0, fga: teamTotals.fga ?? 0, fg_pct: pctOf(teamTotals.fgm, teamTotals.fga),
-                              fg3m: teamTotals.fg3m ?? 0, fg3a: teamTotals.fg3a ?? 0, fg3_pct: pctOf(teamTotals.fg3m, teamTotals.fg3a),
-                              ftm: teamTotals.ftm ?? 0, fta: teamTotals.fta ?? 0, ft_pct: pctOf(teamTotals.ftm, teamTotals.fta),
-                            }}
-                            cells={[
-                              { label: 'REB', value: teamTotals.reb ?? 0, sub: `공 ${teamTotals.oreb ?? 0} · 수 ${teamTotals.dreb ?? 0}` },
-                              { label: 'AST', value: teamTotals.ast ?? 0 }, { label: 'STL', value: teamTotals.stl ?? 0 },
-                              { label: 'BLK', value: teamTotals.blk ?? 0 }, { label: 'TOV', value: teamTotals.tov ?? 0 }, { label: 'PF', value: teamTotals.pf ?? 0 },
-                            ]}
-                          />
-                        </div>
+                      {/* 폰 = 이름 고정 · 옆으로 밀기 표 (2026-12-20 리뉴얼 4단계) */}
+                      <div className="md:hidden">
+                        <TeamScrollTable rows={boxScores} total={teamTotals} onPlayer={setPlayerModal} />
                       </div>
 
                       {/* 데스크탑 테이블 (md 이상) */}
@@ -711,28 +615,40 @@ export default function BoxScoreClient() {
           )
         }
 
+        // 경기별 스코어 판 (2026-12-20 리뉴얼 4단계 — 미라클 경기별 스코어 판과 같은 모양)
+        //   폰 2칸 · 태블릿↑ 3칸 · 날짜→라운드 순 · 누르면 판 아래 그 경기 박스스코어(다시 누르면 접힘).
+        const ordered = [...games].sort((a, b) => String(a.date).localeCompare(String(b.date))
+          || (ROUND_PRIORITY[b.round ?? ''] ?? UNKNOWN_ROUND_PRIORITY) - (ROUND_PRIORITY[a.round ?? ''] ?? UNKNOWN_ROUND_PRIORITY))
+        const openGames = ordered.filter(g => expandedGIds.has(g.id))
         return (
-          <div className="mb-6 space-y-6">
-            {groupRounds.map(round => {
-              const roundGames = games.filter(g => (g.round ?? '친선') === round)
-              const isKnockout = (KNOCKOUT_ROUNDS as readonly string[]).includes(round)
-              return (
-                <div key={round}>
-                  <div className="flex items-center gap-3 mb-3">
-                    <span className={`text-xs font-bold px-3 py-1 rounded-full border
-                      ${round === '결승' ? 'text-[var(--mm-yellow-strong)] border-[color:var(--mm-yellow)] bg-[var(--mm-yellow-soft)]' :
-                        isKnockout ? 'text-[var(--mm-ink)] border-[var(--mm-rule)] bg-[var(--mm-panel-alt)]' :
-                        'text-[var(--mm-muted)] border-[var(--mm-rule)] bg-[var(--mm-panel)]'}`}>
-                      {round}
-                    </span>
-                    <div className="h-px flex-1 bg-[var(--mm-rule)]" />
-                  </div>
-                  <div className="space-y-2">
-                    {roundGames.map(g => <GameCardWithScore key={g.id} g={g} />)}
-                  </div>
-                </div>
-              )
-            })}
+          <div className="mb-6 space-y-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 overflow-hidden"
+              style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
+              role="group" aria-label="경기별 스코어">
+              {ordered.map(g => {
+                const on = expandedGIds.has(g.id)
+                const win = g.our_score > g.opponent_score, draw = g.our_score === g.opponent_score
+                return (
+                  <button key={g.id} type="button" aria-pressed={on}
+                    onClick={() => { if (on) setExpandedGIds(new Set()); else { setExpandedGIds(new Set()); toggleExpand(g.id) } }}
+                    className="min-h-11 px-2 py-2.5 text-center cursor-pointer break-keep"
+                    style={{ outline: '1px solid var(--mm-rule)', ...(on ? { background: 'var(--mm-ink)', color: 'var(--mm-panel)' } : { background: 'var(--mm-panel)', color: 'var(--mm-ink)' }) }}>
+                    <div className="text-xs font-bold" style={{ opacity: 0.75 }}>
+                      <span className="whitespace-nowrap">{g.round ?? '친선'}</span>{' · '}<span>vs {g.opponent}</span>
+                    </div>
+                    <div className="mt-0.5 text-lg font-black tabular-nums whitespace-nowrap">
+                      <span style={on ? undefined : { color: win ? 'var(--mm-ink)' : draw ? 'var(--mm-muted)' : 'var(--mm-negative)' }}>{g.our_score}</span>
+                      <span className="mx-1 text-sm font-bold" style={{ opacity: 0.6 }}>:</span>
+                      <span style={{ opacity: on ? 0.8 : 0.6 }}>{g.opponent_score}</span>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+            {openGames.length === 0 && (
+              <p className="text-sm font-bold text-center break-keep" style={{ color: 'var(--mm-muted)' }}>경기를 누르면 그 경기 박스스코어가 열려요</p>
+            )}
+            {openGames.map(g => <GameCardWithScore key={g.id} g={g} />)}
           </div>
         )
       })()}
@@ -839,41 +755,19 @@ export default function BoxScoreClient() {
                   (종전엔 평균 모드에서 설명이 붙어 줄이 넘어가면서 버튼이 다음 줄 왼쪽으로 튀었다) */}
               <div className="flex items-center justify-between gap-3 mb-1">
                 <span className="text-sm text-[var(--mm-muted)] whitespace-nowrap">총 <span className="text-[var(--mm-ink)] font-bold">{totalGames}</span>경기</span>
-                <div className="flex shrink-0 rounded-lg overflow-hidden border border-[var(--mm-rule)]" role="group" aria-label="누적 또는 경기당 평균">
-                  {([['누적', false], ['경기당 평균', true]] as const).map(([label, v]) => (
-                    <button key={label} onClick={() => setSeasonAvg(v)} aria-pressed={seasonAvg === v}
-                      className={`min-h-9 px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${seasonAvg === v ? 'bg-[var(--mm-ink)] text-[var(--mm-panel)]' : 'bg-[var(--mm-panel-alt)] text-[var(--mm-muted)] hover:text-[var(--mm-ink)]'}`}>
-                      {label}
-                    </button>
-                  ))}
-                </div>
+                <SegBoard<'sum' | 'avg'>
+                  ariaLabel="누적 또는 경기당 평균"
+                  size="sm"
+                  value={seasonAvg ? 'avg' : 'sum'}
+                  onChange={k => setSeasonAvg(k === 'avg')}
+                  items={[{ key: 'sum', label: '누적' }, { key: 'avg', label: '경기당 평균' }]}
+                />
               </div>
               <p className="text-[11px] text-[var(--mm-muted)] mb-3 h-4">{seasonAvg ? '경기당 평균 = 각 선수가 실제 뛴 경기 수로 나눈 값' : '대회 누적 기록'}</p>
-              {/* 모바일 카드뷰 */}
-              <div className="md:hidden space-y-2">
-                {seasonSorted.map(s => (
-                  <button key={s.player_id} onClick={() => setPlayerModal(s.player_id)}
-                    className="w-full text-left bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl px-3 py-2.5 hover:bg-[var(--mm-panel-alt)] transition-colors active:bg-[var(--mm-panel-alt)]/80 cursor-pointer">
-                    <div className="flex items-center gap-2 mb-1.5">
-                      <span className="text-[var(--mm-ink)] font-bold font-mono text-xs w-6 shrink-0">{s.player_number}</span>
-                      <div className="flex-1 min-w-0">
-                        <div className="font-bold text-[var(--mm-ink)] text-sm truncate">{s.player_name}</div>
-                        <div className="text-[var(--mm-muted)] text-xs">GP {s.games_played}</div>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <div className="text-2xl font-black text-[var(--mm-yellow-strong)] leading-none">{fmtN(s.pts)}</div>
-                        <div className="text-xs text-[var(--mm-muted)] font-bold mt-0.5">{seasonAvg ? 'PPG' : 'PTS'}</div>
-                      </div>
-                    </div>
-                    <MobileStatBody s={s} fmt={fmtN} cells={[
-                      { label: 'REB', value: fmtN(s.reb), sub: `공 ${fmtN(s.oreb)} · 수 ${fmtN(s.dreb)}` }, { label: 'AST', value: fmtN(s.ast) }, { label: 'STL', value: fmtN(s.stl) },
-                      { label: 'BLK', value: fmtN(s.blk) }, { label: 'TOV', value: fmtN(s.tov) }, { label: 'PF', value: fmtN(s.pf) },
-                    ]} />
-                  </button>
-                ))}
+              {/* 폰 = 이름 고정 · 옆으로 밀기 표 (2026-12-20 리뉴얼 4단계) */}
+              <div className="md:hidden">
+                <TeamScrollTable rows={seasonView} total={seasonAvg ? undefined : seasonTotals} fmt={fmtN} gp totalGp={totalGames} onPlayer={setPlayerModal} />
               </div>
-
-              {/* 데스크탑 테이블 */}
               <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm text-center border-collapse">
                 <thead>
