@@ -5,7 +5,7 @@ import { swatchEdge, textOnBg } from '@/lib/util/contrastColor'
 // - HighlightsPlayer 재사용 (자동 연속재생 그대로)
 // - 우측 플레이리스트는 날짜별 그룹핑 (PlayerHighlightsPlaylist)
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
-import { useRouter, useSearchParams, usePathname } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { Link2, HeartCrack } from 'lucide-react'
 import { toast } from 'sonner'
 import HighlightsPlayer, { type HighlightsPlayerHandle } from './HighlightsPlayer'
@@ -75,8 +75,6 @@ export default function PlayerHighlightsBrowser({
   // 대회 컨텍스트에서는 앤드원(andones) chip 숨김
   const hideCats = hideCategories ?? DEFAULT_HIDDEN_CATEGORIES
   const CATEGORIES = SHOT_CATEGORY_OPTIONS.filter(o => !hideCats.includes(o.key))
-  const router = useRouter()
-  const pathname = usePathname()
   const searchParams = useSearchParams()
 
   // 공유 링크(e=기록 번호)로 왔으면 그 클립을 고르고 바로 재생한다 — 필터에 걸려 안 보이면 필터를 푼다(2026-12-10)
@@ -166,10 +164,10 @@ export default function PlayerHighlightsBrowser({
     if (gameQuarter != null) params.set('q', String(gameQuarter))
     if (currentIdx > 0) params.set('clip', String(currentIdx))
     if (order === 'asc') params.set('order', 'asc')
-    if (feed) { replaceFeedUrl(params, feed.preserveParams); return }
-    const qs = params.toString()
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
-  }, [category, quarterId, gameQuarter, currentIdx, order, pathname, router, feed])
+    // 주소만 조용히 바꾼다 — router.replace 는 클립마다 서버에 화면을 다시 요청해,
+    // 한 번이라도 실패하면 영상을 보다 404 가 떴다(2026-12-20 파란날개). 리그 피드와 같은 방식.
+    replaceFeedUrl(params, feed?.preserveParams ?? [])
+  }, [category, quarterId, gameQuarter, currentIdx, order, feed])
 
   const onSelectIdx = useCallback((idx: number) => setCurrentIdx(idx), [])
   // 폰에서 목록의 클립을 누르면 재생기로 올라간다(2026-12-09 운영진 — 재생기가 위에 있어 눌러도 안 보였다)

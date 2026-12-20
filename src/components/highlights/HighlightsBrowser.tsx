@@ -5,7 +5,7 @@
 //   - 필터 적용 → HighlightsPlayer / HighlightsPlaylist 에 전달
 //   - 자동재생 토글 상태 소유
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
-import { useRouter, useSearchParams, usePathname } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { Link2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { track } from '@vercel/analytics'
@@ -50,8 +50,6 @@ function passesFilter(c: HighlightClip, f: FilterState): boolean {
 }
 
 export default function HighlightsBrowser({ detail, teamSectionLabel, hideCategories, clutchTitle, feed }: Props) {
-  const router = useRouter()
-  const pathname = usePathname()
   const searchParams = useSearchParams()
 
   // URL 초기값으로 상태 초기화 (라운드 로드 시 1회)
@@ -146,10 +144,10 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
     if (filter.quarter != null) params.set('q', String(filter.quarter))
     if (currentIdx > 0) params.set('clip', String(currentIdx))
     if (order === 'asc') params.set('order', 'asc')
-    if (feed) { replaceFeedUrl(params, feed.preserveParams); return }
-    const qs = params.toString()
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
-  }, [filter, currentIdx, order, pathname, router, feed])
+    // 주소만 조용히 바꾼다 — router.replace 는 클립마다 서버에 화면을 다시 요청해,
+    // 한 번이라도 실패하면 영상을 보다 404 가 떴다(2026-12-20 파란날개). 리그 피드와 같은 방식.
+    replaceFeedUrl(params, feed?.preserveParams ?? [])
+  }, [filter, currentIdx, order, feed])
 
   const onSelectIdx = useCallback((idx: number) => setCurrentIdx(idx), [])
   // 폰에서 목록의 클립을 누르면 재생기로 올라간다(2026-12-09 운영진 — 재생기가 위에 있어 눌러도 안 보였다)

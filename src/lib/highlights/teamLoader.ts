@@ -78,7 +78,8 @@ async function fetchMadeEvents(
       .range(pg * PAGE, (pg + 1) * PAGE - 1)
     if (playerId) q = q.eq('player_id', playerId)
     const { data: chunk, error } = await q
-    if (error) return null
+    // 잠깐 실패를 「영상 없음」·404 로 굳히지 않게 던진다(캐시에 안 남음, 2026-12-20)
+    if (error) throw new Error(`game_events: ${error.message}`)
     if (chunk && chunk.length > 0) events.push(...(chunk as unknown as TeamEvtRow[]))
     if (!chunk || chunk.length < PAGE) break
   }
@@ -128,14 +129,15 @@ export async function loadTeamTournamentHighlights(
     .eq('team_id', teamId)
     .order('year', { ascending: false })
     .order('created_at', { ascending: false })
-  if (tErr || !tournaments || tournaments.length === 0) return []
+  if (tErr) throw new Error(`tournaments: ${tErr.message}`)
+  if (!tournaments || tournaments.length === 0) return []
   const tRows = tournaments as Array<{ id: string; name: string; year: number }>
 
   const { data: games, error: gErr } = await supabase
     .from('games')
     .select('id, tournament_id, youtube_url, date')
     .in('tournament_id', tRows.map(t => t.id))
-  if (gErr) return []
+  if (gErr) throw new Error(`games: ${gErr.message}`)
   const gameRows = (games ?? []) as Array<{ id: string; tournament_id: string; youtube_url: string | null; date: string | null }>
 
   const events = gameRows.length > 0 ? await fetchMadeEvents(supabase, gameRows.map(g => g.id)) : []
@@ -188,7 +190,8 @@ export async function loadTournamentHighlightDetail(
     .eq('id', tournamentId)
     .eq('team_id', teamId)
     .maybeSingle()
-  if (tErr || !tournament) return null
+  if (tErr) throw new Error(`tournament: ${tErr.message}`)
+  if (!tournament) return null
   const t = tournament as { id: string; name: string; year: number }
   const empty: TournamentHighlightDetail = {
     tournament: { id: t.id, name: t.name, year: t.year },
@@ -202,7 +205,7 @@ export async function loadTournamentHighlightDetail(
     .eq('tournament_id', tournamentId)
     .not('youtube_url', 'is', null)
     .order('date', { ascending: true })
-  if (gErr) return empty
+  if (gErr) throw new Error(`games: ${gErr.message}`)
   const gameRows = (games ?? []) as Array<{ id: string; date: string; opponent: string; youtube_url: string; our_score: number | null; opponent_score: number | null }>
   if (gameRows.length === 0) return empty
   const gameMap: Record<string, typeof gameRows[number]> = {}
@@ -338,7 +341,8 @@ export async function loadTeamPlayerHighlights(
     .eq('id', playerId)
     .eq('team_id', teamId)
     .maybeSingle()
-  if (pErr || !playerRow) return null
+  if (pErr) throw new Error(`player: ${pErr.message}`)
+  if (!playerRow) return null
   const player = {
     id: playerRow.id as string,
     name: playerRow.name as string,
@@ -348,10 +352,11 @@ export async function loadTeamPlayerHighlights(
   const emptyData: PlayerHighlightsData = { player, clips: [], quarters: [], shotTypes: [] }
 
   // 2. 팀의 대회 + 영상 있는 경기
-  const { data: tournaments } = await supabase
+  const { data: tournaments, error: tErr } = await supabase
     .from('tournaments')
     .select('id, name, year')
     .eq('team_id', teamId)
+  if (tErr) throw new Error(`tournaments: ${tErr.message}`)
   const tRows = (tournaments ?? []) as Array<{ id: string; name: string; year: number }>
   if (tRows.length === 0) return emptyData
   const tournamentMap: Record<string, typeof tRows[number]> = {}
@@ -362,7 +367,7 @@ export async function loadTeamPlayerHighlights(
     .select('id, tournament_id, date, opponent, youtube_url, our_score, opponent_score')
     .in('tournament_id', tRows.map(t => t.id))
     .not('youtube_url', 'is', null)
-  if (gErr) return emptyData
+  if (gErr) throw new Error(`games: ${gErr.message}`)
   const gameRows = (games ?? []) as Array<{ id: string; tournament_id: string; date: string; opponent: string; youtube_url: string; our_score: number | null; opponent_score: number | null }>
   if (gameRows.length === 0) return emptyData
   const gameMap: Record<string, typeof gameRows[number]> = {}
