@@ -1,5 +1,6 @@
 import TabNav from '@/components/layout/TabNav'
 import Providers from '@/components/layout/Providers'
+import ScrollAssist from '@/components/league/ScrollAssist'
 
 export default function MainLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -11,6 +12,8 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
       <main className="container mx-auto px-4 py-4 max-w-[1600px] pb-[calc(96px+env(safe-area-inset-bottom,0px))] lg:pb-4">
         {children}
       </main>
+      {/* 누를 때 진동(안드로이드) · 빈 곳 더블클릭 맨 위/아래 · 「맨 위로」 — 미라클과 같은 도우미(2026-12-20 사용자) */}
+      <ScrollAssist />
       </div>
       {/* 알림(Toaster)은 루트 layout 의 ThemedToaster 하나 — 여기 또 달면 두 개씩 뜬다(2026-11-09) */}
     </Providers>

@@ -187,7 +187,7 @@ function KeyStatSummary({ boxScores, teamTotals, onPlayer, gp, teamGp }: {
             {rows.map(r => (
               <tr key={r.player_id} className="border-t border-[var(--mm-rule)]">
                 <td className="sticky left-0 bg-[var(--mm-panel)] px-1.5 md:px-2 py-1.5 text-left whitespace-nowrap">
-                  <button onClick={() => onPlayer(r.player_id)} className="font-medium text-[var(--mm-ink)] hover:text-[var(--mm-yellow-strong)] hover:underline underline-offset-2 cursor-pointer whitespace-nowrap">
+                  <button onClick={() => onPlayer(r.player_id)} className="pnd-name font-medium text-[var(--mm-ink)] hover:text-[var(--mm-yellow-strong)] cursor-pointer whitespace-nowrap">
                     {r.player_name}
                   </button>
                   {gp && <div className="md:hidden text-[12px] text-[var(--mm-muted)] leading-tight">{r.games_played ?? 0}경기</div>}
@@ -220,7 +220,7 @@ function KeyStatSummary({ boxScores, teamTotals, onPlayer, gp, teamGp }: {
           </tbody>
         </table>
       </div>
-      <p className="text-[12px] text-[var(--mm-muted)] mt-1 break-keep">득점순{gp ? ' · 대회 누적' : ''} · 노란 굵은 숫자 = {gp ? '대회' : '이 경기'} 항목별 1위 · 선수 이름을 누르면 상세 기록</p>
+      <p className="text-[12px] text-[var(--mm-muted)] mt-1 break-keep">득점순{gp ? ' · 대회 누적' : ''} · 노란 굵은 숫자 = {gp ? '대회' : '이 경기'} 항목별 1위 · 이름 누르면 선수 카드</p>
     </div>
   )
 }
@@ -579,7 +579,7 @@ export default function BoxScoreClient() {
                             <tr className="border-b border-[var(--mm-rule)] hover:bg-[var(--mm-panel-alt)] transition-colors">
                               <td className="px-2 py-2 font-bold text-[var(--mm-ink)] text-left">{s.player_number}</td>
                               <td className="px-2 py-2 text-left font-medium whitespace-nowrap">
-                                <button onClick={() => setPlayerModal(s.player_id)} className="hover:text-[var(--mm-yellow-strong)] hover:underline underline-offset-2 transition-colors cursor-pointer">
+                                <button onClick={() => setPlayerModal(s.player_id)} className="pnd-name hover:text-[var(--mm-yellow-strong)] transition-colors cursor-pointer">
                                   {s.player_name}
                                 </button>
                                 {s.double_double && !s.triple_double && <span className="ml-1 text-xs bg-[var(--mm-yellow)] text-[var(--mm-black)] px-1 rounded">DD</span>}
@@ -836,7 +836,7 @@ export default function BoxScoreClient() {
                     <tr className="border-b border-[var(--mm-rule)] hover:bg-[var(--mm-panel-alt)] transition-colors">
                       <td className="px-2 py-2 font-bold text-[var(--mm-ink)] text-left">{s.player_number}</td>
                       <td className="px-2 py-2 text-left font-medium whitespace-nowrap">
-                        <button onClick={() => setPlayerModal(s.player_id)} className="hover:text-[var(--mm-yellow-strong)] hover:underline underline-offset-2 transition-colors cursor-pointer">
+                        <button onClick={() => setPlayerModal(s.player_id)} className="pnd-name hover:text-[var(--mm-yellow-strong)] transition-colors cursor-pointer">
                           {s.player_name}
                         </button>
                       </td>

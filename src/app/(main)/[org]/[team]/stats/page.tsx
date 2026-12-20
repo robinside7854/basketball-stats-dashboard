@@ -279,7 +279,7 @@ export default function StatsPage() {
       <div className="px-2.5 pt-2.5 pb-2.5 space-y-1.5">
         <p className="flex items-center gap-1 text-xs font-semibold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
           <ChevronsRight size={14} aria-hidden className="shrink-0" />
-          <span>옆으로 밀기 · 지표명 누르면 정렬</span>
+          <span>옆으로 밀기 · 지표명 누르면 정렬 · 이름 누르면 선수 카드</span>
         </p>
         <div className="overflow-hidden" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
           <div className="overflow-x-auto overscroll-x-contain" ref={el => { if (el && el.clientWidth !== phoneW) setPhoneW(el.clientWidth) }}>
@@ -320,7 +320,7 @@ export default function StatsPage() {
                               className="flex items-center gap-1.5 text-left cursor-pointer" aria-label={`${p.name} 선수 상세 보기`}>
                               <Avatar src={p.photo_url} name={p.name} size={24} decorative />
                               <span className="flex flex-col leading-tight">
-                                <span className="whitespace-nowrap text-sm font-bold">{p.name}</span>
+                                <span className="pnd-name whitespace-nowrap text-sm font-bold">{p.name}</span>
                                 {posLine(p) && <span className="whitespace-nowrap text-[12px] font-semibold" style={{ color: 'var(--mm-muted)' }}>{posLine(p)}</span>}
                               </span>
                             </button>
@@ -387,7 +387,7 @@ export default function StatsPage() {
               </button>
               <div className="min-w-0">
                 <button type="button" onClick={() => setPlayerModal(p.player_id)}
-                  className="font-bold cursor-pointer text-left hover:underline underline-offset-2 block whitespace-nowrap"
+                  className="pnd-name font-bold cursor-pointer text-left block whitespace-nowrap"
                   style={{ color: 'var(--mm-ink)', fontSize: '16px', lineHeight: 1.2 }}>
                   {p.name}
                 </button>

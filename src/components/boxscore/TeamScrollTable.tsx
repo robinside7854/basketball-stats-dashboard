@@ -85,8 +85,9 @@ export default function TeamScrollTable({ rows, total, totalLabel = '팀 합계'
 
   return (
     <div>
-      <p className="mb-1.5 inline-flex items-center gap-1 text-[12px] font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>
-        <ChevronsRight size={14} aria-hidden /> 옆으로 밀기 · 지표명 누르면 정렬 · 동그라미 = 두 자리 기록{shotsOf ? ' · 야투 누르면 슛 종류' : ''}
+      <p className="mb-1.5 text-[12px] font-bold break-keep space-y-0.5" style={{ color: 'var(--mm-muted)' }}>
+        <span className="flex items-center gap-1 whitespace-nowrap"><ChevronsRight size={14} aria-hidden /> 옆으로 밀기 · 지표명 누르면 정렬</span>
+        <span className="block whitespace-nowrap">이름 = 선수 카드{shotsOf ? ' · 야투 = 슛 종류' : ''}</span>
       </p>
       <div className="overflow-x-auto overscroll-x-contain" ref={el => { if (el && el.clientWidth !== boxW) setBoxW(el.clientWidth) }}
         style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
@@ -115,7 +116,7 @@ export default function TeamScrollTable({ rows, total, totalLabel = '팀 합계'
                   <button type="button" onClick={() => onPlayer(r.player_id)}
                     className="min-h-11 w-full px-2 flex items-center gap-1.5 text-left cursor-pointer">
                     <span className="text-[12px] font-mono w-5 shrink-0" style={{ color: 'var(--mm-muted)' }}>{r.player_number}</span>
-                    <span className="font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{r.player_name}</span>
+                    <span className="pnd-name font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{r.player_name}</span>
                   </button>
                 </td>
                 {cols.map(c => (

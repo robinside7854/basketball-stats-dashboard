@@ -442,8 +442,8 @@ export default function PlayerHighlightsBrowser({
               onChange={setPinnedEventIds}
             />
           )}
-          {!feed && shortform && (
-            <div className="flex justify-end">
+          {!feed && (
+            <div className="flex justify-end empty:hidden">
               <ShortformMarkButton clip={filteredClips[currentIdx]} marks={shortform} />
             </div>
           )}

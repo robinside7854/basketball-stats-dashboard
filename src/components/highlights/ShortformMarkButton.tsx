@@ -7,7 +7,7 @@
 //   `/api/highlights/shortform-marks?org=&team=` 에 쓴다(표 team_game_marks).
 import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
-import { Star } from 'lucide-react'
+import { Star, Lock } from 'lucide-react'
 import { toast } from 'sonner'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { useEditMode } from '@/contexts/EditModeContext'
@@ -73,6 +73,21 @@ export function useShortformMarks(): ShortformMarks | null {
 }
 
 export default function ShortformMarkButton({ clip, marks }: { clip: HighlightClip | null | undefined; marks: ShortformMarks | null }) {
+  const { leagueId, org, team } = useParams<{ leagueId?: string; org?: string; team?: string }>()
+  const { isEditMode: teamEdit, openPinModal } = useEditMode()
+  // 파란날개는 잠긴 상태에도 단추를 보인다 — 누르면 편집 PIN 창(2026-12-20 사용자 「릴스 저장 버튼이 안 보인다」)
+  if (!marks && clip && !leagueId && org && team && !teamEdit) {
+    return (
+      <button type="button" onClick={openPinModal}
+        className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 text-sm font-bold whitespace-nowrap cursor-pointer"
+        style={{ background: 'var(--mm-panel)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}
+        aria-label="숏폼에 담기 — 편집 PIN 필요">
+        <Star size={16} aria-hidden />
+        숏폼에 담기
+        <Lock size={14} aria-hidden className="opacity-60" />
+      </button>
+    )
+  }
   if (!marks || !clip) return null
   const on = marks.isOn(clip)
   return (

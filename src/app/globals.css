@@ -1307,3 +1307,13 @@ html:has(.pnd-shell) body {
     #EEF4FB;
   color: #0E2A52;
 }
+
+/* 파란날개 — 누르면 선수 카드가 열리는 이름(2026-12-20 사용자 「이름을 누르면 카드로 넘어가는 게 안내가 안 돼 있다」)
+   날개 파랑 점선 밑줄 · 표 위 안내 글 「이름 누르면 선수 카드」와 짝 */
+.pnd-name {
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  text-decoration-color: color-mix(in srgb, var(--pnd-wing, #1D5FD6) 70%, transparent);
+}

@@ -297,7 +297,7 @@ export default function GameBoxScoreModal({ gameInfo, onClose, onPlayerClick }: 
                             <td className="px-2 py-2 text-left font-medium whitespace-nowrap">
                               <button
                                 onClick={() => handlePlayerClick(s.player_id)}
-                                className="hover:text-blue-400 hover:underline underline-offset-2 transition-colors cursor-pointer"
+                                className="pnd-name hover:text-blue-400 transition-colors cursor-pointer"
                               >
                                 {s.player_name}
                               </button>

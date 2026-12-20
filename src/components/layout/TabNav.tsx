@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useState } from 'react'
 import { cn } from '@/lib/utils'
 import { Home, ClipboardList, BarChart3, Users, Trophy, Film, Lock, Unlock, ArrowLeftRight } from 'lucide-react'
 import { Basketball } from '@/components/league/BasketballIcons'
@@ -29,6 +30,12 @@ export default function TabNav() {
   const org = isOrgTeamPath ? segments[0] : null
   const team = isOrgTeamPath ? segments[1] as TeamType : null
   const prefix = (org && team) ? `/${org}/${team}` : ''
+
+  // 누른 아래 메뉴 아이콘이 살짝 튀어 오른다 — 미라클과 같은 움직임(globals.css mm-tab-pop, 2026-12-20 사용자)
+  const [tabPop, setTabPop] = useState<{ href: string; n: number } | null>(null)
+  const popTab = (href: string) => setTabPop(p => ({ href, n: (p?.n ?? 0) + 1 }))
+  const popKey = (href: string) => (tabPop?.href === href ? `pop${tabPop.n}` : 'still')
+  const popCls = (href: string) => (tabPop?.href === href ? 'mm-tab-pop' : '')
 
   // 홈(/) 랜딩 페이지에서는 NavBar 숨김
   if (pathname === '/') return null
@@ -174,23 +181,25 @@ export default function TabNav() {
             const active = isActiveTab(t)
             const isHome = t === tabs[0]
             if (isHome) {
+              // 홈 = 둥근 단추만(글자 없음) · 다른 탭과 같은 높이 가운데(2026-12-20 사용자 「홈 글자 때문에 정렬이 안 맞는다」)
               return (
                 <Link
                   key={href}
                   href={href}
+                  aria-label="홈"
                   aria-current={active ? 'page' : undefined}
-                  className="relative flex flex-col items-center justify-end pb-1.5 gap-0.5 min-w-0"
+                  onClick={() => popTab(href)}
+                  className="relative flex items-center justify-center min-w-0"
                 >
                   <span
                     aria-hidden
                     className={cn(
-                      'absolute -top-6 left-1/2 -translate-x-1/2 w-14 h-14 rounded-full flex items-center justify-center border-4 border-[var(--mm-ground)]',
+                      'w-12 h-12 rounded-full flex items-center justify-center',
                       active ? 'bg-[var(--pnd-wing,#1D5FD6)] text-[#fff]' : 'bg-[var(--mm-panel)] text-[var(--mm-muted)] ring-1 ring-[var(--mm-rule)]'
                     )}
                   >
-                    <Icon size={24} strokeWidth={2.4} />
+                    <span key={popKey(href)} className={`inline-flex ${popCls(href)}`}><Icon size={24} strokeWidth={2.4} /></span>
                   </span>
-                  <span className={cn('text-[12px] leading-tight whitespace-nowrap', active ? 'font-black text-[var(--mm-ink)]' : 'font-medium text-[var(--mm-muted)]')}>{label}</span>
                 </Link>
               )
             }
@@ -199,12 +208,13 @@ export default function TabNav() {
                 key={href}
                 href={href}
                 aria-current={active ? 'page' : undefined}
+                onClick={() => popTab(href)}
                 className={cn(
                   'relative min-w-0 flex flex-col items-center justify-center gap-0.5 px-0.5',
                   active ? 'text-[var(--mm-yellow-strong)]' : 'text-[var(--mm-muted)]'
                 )}
               >
-                <Icon size={20} strokeWidth={active ? 2.5 : 2} />
+                <span key={popKey(href)} className={`inline-flex ${popCls(href)}`}><Icon size={20} strokeWidth={active ? 2.5 : 2} /></span>
                 <span className={cn('text-[12px] leading-tight whitespace-nowrap', active ? 'font-black' : 'font-medium')}>{label}</span>
               </Link>
             )

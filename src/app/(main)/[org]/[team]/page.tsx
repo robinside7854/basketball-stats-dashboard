@@ -306,7 +306,7 @@ function TournamentLeaders({ tournamentId, org, team, onPlayer }: {
                   ? <img src={r.photo_url} alt="" className="size-8 shrink-0 rounded-full object-cover" />
                   : <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--pnd-wing-soft,var(--mm-panel-alt))] text-[12px] font-bold text-[var(--mm-yellow-strong)]">{r.player_name.slice(0, 1)}</span>}
                 <span className="min-w-0 flex-1 text-[15px] font-bold text-[var(--mm-ink)] break-keep">
-                  <span className="whitespace-nowrap">{r.player_name}</span>{' '}
+                  <span className="pnd-name whitespace-nowrap">{r.player_name}</span>{' '}
                   <span className="text-[12px] font-medium text-[var(--mm-muted)] whitespace-nowrap">#{r.player_number} · {r.games_played}경기</span>
                 </span>
                 <span className="shrink-0 text-lg font-black text-[var(--mm-ink)] tabular-nums">{v.toFixed(1)}</span>
