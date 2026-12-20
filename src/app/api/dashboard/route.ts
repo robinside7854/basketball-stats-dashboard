@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/admin'
 import { NextResponse } from 'next/server'
 import { roundPoints } from '@/lib/tournament/rounds'
+import { tournamentFinish } from '@/lib/tournament/finish'
 import { calculateBoxScore, calculateTeamTotals } from '@/lib/stats/calculator'
 import type { PlayerBoxScore } from '@/types/database'
 
@@ -219,8 +220,53 @@ export async function GET(req: Request) {
     }
   }
 
+  // 홈 「LAST TOURNAMENT」 카드 재료(2026-12-20 리뉴얼 3단계) — 가장 최근 경기의 대회 경기 전부(진행 순서) ·
+  //   시즌 띠의 「대회 N개」 = 올해 경기가 있는 대회 수.
+  const lastT = allGames[0]?.tournament as { id: string; name: string } | null | undefined
+  const lastTournament = lastT ? {
+    id: lastT.id,
+    name: lastT.name,
+    games: allGames
+      .filter(g => g.tournament_id === lastT.id)
+      .slice()
+      .reverse()
+      .map(g => ({
+        id: g.id as string, date: g.date as string, round: (g.round as string | null) ?? null,
+        opponent: g.opponent as string,
+        our_score: g.our_score as number, opponent_score: g.opponent_score as number,
+        is_complete: g.is_complete === true,
+      })),
+  } : null
+  const seasonYear = String(allGames[0]?.date ?? '').slice(0, 4)
+  const yearGames = allGames.filter(g => String(g.date).startsWith(seasonYear))
+  const tournamentCount = new Set(yearGames.map(g => g.tournament_id as string)).size
+  const yearDone = yearGames.filter(g => g.is_complete === true)
+  const yearWins = yearDone.filter(g => (g.our_score as number) > (g.opponent_score as number)).length
+  const yearLosses = yearDone.filter(g => (g.our_score as number) < (g.opponent_score as number)).length
+
+  // 「2026 대회 기록」 — 올해 대회마다 이름·기간·전적·성적(최근 대회부터)
+  const byT = new Map<string, { id: string; name: string; games: RawGame[] }>()
+  for (const g of yearGames) {
+    const t = g.tournament as { id: string; name: string } | null
+    if (!t) continue
+    const e = byT.get(t.id) ?? { id: t.id, name: t.name, games: [] }
+    e.games.push(g); byT.set(t.id, e)
+  }
+  const yearTournaments = [...byT.values()].map(t => {
+    const done = t.games.filter(g => g.is_complete === true)
+      .map(g => ({ round: (g.round as string | null) ?? null, our_score: g.our_score as number, opponent_score: g.opponent_score as number }))
+    const f = tournamentFinish(done)
+    const dates = t.games.map(g => g.date as string).sort()
+    return { id: t.id, name: t.name, first_date: dates[0], last_date: dates[dates.length - 1],
+      wins: f?.wins ?? 0, losses: f?.losses ?? 0, placement: f?.placement ?? '' }
+  })
+  const lastFinish = yearTournaments.find(t => t.id === lastTournament?.id) ?? null
+
   return NextResponse.json({
     recentGames,
+    lastTournament: lastTournament && lastFinish ? { ...lastTournament, ...lastFinish } : lastTournament,
+    yearTournaments,
+    season: { year: seasonYear, tournaments: tournamentCount, wins: yearWins, losses: yearLosses },
     seasonRecord: { wins, losses, total: completeGames.length, incompleteCount },
     streak: { count: streak, type: streakType },
     leaders: (() => {

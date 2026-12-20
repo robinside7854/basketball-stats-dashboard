@@ -12,6 +12,7 @@ import { useTeam } from '@/contexts/TeamContext'
 import { useOrg } from '@/contexts/OrgContext'
 import { ArrowUpDown } from 'lucide-react'
 import { ROUND_DEPTH } from '@/lib/tournament/rounds'
+import { tournamentFinish } from '@/lib/tournament/finish'
 
 const TYPE_LABELS: Record<string, string> = { pro: '선출부', amateur: '비선출부' }
 
@@ -30,29 +31,9 @@ function sortGamesByRound(games: Game[]): Game[] {
 }
 
 function getTournamentSummary(games: Game[]): { record: string; placement: string } | null {
-  const played = games.filter(g => g.our_score > 0 || g.opponent_score > 0)
-  if (played.length === 0) return null
-
-  const wins = played.filter(g => g.our_score > g.opponent_score).length
-  const losses = played.filter(g => g.our_score < g.opponent_score).length
-  const record = `${wins}승 ${losses}패`
-
-  const roundGames = played.filter(g => g.round).sort((a, b) =>
-    (ROUND_ORDER[b.round!] ?? 0) - (ROUND_ORDER[a.round!] ?? 0)
-  )
-  if (roundGames.length === 0) return { record, placement: '' }
-
-  const topGame = roundGames[0]
-  const won = topGame.our_score > topGame.opponent_score
-
-  let placement = ''
-  if (topGame.round === '결승') {
-    placement = won ? '🏆 우승' : '준우승'
-  } else if (!won) {
-    placement = `${topGame.round} 탈락`
-  }
-
-  return { record, placement }
+  const f = tournamentFinish(games)
+  if (!f) return null
+  return { record: `${f.wins}승 ${f.losses}패`, placement: f.placement === '우승' ? '🏆 우승' : f.placement }
 }
 
 export default function TournamentsPage() {
