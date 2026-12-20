@@ -47,9 +47,9 @@ export function sharedClipIndex(list: HighlightClip[], eventId: string | null): 
   return list.findIndex(c => String(c.event_id) === eventId)
 }
 
-/** 공유받은 클립이 지금 필터에 걸려 안 보일 때 쓸 필터 유형 — 스틸은 「수비」에서만 보인다 */
+/** 공유받은 클립이 지금 필터에 걸려 안 보일 때 쓸 필터 유형 — 스틸은 「스틸」 필터에서만 보인다 */
 export function sharedCategoryFor(clip: HighlightClip): ShotCategory | null {
-  return hiddenByDefault(clip) ? 'defense' : null
+  return hiddenByDefault(clip) ? 'steals' : null
 }
 
 /** 「모음 공유」 주소 — 지금 화면(날짜·선수·유형 필터)을 그대로, 클립 번호(e=·clip=)만 뺀다. 열면 첫 클립부터. */

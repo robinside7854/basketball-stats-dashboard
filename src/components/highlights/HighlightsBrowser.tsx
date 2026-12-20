@@ -92,7 +92,7 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
   const matchPlayer   = useCallback((c: HighlightClip) => !filter.playerId || c.player_id === filter.playerId, [filter.playerId])
   const matchQuarter  = useCallback((c: HighlightClip) => filter.quarter == null || c.game_quarter === filter.quarter, [filter.quarter])
   const matchCategory = useCallback((c: HighlightClip) => {
-    if (!filter.category) return !hiddenByDefault(c)   // 스틸은 「수비」 필터에서만(2026-11-24)
+    if (!filter.category) return !hiddenByDefault(c)   // 스틸은 「스틸」 필터에서만(2026-11-24 · 12-20 수비 칸을 둘로)
     if (filter.category === 'clutch') return !!c.is_clutch
     return clipMatchesCategory(c, filter.category)
   }, [filter.category])

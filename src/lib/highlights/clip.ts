@@ -33,7 +33,7 @@ const DEFENSE_TYPES = new Set(['block', 'steal'])
 export function isDefensePlay(type: string): boolean { return DEFENSE_TYPES.has(type) }
 /** 하이라이트 클립이 되는 기록 — 성공한 슛 + 수비(블록·스틸) */
 export function isHighlightPlay(type: string): boolean { return HIGHLIGHT_SHOT_TYPES.has(type) || DEFENSE_TYPES.has(type) }
-/** 필터를 안 골랐을 때 목록에서 숨기는 클립 — 스틸(「수비」 필터 전용) */
+/** 필터를 안 골랐을 때 목록에서 숨기는 클립 — 스틸(「스틸」 필터 전용) */
 export function hiddenByDefault(clip: { shot_type: string }): boolean { return clip.shot_type === 'steal' }
 
 export function getClipBounds(type: string, timestamp: number): { start: number; end: number } {
@@ -58,16 +58,18 @@ export const SHOT_CATEGORY_OPTIONS: { key: ShotCategory; label: string }[] = [
   { key: 'freethrows', label: '자유투' },
   { key: 'andones',    label: '앤드원' },
   { key: 'defense',    label: '수비' },
-  // 파란날개는 「수비」 대신 스틸·블록 두 칸(2026-12-20 사용자) — 리그(미라클)는 「수비」 한 칸 그대로(DEFAULT_HIDDEN_CATEGORIES)
+  // 「수비」 대신 스틸·블록 두 칸(2026-12-20 사용자 — 파란날개 먼저, 같은 날 리그도). 「수비」는 옛 링크(type=defense)를 읽으려고만 남김
   { key: 'steals',     label: '스틸' },
   { key: 'blocks',     label: '블록' },
 ]
 
-/** hideCategories 를 안 넘긴 화면(리그)에서 숨기는 칸 */
-export const DEFAULT_HIDDEN_CATEGORIES: ShotCategory[] = ['steals', 'blocks']
+/** hideCategories 를 안 넘긴 화면(리그)에서 숨기는 칸 — 「수비」 한 칸은 스틸·블록 두 칸으로 나눴다(2026-12-20 사용자) */
+export const DEFAULT_HIDDEN_CATEGORIES: ShotCategory[] = ['defense']
 
 // URL 쿼리 값 → ShotCategory (유효하지 않으면 null = 전체)
 export function parseShotCategory(v: string | null): ShotCategory | null {
+  // 옛 링크의 「수비」 = 스틸(스틸만 목록에서 숨는다 — 블록은 필터 없이도 보인다)
+  if (v === 'defense') return 'steals'
   return SHOT_CATEGORY_OPTIONS.some(o => o.key === v) ? (v as ShotCategory) : null
 }
 
