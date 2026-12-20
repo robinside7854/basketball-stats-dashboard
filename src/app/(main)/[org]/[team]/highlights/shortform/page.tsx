@@ -68,7 +68,7 @@ export default function TeamShortformPage() {
       ) : data.detail.clips.length === 0 ? (
         <div className="p-6 text-center space-y-1" style={box}>
           <p className="text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>아직 담은 장면이 없어요</p>
-          <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>하이라이트 재생기 아래 「숏폼에 담기」를 누르면 여기 모여요</p>
+          <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>재생기 아래 「숏폼에 담기」로 모으기</p>
         </div>
       ) : (
         <HighlightsBrowser detail={data.detail} teamSectionLabel="상대" hideCategories={['andones']} />
