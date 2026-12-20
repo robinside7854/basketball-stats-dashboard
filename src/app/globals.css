@@ -1277,3 +1277,33 @@ html.mm-draft-arena .mm-arena-skin {
 /* 표 머리 줄 고정(2026-12-19 운영진) — useStickyHead 가 칸을 아래로 옮긴다. 칸이 바탕을 지녀야 아래 줄이 비치지 않는다 */
 tr[data-sticky-head] > * { z-index: 3; background-color: inherit; }
 tr[data-sticky-head] > :not(.sticky) { position: relative; }
+
+/* ── 파란날개 「하늘 코트」 (2026-12-20 사용자 — 리뉴얼 시안 1단계, 미라클 우드톤과 짝) ──
+   (main) 레이아웃의 .pnd-shell 에만 건다 — 리그(미라클·.mm-shell)는 그대로.
+   변수를 html 에 두어 body 로 빠지는 팝업 창도 같은 색을 받는다.
+   ⚠ --mm-yellow 는 「진한 글자를 올리는 바탕」(선출·DD 칩 등)과 테·고리에 같이 쓰여서 진한 날개 파랑을 넣으면 글자가 안 읽힌다 →
+     바탕·테용 = 중간 하늘색, 글자·강조용(--mm-yellow-strong) = 진한 파랑, 큰 단추 = --pnd-wing(흰 글자). */
+html:has(.pnd-shell) {
+  --pnd-wing: #1D5FD6;
+  --pnd-wing-soft: #DCE8FA;
+  --pnd-ball: #E5711F;
+  --mm-ground: #EEF4FB;
+  --mm-panel: #FFFFFF;
+  --mm-panel-alt: #F4F8FD;
+  --mm-ink: #0E2A52;
+  --mm-ink-soft: #2B4166;
+  --mm-muted: #4E6281;
+  --mm-rule: #D5E2F2;
+  --mm-yellow: #8DB4F5;
+  --mm-yellow-strong: #174AA8;
+  --mm-yellow-soft: #DCE8FA;
+  --mm-black: #0E2A52;
+  color-scheme: light;
+}
+/* 바탕 = 하늘색 코트 + 아주 옅은 흰 코트 선(화면에 붙박이) */
+html:has(.pnd-shell) body {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 1000' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.45' stroke-width='3'%3E%3Cpath d='M0 500h1000'/%3E%3Ccircle cx='500' cy='500' r='90'/%3E%3Cpath d='M380 0v190h240V0M380 1000V810h240v190'/%3E%3Ccircle cx='500' cy='190' r='60'/%3E%3Ccircle cx='500' cy='810' r='60'/%3E%3Cpath d='M180 0v60a320 320 0 0 0 640 0V0M180 1000v-60a320 320 0 0 1 640 0v60'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat fixed,
+    #EEF4FB;
+  color: #0E2A52;
+}

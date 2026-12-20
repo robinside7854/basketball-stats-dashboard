@@ -227,7 +227,7 @@ export default function TeamHomePage() {
               </div>
               <Link
                 href={`/${org}/${team}/record`}
-                className="shrink-0 self-end sm:self-auto text-xs font-bold bg-[var(--mm-yellow)] hover:bg-[color:var(--mm-yellow-strong)] text-[var(--mm-black)] px-3 min-h-9 inline-flex items-center rounded-lg transition-colors whitespace-nowrap"
+                className="shrink-0 self-end sm:self-auto text-xs font-bold bg-[var(--pnd-wing,var(--mm-yellow))] hover:brightness-110 text-[#fff] px-3 min-h-9 inline-flex items-center rounded-lg transition-colors whitespace-nowrap"
               >
                 기록하러 가기 →
               </Link>

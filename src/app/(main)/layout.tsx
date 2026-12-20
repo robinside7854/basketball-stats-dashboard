@@ -4,11 +4,14 @@ import Providers from '@/components/layout/Providers'
 export default function MainLayout({ children }: { children: React.ReactNode }) {
   return (
     <Providers>
+      {/* .pnd-shell = 파란날개 「하늘 코트」 색(globals.css 끝 — 2026-12-20 리뉴얼 1단계). 리그(.mm-shell)와 따로 */}
+      <div className="pnd-shell min-h-screen">
       <TabNav />
-      {/* 폰·태블릿 하단 탭바(56px + 아이폰 아래 여백) 만큼 아래 여백 — TabNav 참고 */}
-      <main className="container mx-auto px-4 py-4 max-w-[1600px] pb-[calc(72px+env(safe-area-inset-bottom,0px))] lg:pb-4">
+      {/* 폰·태블릿 하단 탭바(64px + 가운데 홈 단추 + 아이폰 아래 여백) 만큼 아래 여백 — TabNav 참고 */}
+      <main className="container mx-auto px-4 py-4 max-w-[1600px] pb-[calc(96px+env(safe-area-inset-bottom,0px))] lg:pb-4">
         {children}
       </main>
+      </div>
       {/* 알림(Toaster)은 루트 layout 의 ThemedToaster 하나 — 여기 또 달면 두 개씩 뜬다(2026-11-09) */}
     </Providers>
   )
