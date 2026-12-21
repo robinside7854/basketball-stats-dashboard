@@ -158,6 +158,7 @@ export default function GameBoxScoreModal({ gameInfo, onClose, onPlayerClick }: 
   const [loading, setLoading] = useState(true)
   const [internalPlayerModal, setInternalPlayerModal] = useState<string | null>(null)
   const [tab, setTab] = useState<'box' | 'timeline'>('box')
+  const [quarterPts, setQuarterPts] = useState<Record<string, Record<number, number>>>({})
   const [jumpTo, setJumpTo] = useState<number | null>(null)
 
   function handlePlayerClick(playerId: string) {
@@ -171,6 +172,7 @@ export default function GameBoxScoreModal({ gameInfo, onClose, onPlayerClick }: 
       .then(d => {
         setBoxScores(d.boxScores || [])
         setTeamTotals(d.teamTotals || {})
+        setQuarterPts(d.quarterPts || {})
         setFourFactors(d.fourFactors || null)
         setEvents(d.events || [])
         setGame(d.game || null)
@@ -256,7 +258,7 @@ export default function GameBoxScoreModal({ gameInfo, onClose, onPlayerClick }: 
                 <div className="text-center py-16 text-gray-500">기록된 데이터가 없습니다</div>
               ) : (
                 <>
-                  <StatBoxTable rows={boxScores} totals={teamTotals} onPlayer={handlePlayerClick} />
+                  <StatBoxTable rows={boxScores} totals={teamTotals} onPlayer={handlePlayerClick} quarterPts={quarterPts} />
 
                   {fourFactors && (
                     <div className="bg-gray-900 border border-gray-800 rounded-xl p-4">

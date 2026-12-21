@@ -384,29 +384,7 @@ export default function TeamHomePage() {
         <>
           <div className="space-y-3 lg:space-y-4">
               {season && <SeasonStrip season={season} />}
-              {/* 미완료 경기 알림 */}
-              {incompleteCount > 0 && (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[var(--mm-yellow-soft)] border border-[color:var(--mm-yellow)]/40 rounded-xl px-4 py-3 break-keep">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <AlertTriangle size={20} className="shrink-0 text-[var(--mm-yellow-strong)]" aria-hidden />
-                    <div>
-                      <p className="text-sm font-semibold text-[var(--mm-yellow-strong)]">
-                        기록 미완료 <span className="whitespace-nowrap">{incompleteCount}경기</span>
-                      </p>
-                      <p className="text-xs text-[var(--mm-yellow-strong)] mt-0.5">
-                        승패·승률은 기록 끝난 <span className="whitespace-nowrap">{seasonRecord.total}경기</span>만 반영.
-                      </p>
-                    </div>
-                  </div>
-                  <Link
-                    href={`/${org}/${team}/record`}
-                    className="shrink-0 self-end sm:self-auto text-xs font-bold bg-[var(--pnd-wing,var(--mm-yellow))] hover:brightness-110 text-[#fff] px-3 min-h-11 inline-flex items-center gap-1 rounded-[var(--mm-radius-ctl)] transition-colors whitespace-nowrap"
-                  >
-                    기록하러 가기 <ChevronRight size={14} aria-hidden />
-                  </Link>
-                </div>
-              )}
-
+              {/* 기록 미완료 경기 알림은 홈에서 뺐다(2026-12-22 사용자) — 운영진은 경기 탭에서 기록한다 */}
               {lastTournament && (
                 <LastTournamentCard t={lastTournament} org={org} team={team} onGame={openGame}
                   leaders={<TournamentLeaders tournamentId={lastTournament.id} org={org} team={team} onPlayer={setPlayerModal} />} />
