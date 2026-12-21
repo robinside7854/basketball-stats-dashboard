@@ -1152,7 +1152,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                                     style={{ color: isChamp ? 'var(--mm-black)' : rank <= 3 ? 'var(--mm-yellow-strong)' : 'var(--mm-muted)' }}>
                                     {isChamp && <Crown size={14} aria-hidden strokeWidth={2.5} />}
                                     {(rank === 2 || rank === 3) && <Medal size={14} aria-hidden strokeWidth={2.5} />}
-                                    {rank}위{!ri && total > 0 && <span className="opacity-60"> · {total}명</span>}
+                                    {rank}위{total > 0 && <span className="opacity-60"> · {total}명</span>}
                                   </p>
                                 )}
                                 <p className="text-xs font-bold mt-1 whitespace-nowrap tabular-nums" style={{ color: isChamp ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>누적 {sum}</p>
