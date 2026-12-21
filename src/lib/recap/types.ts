@@ -12,7 +12,7 @@ export type RecapMate = {
   id: string; name: string; photo_url: string | null
   games: number; w: number; l: number; d: number; rate: number | null
 }
-export type RecapBuddy = RecapMate & { given: number; taken: number }
+export type RecapBuddy = RecapMate & { given: number; taken: number; givenPts: number; takenPts: number }
 export type RecapRival = RecapMate & {
   /** 그 선수의 경기당 득점+리바운드+어시스트 — 나를 만났을 때 / 다른 상대일 때 */
   sumVsMe: number; sumOther: number
@@ -20,6 +20,12 @@ export type RecapRival = RecapMate & {
   rateVsMe: number | null; rateOther: number | null
   /** 나를 만나면 더 잘하는가(아니면 그냥 가장 많이 맞붙은 상대) */
   hot: boolean
+}
+/** 이긴 경기 · 진 경기의 경기당 기록. winKey = 이길 때 가장 돋보인 것, lossKey = 질 때 가장 나빠진 것(없으면 null) */
+export type RecapWinLoss = {
+  wins: number; losses: number
+  rows: { key: string; label: string; unit: string; win: number; loss: number }[]
+  winKey: string | null; lossKey: string | null
 }
 export type RecapQuarter = { label: string; gp: number; pts: number; reb: number; ast: number }
 export type RecapZone = { m: number; a: number; fg_pct: number }
@@ -48,8 +54,8 @@ export type RecapData = {
   compare: RecapCompare[]
   strengths: RecapTrait[]
   homework: RecapTrait[]
-  /** 이긴 경기에서 유난히 많았던 것 — 경기당 */
-  winKey: { label: string; win: number; loss: number } | null
+  /** 이긴 경기의 나 · 진 경기의 나 */
+  winLoss: RecapWinLoss | null
   zones: { post: RecapZone; layup: RecapZone; mid: RecapZone; three: RecapZone }
   zoneAvg: { post: number; layup: number; mid: number; three: number }
   bests: RecapBest[]

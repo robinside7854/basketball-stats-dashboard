@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Pointer, X } from 'lucide-react'
 import { track } from '@vercel/analytics'
 import type { RecapData } from '@/lib/recap/types'
 import { buildSlides, THEME, type Slide } from './RecapSlides'
@@ -67,11 +67,14 @@ export default function RecapStory({ data, year, base, club, roster }: {
   return createPortal(
     <div role="dialog" aria-modal="true" data-recap aria-label={`${year} 리캡`}
       className="fixed inset-0 z-[45] flex flex-col break-keep transition-colors duration-300"
-      style={{ background: theme.bg, color: theme.fg, ['--rc-sub' as string]: theme.sub, ['--rc-line' as string]: theme.line, ['--rc-card' as string]: theme.card, ['--rc-accent' as string]: theme.accent, ['--rc-fg' as string]: theme.fg }}>
+      style={{ background: theme.bg, color: theme.fg, ['--rc-sub' as string]: theme.sub, ['--rc-line' as string]: theme.line, ['--rc-card' as string]: theme.card, ['--rc-accent' as string]: theme.accent, ['--rc-fg' as string]: theme.fg, ['--rc-hi-bg' as string]: theme.hiBg, ['--rc-hi-fg' as string]: theme.hiFg }}>
       <style>{`@keyframes rcIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .rc-in>*{animation:rcIn .42s ease-out both}
 .rc-in>*:nth-child(2){animation-delay:.08s}.rc-in>*:nth-child(3){animation-delay:.16s}.rc-in>*:nth-child(4){animation-delay:.24s}.rc-in>*:nth-child(n+5){animation-delay:.32s}
-@media (prefers-reduced-motion:reduce){.rc-in>*{animation:none}}`}</style>
+@keyframes rcTap{0%,100%{transform:scale(1)}50%{transform:scale(.86)}}
+@keyframes rcRing{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.7);opacity:0}}
+.rc-tap{animation:rcTap 1.4s ease-in-out infinite}.rc-ring{animation:rcRing 1.4s ease-out infinite}
+@media (prefers-reduced-motion:reduce){.rc-in>*,.rc-tap,.rc-ring{animation:none}}`}</style>
 
       {/* 위 — 진행 막대 · 닫기 */}
       <div className="shrink-0 w-full max-w-xl mx-auto px-4 pt-[calc(8px+env(safe-area-inset-top,0px))]">
@@ -99,6 +102,18 @@ export default function RecapStory({ data, year, base, club, roster }: {
           </span>
         </div>
       </div>
+
+      {/* 첫 장에서만 — 화면 오른쪽을 눌러도 넘어간다는 안내(누르는 것은 뒤 화면이 받는다) */}
+      {!picking && idx === 0 && last > 0 && (
+        <div aria-hidden className="absolute right-0 z-10 flex flex-col items-center justify-center gap-3 pointer-events-none overflow-hidden w-[26%] max-w-[220px]"
+          style={{ top: 'calc(72px + env(safe-area-inset-top,0px))', bottom: 'calc(80px + env(safe-area-inset-bottom,0px))', background: 'rgba(255,255,255,0.08)', borderRadius: '20px 0 0 20px' }}>
+          <span className="relative inline-flex items-center justify-center w-14 h-14">
+            <span className="rc-ring absolute inset-0 rounded-full" style={{ border: '2px solid var(--rc-accent)' }} />
+            <span className="rc-tap inline-flex items-center justify-center w-12 h-12 rounded-full" style={{ background: 'var(--rc-accent)', color: 'var(--mm-ink)' }}><Pointer size={24} /></span>
+          </span>
+          <span className="text-sm font-black text-center leading-snug whitespace-nowrap">여기를 눌러도<br />넘어가요</span>
+        </div>
+      )}
 
       {/* 가운데 — 한 장. 왼쪽 1/4 을 누르면 이전, 나머지는 다음 */}
       <div ref={boxRef} tabIndex={-1} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain outline-none"

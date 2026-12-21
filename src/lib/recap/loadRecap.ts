@@ -9,6 +9,7 @@ import { getGameLog } from '@/lib/ai/gameLog'
 import { loadPeriodStatsMany, quarterPeriod } from '@/lib/stats/playerTotals'
 import { pickPlayerRow } from '@/lib/stats/playerPeriod'
 import { getCachedLeagueEventIndex } from '@/lib/stats/leagueEventIndex'
+import { fetchScoringRules, isPlusOneFor, scorePoints, type GamePlusOne } from '@/lib/stats/scoring'
 import { leagueMinRounds } from '@/lib/stats/eligibility'
 import { buildQuarterAwards, championMembers } from '@/lib/stats/awards'
 import { computeQuarterStandings } from '@/lib/stats/quarterStandings'
@@ -22,7 +23,7 @@ import { requireCeoSession } from '@/lib/auth/ceo'
 import type { HighlightClip } from '@/lib/highlights/types'
 import type { PlayerStat } from '@/types/league'
 import { RECAP_AUDIENCE } from './config'
-import { attendance, bestDays, buddies, compareToLeague, headlineOf, pickRival, recordOf, winKey, yearGames } from './compute'
+import { attendance, bestDays, buddies, compareToLeague, headlineOf, pickRival, recordOf, winLossOf, yearGames } from './compute'
 import { pickRecapClips } from './clips'
 import type { RecapData } from './types'
 
@@ -37,15 +38,22 @@ export async function buildRecap(leagueId: string, pid: string, year: number): P
   const sb = createClient()
   const teamId = await resolveTeamId(leagueId)
   const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
-  const [log, index, { quarters }, players] = await Promise.all([
+  const [log, index, { quarters }, players, rules, plusGames] = await Promise.all([
     getGameLog(leagueId),
     getCachedLeagueEventIndex(leagueId),
     getLeagueQuarters(leagueId),
     // ⚠ 선수는 팀 소유 — league_id 로 찾지 않는다(CLAUDE.md)
-    sb.from('league_players').select('id, name, position, photo_url, is_guest, pinned_event_ids').eq('team_id', teamId ?? '').then(r => {
+    sb.from('league_players').select('id, name, position, photo_url, is_guest, plus_one, pinned_event_ids').eq('team_id', teamId ?? '').then(r => {
       if (r.error) throw new Error(`recap: league_players 조회 실패 — ${r.error.message}`)
-      return r.data as Array<{ id: string; name: string; position: string | null; photo_url: string | null; is_guest: boolean | null; pinned_event_ids: string[] | null }>
+      return r.data as Array<{ id: string; name: string; position: string | null; photo_url: string | null; is_guest: boolean | null; plus_one: boolean | null; pinned_event_ids: string[] | null }>
     }),
+    fetchScoringRules(sb, leagueId),
+    // 절친과 만든 점수 — 어시스트 색인에는 점수가 없어 정본(scorePoints · isPlusOneFor)으로 매긴다
+    sb.from('league_games').select('id, plus_one_player_id, plus_one_extra_ids, plus_one_quarters').eq('league_id', leagueId)
+      .gte('date', `${year}-01-01`).lte('date', `${year}-12-31`).limit(1000).then(r => {
+        if (r.error) throw new Error(`recap: league_games 조회 실패 — ${r.error.message}`)
+        return new Map((r.data as Array<{ id: string } & GamePlusOne>).map(g => [g.id, g]))
+      }),
   ])
   const self = players.find(p => p.id === pid)
   const games = yearGames(log, year)
@@ -83,12 +91,14 @@ export async function buildRecap(leagueId: string, pid: string, year: number): P
   // 절친·라이벌 후보 = 게스트가 아닌 선수
   const people = new Map(players.filter(p => !p.is_guest).map(p => [p.id, { name: p.name, photo_url: p.photo_url }]))
   const inYear = new Set(games.map(g => g.id))
-  const passes = new Map<string, { given: number; taken: number }>()
+  const plusOne = new Set(players.filter(p => p.plus_one).map(p => p.id))
+  const passes = new Map<string, { given: number; taken: number; givenPts: number; takenPts: number }>()
   for (const s of index.duoShotsOf(pid)) {
     if (!inYear.has(s.gameId)) continue
     const other = s.scorer === pid ? s.assister : s.scorer
-    const x = passes.get(other) ?? { given: 0, taken: 0 }
-    if (s.assister === pid) x.given++; else x.taken++
+    const x = passes.get(other) ?? { given: 0, taken: 0, givenPts: 0, takenPts: 0 }
+    const pts = scorePoints(s.type, 'made', isPlusOneFor(s.scorer, plusGames.get(s.gameId), plusOne, s.quarter), rules)
+    if (s.assister === pid) { x.given++; x.givenPts += pts } else { x.taken++; x.takenPts += pts }
     passes.set(other, x)
   }
   const { buddy, charm } = buddies(games, pid, people, passes)
@@ -144,7 +154,7 @@ export async function buildRecap(leagueId: string, pid: string, year: number): P
     months: att.months, streak: att.streak, record: rec.record, bestMonth: rec.bestMonth, teams,
     totals: { pts: row.pts, reb: row.reb, ast: row.ast, stl: row.stl, blk: row.blk, fgm: row.fgm, fg3m: row.fg3m, ftm: row.ftm, tov: row.tov },
     tovPerDay: row.topg,
-    ...cmp, winKey: winKey(games, pid),
+    ...cmp, winLoss: winLossOf(games, pid),
     zones: { post: zone(row.ds_m, row.ds_a), layup: zone(row.lu_m, row.lu_a), mid: zone(row.md_m, row.md_a), three: zone(row.fg3m, row.fg3a) },
     zoneAvg: {
       post: zAvg('ds', LEAGUE_BASELINE.zone.post), layup: zAvg('lu', LEAGUE_BASELINE.zone.layup),
@@ -200,7 +210,7 @@ async function loadClips(leagueId: string, pid: string, year: number, pins: stri
 export function getCachedRecap(leagueId: string, pid: string, year: number): Promise<RecapData | null> {
   return unstable_cache(
     () => buildRecap(leagueId, pid, year),
-    ['season-recap-v1', leagueId, pid, String(year)],
+    ['season-recap-v2', leagueId, pid, String(year)],
     { tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 3600 },
   )()
 }

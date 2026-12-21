@@ -7,7 +7,7 @@ import type { BoxLine } from '@/lib/stats/boxLine'
 import { addBoxLine, emptyBoxLine } from '@/lib/stats/boxLine'
 import { competitionRank, meetsAttemptMin } from '@/lib/stats/eligibility'
 import { doubleDoubleCategories, doubleDoubleKind } from '@/lib/stats/doubleDouble'
-import type { RecapBest, RecapBuddy, RecapCompare, RecapMate, RecapMonth, RecapRecord, RecapRival, RecapTrait } from './types'
+import type { RecapBest, RecapBuddy, RecapCompare, RecapMate, RecapMonth, RecapRecord, RecapRival, RecapTrait, RecapWinLoss } from './types'
 
 const r1 = (n: number) => Math.round(n * 10) / 10
 const pct = (w: number, l: number) => (w + l > 0 ? Math.round((w / (w + l)) * 100) : null)
@@ -97,8 +97,8 @@ export function compareToLeague(pool: PlayerStat[], pid: string): { compare: Rec
   }
 }
 
-/** 이긴 경기와 진 경기에서 내 기록이 가장 크게 갈린 것(경기당) — 표본 10경기씩은 있어야 말한다 */
-export function winKey(games: LogGame[], pid: string): { label: string; win: number; loss: number } | null {
+/** 이긴 경기의 나 · 진 경기의 나(경기당) — 표본 10경기씩은 있어야 말한다 */
+export function winLossOf(games: LogGame[], pid: string): RecapWinLoss | null {
   const W = tally(), L = tally()
   for (const g of games) {
     const me = g.lines[pid]; if (!me) continue
@@ -106,12 +106,16 @@ export function winKey(games: LogGame[], pid: string): { label: string; win: num
     if (r === 'w') add(W, g, me[0], me[1]); else if (r === 'l') add(L, g, me[0], me[1])
   }
   if (W.n < 10 || L.n < 10) return null
-  const defs: [string, keyof BoxLine][] = [['득점', 'pts'], ['리바운드', 'reb'], ['어시스트', 'ast'], ['스틸', 'stl'], ['3점 성공', 'fg3m']]
-  const best = defs.map(([label, k]) => ({ label, win: W.s[k] / W.n, loss: L.s[k] / L.n }))
-    .filter(x => x.win >= 0.3 && r1(x.win) > r1(x.loss))
-    // 많고 적음의 비율로 비교 — 득점은 원래 숫자가 커서 차이만 보면 늘 득점이 이긴다
-    .sort((a, b) => b.win / Math.max(0.3, b.loss) - a.win / Math.max(0.3, a.loss))[0]
-  return best ? { label: best.label, win: r1(best.win), loss: r1(best.loss) } : null
+  const defs: [string, string, keyof BoxLine][] = [['pts', '득점', 'pts'], ['reb', '리바운드', 'reb'], ['ast', '어시스트', 'ast'], ['stl', '스틸', 'stl'], ['tov', '턴오버', 'tov']]
+  const rows = defs.map(([key, label, k]) => ({ key, label, unit: key === 'pts' ? '점' : '개', win: r1(W.s[k] / W.n), loss: r1(L.s[k] / L.n) }))
+  if (W.s.fga >= 20 && L.s.fga >= 20) rows.push({ key: 'fg', label: '야투율', unit: '%', win: Math.round((W.s.fgm / W.s.fga) * 100), loss: Math.round((L.s.fgm / L.s.fga) * 100) })
+  // 얼마나 갈렸나 = 비율(득점은 원래 숫자가 커서 차이만 보면 늘 득점이 이긴다). 턴오버는 질 때 많은 것이 나쁜 쪽
+  const gap = (x: (typeof rows)[number]) => (x.key === 'tov' ? x.loss / Math.max(0.3, x.win) : x.win / Math.max(0.3, x.loss)) - 1
+  const order = rows.filter(x => Math.max(x.win, x.loss) >= 0.3 && gap(x) > 0.03).sort((a, b) => gap(b) - gap(a))
+  const win = order.find(x => x.key !== 'tov') ?? null
+  // 같은 이야기를 두 번 하지 않게 — 진 경기는 다른 부문으로
+  const loss = order.find(x => x !== win) ?? null
+  return { wins: W.n, losses: L.n, rows, winKey: win?.key ?? null, lossKey: loss?.key ?? null }
 }
 
 const BEST_DEFS: [keyof BoxLine, string, string][] = [
@@ -150,7 +154,7 @@ const mate = (id: string, who: Who, t: Tally): RecapMate => ({ id, name: who.nam
 /** 절친(패스를 가장 많이 주고받은 동료) · 승리 요정(같이 뛰면 승률이 가장 높은 동료) */
 export function buddies(
   games: LogGame[], pid: string, people: ReadonlyMap<string, Who>,
-  passes: ReadonlyMap<string, { given: number; taken: number }>,
+  passes: ReadonlyMap<string, { given: number; taken: number; givenPts: number; takenPts: number }>,
 ): { buddy: RecapBuddy | null; charm: RecapMate | null } {
   const by = new Map<string, Tally>(); let mine = 0
   for (const g of games) {
