@@ -414,6 +414,7 @@ export default function BoxScoreClient() {
           const isLoading = gData === 'loading'
           const boxScores = (!isLoading && gData) ? gData.boxScores : []
           const teamTotals = (!isLoading && gData) ? gData.teamTotals : {}
+          const quarterPts = (!isLoading && gData) ? gData.quarterPts : {}
           return (
             <div id={`game-${g.id}`} className="scroll-mt-20">
               {isExpanded && (
@@ -449,7 +450,7 @@ export default function BoxScoreClient() {
 
                       {/* 표 = 홈 경기 팝업과 같은 공용 표(2026-12-22 사용자 — 스탯 탭 기본 지표 · 머리글 정렬) */}
                       <StatBoxTable rows={boxScores} totals={teamTotals} onPlayer={setPlayerModal}
-                        shotsOf={r => r as PlayerBoxScore & ShotFields} totalShots={sumShots(boxScores)} />
+                        shotsOf={r => r as PlayerBoxScore & ShotFields} totalShots={sumShots(boxScores)} quarterPts={quarterPts} />
 
                     </>
                   )}

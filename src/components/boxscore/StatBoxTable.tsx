@@ -11,7 +11,13 @@ import type { PlayerBoxScore } from '@/types/database'
 import { TeamShotBox, type ShotFields } from './teamShots'
 
 type Row = PlayerBoxScore & { games_played?: number }
-type BoxKey = 'games_played' | 'pts' | 'reb' | 'ast' | 'stl' | 'blk' | 'fgm' | 'fg3m' | 'ftm' | 'tov'
+type BoxKey = 'games_played' | 'pts' | 'reb' | 'ast' | 'stl' | 'blk' | 'fgm' | 'fg3m' | 'ftm' | 'tov' | 'q1' | 'q2' | 'q3' | 'q4' | 'q5'
+/** 쿼터별 득점 — 선수 id → 쿼터(1~4, 5 = 연장) → 점수 */
+export type QuarterPts = Record<string, Record<number, number>>
+const Q_COLS: { key: BoxKey; label: string; q: number }[] = [
+  { key: 'q1', label: '1Q', q: 1 }, { key: 'q2', label: '2Q', q: 2 }, { key: 'q3', label: '3Q', q: 3 }, { key: 'q4', label: '4Q', q: 4 }, { key: 'q5', label: '연장', q: 5 },
+]
+const Q_OF: Partial<Record<BoxKey, number>> = { q1: 1, q2: 2, q3: 3, q4: 4, q5: 5 }
 const STAT_COLS: { key: BoxKey; label: string }[] = [
   { key: 'pts', label: '득점' }, { key: 'reb', label: '리바' }, { key: 'ast', label: '어시' },
   { key: 'stl', label: '스틸' }, { key: 'blk', label: '블록' },
@@ -37,7 +43,7 @@ function DdChip({ r }: { r: PlayerBoxScore }) {
   )
 }
 
-export default function StatBoxTable({ rows, totals, totalLabel = '팀 합계', onPlayer, gp = false, totalGp, fmt = String, shotsOf, totalShots }: {
+export default function StatBoxTable({ rows, totals, totalLabel = '팀 합계', onPlayer, gp = false, totalGp, fmt = String, shotsOf, totalShots, quarterPts }: {
   rows: Row[]
   /** 팀 합계 줄 — 없으면 줄을 그리지 않는다(경기당 평균 보기 등) */
   totals?: Partial<PlayerBoxScore>
@@ -51,8 +57,28 @@ export default function StatBoxTable({ rows, totals, totalLabel = '팀 합계', 
   /** 야투 칸을 누르면 줄마다 슛 종류(누적 개수로 준다) */
   shotsOf?: (r: Row) => ShotFields
   totalShots?: ShotFields
+  /** 쿼터별 득점 칸(경기 하나 보기 — 턴오버 뒤에 1Q~4Q, 연장 점수가 있으면 「연장」) */
+  quarterPts?: QuarterPts
 }) {
-  const cols = gp ? [GP_COL, ...STAT_COLS] : STAT_COLS
+  const qCols = useMemo(() => {
+    if (!quarterPts) return []
+    const hasOt = Object.values(quarterPts).some(m => Object.entries(m).some(([q, v]) => Number(q) >= 5 && v > 0))
+    return Q_COLS.filter(c => c.q <= 4 || hasOt)
+  }, [quarterPts])
+  const cols = [...(gp ? [GP_COL, ...STAT_COLS] : STAT_COLS), ...qCols]
+  // 연장(5쿼터 이상)은 한 칸에 모은다
+  const qVal = (pid: string | undefined, q: number): number => {
+    if (!quarterPts) return 0
+    const sumOf = (m: Record<number, number>) => q >= 5
+      ? Object.entries(m).reduce((s, [k, v]) => s + (Number(k) >= 5 ? v : 0), 0)
+      : (m[q] ?? 0)
+    if (pid) return sumOf(quarterPts[pid] ?? {})
+    return Object.values(quarterPts).reduce((s, m) => s + sumOf(m), 0)
+  }
+  const valOf = (r: Partial<Row>, k: BoxKey): number => {
+    const q = Q_OF[k]
+    return q ? qVal(r.player_id, q) : Number(r[k as keyof Row] ?? 0)
+  }
   const [sortKey, setSortKey] = useState<BoxKey>('pts')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
   const [shotOpen, setShotOpen] = useState(false)
@@ -63,18 +89,24 @@ export default function StatBoxTable({ rows, totals, totalLabel = '팀 합계', 
     setSortDir(LOW_BETTER.has(k) ? 'asc' : 'desc')
   }
   const sorted = useMemo(() => [...rows].sort((a, b) => {
-    const diff = Number(a[sortKey] ?? 0) - Number(b[sortKey] ?? 0)
+    const diff = valOf(a, sortKey) - valOf(b, sortKey)
     // 같으면 득점 많은 순 → 등번호 순
     return (sortDir === 'desc' ? -diff : diff) || (b.pts - a.pts) || Number(a.player_number) - Number(b.player_number)
-  }), [rows, sortKey, sortDir])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [rows, sortKey, sortDir, quarterPts])
 
   const cell = (r: Partial<Row>, k: BoxKey, on: boolean, isTotal: boolean) => {
     if (k === 'games_played') {
       const v = isTotal ? totalGp : r.games_played
       return <span className={`t-num whitespace-nowrap ${on ? 'font-black' : 'font-semibold'}`} style={{ color: 'var(--mm-ink)' }}>{v ?? '-'}</span>
     }
+    const q = Q_OF[k]
+    if (q) {
+      const v = isTotal ? qVal(undefined, q) : qVal(r.player_id, q)
+      return <span className={`t-num whitespace-nowrap ${on ? 'font-black' : 'font-semibold'}`} style={{ color: v ? 'var(--mm-ink)' : 'var(--mm-muted)' }}>{v || '-'}</span>
+    }
     const att = SHOT_ATT[k]
-    const v = Number(r[k] ?? 0)
+    const v = Number(r[k as keyof Row] ?? 0)
     if (!att) {
       return <span className={`t-num whitespace-nowrap ${on ? 'font-black' : 'font-semibold'}`} style={{ color: v ? 'var(--mm-ink)' : 'var(--mm-muted)' }}>{fmt(v)}</span>
     }
@@ -115,7 +147,7 @@ export default function StatBoxTable({ rows, totals, totalLabel = '팀 합계', 
   return (
     <>
       {/* 폰 — 스탯 탭 폰 표와 같은 모양 */}
-      <div className="md:hidden space-y-1.5">
+      <div className={`${qCols.length ? 'lg:hidden' : 'md:hidden'} space-y-1.5`}>
         <p className="flex items-center gap-1 text-xs font-semibold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
           <ChevronsRight size={14} aria-hidden className="shrink-0" />
           <span>옆으로 밀기 · 지표명 누르면 정렬</span>
@@ -188,8 +220,8 @@ export default function StatBoxTable({ rows, totals, totalLabel = '팀 합계', 
         </div>
       </div>
 
-      {/* md↑ — 한 화면 표(스탯 탭 PC 표와 같은 머리글) */}
-      <div className="hidden md:block overflow-hidden" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
+      {/* md↑(쿼터 칸이 있으면 lg↑ — 768 에서 칸이 넘쳤다) — 한 화면 표(스탯 탭 PC 표와 같은 머리글) */}
+      <div className={`hidden ${qCols.length ? 'lg:block' : 'md:block'} overflow-hidden`} style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
         <table className="mm-fit text-sm text-center" style={{ color: 'var(--mm-ink)' }}>
           <thead>
             <tr style={{ background: 'var(--mm-panel-alt)', borderBottom: '1px solid var(--mm-rule)' }}>
