@@ -104,7 +104,8 @@ export async function buildRecap(leagueId: string, pid: string, year: number): P
   const { buddy, charm } = buddies(games, pid, people, passes)
 
   // 분기 흐름 · 분기마다 뛴 팀(가장 많이 뛴 팀 이름)
-  const label = (q: { year: number; quarter: number }) => `${String(q.year).slice(2)}.${q.quarter}Q`
+  // 리캡은 한 해 안의 이야기라 분기 앞에 연도를 붙이지 않는다(2026-12-21 운영진)
+  const label = (q: { quarter: number }) => `${q.quarter}Q`
   const teams: RecapData['teams'] = []
   const flow: RecapData['quarters'] = []
   const awards: RecapData['awards'] = []
@@ -115,7 +116,7 @@ export async function buildRecap(leagueId: string, pid: string, year: number): P
       for (const a of g.awards) if (a.entries.some(e => e.player_id === pid && e.rank === 1)) awards.push({ label: name, title: a.title })
     }
   }
-  topOf(season, `${year} 시즌`, '시즌')
+  topOf(season, '시즌', '시즌')
   qs.forEach((q, i) => {
     const st = qStats[i]
     const r = st ? pickPlayerRow(st, pid) as PlayerStat | null : null
@@ -187,7 +188,7 @@ async function loadRings(leagueId: string, pid: string, qs: Q[], through: string
       sb.from('league_player_months').select('league_player_id, month, team_id, is_regular').eq('league_id', leagueId).eq('league_player_id', pid).in('month', months),
     ])
     const win = (st?.teams ?? []).filter(t => t.rank === 1).find(t => championMembers(t.team_id, months, qr ?? [], mr ?? []).includes(pid))
-    return win ? { label: `${String(q.year).slice(2)}.${q.quarter}Q`, team: win.name } : null
+    return win ? { label: `${q.quarter}Q`, team: win.name } : null
   }))
   return out.filter((x): x is NonNullable<typeof x> => !!x)
 }
@@ -210,7 +211,7 @@ async function loadClips(leagueId: string, pid: string, year: number, pins: stri
 export function getCachedRecap(leagueId: string, pid: string, year: number): Promise<RecapData | null> {
   return unstable_cache(
     () => buildRecap(leagueId, pid, year),
-    ['season-recap-v2', leagueId, pid, String(year)],
+    ['season-recap-v3', leagueId, pid, String(year)],
     { tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 3600 },
   )()
 }
