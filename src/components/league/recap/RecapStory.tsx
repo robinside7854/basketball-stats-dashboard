@@ -72,7 +72,7 @@ export default function RecapStory({ data, year, base, club, roster }: {
 .rc-in>*{animation:rcIn .42s ease-out both}
 .rc-in>*:nth-child(2){animation-delay:.08s}.rc-in>*:nth-child(3){animation-delay:.16s}.rc-in>*:nth-child(4){animation-delay:.24s}.rc-in>*:nth-child(n+5){animation-delay:.32s}
 @keyframes rcTap{0%,100%{transform:scale(1)}50%{transform:scale(.86)}}
-@keyframes rcRing{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.7);opacity:0}}
+@keyframes rcRing{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.5);opacity:0}}
 .rc-tap{animation:rcTap 1.4s ease-in-out infinite}.rc-ring{animation:rcRing 1.4s ease-out infinite}
 @media (prefers-reduced-motion:reduce){.rc-in>*,.rc-tap,.rc-ring{animation:none}}`}</style>
 

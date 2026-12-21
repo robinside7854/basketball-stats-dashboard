@@ -114,13 +114,21 @@ function Cover({ d, club }: { d: RecapData; club: string }) {
   )
 }
 
+/** 얼굴 사진 — 없거나 못 받으면 이름 첫 글자.
+ *  ⚠ crossOrigin 을 달지 말 것: 앱(서비스워커)이 다른 화면에서 받아 둔 같은 사진은 「보여주기 전용」이라,
+ *    crossOrigin 이 있으면 브라우저가 거절해 첫 장 사진이 깨졌다(2026-12-21). 그림 저장은 html-to-image 가 따로 받는다(cacheBust). */
+function Face({ src, name, className, color }: { src: string | null; name: string; className: string; color?: string }) {
+  const [bad, setBad] = useState(false)
+  return src && !bad
+    // eslint-disable-next-line @next/next/no-img-element -- 그림 저장(html-to-image)이 원본 주소를 다시 읽는다
+    ? <img src={src} alt={name} fetchPriority="high" onError={() => setBad(true)} className="absolute inset-0 w-full h-full object-cover object-top" />
+    : <span className={`absolute inset-0 flex items-center justify-center font-black ${className}`} style={{ color }} role="img" aria-label={name}>{name.slice(0, 1)}</span>
+}
+
 function Photo({ src, name, className }: { src: string | null; name: string; className: string }) {
   return (
     <div className={`relative shrink-0 overflow-hidden ${className}`} style={{ ...card, border: '2px solid var(--rc-accent)' }}>
-      {src
-        // eslint-disable-next-line @next/next/no-img-element -- 그림 저장(html-to-image)이 같은 그림을 다시 읽는다
-        ? <img src={src} alt={name} crossOrigin="anonymous" className="absolute inset-0 w-full h-full object-cover object-top" />
-        : <span className="absolute inset-0 flex items-center justify-center text-5xl font-black" aria-hidden>{name.slice(0, 1)}</span>}
+      <Face src={src} name={name} className="text-5xl" />
     </div>
   )
 }
@@ -624,10 +632,7 @@ function Finale({ d, club, onFirst }: { d: RecapData; club: string; onFirst: () 
           <div className="relative mx-auto mt-2 w-[190px] h-[112px]">
             <Laurel />
             <div className="absolute left-1/2 top-0 -translate-x-1/2 w-[106px] h-[106px] overflow-hidden rounded-full" style={{ background: 'var(--mm-panel)', border: `3px solid ${GOLD}` }}>
-              {d.player.photo_url
-                // eslint-disable-next-line @next/next/no-img-element -- 그림으로 저장할 때 같은 그림을 다시 읽는다
-                ? <img src={d.player.photo_url} alt="" crossOrigin="anonymous" className="absolute inset-0 w-full h-full object-cover object-top" />
-                : <span className="absolute inset-0 flex items-center justify-center text-4xl font-black" style={{ color: NAVY }}>{d.player.name.slice(0, 1)}</span>}
+              <Face src={d.player.photo_url} name={d.player.name} className="text-4xl" color={NAVY} />
             </div>
           </div>
           <p className="mt-1.5 text-[28px] font-black whitespace-nowrap leading-tight">{d.player.name}</p>
@@ -646,7 +651,7 @@ function Finale({ d, club, onFirst }: { d: RecapData; club: string; onFirst: () 
                 <div key={h.title} className="flex items-baseline justify-between gap-3 px-3 py-1.5"
                   style={{ borderRadius: 10, ...(h.big ? { background: GOLD, color: NAVY } : { background: 'rgba(255,255,255,0.10)' }) }}>
                   <dt className="text-base font-black whitespace-nowrap leading-tight">{h.title}</dt>
-                  <dd className="text-sm font-bold tabular-nums text-right leading-tight">{h.when.map((w, k) => <span key={w}>{k > 0 && ' · '}<Num>{w}</Num></span>)}</dd>
+                  <dd className="flex-1 min-w-0 text-sm font-bold tabular-nums text-right leading-tight">{/* 남는 폭을 다 쓴다 — 글자에 딱 맞는 칸이면 그림으로 저장할 때 줄이 넘어갔다 */}{h.when.map((w, k) => <span key={w}>{k > 0 && ' · '}<Num>{w}</Num></span>)}</dd>
                 </div>
               ))}
             </dl>
