@@ -1,0 +1,206 @@
+// 시즌 리캡 재료 읽기 + 캐시 (2026-12-21 운영진)
+//   화면 한 번 = 캐시 읽기 1회(선수·해마다 한 항목). 비었을 때만 안쪽 재료(경기 로그 · 기간 스탯 · 이벤트 색인)를 읽는다.
+import { unstable_cache } from 'next/cache'
+import { createClient } from '@/lib/supabase/admin'
+import { resolveTeamId } from '@/lib/league/teamScope'
+import { getLeagueQuarters } from '@/lib/league/loadQuarters'
+import { monthsBetween } from '@/lib/league/monthlyRoster'
+import { getGameLog } from '@/lib/ai/gameLog'
+import { loadPeriodStatsMany, quarterPeriod } from '@/lib/stats/playerTotals'
+import { pickPlayerRow } from '@/lib/stats/playerPeriod'
+import { getCachedLeagueEventIndex } from '@/lib/stats/leagueEventIndex'
+import { leagueMinRounds } from '@/lib/stats/eligibility'
+import { buildQuarterAwards, championMembers } from '@/lib/stats/awards'
+import { computeQuarterStandings } from '@/lib/stats/quarterStandings'
+import { loadIdentityResolver } from '@/lib/stats/teamIdentity'
+import { LEAGUE_BASELINE } from '@/lib/stats/shootingBaseline'
+import { SEASON_MVPS } from '@/lib/stats/seasonMvp'
+import { loadClipsByEventIds, loadPlayerHighlights } from '@/lib/highlights/loader'
+import { getApprovedSession } from '@/lib/auth/guard'
+import { isLeagueAdmin } from '@/lib/auth/leagueAdmin'
+import { requireCeoSession } from '@/lib/auth/ceo'
+import type { HighlightClip } from '@/lib/highlights/types'
+import type { PlayerStat } from '@/types/league'
+import { RECAP_AUDIENCE } from './config'
+import { attendance, bestDays, buddies, compareToLeague, headlineOf, pickRival, recordOf, winKey, yearGames } from './compute'
+import { pickRecapClips } from './clips'
+import type { RecapData } from './types'
+
+/** 리캡을 볼 수 있는가 — pid = 내 선수 id(CEO 는 없을 수 있다), staff = 다른 선수로 미리 보기 가능 */
+export async function recapAccess(leagueId: string): Promise<{ ok: boolean; staff: boolean; pid: string | null }> {
+  const [ceo, admin, me] = await Promise.all([requireCeoSession(), isLeagueAdmin(leagueId), getApprovedSession(leagueId)])
+  const staff = !!ceo || admin
+  return { ok: staff || (RECAP_AUDIENCE === 'member' && !!me), staff, pid: me?.pid ?? null }
+}
+
+export async function buildRecap(leagueId: string, pid: string, year: number): Promise<RecapData | null> {
+  const sb = createClient()
+  const teamId = await resolveTeamId(leagueId)
+  const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
+  const [log, index, { quarters }, players] = await Promise.all([
+    getGameLog(leagueId),
+    getCachedLeagueEventIndex(leagueId),
+    getLeagueQuarters(leagueId),
+    // ⚠ 선수는 팀 소유 — league_id 로 찾지 않는다(CLAUDE.md)
+    sb.from('league_players').select('id, name, position, photo_url, is_guest, pinned_event_ids').eq('team_id', teamId ?? '').then(r => {
+      if (r.error) throw new Error(`recap: league_players 조회 실패 — ${r.error.message}`)
+      return r.data as Array<{ id: string; name: string; position: string | null; photo_url: string | null; is_guest: boolean | null; pinned_event_ids: string[] | null }>
+    }),
+  ])
+  const self = players.find(p => p.id === pid)
+  const games = yearGames(log, year)
+  if (!self || games.length === 0) return null
+
+  const qs = (quarters ?? []).filter(q => q.kind !== 'tournament' && q.year === year && q.start_date && q.start_date <= today)
+    .sort((a, b) => a.quarter - b.quarter)
+  const [season, ...qStats] = await loadPeriodStatsMany(leagueId, [
+    { from: `${year}-01-01`, to: `${year}-12-31` },
+    ...qs.map(q => quarterPeriod({ id: q.id, start_date: q.start_date ?? null, end_date: q.end_date ?? null })),
+  ])
+  const row = pickPlayerRow(season, pid) as PlayerStat | null
+  if (!row || !row.gp) return null
+
+  const through = games[games.length - 1].date
+  const totalDays = season.total_rounds ?? 0
+  const minDays = leagueMinRounds(totalDays, season.players)
+  const pool = season.players.filter(p => p.gp >= minDays)
+  const qualified = pool.some(p => p.player_id === pid)
+
+  // 나온 날 = 경기 기록이 있는 날 + 출전 시간만 있는 날(정본 gp 와 같은 정의)
+  const openDates = [...new Set(games.map(g => g.date))]
+  const mine = new Set(games.filter(g => g.lines[pid]).map(g => g.date))
+  if (mine.size < row.gp) {
+    const { data } = await sb.from('league_player_minutes').select('league_games!inner(date, league_id)')
+      .eq('league_player_id', pid).eq('league_games.league_id', leagueId).limit(1000)
+    const open = new Set(openDates)
+    for (const m of (data ?? []) as unknown as Array<{ league_games: { date: string } }>) if (open.has(m.league_games.date)) mine.add(m.league_games.date)
+  }
+  const att = attendance(openDates, mine)
+  const rec = recordOf(games, pid)
+  const cmp = qualified ? compareToLeague(pool, pid) : { compare: [], strengths: [], homework: [] }
+  const { bests, tripleDoubles } = bestDays(games, pid)
+
+  // 절친·라이벌 후보 = 게스트가 아닌 선수
+  const people = new Map(players.filter(p => !p.is_guest).map(p => [p.id, { name: p.name, photo_url: p.photo_url }]))
+  const inYear = new Set(games.map(g => g.id))
+  const passes = new Map<string, { given: number; taken: number }>()
+  for (const s of index.duoShotsOf(pid)) {
+    if (!inYear.has(s.gameId)) continue
+    const other = s.scorer === pid ? s.assister : s.scorer
+    const x = passes.get(other) ?? { given: 0, taken: 0 }
+    if (s.assister === pid) x.given++; else x.taken++
+    passes.set(other, x)
+  }
+  const { buddy, charm } = buddies(games, pid, people, passes)
+
+  // 분기 흐름 · 분기마다 뛴 팀(가장 많이 뛴 팀 이름)
+  const label = (q: { year: number; quarter: number }) => `${String(q.year).slice(2)}.${q.quarter}Q`
+  const teams: RecapData['teams'] = []
+  const flow: RecapData['quarters'] = []
+  const awards: RecapData['awards'] = []
+  for (const m of (teamId ? SEASON_MVPS[teamId] ?? [] : [])) if (m.year === year && m.player_id === pid) awards.push({ label: `${year}`, title: '시즌 MVP' })
+  const topOf = (st: (typeof qStats)[number], name: string, scope: string) => {
+    for (const g of buildQuarterAwards(st.players ?? [], st.total_rounds ?? 0, scope).groups) {
+      if (g.key !== 'record') continue
+      for (const a of g.awards) if (a.entries.some(e => e.player_id === pid && e.rank === 1)) awards.push({ label: name, title: a.title })
+    }
+  }
+  topOf(season, `${year} 시즌`, '시즌')
+  qs.forEach((q, i) => {
+    const st = qStats[i]
+    const r = st ? pickPlayerRow(st, pid) as PlayerStat | null : null
+    if (!r?.gp) return
+    flow.push({ label: label(q), gp: r.gp, pts: r.ppg, reb: r.rpg, ast: r.apg })
+    topOf(st, label(q), '분기')
+    if ((st.total_rounds ?? 0) > 0 && r.gp >= (st.total_rounds ?? 0)) awards.push({ label: label(q), title: '개근상' })
+    const n = new Map<string, number>()
+    for (const g of games) {
+      if (g.date < (q.start_date ?? '') || g.date > (q.end_date ?? '9999')) continue
+      const me = g.lines[pid]; if (!me) continue
+      const name = me[0] === g.home ? g.homeName : g.awayName
+      n.set(name, (n.get(name) ?? 0) + 1)
+    }
+    const top = [...n.entries()].sort((a, b) => b[1] - a[1])[0]
+    if (top) teams.push({ label: label(q), name: top[0] })
+  })
+  const bestQ = flow.length >= 2 ? [...flow].filter(f => f.gp >= 3).sort((a, b) => (b.pts + b.reb + b.ast) - (a.pts + a.reb + a.ast))[0] : null
+
+  const [rings, clips] = await Promise.all([
+    loadRings(leagueId, pid, qs, through, today).catch(() => []),
+    loadClips(leagueId, pid, year, self.pinned_event_ids ?? []),
+  ])
+
+  const zone = (m: number, a: number) => ({ m, a, fg_pct: a > 0 ? Math.round((m / a) * 100) : 0 })
+  const zAvg = (k: 'ds' | 'lu' | 'md' | 'fg3', fallback: number) => {
+    let m = 0, a = 0
+    for (const p of season.players) { m += p[`${k}${k === 'fg3' ? '' : '_'}m` as keyof PlayerStat] as number ?? 0; a += p[`${k}${k === 'fg3' ? '' : '_'}a` as keyof PlayerStat] as number ?? 0 }
+    return a >= 20 ? Math.round((m / a) * 100) : fallback
+  }
+  const joinedDays = Math.max(row.gp, row.rounds_since_join ?? totalDays)
+  return {
+    year, through,
+    player: { id: pid, name: self.name, position: self.position, photo_url: self.photo_url },
+    days: row.gp, totalDays, joinedDays, games: rec.games, qualified, minDays,
+    months: att.months, streak: att.streak, record: rec.record, bestMonth: rec.bestMonth, teams,
+    totals: { pts: row.pts, reb: row.reb, ast: row.ast, stl: row.stl, blk: row.blk, fgm: row.fgm, fg3m: row.fg3m, ftm: row.ftm, tov: row.tov },
+    tovPerDay: row.topg,
+    ...cmp, winKey: winKey(games, pid),
+    zones: { post: zone(row.ds_m, row.ds_a), layup: zone(row.lu_m, row.lu_a), mid: zone(row.md_m, row.md_a), three: zone(row.fg3m, row.fg3a) },
+    zoneAvg: {
+      post: zAvg('ds', LEAGUE_BASELINE.zone.post), layup: zAvg('lu', LEAGUE_BASELINE.zone.layup),
+      mid: zAvg('md', LEAGUE_BASELINE.zone.mid), three: zAvg('fg3', LEAGUE_BASELINE.zone.three),
+    },
+    bests, dd: row.dd2 ?? 0, tripleDoubles, leagueTd: season.players.reduce((s, p) => s + (p.td3 ?? 0), 0),
+    buddy, charm: charm && charm.id !== buddy?.id ? charm : null, rival: pickRival(games, pid, people),
+    quarters: flow, bestQuarter: bestQ?.label ?? null,
+    clips: clips.picked, clipTotal: clips.total, awards, rings,
+    headline: headlineOf({ td: tripleDoubles.length, rate: totalDays > 0 ? row.gp / totalDays : 0, days: row.gp, strengths: cmp.strengths }),
+  }
+}
+
+type Q = { id: string; year: number; quarter: number; start_date?: string | null; end_date?: string | null }
+/** 우승 반지 — 그 분기 두 달 이상 우승 팀 정규(어워즈와 같은 규칙). 끝난 분기 + 남은 경기일이 없는 분기 */
+async function loadRings(leagueId: string, pid: string, qs: Q[], through: string, today: string): Promise<RecapData['rings']> {
+  const sb = createClient()
+  const resolver = await loadIdentityResolver(sb, leagueId)
+  const out = await Promise.all(qs.map(async q => {
+    if (!q.start_date || !q.end_date) return null
+    if (q.end_date >= today) {
+      const { data } = await sb.from('league_schedule_dates').select('date').eq('league_id', leagueId)
+        .gt('date', through).lte('date', q.end_date).limit(1)
+      if ((data ?? []).length > 0 || through < q.start_date) return null
+    }
+    const months = monthsBetween(q.start_date, q.end_date)
+    const [st, { data: qr }, { data: mr }] = await Promise.all([
+      computeQuarterStandings(sb, leagueId, q.end_date, resolver),
+      sb.from('league_player_quarters').select('league_player_id, team_id, is_regular').eq('quarter_id', q.id).eq('league_player_id', pid),
+      sb.from('league_player_months').select('league_player_id, month, team_id, is_regular').eq('league_id', leagueId).eq('league_player_id', pid).in('month', months),
+    ])
+    const win = (st?.teams ?? []).filter(t => t.rank === 1).find(t => championMembers(t.team_id, months, qr ?? [], mr ?? []).includes(pid))
+    return win ? { label: `${String(q.year).slice(2)}.${q.quarter}Q`, team: win.name } : null
+  }))
+  return out.filter((x): x is NonNullable<typeof x> => !!x)
+}
+
+async function loadClips(leagueId: string, pid: string, year: number, pins: string[]) {
+  const sb = createClient()
+  const [data, { data: marks }] = await Promise.all([
+    loadPlayerHighlights(sb, leagueId, pid).catch(() => null),
+    sb.from('league_game_marks').select('league_game_event_id').eq('league_id', leagueId).not('league_game_event_id', 'is', null),
+  ])
+  const mine = (data?.clips ?? []).filter(c => (c.game_day ?? '').startsWith(`${year}-`))
+  // 베스트샷 핀은 내가 어시스트한 장면일 수도 있다 — 내 슛 목록에 없으면 따로 읽는다
+  const have = new Set(mine.map(c => c.event_id))
+  const extraIds = pins.filter(id => !have.has(id))
+  const extra: HighlightClip[] = extraIds.length ? await loadClipsByEventIds(sb, leagueId, extraIds).catch(() => []) : []
+  const all = [...mine, ...extra.filter(c => (c.game_day ?? '').startsWith(`${year}-`))]
+  return { total: mine.length, picked: pickRecapClips(all, new Set(pins), new Set((marks ?? []).map(m => m.league_game_event_id as string))) }
+}
+
+export function getCachedRecap(leagueId: string, pid: string, year: number): Promise<RecapData | null> {
+  return unstable_cache(
+    () => buildRecap(leagueId, pid, year),
+    ['season-recap-v1', leagueId, pid, String(year)],
+    { tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 3600 },
+  )()
+}

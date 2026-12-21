@@ -1,0 +1,70 @@
+// 시즌 리캡 화면에 넘기는 모양 (2026-12-21 운영진)
+import type { HighlightClip } from '@/lib/highlights/types'
+
+export type RecapMonth = { month: number; played: number; open: number }
+export type RecapRecord = { w: number; l: number; d: number; rate: number | null }
+export type RecapTotals = { pts: number; reb: number; ast: number; stl: number; blk: number; fgm: number; fg3m: number; ftm: number; tov: number }
+/** 리그 평균 비교 한 줄 — dots = 순위에 드는 선수 모두의 값(이름 없음) */
+export type RecapCompare = { key: string; label: string; unit: string; me: number; avg: number; dots: number[]; rank: number; total: number; lowBetter: boolean }
+export type RecapTrait = { key: string; label: string; unit: string; me: number; avg: number; rank: number; total: number; tip?: string }
+export type RecapBest = { key: string; label: string; unit: string; value: number; date: string }
+export type RecapMate = {
+  id: string; name: string; photo_url: string | null
+  games: number; w: number; l: number; d: number; rate: number | null
+}
+export type RecapBuddy = RecapMate & { given: number; taken: number }
+export type RecapRival = RecapMate & {
+  /** 그 선수의 경기당 득점+리바운드+어시스트 — 나를 만났을 때 / 다른 상대일 때 */
+  sumVsMe: number; sumOther: number
+  /** 그 선수의 승률(%) — 나를 만났을 때 / 다른 상대일 때 */
+  rateVsMe: number | null; rateOther: number | null
+  /** 나를 만나면 더 잘하는가(아니면 그냥 가장 많이 맞붙은 상대) */
+  hot: boolean
+}
+export type RecapQuarter = { label: string; gp: number; pts: number; reb: number; ast: number }
+export type RecapZone = { m: number; a: number; fg_pct: number }
+export type RecapClip = HighlightClip & { recap_tags: string[] }
+
+export type RecapData = {
+  year: number
+  /** 어디까지 반영됐나 — 마지막으로 마감된 경기일 */
+  through: string
+  player: { id: string; name: string; position: string | null; photo_url: string | null }
+  days: number
+  totalDays: number
+  /** 처음 나온 날부터 열린 날 — 출석률 분모 */
+  joinedDays: number
+  games: number
+  /** 평균 비교 자격(열린 날의 30%) */
+  qualified: boolean
+  minDays: number
+  months: RecapMonth[]
+  streak: number
+  record: RecapRecord
+  bestMonth: { month: number; w: number; l: number; rate: number } | null
+  teams: { label: string; name: string }[]
+  totals: RecapTotals
+  tovPerDay: number
+  compare: RecapCompare[]
+  strengths: RecapTrait[]
+  homework: RecapTrait[]
+  /** 이긴 경기에서 유난히 많았던 것 — 경기당 */
+  winKey: { label: string; win: number; loss: number } | null
+  zones: { post: RecapZone; layup: RecapZone; mid: RecapZone; three: RecapZone }
+  zoneAvg: { post: number; layup: number; mid: number; three: number }
+  bests: RecapBest[]
+  dd: number
+  tripleDoubles: { date: string; parts: { label: string; value: number }[] }[]
+  /** 올해 리그 전체 트리플더블 날 수 */
+  leagueTd: number
+  buddy: RecapBuddy | null
+  charm: RecapMate | null
+  rival: RecapRival | null
+  quarters: RecapQuarter[]
+  bestQuarter: string | null
+  clips: RecapClip[]
+  clipTotal: number
+  awards: { label: string; title: string }[]
+  rings: { label: string; team: string }[]
+  headline: string
+}

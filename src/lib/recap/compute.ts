@@ -1,0 +1,227 @@
+// 시즌 리캡 계산 (2026-12-21 운영진) — 순수 함수만. 읽기는 loadRecap.ts.
+//   · 합계·하루 평균·순위 자격은 정본(computeLeagueStats 행 · eligibility.ts)을 그대로 쓴다. 여기서 다시 세지 않는다.
+//   · 경기 단위(승률 · 하루 최고 · 절친 · 라이벌)는 GameLog(마감된 정규전, 선수마다 한 줄)에서 센다.
+import type { PlayerStat } from '@/types/league'
+import type { GameLog, LogGame } from '@/lib/ai/gameLog'
+import type { BoxLine } from '@/lib/stats/boxLine'
+import { addBoxLine, emptyBoxLine } from '@/lib/stats/boxLine'
+import { competitionRank, meetsAttemptMin } from '@/lib/stats/eligibility'
+import { doubleDoubleCategories, doubleDoubleKind } from '@/lib/stats/doubleDouble'
+import type { RecapBest, RecapBuddy, RecapCompare, RecapMate, RecapMonth, RecapRecord, RecapRival, RecapTrait } from './types'
+
+const r1 = (n: number) => Math.round(n * 10) / 10
+const pct = (w: number, l: number) => (w + l > 0 ? Math.round((w / (w + l)) * 100) : null)
+
+type Result = 'w' | 'l' | 'd'
+function resultOf(g: LogGame, tid: string): Result {
+  const [my, op] = tid === g.home ? [g.hs, g.as] : [g.as, g.hs]
+  return my > op ? 'w' : my < op ? 'l' : 'd'
+}
+type Tally = { n: number; w: number; l: number; d: number; s: BoxLine }
+const tally = (): Tally => ({ n: 0, w: 0, l: 0, d: 0, s: emptyBoxLine() })
+function add(t: Tally, g: LogGame, tid: string, line: BoxLine) { t.n++; t[resultOf(g, tid)]++; addBoxLine(t.s, line) }
+
+export function yearGames(log: GameLog, year: number): LogGame[] {
+  return log.games.filter(g => g.date.startsWith(`${year}-`))
+}
+
+/** 달마다 열린 날 · 나온 날, 가장 길게 이어서 나온 날 수 */
+export function attendance(openDates: string[], myDates: ReadonlySet<string>): { months: RecapMonth[]; streak: number } {
+  const open = [...new Set(openDates)].sort()
+  const months: RecapMonth[] = Array.from({ length: 12 }, (_, i) => ({ month: i + 1, played: 0, open: 0 }))
+  let run = 0, streak = 0
+  for (const d of open) {
+    const m = months[Number(d.slice(5, 7)) - 1]
+    m.open++
+    if (myDates.has(d)) { m.played++; run++; streak = Math.max(streak, run) } else run = 0
+  }
+  return { months, streak }
+}
+
+export function recordOf(games: LogGame[], pid: string): { record: RecapRecord; games: number; bestMonth: { month: number; w: number; l: number; rate: number } | null } {
+  const all = tally(); const by = new Map<number, Tally>()
+  for (const g of games) {
+    const me = g.lines[pid]; if (!me) continue
+    add(all, g, me[0], me[1])
+    const m = Number(g.date.slice(5, 7)); const t = by.get(m) ?? tally(); add(t, g, me[0], me[1]); by.set(m, t)
+  }
+  // 한두 경기만 뛴 달이 1위가 되지 않게 — 5경기 이상 뛴 달만
+  const best = [...by.entries()].filter(([, t]) => t.n >= 5 && t.w + t.l > 0)
+    .map(([month, t]) => ({ month, w: t.w, l: t.l, rate: pct(t.w, t.l) as number }))
+    .sort((a, b) => b.rate - a.rate || b.w - a.w)[0] ?? null
+  return { record: { w: all.w, l: all.l, d: all.d, rate: pct(all.w, all.l) }, games: all.n, bestMonth: best }
+}
+
+type Metric = { key: string; label: string; unit: string; lowBetter?: boolean; tip: string; value: (p: PlayerStat) => number | null }
+const METRICS: Metric[] = [
+  { key: 'ppg', label: '득점', unit: '점', tip: '받자마자 림을 한 번 더 보기', value: p => p.ppg },
+  { key: 'rpg', label: '리바운드', unit: '개', tip: '슛이 뜨면 몸부터 대고 자리 잡기', value: p => p.rpg },
+  { key: 'apg', label: '어시스트', unit: '개', tip: '수비가 몰리면 빈 동료 먼저 찾기', value: p => p.apg },
+  { key: 'spg', label: '스틸', unit: '개', tip: '패스 길에 손 하나 더 뻗기', value: p => p.spg },
+  { key: 'bpg', label: '블록', unit: '개', tip: '골밑 도움 수비 한 발 먼저 가기', value: p => p.bpg },
+  { key: 'topg', label: '턴오버', unit: '개', lowBetter: true, tip: '급할수록 두 손으로 잡고 한 번 멈추기', value: p => p.topg },
+  { key: 'fg_pct', label: '야투율', unit: '%', tip: '좋은 자리에서 던지는 슛 늘리기', value: p => (meetsAttemptMin(p, 'fg_pct') ? p.fg_pct : null) },
+  { key: 'fg3_pct', label: '3점 성공률', unit: '%', tip: '발 맞추고 던지는 3점 고르기', value: p => (meetsAttemptMin(p, 'fg3_pct') ? p.fg3_pct : null) },
+  { key: 'ft_pct', label: '자유투율', unit: '%', tip: '경기 전 자유투 다섯 개 던지기', value: p => (meetsAttemptMin(p, 'ft_pct') ? p.ft_pct : null) },
+]
+const COMPARE_KEYS = ['ppg', 'rpg', 'apg', 'spg', 'bpg', 'fg_pct', 'topg']
+
+/** 리그 평균과 나 · 강점 셋 · 숙제 둘 — pool = 순위 자격(열린 날 30%)을 채운 선수들 */
+export function compareToLeague(pool: PlayerStat[], pid: string): { compare: RecapCompare[]; strengths: RecapTrait[]; homework: RecapTrait[] } {
+  const me = pool.find(p => p.player_id === pid)
+  if (!me) return { compare: [], strengths: [], homework: [] }
+  const rows = METRICS.flatMap(m => {
+    const mine = m.value(me)
+    const vals = pool.map(m.value).filter((v): v is number => v != null && Number.isFinite(v))
+    if (mine == null || vals.length < 3) return []
+    const avg = vals.reduce((a, b) => a + b, 0) / vals.length
+    const rank = competitionRank(pool, pid, m.value, !m.lowBetter)
+    // 내 자리 0(맨 뒤) ~ 1(맨 앞) — 부문마다 단위가 달라 자리로 줄 세운다
+    const seat = vals.length > 1 ? 1 - (rank - 1) / (vals.length - 1) : 0.5
+    const better = m.lowBetter ? mine < avg : mine > avg
+    return [{ m, mine, avg, vals, rank, total: vals.length, seat, better }]
+  })
+  const trait = (x: (typeof rows)[number]): RecapTrait => ({
+    key: x.m.key, label: x.m.label, unit: x.m.unit, me: r1(x.mine), avg: r1(x.avg), rank: x.rank, total: x.total, tip: x.m.tip,
+  })
+  const sorted = [...rows].sort((a, b) => b.seat - a.seat)
+  // 강점 = 앞에서 셋, 단 평균보다 못한 부문은 강점이라 부르지 않는다(하나는 남긴다)
+  const strengths = sorted.slice(0, 3).filter((x, i) => i === 0 || x.better)
+  const homework = sorted.filter(x => !strengths.includes(x)).reverse().filter(x => !x.better).slice(0, 2)
+  return {
+    compare: COMPARE_KEYS.flatMap(k => rows.filter(x => x.m.key === k)).map(x => ({
+      key: x.m.key, label: x.m.label, unit: x.m.unit, me: r1(x.mine), avg: r1(x.avg),
+      dots: x.vals.map(r1).sort((a, b) => a - b), rank: x.rank, total: x.total, lowBetter: !!x.m.lowBetter,
+    })),
+    strengths: strengths.map(trait), homework: homework.map(trait),
+  }
+}
+
+/** 이긴 경기와 진 경기에서 내 기록이 가장 크게 갈린 것(경기당) — 표본 10경기씩은 있어야 말한다 */
+export function winKey(games: LogGame[], pid: string): { label: string; win: number; loss: number } | null {
+  const W = tally(), L = tally()
+  for (const g of games) {
+    const me = g.lines[pid]; if (!me) continue
+    const r = resultOf(g, me[0])
+    if (r === 'w') add(W, g, me[0], me[1]); else if (r === 'l') add(L, g, me[0], me[1])
+  }
+  if (W.n < 10 || L.n < 10) return null
+  const defs: [string, keyof BoxLine][] = [['득점', 'pts'], ['리바운드', 'reb'], ['어시스트', 'ast'], ['스틸', 'stl'], ['3점 성공', 'fg3m']]
+  const best = defs.map(([label, k]) => ({ label, win: W.s[k] / W.n, loss: L.s[k] / L.n }))
+    .filter(x => x.win >= 0.3 && r1(x.win) > r1(x.loss))
+    // 많고 적음의 비율로 비교 — 득점은 원래 숫자가 커서 차이만 보면 늘 득점이 이긴다
+    .sort((a, b) => b.win / Math.max(0.3, b.loss) - a.win / Math.max(0.3, a.loss))[0]
+  return best ? { label: best.label, win: r1(best.win), loss: r1(best.loss) } : null
+}
+
+const BEST_DEFS: [keyof BoxLine, string, string][] = [
+  ['pts', '득점', '점'], ['reb', '리바운드', '개'], ['ast', '어시스트', '개'],
+  ['stl', '스틸', '개'], ['blk', '블록', '개'], ['fg3m', '3점 성공', '개'],
+]
+const DD_LABEL: Record<string, string> = { pts: '득점', reb: '리바운드', ast: '어시스트', stl: '스틸', blk: '블록' }
+
+function dayLines(games: LogGame[], pid: string): Map<string, BoxLine> {
+  const by = new Map<string, BoxLine>()
+  for (const g of games) {
+    const me = g.lines[pid]; if (!me) continue
+    const s = by.get(g.date) ?? emptyBoxLine(); addBoxLine(s, me[1]); by.set(g.date, s)
+  }
+  return by
+}
+
+/** 최고의 하루(하루 합계) + 트리플더블 한 날들 */
+export function bestDays(games: LogGame[], pid: string) {
+  const days = [...dayLines(games, pid).entries()].sort((a, b) => a[0].localeCompare(b[0]))
+  const bests: RecapBest[] = BEST_DEFS.flatMap(([k, label, unit]) => {
+    let top: { date: string; v: number } | null = null
+    // 같은 값이면 가장 최근 날
+    for (const [date, s] of days) if (s[k] > 0 && (!top || s[k] >= top.v)) top = { date, v: s[k] }
+    return top ? [{ key: k, label, unit, value: top.v, date: top.date }] : []
+  })
+  const tripleDoubles = days.filter(([, s]) => doubleDoubleKind(s) === 'TD').map(([date, s]) => ({
+    date, parts: doubleDoubleCategories(s).map(c => ({ label: DD_LABEL[c], value: s[c] })),
+  }))
+  return { bests, tripleDoubles }
+}
+
+type Who = { name: string; photo_url: string | null }
+const mate = (id: string, who: Who, t: Tally): RecapMate => ({ id, name: who.name, photo_url: who.photo_url, games: t.n, w: t.w, l: t.l, d: t.d, rate: pct(t.w, t.l) })
+
+/** 절친(패스를 가장 많이 주고받은 동료) · 승리 요정(같이 뛰면 승률이 가장 높은 동료) */
+export function buddies(
+  games: LogGame[], pid: string, people: ReadonlyMap<string, Who>,
+  passes: ReadonlyMap<string, { given: number; taken: number }>,
+): { buddy: RecapBuddy | null; charm: RecapMate | null } {
+  const by = new Map<string, Tally>(); let mine = 0
+  for (const g of games) {
+    const me = g.lines[pid]; if (!me) continue
+    mine++
+    for (const [oid, [tid]] of Object.entries(g.lines)) {
+      if (oid === pid || tid !== me[0] || !people.has(oid)) continue
+      const t = by.get(oid) ?? tally(); add(t, g, me[0], me[1]); by.set(oid, t)
+    }
+  }
+  const top = [...passes.entries()].filter(([id, x]) => people.has(id) && by.has(id) && x.given + x.taken > 0)
+    .sort((a, b) => (b[1].given + b[1].taken) - (a[1].given + a[1].taken) || (by.get(b[0])!.n - by.get(a[0])!.n))[0]
+  const buddy = top ? { ...mate(top[0], people.get(top[0])!, by.get(top[0])!), ...top[1] } : null
+  const need = Math.max(8, Math.ceil(mine * 0.15))
+  // 평소 승률보다 높을 때만 「승리 요정」이다
+  const usual = recordOf(games, pid).record
+  const base = usual.w + usual.l > 0 ? usual.w / (usual.w + usual.l) : 0
+  const best = [...by.entries()].filter(([, t]) => t.n >= need && t.w + t.l > 0 && t.w / (t.w + t.l) > base)
+    .sort((a, b) => b[1].w / (b[1].w + b[1].l) - a[1].w / (a[1].w + a[1].l) || b[1].n - a[1].n)[0]
+  return { buddy, charm: best ? mate(best[0], people.get(best[0])!, best[1]) : null }
+}
+
+/** 라이벌 한 명 — 자주 맞붙은 상대 가운데, 나를 만나면 기록·승률이 가장 오르는 선수 */
+export function pickRival(games: LogGame[], pid: string, people: ReadonlyMap<string, Who>): RecapRival | null {
+  const vs = new Map<string, Tally>(), mine = new Map<string, Tally>(), other = new Map<string, Tally>()
+  for (const g of games) {
+    const me = g.lines[pid]
+    for (const [oid, [tid, line]] of Object.entries(g.lines)) {
+      if (oid === pid || !people.has(oid)) continue
+      const facing = !!me && me[0] !== tid
+      const m = facing ? vs : other
+      const t = m.get(oid) ?? tally(); add(t, g, tid, line); m.set(oid, t)
+      if (facing) { const x = mine.get(oid) ?? tally(); add(x, g, me[0], me[1]); mine.set(oid, x) }
+    }
+  }
+  const faced = [...vs.entries()].sort((a, b) => b[1].n - a[1].n)
+  if (!faced.length || faced[0][1].n < 3) return null
+  // 「맞대결이 많은 사람」 = 가장 많이 만난 상대의 절반 이상 만난 사람(최소 5경기)
+  const need = Math.max(5, faced[0][1].n * 0.5)
+  // 경기당 득점+리바운드+어시스트 — 화면에도 이 숫자를 그대로 보인다
+  const prod = (t: Tally) => (t.s.pts + t.s.reb + t.s.ast) / t.n
+  const wr = (t: Tally) => (t.w + t.l > 0 ? t.w / (t.w + t.l) : 0.5)
+  const cand = faced.filter(([id, t]) => t.n >= need && (other.get(id)?.n ?? 0) >= 5).map(([id, t]) => {
+    const o = other.get(id)!
+    return { id, t, stat: (prod(t) - prod(o)) / Math.max(1, prod(o)), rate: wr(t) - wr(o) }
+  })
+  // 내가 많이 이기는 선수면 모든 상대의 승률이 내려간다 — 상대들 평균 변화를 빼야 「유독」 오른 사람이 보인다
+  const usual = cand.length ? cand.reduce((s, c) => s + c.rate, 0) / cand.length : 0
+  const best = cand
+    // 기록이든 승률이든 실제로 하나는 눈에 띄게(5% 넘게) 올라야 「나에게 강하다」고 말한다 · 적게 만난 상대는 우연이 커서 눌러 준다
+    .filter(c => c.stat > 0.05 || c.rate > 0.05)
+    .map(c => ({ ...c, score: (c.stat + (c.rate - usual)) * (c.t.n / (c.t.n + 10)) }))
+    .sort((a, b) => b.score - a.score)[0]
+  const hot = best && best.score > 0 ? best : null
+  const [id, t] = hot ? [hot.id, hot.t] : faced[0]
+  const o = other.get(id)
+  return {
+    ...mate(id, people.get(id)!, mine.get(id)!),
+    sumVsMe: r1(prod(t)), sumOther: o ? r1(prod(o)) : 0,
+    rateVsMe: pct(t.w, t.l), rateOther: o ? pct(o.w, o.l) : null, hot: !!hot,
+  }
+}
+
+const HEAD: Record<string, string> = {
+  ppg: '득점을 책임진 해결사', rpg: '골밑을 지킨 리바운더', apg: '동료를 살린 패서', spg: '패스 길을 끊은 도둑',
+  bpg: '림을 지킨 수문장', topg: '공을 아낀 살림꾼', fg_pct: '던지면 들어가는 손끝', fg3_pct: '바깥에서 꽂는 슈터', ft_pct: '흔들림 없는 자유투',
+}
+/** 「2026 나의 한 줄」 */
+export function headlineOf(x: { td: number; rate: number; days: number; strengths: RecapTrait[] }): string {
+  if (x.td > 0) return '트리플더블의 주인공'
+  if (x.days >= 10 && x.rate >= 1) return '한 번도 빠지지 않은 개근왕'
+  if (x.strengths[0]) return HEAD[x.strengths[0].key] ?? '우리 팀의 든든한 한 명'
+  return '코트를 함께 채운 동료'
+}
