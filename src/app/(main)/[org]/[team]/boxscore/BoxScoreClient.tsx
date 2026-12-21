@@ -1,11 +1,11 @@
 'use client'
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { sortJerseyNum } from '@/lib/utils'
 import { useTeam } from '@/contexts/TeamContext'
 import { useEditMode } from '@/contexts/EditModeContext'
-import { Trophy, ChevronRight, ChevronDown, Check } from 'lucide-react'
+import { Trophy, ChevronRight, Check } from 'lucide-react'
 import { SegBoard } from '@/components/league/ui/SegBoard'
 import Sheet from '@/components/league/ui/Sheet'
 
@@ -14,15 +14,13 @@ import type { Tournament, Game, PlayerBoxScore } from '@/types/database'
 import SubTabNav from '@/components/layout/SubTabNav'
 import ShareBoxscoreButton from '@/components/ShareBoxscoreButton'
 import { gameSubTabs } from '@/components/layout/subTabs'
-import { CLUB_BASELINE, baselineCaption, type PctKind } from '@/lib/stats/shootingBaseline'
-import TeamScrollTable from '@/components/boxscore/TeamScrollTable'
-import { shotsFromEvents, sumShots, TeamShotBox, type ShotFields } from '@/components/boxscore/teamShots'
+import { CLUB_BASELINE, type PctKind } from '@/lib/stats/shootingBaseline'
+import StatBoxTable from '@/components/boxscore/StatBoxTable'
+import { shotsFromEvents, sumShots, type ShotFields } from '@/components/boxscore/teamShots'
 import { ROUND_PRIORITY, UNKNOWN_ROUND_PRIORITY } from '@/lib/tournament/rounds'
 import { tournamentShortName } from '@/lib/tournament/shortName'
 
-type SortKey = 'player_number' | 'pts' | 'fg_pct' | 'fg3_pct' | 'ft_pct' | 'oreb' | 'dreb' | 'reb' | 'ast' | 'stl' | 'blk' | 'tov' | 'pf' | 'efg_pct' | 'ts_pct'
 
-type SeasonSortKey = SortKey | 'pts_avg' | 'reb_avg' | 'ast_avg'
 type ViewMode = 'game' | 'season'
 
 type SeasonBoxScore = PlayerBoxScore & ShotFields & { pts_avg: number; reb_avg: number; ast_avg: number; games_played: number }
@@ -230,28 +228,6 @@ function latestTournament(ts: Tournament[]): Tournament {
   return ts.find(t => (t as { last_date?: string | null }).last_date) ?? ts[0]
 }
 
-// PC 표 야투 칸 — 누르면 모든 줄 아래 슛 종류(레이업·골밑·미들·3점) 표가 펼쳐진다
-function FgButton({ open, onClick, children }: { open: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button type="button" onClick={onClick} aria-expanded={open} aria-label={open ? '슛 종류 접기' : '슛 종류 보기'}
-      className="min-h-11 w-full px-1 inline-flex items-center justify-center gap-0.5 whitespace-nowrap cursor-pointer text-[var(--mm-ink)] underline decoration-dotted underline-offset-2">
-      {children}<ChevronDown size={12} aria-hidden className={open ? 'rotate-180' : ''} />
-    </button>
-  )
-}
-function PcShotRow({ span, name, children }: { span: number; name: string; children: React.ReactNode }) {
-  return (
-    <tr className="border-b border-[var(--mm-rule)]">
-      <td colSpan={span} className="px-2 pb-2 pt-1 text-left">
-        <div className="max-w-md">
-          <p className="text-xs font-bold text-[var(--mm-muted)] mb-1">{name} · 슛 종류</p>
-          {children}
-        </div>
-      </td>
-    </tr>
-  )
-}
-
 export default function BoxScoreClient() {
   const team = useTeam()
   const { isEditMode } = useEditMode()
@@ -280,12 +256,7 @@ export default function BoxScoreClient() {
   const [expandedGIds, setExpandedGIds] = useState<Set<string>>(new Set())
   const [gameData, setGameData] = useState<Record<string, GameBoxData | 'loading'>>({})
 
-  const [sortKey, setSortKey] = useState<SortKey>('pts')
-  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
-
   const [playerModal, setPlayerModal] = useState<string | null>(null)
-  // PC 표 — 야투 칸을 누르면 모든 줄 아래 슛 종류(2026-12-20 사용자)
-  const [pcShots, setPcShots] = useState(false)
 
   async function toggleExpand(gameId: string) {
     // 이미 펼쳐진 경기는 닫기
@@ -320,8 +291,6 @@ export default function BoxScoreClient() {
 
   const [seasonScores, setSeasonScores] = useState<SeasonBoxScore[]>([])
   const [seasonTotals, setSeasonTotals] = useState<Partial<PlayerBoxScore>>({})
-  const [seasonSortKey, setSeasonSortKey] = useState<SeasonSortKey>('pts')
-  const [seasonSortDir, setSeasonSortDir] = useState<'asc' | 'desc'>('desc')
   const [totalGames, setTotalGames] = useState(0)
   const [seasonAvg, setSeasonAvg] = useState(false)
   const [gameSummaries, setGameSummaries] = useState<GameSummary[]>([])
@@ -350,19 +319,9 @@ export default function BoxScoreClient() {
     }
   }, [selectedTId, viewMode, team])
 
-  function handleSort(key: SortKey) {
-    if (sortKey === key) setSortDir(d => d === 'desc' ? 'asc' : 'desc')
-    else { setSortKey(key); setSortDir('desc') }
-  }
-
-  function handleSeasonSort(key: SeasonSortKey) {
-    if (seasonSortKey === key) setSeasonSortDir(d => d === 'desc' ? 'asc' : 'desc')
-    else { setSeasonSortKey(key); setSeasonSortDir('desc') }
-  }
-
   // 전체 기록 보기: 누적(기본) / 경기당 평균 — 종전엔 한 표에 누적(PTS)과 평균(평균P·RPG)이 섞여 있었다(2026-10-06).
   //   평균 모드는 개수 스탯을 그 선수가 뛴 경기 수로 나눈다. 성공률(%)은 어느 모드든 같다.
-  //   정렬도 화면에 보이는 값으로 한다 — 누적으로 정렬된 채 평균을 보여 주면 순서가 숫자와 어긋난다.
+  //   정렬은 표(`StatBoxTable`)가 화면에 보이는 값으로 한다.
   const seasonView: SeasonBoxScore[] = seasonAvg
     ? seasonScores.map(s => {
         const gp = s.games_played || 0
@@ -372,45 +331,9 @@ export default function BoxScoreClient() {
         return o
       })
     : seasonScores
-  const seasonSorted = [...seasonView].sort((a, b) => {
-    if (seasonSortKey === 'player_number') {
-      const r = sortJerseyNum(a.player_number, b.player_number)
-      return seasonSortDir === 'desc' ? -r : r
-    }
-    const av = a[seasonSortKey as keyof SeasonBoxScore] as number
-    const bv = b[seasonSortKey as keyof SeasonBoxScore] as number
-    return seasonSortDir === 'desc' ? bv - av : av - bv
-  })
   // 슛 종류 표는 평균 보기여도 누적 개수로(성공률·비중은 같다)
   const seasonRaw = new Map(seasonScores.map(s => [s.player_id, s as ShotFields]))
   const fmtN = (v: number) => (seasonAvg ? v.toFixed(1) : String(v))
-  const teamN = (v?: number) => fmtN(seasonAvg ? (totalGames ? Math.round(((v ?? 0) / totalGames) * 10) / 10 : 0) : (v ?? 0))
-
-  function SortTh({ label, k, className }: { label: string; k?: SortKey; className?: string }) {
-    if (!k) return <th className={`px-2 py-2 border-b border-[var(--mm-rule)] font-medium whitespace-nowrap ${className ?? ''}`}>{label}</th>
-    const active = sortKey === k
-    return (
-      <th
-        className={`px-2 py-2 border-b border-[var(--mm-rule)] font-medium whitespace-nowrap cursor-pointer select-none hover:text-[var(--mm-ink)] transition-colors ${active ? 'text-[var(--mm-yellow-strong)]' : ''} ${className ?? ''}`}
-        onClick={() => handleSort(k)}
-      >
-        {label}{active ? (sortDir === 'desc' ? ' ↓' : ' ↑') : ''}
-      </th>
-    )
-  }
-
-  function SeasonSortTh({ label, k, className }: { label: string; k?: SeasonSortKey; className?: string }) {
-    if (!k) return <th className={`px-2 py-2 border-b border-[var(--mm-rule)] font-medium whitespace-nowrap ${className ?? ''}`}>{label}</th>
-    const active = seasonSortKey === k
-    return (
-      <th
-        className={`px-2 py-2 border-b border-[var(--mm-rule)] font-medium whitespace-nowrap cursor-pointer select-none hover:text-[var(--mm-ink)] transition-colors ${active ? 'text-[var(--mm-yellow-strong)]' : ''} ${className ?? ''}`}
-        onClick={() => handleSeasonSort(k)}
-      >
-        {label}{active ? (seasonSortDir === 'desc' ? ' ↓' : ' ↑') : ''}
-      </th>
-    )
-  }
 
   const selT = tournaments.find(t => t.id === selectedTId)
 
@@ -491,18 +414,6 @@ export default function BoxScoreClient() {
           const isLoading = gData === 'loading'
           const boxScores = (!isLoading && gData) ? gData.boxScores : []
           const teamTotals = (!isLoading && gData) ? gData.teamTotals : {}
-          const quarterPts = (!isLoading && gData) ? gData.quarterPts : {}
-          // 폰 카드의 쿼터 득점 줄은 2026-12-02 뺐다(지표가 많다 — 운영진). 쿼터 득점은 PC 표에만.
-
-          const sorted = [...boxScores].sort((a, b) => {
-            if (sortKey === 'player_number') {
-              const r = sortJerseyNum(a.player_number, b.player_number)
-              return sortDir === 'desc' ? -r : r
-            }
-            const av = a[sortKey] as number, bv = b[sortKey] as number
-            return sortDir === 'desc' ? bv - av : av - bv
-          })
-
           return (
             <div id={`game-${g.id}`} className="scroll-mt-20">
               {isExpanded && (
@@ -536,111 +447,9 @@ export default function BoxScoreClient() {
                       <KeyStatSummary boxScores={boxScores} teamTotals={teamTotals} onPlayer={setPlayerModal} />
                       <h4 className="text-sm font-bold text-[var(--mm-ink)] mb-2">전체 박스스코어</h4>
 
-                      {/* 폰 = 이름 고정 · 옆으로 밀기 표 (2026-12-20 리뉴얼 4단계) */}
-                      <div className="md:hidden">
-                        <TeamScrollTable rows={boxScores} total={teamTotals} onPlayer={setPlayerModal}
-                          shotsOf={r => r as PlayerBoxScore & ShotFields} totalShots={sumShots(boxScores)} />
-                      </div>
-
-                      {/* 데스크탑 테이블 (md 이상) */}
-                      <div className="hidden md:block overflow-x-auto">
-                      <table className="w-full text-sm text-center border-collapse">
-                        <thead>
-                          <tr className="bg-[var(--mm-panel-alt)] text-[var(--mm-muted)]">
-                            <SortTh label="#"    k="player_number" className="text-left" />
-                            <SortTh label="이름"                   className="text-left" />
-                            <SortTh label="PTS"  k="pts" />
-                            <SortTh label="Q1" />
-                            <SortTh label="Q2" />
-                            <SortTh label="Q3" />
-                            <SortTh label="Q4" />
-                            <SortTh label="OT" />
-                            <SortTh label="FG" />
-                            <SortTh label="FG%"  k="fg_pct" />
-                            <SortTh label="3P" />
-                            <SortTh label="3P%"  k="fg3_pct" />
-                            <SortTh label="FT" />
-                            <SortTh label="FT%"  k="ft_pct" />
-                            <SortTh label="OR"   k="oreb" />
-                            <SortTh label="DR"   k="dreb" />
-                            <SortTh label="REB"  k="reb" />
-                            <SortTh label="AST"  k="ast" />
-                            <SortTh label="STL"  k="stl" />
-                            <SortTh label="BLK"  k="blk" />
-                            <SortTh label="TOV"  k="tov" />
-                            <SortTh label="PF"   k="pf" />
-                            <SortTh label="eFG%" k="efg_pct" />
-                            <SortTh label="TS%"  k="ts_pct" />
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {sorted.map(s => (
-                            <Fragment key={s.player_id}>
-                            <tr className="border-b border-[var(--mm-rule)] hover:bg-[var(--mm-panel-alt)] transition-colors">
-                              <td className="px-2 py-2 font-bold text-[var(--mm-ink)] text-left">{s.player_number}</td>
-                              <td className="px-2 py-2 text-left font-medium whitespace-nowrap">
-                                <button onClick={() => setPlayerModal(s.player_id)} className="pnd-name hover:text-[var(--mm-yellow-strong)] transition-colors cursor-pointer">
-                                  {s.player_name}
-                                </button>
-                                {s.double_double && !s.triple_double && <span className="ml-1 text-xs bg-[var(--mm-yellow)] text-[var(--mm-black)] px-1 rounded">DD</span>}
-                                {s.triple_double && <span className="ml-1 text-xs bg-[var(--mm-ink)] text-[var(--mm-panel)] px-1 rounded">TD</span>}
-                              </td>
-                              <td className={`px-2 py-2 font-bold ${sortKey === 'pts' ? 'text-[var(--mm-yellow-strong)]' : 'text-[var(--mm-ink)]'}`}>{s.pts}</td>
-                              <td className="px-2 py-2 text-[var(--mm-muted)] text-xs">{quarterPts[s.player_id]?.[1] || '-'}</td>
-                              <td className="px-2 py-2 text-[var(--mm-muted)] text-xs">{quarterPts[s.player_id]?.[2] || '-'}</td>
-                              <td className="px-2 py-2 text-[var(--mm-muted)] text-xs">{quarterPts[s.player_id]?.[3] || '-'}</td>
-                              <td className="px-2 py-2 text-[var(--mm-muted)] text-xs">{quarterPts[s.player_id]?.[4] || '-'}</td>
-                              <td className="px-2 py-2 text-[var(--mm-muted)] text-xs">{quarterPts[s.player_id]?.[5] || '-'}</td>
-                              <td className="px-1 py-1"><FgButton open={pcShots} onClick={() => setPcShots(o => !o)}>{s.fgm}-{s.fga}</FgButton></td>
-                              <td className="px-2 py-2"><Pct val={s.fg_pct} kind="fg" /></td>
-                              <td className="px-2 py-2 text-[var(--mm-ink)]">{s.fg3m}-{s.fg3a}</td>
-                              <td className="px-2 py-2"><Pct val={s.fg3_pct} kind="fg3" /></td>
-                              <td className="px-2 py-2 text-[var(--mm-ink)]">{s.ftm}-{s.fta}</td>
-                              <td className="px-2 py-2"><Pct val={s.ft_pct} kind="ft" /></td>
-                              <td className="px-2 py-2">{s.oreb}</td>
-                              <td className="px-2 py-2">{s.dreb}</td>
-                              <td className={`px-2 py-2 font-medium ${sortKey === 'reb' ? 'text-[var(--mm-yellow-strong)]' : ''}`}>{s.reb}</td>
-                              <td className={`px-2 py-2 font-medium ${sortKey === 'ast' ? 'text-[var(--mm-yellow-strong)]' : 'text-[var(--mm-ink)]'}`}>{s.ast}</td>
-                              <td className={`px-2 py-2 ${sortKey === 'stl' ? 'text-[var(--mm-yellow-strong)]' : 'text-green-400'}`}>{s.stl}</td>
-                              <td className={`px-2 py-2 ${sortKey === 'blk' ? 'text-[var(--mm-yellow-strong)]' : 'text-indigo-400'}`}>{s.blk}</td>
-                              <td className={`px-2 py-2 ${sortKey === 'tov' ? 'text-[var(--mm-yellow-strong)]' : 'text-red-400'}`}>{s.tov}</td>
-                              <td className="px-2 py-2 text-[var(--mm-yellow-strong)]">{s.pf}</td>
-                              <td className="px-2 py-2"><Pct val={s.efg_pct} /></td>
-                              <td className="px-2 py-2"><Pct val={s.ts_pct} /></td>
-                            </tr>
-                            {pcShots && <PcShotRow span={24} name={s.player_name}><TeamShotBox r={s} /></PcShotRow>}
-                            </Fragment>
-                          ))}
-                          <tr className="bg-[var(--mm-panel-alt)] font-bold border-t-2 border-[var(--mm-ink)]">
-                            <td colSpan={2} className="px-2 py-2 text-left text-[var(--mm-ink)]">팀 합계</td>
-                            <td className="px-2 py-2 text-[var(--mm-ink)]">{teamTotals.pts ?? 0}</td>
-                            {[1,2,3,4,5].map(q => {
-                              const qTotal = Object.values(quarterPts).reduce((sum, pMap) => sum + (pMap[q] || 0), 0)
-                              return <td key={q} className="px-2 py-2 text-[var(--mm-ink)] text-xs">{qTotal || '-'}</td>
-                            })}
-                            <td className="px-1 py-1"><FgButton open={pcShots} onClick={() => setPcShots(o => !o)}>{teamTotals.fgm ?? 0}-{teamTotals.fga ?? 0}</FgButton></td>
-                            <td className="px-2 py-2"><Pct val={teamTotals.fga ? pctOf(teamTotals.fgm, teamTotals.fga) : 0} kind="fg" /></td>
-                            <td className="px-2 py-2">{teamTotals.fg3m ?? 0}-{teamTotals.fg3a ?? 0}</td>
-                            <td className="px-2 py-2"><Pct val={teamTotals.fg3a ? pctOf(teamTotals.fg3m, teamTotals.fg3a) : 0} kind="fg3" /></td>
-                            <td className="px-2 py-2">{teamTotals.ftm ?? 0}-{teamTotals.fta ?? 0}</td>
-                            <td className="px-2 py-2"><Pct val={teamTotals.fta ? pctOf(teamTotals.ftm, teamTotals.fta) : 0} kind="ft" /></td>
-                            <td className="px-2 py-2">{teamTotals.oreb ?? 0}</td>
-                            <td className="px-2 py-2">{teamTotals.dreb ?? 0}</td>
-                            <td className="px-2 py-2">{teamTotals.reb ?? 0}</td>
-                            <td className="px-2 py-2 text-[var(--mm-ink)]">{teamTotals.ast ?? 0}</td>
-                            <td className="px-2 py-2 text-green-400">{teamTotals.stl ?? 0}</td>
-                            <td className="px-2 py-2 text-indigo-400">{teamTotals.blk ?? 0}</td>
-                            <td className="px-2 py-2 text-red-400">{teamTotals.tov ?? 0}</td>
-                            <td className="px-2 py-2 text-[var(--mm-yellow-strong)]">{teamTotals.pf ?? 0}</td>
-                            <td colSpan={2} />
-                          </tr>
-                          {pcShots && <PcShotRow span={24} name="팀 합계"><TeamShotBox r={sumShots(boxScores)} /></PcShotRow>}
-                        </tbody>
-                      </table>
-                      </div>
-                      <p className="hidden md:block text-xs text-[var(--mm-muted)] mt-2">헤더 클릭 시 해당 스탯 기준 정렬 (↓ 내림차순 / ↑ 오름차순) · 야투 누르면 슛 종류</p>
-                      {/* 색이 무슨 뜻인지 밝히지 않으면 "38%인데 왜 초록?" 이 된다 */}
-                      <p className="text-[11px] text-[var(--mm-muted)] mt-1 break-keep">{baselineCaption(CLUB_BASELINE)}</p>
+                      {/* 표 = 홈 경기 팝업과 같은 공용 표(2026-12-22 사용자 — 스탯 탭 기본 지표 · 머리글 정렬) */}
+                      <StatBoxTable rows={boxScores} totals={teamTotals} onPlayer={setPlayerModal}
+                        shotsOf={r => r as PlayerBoxScore & ShotFields} totalShots={sumShots(boxScores)} />
 
                     </>
                   )}
@@ -782,7 +591,7 @@ export default function BoxScoreClient() {
             </div>
           )}
 
-          {seasonSorted.length > 0 && (
+          {seasonView.length > 0 && (
             <div>
               <KeyStatSummary boxScores={seasonScores} teamTotals={seasonTotals} onPlayer={setPlayerModal} gp teamGp={totalGames} />
               <h4 className="text-sm font-bold text-[var(--mm-ink)] mb-2">전체 기록</h4>
@@ -799,94 +608,8 @@ export default function BoxScoreClient() {
                 />
               </div>
               <p className="text-[11px] text-[var(--mm-muted)] mb-3 h-4">{seasonAvg ? '경기당 평균 = 각 선수가 실제 뛴 경기 수로 나눈 값' : '대회 누적 기록'}</p>
-              {/* 폰 = 이름 고정 · 옆으로 밀기 표 (2026-12-20 리뉴얼 4단계) */}
-              <div className="md:hidden">
-                <TeamScrollTable rows={seasonView} total={seasonAvg ? undefined : seasonTotals} fmt={fmtN} gp totalGp={totalGames} onPlayer={setPlayerModal}
-                  shotsOf={r => seasonRaw.get(r.player_id) ?? {}} totalShots={sumShots(seasonScores)} />
-              </div>
-              <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-sm text-center border-collapse">
-                <thead>
-                  <tr className="bg-[var(--mm-panel-alt)] text-[var(--mm-muted)]">
-                    <SeasonSortTh label="#"    k="player_number" className="text-left" />
-                    <SeasonSortTh label="이름"                   className="text-left" />
-                    <th className="px-2 py-2 border-b border-[var(--mm-rule)] font-medium whitespace-nowrap text-[var(--mm-muted)]">GP</th>
-                    <SeasonSortTh label="PTS"  k="pts" />
-                    <SeasonSortTh label="FG" />
-                    <SeasonSortTh label="FG%"  k="fg_pct" />
-                    <SeasonSortTh label="3P" />
-                    <SeasonSortTh label="3P%"  k="fg3_pct" />
-                    <SeasonSortTh label="FT" />
-                    <SeasonSortTh label="FT%"  k="ft_pct" />
-                    <SeasonSortTh label="OR"   k="oreb" />
-                    <SeasonSortTh label="DR"   k="dreb" />
-                    <SeasonSortTh label="REB"  k="reb" />
-                    <SeasonSortTh label="AST"  k="ast" />
-                    <SeasonSortTh label="STL"  k="stl" />
-                    <SeasonSortTh label="BLK"  k="blk" />
-                    <SeasonSortTh label="TOV"  k="tov" />
-                    <SeasonSortTh label="PF"   k="pf" />
-                    <SeasonSortTh label="eFG%" k="efg_pct" />
-                    <SeasonSortTh label="TS%"  k="ts_pct" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {seasonSorted.map(s => (
-                    <Fragment key={s.player_id}>
-                    <tr className="border-b border-[var(--mm-rule)] hover:bg-[var(--mm-panel-alt)] transition-colors">
-                      <td className="px-2 py-2 font-bold text-[var(--mm-ink)] text-left">{s.player_number}</td>
-                      <td className="px-2 py-2 text-left font-medium whitespace-nowrap">
-                        <button onClick={() => setPlayerModal(s.player_id)} className="pnd-name hover:text-[var(--mm-yellow-strong)] transition-colors cursor-pointer">
-                          {s.player_name}
-                        </button>
-                      </td>
-                      <td className="px-2 py-2 text-[var(--mm-muted)] text-xs">{s.games_played}</td>
-                      <td className={`px-2 py-2 font-bold ${seasonSortKey === 'pts' ? 'text-[var(--mm-yellow-strong)]' : 'text-[var(--mm-ink)]'}`}>{fmtN(s.pts)}</td>
-                      <td className="px-1 py-1"><FgButton open={pcShots} onClick={() => setPcShots(o => !o)}>{fmtN(s.fgm)}-{fmtN(s.fga)}</FgButton></td>
-                      <td className="px-2 py-2"><Pct val={s.fg_pct} kind="fg" /></td>
-                      <td className="px-2 py-2 text-[var(--mm-ink)]">{fmtN(s.fg3m)}-{fmtN(s.fg3a)}</td>
-                      <td className="px-2 py-2"><Pct val={s.fg3_pct} kind="fg3" /></td>
-                      <td className="px-2 py-2 text-[var(--mm-ink)]">{fmtN(s.ftm)}-{fmtN(s.fta)}</td>
-                      <td className="px-2 py-2"><Pct val={s.ft_pct} kind="ft" /></td>
-                      <td className={`px-2 py-2 ${seasonSortKey === 'oreb' ? 'text-[var(--mm-yellow-strong)]' : ''}`}>{fmtN(s.oreb)}</td>
-                      <td className={`px-2 py-2 ${seasonSortKey === 'dreb' ? 'text-[var(--mm-yellow-strong)]' : ''}`}>{fmtN(s.dreb)}</td>
-                      <td className={`px-2 py-2 font-medium ${seasonSortKey === 'reb' ? 'text-[var(--mm-yellow-strong)]' : ''}`}>{fmtN(s.reb)}</td>
-                      <td className={`px-2 py-2 font-medium ${seasonSortKey === 'ast' ? 'text-[var(--mm-yellow-strong)]' : 'text-[var(--mm-ink)]'}`}>{fmtN(s.ast)}</td>
-                      <td className={`px-2 py-2 ${seasonSortKey === 'stl' ? 'text-[var(--mm-yellow-strong)]' : 'text-green-400'}`}>{fmtN(s.stl)}</td>
-                      <td className={`px-2 py-2 ${seasonSortKey === 'blk' ? 'text-[var(--mm-yellow-strong)]' : 'text-indigo-400'}`}>{fmtN(s.blk)}</td>
-                      <td className={`px-2 py-2 ${seasonSortKey === 'tov' ? 'text-[var(--mm-yellow-strong)]' : 'text-red-400'}`}>{fmtN(s.tov)}</td>
-                      <td className="px-2 py-2 text-[var(--mm-yellow-strong)]">{fmtN(s.pf)}</td>
-                      <td className="px-2 py-2"><Pct val={s.efg_pct} /></td>
-                      <td className="px-2 py-2"><Pct val={s.ts_pct} /></td>
-                    </tr>
-                    {pcShots && <PcShotRow span={20} name={s.player_name}><TeamShotBox r={seasonRaw.get(s.player_id) ?? {}} /></PcShotRow>}
-                    </Fragment>
-                  ))}
-                  <tr className="bg-[var(--mm-panel-alt)] font-bold border-t-2 border-[var(--mm-ink)]">
-                    <td colSpan={2} className="px-2 py-2 text-left text-[var(--mm-ink)]">{seasonAvg ? '팀 경기당' : '팀 합계'}</td>
-                    <td className="px-2 py-2 text-[var(--mm-muted)] text-xs">{totalGames}</td>
-                    <td className="px-2 py-2 text-[var(--mm-ink)]">{teamN(seasonTotals.pts)}</td>
-                    <td className="px-1 py-1"><FgButton open={pcShots} onClick={() => setPcShots(o => !o)}>{teamN(seasonTotals.fgm)}-{teamN(seasonTotals.fga)}</FgButton></td>
-                    <td className="px-2 py-2"><Pct val={seasonTotals.fga ? Math.round((seasonTotals.fgm! / seasonTotals.fga!) * 1000) / 10 : 0} kind="fg" /></td>
-                    <td className="px-2 py-2">{teamN(seasonTotals.fg3m)}-{teamN(seasonTotals.fg3a)}</td>
-                    <td className="px-2 py-2"><Pct val={seasonTotals.fg3a ? Math.round((seasonTotals.fg3m! / seasonTotals.fg3a!) * 1000) / 10 : 0} kind="fg3" /></td>
-                    <td className="px-2 py-2">{teamN(seasonTotals.ftm)}-{teamN(seasonTotals.fta)}</td>
-                    <td className="px-2 py-2"><Pct val={seasonTotals.fta ? Math.round((seasonTotals.ftm! / seasonTotals.fta!) * 1000) / 10 : 0} kind="ft" /></td>
-                    <td className="px-2 py-2">{teamN(seasonTotals.oreb)}</td>
-                    <td className="px-2 py-2">{teamN(seasonTotals.dreb)}</td>
-                    <td className="px-2 py-2">{teamN(seasonTotals.reb)}</td>
-                    <td className="px-2 py-2 text-[var(--mm-ink)]">{teamN(seasonTotals.ast)}</td>
-                    <td className="px-2 py-2 text-green-400">{teamN(seasonTotals.stl)}</td>
-                    <td className="px-2 py-2 text-indigo-400">{teamN(seasonTotals.blk)}</td>
-                    <td className="px-2 py-2 text-red-400">{teamN(seasonTotals.tov)}</td>
-                    <td className="px-2 py-2 text-[var(--mm-yellow-strong)]">{teamN(seasonTotals.pf)}</td>
-                    <td colSpan={2} />
-                  </tr>
-                  {pcShots && <PcShotRow span={20} name="팀 합계"><TeamShotBox r={sumShots(seasonScores)} /></PcShotRow>}
-                </tbody>
-              </table>
-              </div>
-              <p className="hidden md:block text-xs text-[var(--mm-muted)] mt-2">헤더 클릭 시 해당 스탯 기준 정렬{seasonAvg ? ' · 경기당 평균' : ' · 대회 누적'} · 야투 누르면 슛 종류</p>
+              <StatBoxTable rows={seasonView} totals={seasonAvg ? undefined : seasonTotals} gp totalGp={totalGames} fmt={fmtN}
+                onPlayer={setPlayerModal} shotsOf={r => seasonRaw.get(r.player_id) ?? {}} totalShots={sumShots(seasonScores)} />
             </div>
           )}
         </>

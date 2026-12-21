@@ -24,6 +24,7 @@ import {
   MIN_ATTEMPTS_PER_DAY, PCT_ATTEMPT_RULE, type PctStatKey,
 } from '@/lib/stats/eligibility'
 import { tournamentShortName } from '@/lib/tournament/shortName'
+import { Pager } from '@/components/league/wallet/walletParts'
 
 const PlayerDetailModal = dynamic(() => import('@/components/roster/PlayerDetailModal'), { ssr: false })
 
@@ -279,7 +280,7 @@ export default function StatsPage() {
       <div className="px-2.5 pt-2.5 pb-2.5 space-y-1.5">
         <p className="flex items-center gap-1 text-xs font-semibold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
           <ChevronsRight size={14} aria-hidden className="shrink-0" />
-          <span>옆으로 밀기 · 지표명 누르면 정렬 · 이름 누르면 선수 카드</span>
+          <span>옆으로 밀기 · 지표명 누르면 정렬</span>
         </p>
         <div className="overflow-hidden" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
           <div className="overflow-x-auto overscroll-x-contain" ref={el => { if (el && el.clientWidth !== phoneW) setPhoneW(el.clientWidth) }}>
@@ -645,7 +646,7 @@ export default function StatsPage() {
               >
                 {/* 순위 칩 */}
                 <div
-                  className="absolute top-2 left-2 w-6 h-6 rounded-md flex items-center justify-center text-xs font-black tabular-nums"
+                  className="absolute top-2 left-2 z-10 w-6 h-6 rounded-md flex items-center justify-center text-xs font-black tabular-nums"
                   style={RANK_STYLE[i] ?? RANK_DEFAULT}
                   aria-label={`${i + 1}위`}
                 >
@@ -677,11 +678,60 @@ export default function StatsPage() {
               </div>
             ))}
           </div>
+
+          {/* 전체 목록 — 평소 접힘(2026-12-22 사용자) · 6위부터 10쌍씩 쪽 번호 */}
+          {assistData.topPairs.length > 5 && (
+            <DuoFullList pairs={assistData.topPairs} onPlayer={setPlayerModal} />
+          )}
         </div>
       )}
 
       {playerModal && (
         <PlayerDetailModal playerId={playerModal} onClose={() => setPlayerModal(null)} />
+      )}
+    </div>
+  )
+}
+
+// 합작 듀오 전체 목록 — 접어 두고 펼치면 6위부터 한 줄씩(2026-12-22 사용자)
+function DuoFullList({ pairs, onPlayer }: { pairs: AssistData['topPairs']; onPlayer: (id: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const [page, setPage] = useState(0)
+  const rest = pairs.slice(5)
+  const SIZE = 10
+  // 공동 순위 — 같은 횟수면 같은 순위(1·2·2·4)
+  const rankOf = (i: number) => pairs.findIndex(p => p.count === pairs[i].count) + 1
+  return (
+    <div className="mt-3 pt-3 border-t border-[var(--mm-rule)]">
+      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
+        className="mm-press flex w-full items-center justify-center gap-1 min-h-11 text-sm font-bold cursor-pointer"
+        style={{ color: 'var(--mm-ink)' }}>
+        <span className="whitespace-nowrap">{open ? '전체 목록 접기' : `전체 목록 보기 · ${pairs.length}쌍`}</span>
+        <ChevronDown size={16} aria-hidden className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <>
+          <ol className="mt-2 divide-y" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', borderColor: 'var(--mm-rule)' }}>
+            {rest.slice(page * SIZE, page * SIZE + SIZE).map((p, j) => {
+              const i = 5 + page * SIZE + j
+              return (
+                <li key={`${p.assister.id}-${p.scorer.id}`} className="flex items-center gap-2 px-3 min-h-11 py-1.5 text-sm" style={{ borderColor: 'var(--mm-rule)' }}>
+                  <span className="w-7 shrink-0 text-center text-xs font-black tabular-nums" style={{ color: 'var(--mm-muted)' }}>{rankOf(i)}</span>
+                  <span className="flex-1 min-w-0 flex flex-wrap items-center gap-x-1 break-keep">
+                    <button type="button" onClick={() => onPlayer(p.assister.id)} className="pnd-name font-bold whitespace-nowrap cursor-pointer" style={{ color: 'var(--mm-ink)' }}>{p.assister.name}</button>
+                    <span aria-label="에서" className="text-xs" style={{ color: 'var(--mm-muted)' }}>→</span>
+                    <button type="button" onClick={() => onPlayer(p.scorer.id)} className="pnd-name font-bold whitespace-nowrap cursor-pointer" style={{ color: 'var(--mm-ink)' }}>{p.scorer.name}</button>
+                  </span>
+                  <span className="shrink-0 whitespace-nowrap font-black tabular-nums" style={{ color: 'var(--mm-ink)' }}>
+                    {p.count}<span className="ml-0.5 text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>회</span>
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
+          <Pager page={page} total={rest.length} size={SIZE} onChange={setPage} />
+          <p className="mt-1 text-[12px] text-center break-keep" style={{ color: 'var(--mm-muted)' }}>패스한 선수 → 득점한 선수</p>
+        </>
       )}
     </div>
   )

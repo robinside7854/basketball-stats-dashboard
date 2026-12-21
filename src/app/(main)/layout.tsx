@@ -1,6 +1,7 @@
 import TabNav from '@/components/layout/TabNav'
 import Providers from '@/components/layout/Providers'
 import ScrollAssist from '@/components/league/ScrollAssist'
+import PndClickTracker from '@/components/layout/PndClickTracker'
 
 export default function MainLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -14,6 +15,8 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
       </main>
       {/* 누를 때 진동(안드로이드) · 빈 곳 더블클릭 맨 위/아래 · 「맨 위로」 — 미라클과 같은 도우미(2026-12-20 사용자) */}
       <ScrollAssist />
+      {/* 누른 곳 측정 — Vercel Analytics 이벤트 pnd_click(2026-12-22 사용자) */}
+      <PndClickTracker />
       </div>
       {/* 알림(Toaster)은 루트 layout 의 ThemedToaster 하나 — 여기 또 달면 두 개씩 뜬다(2026-11-09) */}
     </Providers>

@@ -149,14 +149,17 @@ function SeasonStrip({ season }: { season: NonNullable<DashboardData['season']> 
   )
 }
 
-function LastTournamentCard({ t, org, team, onGame }: {
+function LastTournamentCard({ t, org, team, onGame, leaders }: {
   t: LastTournament; org: string; team: string; onGame: (g: TGame) => void
+  /** 대회 리더 — 같은 카드 안(2026-12-22 사용자 「다른 박스라 무슨 대회인지 안 보인다」) · PC 오른쪽 칸, 폰 아래 */
+  leaders?: React.ReactNode
 }) {
   const games = t.games
   const cols = Math.min(Math.max(games.length, 1), 5)
   return (
     <section className="overflow-hidden rounded-xl border border-[var(--mm-rule)] bg-[var(--mm-panel)]">
       <div className="bg-[var(--pnd-wing,var(--mm-ink))] px-4 py-2 text-[12px] font-black tracking-[0.14em] text-[#fff]">LAST TOURNAMENT</div>
+      <div className="lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
       <div className="flex flex-col gap-3 p-4">
         <div className="flex items-center gap-3">
           <div className="flex size-13 shrink-0 items-center justify-center rounded-xl bg-[var(--pnd-wing-soft,var(--mm-panel-alt))]">
@@ -208,6 +211,10 @@ function LastTournamentCard({ t, org, team, onGame }: {
             하이라이트
           </Link>
         </div>
+      </div>
+      {leaders && (
+        <div className="border-t border-[var(--mm-rule)] p-4 lg:border-t-0 lg:border-l">{leaders}</div>
+      )}
       </div>
     </section>
   )
@@ -284,9 +291,9 @@ function TournamentLeaders({ tournamentId, org, team, onPlayer }: {
     .slice(0, 5)
 
   return (
-    <section className="flex flex-col gap-2.5 rounded-xl border border-[var(--mm-rule)] bg-[var(--mm-panel)] p-4">
+    <div className="flex flex-col gap-2.5">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-base font-black text-[var(--mm-ink)]">대회 리더</h2>
+        <h3 className="text-base font-black text-[var(--mm-ink)]">대회 리더</h3>
         <span className="text-[12px] text-[var(--mm-muted)] whitespace-nowrap">경기당</span>
       </div>
       <SegBoard items={LEADER_TABS} value={stat} onChange={setStat} ariaLabel="대회 리더 부문" full />
@@ -315,7 +322,7 @@ function TournamentLeaders({ tournamentId, org, team, onPlayer }: {
           ))}
         </ol>
       )}
-    </section>
+    </div>
   )
 }
 
@@ -375,10 +382,8 @@ export default function TeamHomePage() {
 
       {hasData && (
         <>
-          <div className="grid gap-3 lg:gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
-            <div className="space-y-3 lg:space-y-4 min-w-0">
+          <div className="space-y-3 lg:space-y-4">
               {season && <SeasonStrip season={season} />}
-
               {/* 미완료 경기 알림 */}
               {incompleteCount > 0 && (
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[var(--mm-yellow-soft)] border border-[color:var(--mm-yellow)]/40 rounded-xl px-4 py-3 break-keep">
@@ -403,26 +408,13 @@ export default function TeamHomePage() {
               )}
 
               {lastTournament && (
-                <LastTournamentCard t={lastTournament} org={org} team={team} onGame={openGame} />
+                <LastTournamentCard t={lastTournament} org={org} team={team} onGame={openGame}
+                  leaders={<TournamentLeaders tournamentId={lastTournament.id} org={org} team={team} onPlayer={setPlayerModal} />} />
               )}
 
-              <div className="hidden lg:block">
-                {season && yearTournaments && (
-                  <YearTournaments year={season.year} list={yearTournaments} org={org} team={team} />
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-3 lg:space-y-4 min-w-0">
-              {lastTournament && (
-                <TournamentLeaders tournamentId={lastTournament.id} org={org} team={team} onPlayer={setPlayerModal} />
+              {season && yearTournaments && (
+                <YearTournaments year={season.year} list={yearTournaments} org={org} team={team} />
               )}
-              <div className="lg:hidden">
-                {season && yearTournaments && (
-                  <YearTournaments year={season.year} list={yearTournaments} org={org} team={team} />
-                )}
-              </div>
-            </div>
           </div>
 
           {/* 팀 기록 */}

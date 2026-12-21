@@ -84,7 +84,8 @@ export async function GET(request: Request) {
 
   const playerMap = new Map(players.map(p => [p.id, p]))
 
-  const topPairs = pairs.slice(0, 8).flatMap(p => {
+  // 전체 목록(2026-12-22 사용자 — 합작 듀오 「전체 보기」 접기). 위 5쌍은 화면이 자른다.
+  const topPairs = pairs.flatMap(p => {
     const assister = playerMap.get(p.assisterId)
     const scorer = playerMap.get(p.scorerId)
     if (!assister || !scorer) return []
