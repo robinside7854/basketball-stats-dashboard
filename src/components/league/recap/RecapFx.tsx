@@ -14,6 +14,13 @@ const SHOT_FRAMES = Array.from({ length: 41 }, (_, i) => {
   return `${(p * 100).toFixed(1)}%{transform:translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) scale(${(1.5 - 0.5 * f).toFixed(3)});opacity:${n > 0.55 ? ((1 - n) / 0.45).toFixed(2) : Math.min(1, i / 4)}}`
 }).join('')
 
+/** 두 사람이 공을 주고받는 길 — 높이만 21자리로 찍은 포물선(가로는 일정하게), 받을 때 잠깐 머문다(2026-12-22 운영진) */
+const PASS_MS = 2400
+const PASS_UP = Array.from({ length: 41 }, (_, i) => {
+  const h = (i / 20) % 1, f = Math.min(1, h / 0.84), y = i === 40 ? 0 : -34 * 4 * f * (1 - f)
+  return `${(i * 2.5).toFixed(1)}%{transform:translate3d(0,${y.toFixed(2)}px,0)}`
+}).join('')
+
 export const FX_CSS = `@media (prefers-reduced-motion:no-preference){
 @keyframes fxShot{${SHOT_FRAMES}}.fx-shot{will-change:transform;animation:fxShot ${SHOT_MS}ms linear .45s both}
 @keyframes fxSpin{to{transform:rotate(-660deg)}}.fx-spin{will-change:transform;animation:fxSpin ${SHOT_MS}ms linear .45s both}
@@ -24,6 +31,10 @@ export const FX_CSS = `@media (prefers-reduced-motion:no-preference){
 .fx-old{animation:fxOld .22s ease-in 1.62s both}.fx-new{animation:fxNew .4s cubic-bezier(.2,.8,.3,1) 1.74s both}
 @keyframes fxSlam{0%{opacity:0;transform:scale(1.7)}70%{opacity:1;transform:scale(.96)}100%{opacity:1;transform:none}}
 .fx-tag{animation:fxSlam .35s cubic-bezier(.3,0,.2,1) 2.05s both}
+@keyframes fxPassX{0%{transform:translate3d(-50%,0,0)}42%,50%{transform:translate3d(50%,0,0)}92%,100%{transform:translate3d(-50%,0,0)}}.fx-pass-x{will-change:transform;animation:fxPassX ${PASS_MS}ms linear .6s infinite both}
+@keyframes fxPassY{${PASS_UP}}.fx-pass-y{will-change:transform;animation:fxPassY ${PASS_MS}ms linear .6s infinite both}
+@keyframes fxPassR{0%{transform:none}42%,50%{transform:rotate(540deg)}92%,100%{transform:none}}.fx-pass-r{animation:fxPassR ${PASS_MS}ms linear .6s infinite both}
+@keyframes fxCatch{0%,7%,100%{transform:none}2.5%{transform:scale(.93,.96)}}.fx-catch-r{animation:fxCatch ${PASS_MS}ms ease-out 1.608s infinite both}.fx-catch-l{animation:fxCatch ${PASS_MS}ms ease-out 2.808s infinite both}
 @keyframes fxPaint{from{opacity:0}}.fx-paint{animation:fxPaint .55s ease-out both}
 @keyframes fxRub{0%,100%{transform:translate(-34px,8px) rotate(-8deg)}50%{transform:translate(34px,-8px) rotate(8deg)}}.fx-rub{animation:fxRub 1.3s ease-in-out infinite}
 @keyframes fxFromL{0%{opacity:0;transform:translateX(-150%)}62%{opacity:1;transform:translateX(26%) rotate(5deg)}100%{opacity:1;transform:none}}
@@ -58,6 +69,23 @@ export function HoopShot({ still }: { still: boolean }) {
         <path d="M31 43l6 28M39 43l3 28M46 43v28M53 43l-3 28M61 43l-6 28M33 52h26M35 61h22" fill="none" stroke="#fff" strokeWidth="1.6" />
       </svg>
       <svg viewBox="0 0 92 74" className={box}><path d="M29 42h34" stroke="var(--mm-yellow)" strokeWidth="4" strokeLinecap="round" /></svg>
+    </div>
+  )
+}
+
+/** 두 얼굴 사이로 공이 오가는 그림 — 가운데 아래에 글(children). 멈춘 그림에서는 공이 길 한가운데 떠 있다 */
+export function PassPlay({ still, left, right, children }: { still: boolean; left: ReactNode; right: ReactNode; children: ReactNode }) {
+  return (
+    <div className="relative flex items-end justify-between pt-8 tiny:pt-6 max-w-[340px] mx-auto">
+      <span className={`flex rounded-full p-0.5 ${still ? '' : 'fx-catch-l'}`} style={{ background: 'var(--mm-ink)' }}>{left}</span>
+      <div className="pb-0.5 text-center whitespace-nowrap">{children}</div>
+      <span className={`flex rounded-full p-0.5 ${still ? '' : 'fx-catch-r'}`} style={{ background: 'var(--mm-yellow)' }}>{right}</span>
+      <span aria-hidden className="absolute pointer-events-none left-[60px] right-[60px] top-[40px] tiny:top-[32px] h-0">
+        <svg viewBox="0 0 100 34" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 w-full h-[34px] overflow-visible"><path d="M0 34Q50 -34 100 34" fill="none" stroke="var(--rc-line)" strokeWidth="2.5" strokeDasharray="2 7" strokeLinecap="round" vectorEffect="non-scaling-stroke" /></svg>
+        <span className={`absolute inset-x-0 top-0 flex justify-center ${still ? '' : 'fx-pass-x'}`}>
+          <span className={`-mt-3 h-6 ${still ? '' : 'fx-pass-y'}`} style={{ transform: 'translateY(-34px)' }}><span className={`block ${still ? '' : 'fx-pass-r'}`}><Ball size={24} /></span></span>
+        </span>
+      </span>
     </div>
   )
 }

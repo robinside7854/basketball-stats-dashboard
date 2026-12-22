@@ -7,7 +7,7 @@ import Avatar from '@/components/league/ui/Avatar'
 import CountUpBase from '@/components/league/ui/CountUp'
 import Confetti from '@/components/league/Confetti'
 import RecapCourt from './RecapCourt'
-import { FivePlayers, HoopShot, Scratch, TotalIcon } from './RecapFx'
+import { FivePlayers, HoopShot, Scratch, TotalIcon, PassPlay } from './RecapFx'
 import HighlightsPlayer from '@/components/highlights/HighlightsPlayer'
 import { SHOT_TYPE_LABEL } from '@/lib/highlights/clip'
 import { LEAGUE_BASELINE } from '@/lib/stats/shootingBaseline'
@@ -621,8 +621,8 @@ function Triple({ d }: { d: RecapData }) {
   )
 }
 
-/** 나에게 패스를 가장 많이 준 사람 카드 맨 아래 작은 한 줄 (2026-12-22 운영진) */
-const CoffeeLine = () => <p className="flex items-center gap-1.5 text-xs font-bold"><Coffee size={15} strokeWidth={2.4} className="shrink-0" aria-hidden />이 사람에게 커피 한 잔 사주셔야 해요!</p>
+/** 나에게 패스를 가장 많이 준 사람에게 붙는 작은 한 줄 (2026-12-22 운영진) */
+const CoffeeLine = () => <p className="flex items-center gap-1.5 text-xs font-bold whitespace-nowrap"><Coffee size={15} strokeWidth={2.4} className="shrink-0" aria-hidden />커피 한 잔 사주셔야 해요!</p>
 
 /** 다음 분기 팀 배정 — 나와 그 사람 둘 다 정해졌을 때만(2026-12-22 운영진) */
 function nextOf(d: RecapData, id: string) {
@@ -642,63 +642,55 @@ function NextLine({ d, id, same, foe }: { d: RecapData; id: string; same: string
   )
 }
 
-/** 작은 카드용 한 줄 */
-function NextMini({ d, id, same, foe }: { d: RecapData; id: string; same: string; foe: string }) {
-  const n = nextOf(d, id); if (!n) return null
-  const Icon = n.same ? HeartHandshake : Swords
-  return <p className="flex items-center gap-1.5 text-xs font-bold"><Icon size={15} strokeWidth={2.4} className="shrink-0" aria-hidden /><span><Num>{n.label} {n.same ? '같은 팀' : `상대 팀(${n.their})`}</Num> · <Num>{n.same ? same : foe}</Num></span></p>
+/** 절친 아래 동료 한 줄 — 왼쪽은 누구인지, 오른쪽은 숫자 하나 크게(2026-12-22 운영진 「글이 많고 복잡하다」) */
+function MateRow({ d, who, label, unit, big, small, coffee }: { d: RecapData; who: { id: string; name: string; photo_url: string | null }; label: string; unit?: string; big: string; small: string; coffee?: boolean }) {
+  const n = nextOf(d, who.id)
+  return (
+    <div className="flex items-center gap-3 px-4 py-3 short:py-2 tiny:px-3 tiny:py-1.5">
+      <Avatar src={who.photo_url} name={who.name} size={48} decorative />
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-bold whitespace-nowrap" style={sub}>{label}</p>
+        <p className="text-lg leading-tight font-black whitespace-nowrap">{who.name}</p>
+        {coffee ? <CoffeeLine /> : n && <p className="text-xs font-bold whitespace-nowrap">내년 1분기 {n.same ? '같은 팀' : '상대 팀'}</p>}
+      </div>
+      <div className="shrink-0 text-right whitespace-nowrap tabular-nums">
+        <p className="text-2xl leading-tight font-black">{unit && <span className="mr-1 text-xs font-bold align-middle" style={sub}>{unit}</span>}{big}</p>
+        <p className="text-xs font-bold" style={sub}>{small}</p>
+      </div>
+    </div>
+  )
 }
 
 function Buddy({ d }: { d: RecapData }) {
-  const b = d.buddy, m = d.maker, c = d.charm
-  const three = !!b && !!m && m.id !== b.id && !!c
+  const still = useContext(StillCtx)
+  const b = d.buddy, m = d.maker && d.maker.id !== d.buddy?.id ? d.maker : null, c = d.charm
   return (
-    <div className={`flex flex-col ${three ? 'gap-2.5 short:gap-1.5 tiny:gap-1' : 'gap-4 short:gap-2.5'}`}>
+    <div className="flex flex-col gap-4 short:gap-2.5 tiny:gap-2">
       {b && (
         <>
-          <p className="inline-flex items-center gap-1.5 text-sm font-bold" style={sub}><HeartHandshake size={20} aria-hidden />나의 절친</p>
-          <div className="flex items-center gap-4">
-            <span className="shrink-0 tiny:[zoom:0.8]"><Avatar src={b.photo_url} name={b.name} size={56} decorative /></span>
-            <div>
-              <h2 className="text-3xl font-black whitespace-nowrap">{b.name}</h2>
-              <p className="text-sm" style={sub}>패스를 가장 많이 주고받은 동료</p>
-            </div>
+          <div>
+            <p className="inline-flex items-center gap-1.5 text-sm font-bold" style={sub}><HeartHandshake size={20} aria-hidden />패스를 가장 많이 주고받은</p>
+            <h2 className="text-3xl tiny:text-2xl font-black">나의 절친 <Num>{b.name}</Num></h2>
           </div>
-          <div className="p-4 short:p-3 space-y-3 short:space-y-2" style={card}>
-            <div>
-              <p className="text-2xl short:text-xl font-black">둘이 <Hi>{b.givenPts + b.takenPts}점</Hi>을 만들었어요</p>
-              <p className="mt-1 short:mt-0 tiny:hidden text-sm" style={sub}>패스로 이어진 골 <Num>{b.given + b.taken}개</Num></p>
-            </div>
+          <div className="p-4 short:p-3 space-y-3 short:space-y-2 tiny:py-2 tiny:space-y-1.5" style={card}>
+            <PassPlay still={still}
+              left={<Avatar src={d.player.photo_url} name={d.player.name} size={56} decorative />}
+              right={<Avatar src={b.photo_url} name={b.name} size={56} decorative />}>
+              <p className="text-xs font-bold" style={sub}>둘이 만든</p>
+              <p className="text-2xl font-black leading-tight tabular-nums"><Hi>{b.givenPts + b.takenPts}점</Hi></p>
+            </PassPlay>
             <PassBar b={b} />
             <p className="text-sm whitespace-nowrap tabular-nums" style={sub}>같은 팀으로 {b.games}경기 {b.w}승{b.rate != null && ` · 승률 ${b.rate}%`}</p>
-            {m?.id === b.id && <CoffeeLine />}
+            {d.maker?.id === b.id && <CoffeeLine />}
           </div>
           <NextLine d={d} id={b.id} same="내년에도 이 호흡 그대로 가요!" foe="내년 1분기엔 상대로 만나요!" />
         </>
       )}
-      {m && m.id !== b?.id && (
-        <div className="px-4 py-3 short:px-3 short:py-2 tiny:py-1 space-y-1.5 short:space-y-1 tiny:space-y-0.5" style={card}>
-          <div className="flex items-center gap-3">
-            <Avatar src={m.photo_url} name={m.name} size={48} decorative />
-            <div className="min-w-0">
-              <p className="text-xs font-bold" style={sub}>나에게 득점을 가장 많이 만들어 준 동료</p>
-              <p className="text-lg font-black"><Num>{m.name}</Num> <span className="text-sm font-bold"><Num>패스 {m.taken}개</Num> · <Num>{m.takenPts}점</Num></span></p>
-            </div>
-          </div>
-          <CoffeeLine />
-          <NextMini d={d} id={m.id} same="내년에도 이 패스를 받아요" foe="이젠 상대로 만나요" />
-        </div>
-      )}
-      {c && (
-        <div className="px-4 py-3 short:px-3 short:py-2 tiny:py-1 space-y-1.5 short:space-y-1 tiny:space-y-0.5" style={{ borderRadius: 'var(--mm-radius-card)', border: '1.5px solid var(--rc-line)', background: '#fff' }}>
-         <div className="flex items-center gap-3">
-          <Avatar src={c.photo_url} name={c.name} size={48} decorative />
-          <div className="min-w-0">
-            <p className="text-xs font-bold" style={sub}>같이 뛰면 잘 이기는 승리 요정</p>
-            <p className="text-lg font-black"><Num>{c.name}</Num> <span className="text-sm font-bold"><Num>승률 {c.rate}%</Num> · <Num>{rec(c)}</Num></span></p>
-          </div>
-         </div>
-         <NextMini d={d} id={c.id} same="내년에도 승리 예감" foe="이젠 상대로 만나요" />
+      {(m || c) && (
+        <div style={{ borderRadius: 'var(--mm-radius-card)', border: '1.5px solid var(--rc-line)', background: '#fff' }}>
+          {m && <MateRow d={d} who={m} label="나에게 패스를 가장 많이" big={`${m.takenPts}점`} small={`패스 ${m.taken}개`} coffee />}
+          {m && c && <div className="mx-4" style={{ height: 1.5, background: 'var(--rc-line)' }} />}
+          {c && <MateRow d={d} who={c} label="같이 뛰면 승리 요정" unit="승률" big={`${c.rate}%`} small={`${c.games}경기 ${c.w}승`} />}
         </div>
       )}
     </div>
