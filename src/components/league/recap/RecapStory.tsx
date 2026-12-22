@@ -12,6 +12,7 @@ import type { RecapData } from '@/lib/recap/types'
 import { recapMusic, useRecapMusic } from '@/lib/recap/music'
 import { buildSlides, THEME, type Slide } from './RecapSlides'
 import RecapBackdrop, { courtSpot } from './RecapBackdrop'
+import { FX_CSS } from './RecapFx'
 import RecapExport, { themeVars } from './RecapExport'
 
 const now = () => Date.now()
@@ -182,6 +183,8 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
 @media (prefers-reduced-motion:reduce){.rc-wipe{display:none}.rc-flip{transition:none}.rc-nudge,.rc-pop,.rc-grow,.rc-from-r,.rc-from-l,.rc-hand,.rc-in>*,.rc-zoom,.rc-slam{animation:none}}`}</style>
 
       <CourtLayer slides={every} slide={slide} show={!picking && !asking} />
+
+      <style>{FX_CSS}</style>
 
       {/* 라이벌 장 — 앞 장(절친)의 흰 바탕이 비스듬히 걷히며 노란 띠 뒤로 남색이 드러난다(2026-12-22 운영진) */}
       {slide?.key === 'rival' && !picking && !asking && (

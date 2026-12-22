@@ -79,6 +79,7 @@ export default function RecapExport({ slides, brand, year, onClose }: { slides: 
   const [files, setFiles] = useState<File[] | null>(null)
   const [shared, setShared] = useState(0)
   const nodes = useRef(new Map<string, HTMLDivElement>())
+  const grid = useRef<HTMLDivElement>(null)
   const stop = useRef(false)
 
   const reset = () => { setFiles(null); setShared(0) }
@@ -92,8 +93,8 @@ export default function RecapExport({ slides, brand, year, onClose }: { slides: 
       const { toBlob, getFontEmbedCSS } = await import('html-to-image')
       const targets = list.filter(s => picked.has(s.key))
       const out: File[] = []
-      // 글꼴은 한 번만 받아 모든 장이 같이 쓴다
-      const fontEmbedCSS = await getFontEmbedCSS(nodes.current.get(targets[0].key)!)
+      // 글꼴은 한 번만 받아 모든 장이 같이 쓴다 — 첫 장만 보면 표지를 빼고 고를 때 숫자 글꼴이 빠진다
+      const fontEmbedCSS = await getFontEmbedCSS(grid.current!)
       const ios = /iPhone|iPad/i.test(navigator.userAgent)
       for (const s of targets) {
         const node = nodes.current.get(s.key); if (!node || stop.current) return
@@ -146,7 +147,7 @@ export default function RecapExport({ slides, brand, year, onClose }: { slides: 
         </div>
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
-        <div className="w-full max-w-3xl mx-auto px-4 py-2 grid grid-cols-3 sm:grid-cols-5 gap-2.5">
+        <div ref={grid} className="w-full max-w-3xl mx-auto px-4 py-2 grid grid-cols-3 sm:grid-cols-5 gap-2.5">
           <StillCtx.Provider value={true}>
             {list.map(s => {
               const on = picked.has(s.key)

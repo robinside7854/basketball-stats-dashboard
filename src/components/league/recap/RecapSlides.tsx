@@ -1,12 +1,13 @@
 'use client'
 // 리캡 장면들 (2026-12-21 운영진) — 순서와 문구. 숫자는 받은 그대로 그리기만 한다.
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Coffee, Crown, Flame, HeartHandshake, Lock, Medal, Swords, Trophy } from 'lucide-react'
+import { ArrowLeftRight, ChevronsRight, Coffee, Crown, Equal, Flame, HeartHandshake, Lock, Medal, Swords, Timer, TrendingUp, Trophy } from 'lucide-react'
 import { track } from '@vercel/analytics'
 import Avatar from '@/components/league/ui/Avatar'
 import CountUpBase from '@/components/league/ui/CountUp'
 import Confetti from '@/components/league/Confetti'
 import RecapCourt from './RecapCourt'
+import { FivePlayers, HoopShot, TotalIcon } from './RecapFx'
 import HighlightsPlayer from '@/components/highlights/HighlightsPlayer'
 import { SHOT_TYPE_LABEL } from '@/lib/highlights/clip'
 import { LEAGUE_BASELINE } from '@/lib/stats/shootingBaseline'
@@ -250,7 +251,7 @@ function Tile({ label, value, note }: { label: string; value: string; note?: str
 
 function RecordSlide({ d }: { d: RecapData }) {
   const r = d.record
-  const grow = useContext(StillCtx) ? '' : 'rc-grow'
+  const still = useContext(StillCtx), grow = still ? '' : 'rc-grow'
   return (
     <>
       <Head eyebrow={`올해 뛴 ${d.games}경기`} title={<>내가 뛴 경기 승률<br /><span className="text-6xl sm:text-7xl tabular-nums">{r.rate == null ? '–' : <><CountUp value={r.rate} />%</>}</span></>} />
@@ -262,9 +263,10 @@ function RecordSlide({ d }: { d: RecapData }) {
         <p className="mt-2 text-lg font-black"><Num>{rec(r)}</Num></p>
         {d.bestMonth && <p className="text-sm" style={sub}>가장 잘 나간 달 <Num>{d.bestMonth.month}월 · {d.bestMonth.w}승 {d.bestMonth.l}패</Num></p>}
       </div>
-      <div className="p-4 space-y-3" style={card}>
-        <p className="text-sm leading-relaxed" style={sub}>농구는 팀 스포츠예요.<br />승률은 나 혼자만의 성적이 아니에요.</p>
-        <p className="text-lg font-black leading-snug">{r.w > 0 ? <>함께 만든 <Hi>{r.w}승</Hi>,</> : <>함께 뛴 <Hi>{d.games}경기</Hi>,</>}<br />그 안에서 내가 한 일을 볼까요?</p>
+      {/* 「팀 스포츠라 혼자의 성적은 아니다」를 글 대신 그림으로 — 다섯 명 가운데 노란 사람이 나(2026-12-22 운영진) */}
+      <div className="px-3 py-4 space-y-3" style={card}>
+        <FivePlayers still={still} />
+        <p className="text-base sm:text-lg font-black text-center"><Num>{r.w > 0 ? <>함께 만든 <Hi>{r.w}승</Hi>,</> : <>함께 뛴 <Hi>{d.games}경기</Hi>,</>}</Num> <Num>내가 한 일은?</Num></p>
       </div>
     </>
   )
@@ -286,7 +288,7 @@ function Totals({ d }: { d: RecapData }) {
       <dl>
         {rows.map(([k, label, unit]) => (
           <div key={k} className="py-3 short:py-2 tiny:py-1.5 [@media(max-height:640px)]:py-1 flex items-center justify-between gap-3">
-            <dt className="flex items-center gap-1.5 text-base font-bold whitespace-nowrap"><span style={sub}>{label}</span>{d.totalRanks[k] && <RankChip rank={d.totalRanks[k]!} />}</dt>
+            <dt className="flex items-center gap-1.5 text-base font-bold whitespace-nowrap"><TotalIcon k={k} /><span style={sub}>{label}</span>{d.totalRanks[k] && <RankChip rank={d.totalRanks[k]!} />}</dt>
             <dd className="text-xl font-black whitespace-nowrap tabular-nums leading-tight"><CountUp value={t[k]} />{unit}</dd>
           </div>
         ))}
@@ -469,6 +471,7 @@ function Locked({ d }: { d: RecapData }) {
 
 const ZONES: [keyof RecapData['zones'], string][] = [['layup', '레이업'], ['post', '골밑슛'], ['mid', '미드레인지'], ['three', '3점슛']]
 function Shots({ d }: { d: RecapData }) {
+  const still = useContext(StillCtx)
   const total = ZONES.reduce((s, [k]) => s + d.zones[k].a, 0)
   const most = [...ZONES].sort((a, b) => d.zones[b[0]].a - d.zones[a[0]].a)[0]
   // 「정확하다」는 존 평균 대비 — 레이업은 원래 잘 들어가고 3점은 원래 안 들어간다
@@ -476,9 +479,9 @@ function Shots({ d }: { d: RecapData }) {
     .sort((a, b) => (d.zones[b[0]].fg_pct - d.zoneAvg[b[0]]) - (d.zones[a[0]].fg_pct - d.zoneAvg[a[0]]))[0]
   return (
     <>
-      <Head eyebrow={`올해 던진 슛 ${total.toLocaleString()}개`} title={<>가장 많이 던진 슛은<br /><Hi>{most[1]}</Hi></>} />
+      <Head eyebrow={<Num>올해 던진 슛 <CountUp value={total} />개</Num>} title={<>가장 많이 던진 슛은<br /><Hi>{most[1]}</Hi></>} />
       <div className="w-full max-w-[400px] short:max-w-[290px] short:mx-auto">
-        <RecapCourt zones={d.zones} avg={d.zoneAvg} baseline={{ ...LEAGUE_BASELINE, zone: d.zoneAvg }} />
+        <RecapCourt zones={d.zones} avg={d.zoneAvg} baseline={{ ...LEAGUE_BASELINE, zone: d.zoneAvg }} still={still} />
         <p className="mt-2 short:mt-1 flex flex-wrap gap-x-3 short:gap-x-2 text-xs" style={sub}>
           {([['var(--mm-positive)', '평균보다 정확'], ['var(--mm-yellow)', '평균만큼'], ['var(--mm-negative)', '평균보다 아쉬움']] as const).map(([c, l]) => (
             <span key={l} className="inline-flex items-center gap-1 whitespace-nowrap"><span className="w-2.5 h-2.5 rounded-full" style={{ background: c }} aria-hidden />{l}</span>
@@ -729,24 +732,48 @@ function rivalWords(r: { w: number; l: number; rate: number | null }): [string, 
   return r.w > r.l ? ['올해 앞선 건 나예요', '내년에도 이 기세 그대로!', '내년에도 이 기세 그대로 가요'] : ['올해는 조금 밀렸어요', '설욕할 기회가 바로 와요!', '내년엔 꼭 넘어 봐요']
 }
 
+function Fighter({ name, photo, move, color }: { name: string; photo: string | null; move: string; color: string }) {
+  return (
+    <div className={`w-24 flex flex-col items-center gap-1 ${move}`}>
+      <span className="flex rounded-full p-1 tiny:[zoom:0.7]" style={{ background: color }}><Avatar src={photo} name={name} size={80} decorative /></span>
+      <p className="text-xl font-black whitespace-nowrap leading-tight" style={{ color }}>{name}</p>
+    </div>
+  )
+}
+
+/** 맞대결 전적 줄다리기 — 흰 쪽이 나, 노란 쪽이 라이벌. 처음엔 밀고 밀리다 실제 승수 자리에 선다(2026-12-22 운영진) */
+function Tug({ r, still }: { r: NonNullable<RecapData['rival']>; still: boolean }) {
+  const all = Math.max(1, r.w + r.l + r.d)
+  return (
+    <div>
+      <div className="flex items-end justify-between gap-2">
+        <b className="text-2xl font-black leading-tight"><Num><CountUp value={r.w} />승</Num></b>
+        <span className="text-xs pb-1" style={sub}><Num>맞대결 {r.games}경기</Num>{r.d > 0 && <> · <Num>{r.d}무</Num></>}</span>
+        <b className="text-2xl font-black leading-tight" style={{ color: 'var(--mm-yellow)' }}><Num><CountUp value={r.l} />승</Num></b>
+      </div>
+      <div aria-hidden className="mt-1 flex h-5 rounded-full overflow-hidden" style={{ background: 'var(--mm-yellow)' }}>
+        <span className={still ? '' : 'fx-tug'} style={{ width: `${(r.w / all) * 100}%`, background: '#fff' }} />
+        {r.d > 0 && <span style={{ width: `${(r.d / all) * 100}%`, background: '#8390AB' }} />}
+      </div>
+    </div>
+  )
+}
+
 function Rival({ d }: { d: RecapData }) {
   const r = d.rival!, [now, foe, later] = rivalWords(r), still = useContext(StillCtx)
   const statUp = r.sumVsMe > r.sumOther, rateUp = r.rateVsMe != null && r.rateOther != null && r.rateVsMe > r.rateOther
   return (
     <>
-      <p className="inline-flex items-center gap-1.5 text-sm font-bold" style={sub}><Swords size={20} aria-hidden />나의 라이벌</p>
-      <div className="flex items-center gap-4">
-        <span className="shrink-0 tiny:[zoom:0.7]"><Avatar src={r.photo_url} name={r.name} size={80} decorative /></span>
-        <div>
-          <h2 className={`text-3xl font-black whitespace-nowrap ${still ? '' : 'rc-slam'}`} style={{ color: 'var(--mm-yellow)' }}>{r.name}</h2>
-          <p className="text-sm" style={sub}>{r.hot ? '나만 만나면 유독 강해지는 상대' : '올해 가장 많이 맞붙은 상대'}</p>
-        </div>
+      <p className="inline-flex items-center gap-1.5 text-sm font-bold" style={sub}><Swords size={20} className="shrink-0" aria-hidden /><span><Num>나의 라이벌</Num> · <Num>{r.hot ? '나만 만나면 강해지는 상대' : '올해 가장 많이 맞붙은 상대'}</Num></span></p>
+      <div className="flex items-start justify-center gap-3">
+        <Fighter name={d.player.name} photo={d.player.photo_url} move={still ? '' : 'fx-from-l'} color="#fff" />
+        <span aria-hidden className={`mt-5 tiny:mt-3 inline-flex items-center justify-center w-12 h-12 rounded-full text-xl font-black ${still ? '' : 'fx-vs'}`} style={{ background: 'var(--mm-negative)', color: '#fff', border: '3px solid #fff' }}>VS</span>
+        <Fighter name={r.name} photo={r.photo_url} move={still ? '' : 'fx-from-r'} color="var(--mm-yellow)" />
       </div>
       <div className="p-4 short:p-3 tiny:py-2" style={card}>
-        <p className="text-sm" style={sub}>올해 맞대결 <Num>{r.games}경기</Num></p>
-        <p className="text-2xl font-black"><Num>나 {rec(r)}</Num></p>
-        <p className="text-base font-black">{now}</p>
-        {r.rate != null && <p className="text-sm" style={sub}>내 승률 <Num>{r.rate}%</Num>{d.record.rate != null && <> · 평소 <Num>{d.record.rate}%</Num></>}</p>}
+        <Tug r={r} still={still} />
+        <p className="mt-2 tiny:mt-1 text-base font-black text-center leading-snug">{now}</p>
+        {r.rate != null && <p className="text-sm text-center" style={sub}>내 승률 <Num>{r.rate}%</Num>{d.record.rate != null && <> · 평소 <Num>{d.record.rate}%</Num></>}</p>}
       </div>
       {r.hot && (
         <div className="p-4 short:p-3 tiny:py-2 space-y-4 short:space-y-2.5 tiny:space-y-1.5" style={card}>
@@ -926,41 +953,68 @@ function Nba({ d }: { d: RecapData }) {
   )
 }
 
-const CLUTCH_LABEL: Record<RecapClutchKind, string> = { winning: '위닝', reversal: '역전', tie: '동점', dagger: '도망', chase: '추격' }
+const CLUTCH: Record<RecapClutchKind, { label: string; Icon: typeof Crown }> = {
+  winning: { label: '위닝', Icon: Trophy }, reversal: { label: '역전', Icon: ArrowLeftRight }, tie: { label: '동점', Icon: Equal },
+  dagger: { label: '도망', Icon: ChevronsRight }, chase: { label: '추격', Icon: TrendingUp },
+}
+/** 전광판 — 공이 들어가면 점수가 넘어간다. 가장 짜릿했던 클러치샷 하나(2026-12-22 운영진) */
+function ClutchBoard({ t }: { t: RecapData['clutch']['top'][number] }) {
+  const still = useContext(StillCtx)
+  const cell = 'relative flex-1 text-center tabular-nums leading-none text-[64px] tiny:text-[52px] [font-family:var(--font-bebas),sans-serif]'
+  return (
+    <div className="px-4 pt-3 pb-4 tiny:pt-2 tiny:pb-3" style={{ background: '#0D1629', border: '3px solid rgba(255,255,255,0.32)', borderRadius: 'var(--mm-radius-card)' }}>
+      <HoopShot still={still} />
+      <div className="mt-1 flex items-end">
+        <div className="flex-1 text-center">
+          <p className="text-xs font-bold" style={{ color: 'var(--mm-yellow)' }}>우리 팀</p>
+          <p className={cell} style={{ color: 'var(--mm-yellow)' }}>
+            {!still && <span aria-hidden className="fx-old absolute inset-0 opacity-0">{t.before[0]}</span>}
+            <span className={`block ${still ? '' : 'fx-new'}`}>{t.after[0]}</span>
+          </p>
+        </div>
+        <span aria-hidden className="pb-4 text-3xl font-black">:</span>
+        <div className="flex-1 text-center">
+          <p className="text-xs font-bold whitespace-nowrap">{t.vs}</p>
+          <p className={cell}>{t.after[1]}</p>
+        </div>
+      </div>
+      <p className="mt-2 tiny:mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm">
+        <span className={`px-2.5 py-0.5 font-black whitespace-nowrap ${still ? '' : 'fx-tag'}`} style={{ background: 'var(--mm-yellow)', color: NAVY, borderRadius: 999 }}>{CLUTCH[t.kind].label} {t.shot}</span>
+        <span className="whitespace-nowrap" style={sub}>{day(t.date)}</span>
+      </p>
+    </div>
+  )
+}
+
 /** 나의 클러치샷 — 하이라이트 「클러치」와 같은 정의(2026-12-22 운영진) */
 function Clutch({ d }: { d: RecapData }) {
   const c = d.clutch
   return (
     <>
-      <Head eyebrow="승부가 갈리는 순간" title={c.n > 0 ? <>나의 클러치샷<br /><span className="text-6xl short:text-5xl tabular-nums" style={{ color: 'var(--mm-yellow)' }}><CountUp value={c.n} />개</span></> : <>내년엔 하나 넣어 봐요<br /><Hi>클러치샷</Hi></>} />
-      {c.n > 0 && (rankText(c.rank) || c.kinds.length > 0) && (
-        <p className="flex flex-wrap items-center gap-1.5">
-          {rankText(c.rank) && <span className="inline-flex items-center gap-1 px-2.5 py-1 text-sm font-black whitespace-nowrap" style={{ background: 'var(--mm-yellow)', color: NAVY, borderRadius: 999 }}>{c.rank === 1 && <Crown size={14} strokeWidth={2.6} aria-hidden />}리그 {rankText(c.rank)}</span>}
-          {c.kinds.map(k => <span key={k.kind} className="px-2.5 py-1 text-sm font-bold whitespace-nowrap tabular-nums" style={{ ...card, borderRadius: 999 }}>{CLUTCH_LABEL[k.kind]} {k.n}</span>)}
-        </p>
-      )}
-      <div className="p-4 short:px-3 short:py-2.5" style={card}>
-        <p className="text-sm font-black" style={{ color: 'var(--mm-yellow)' }}>온볼의 클러치샷이란?</p>
-        <ol className="mt-1.5 space-y-1 text-sm font-bold">
-          {['경기 마지막 2분 안에', '6점 차 이내일 때 던져서', '넣고 나면 3점 차 이내인 득점'].map((t, i) => (
-            <li key={t} className="flex items-center gap-2"><span className="shrink-0 w-5 h-5 inline-flex items-center justify-center rounded-full text-xs font-black" style={{ background: '#fff', color: NAVY }}>{i + 1}</span>{t}</li>
-          ))}
-        </ol>
+      <div>
+        <Head eyebrow="승부가 갈리는 순간" title={c.n > 0
+          ? <>나의 클러치샷<br /><span className="inline-flex items-center gap-3"><span className="text-6xl short:text-5xl tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-yellow)' }}><CountUp value={c.n} />개</span>
+            {rankText(c.rank) && <span className="inline-flex items-center gap-1 px-2.5 py-1 text-sm font-black whitespace-nowrap" style={{ background: 'var(--mm-yellow)', color: NAVY, borderRadius: 999 }}>{c.rank === 1 && <Crown size={14} strokeWidth={2.6} aria-hidden />}리그 {rankText(c.rank)}</span>}</span></>
+          : <>내년엔 하나 넣어 봐요<br /><Hi>클러치샷</Hi></>} />
+        <p className="mt-1 flex items-center gap-1.5 text-sm font-bold" style={sub}><Timer size={17} strokeWidth={2.4} className="shrink-0" aria-hidden /><Num>마지막 2분 · 6점 차 이내</Num></p>
       </div>
-      {c.top.length > 0 && (
-        <ul className="space-y-1.5">
-          {c.top.map((t, n) => (
-            <li key={t.id} className={`${n > 1 ? 'tiny:hidden' : ''} px-3 py-2.5 short:py-1.5 flex items-center justify-between gap-2`} style={card}>
-              <div className="min-w-0">
-                <p className="text-base font-black"><Num>{CLUTCH_LABEL[t.kind]}</Num> <span className="text-sm font-bold" style={sub}>{t.shot}</span></p>
-                <p className="text-xs" style={sub}><Num>{day(t.date)}</Num> · <Num>vs {t.vs}</Num></p>
-              </div>
-              <p className="shrink-0 text-right whitespace-nowrap tabular-nums leading-tight"><span className="text-sm" style={sub}>{t.before.join(':')} → </span><b className="text-xl font-black" style={{ color: 'var(--mm-yellow)' }}>{t.after.join(':')}</b></p>
-            </li>
-          ))}
+      {c.top[0] && <ClutchBoard t={c.top[0]} />}
+      {c.kinds.length > 0 && (
+        <ul className="flex gap-1.5">
+          {c.kinds.map(k => {
+            const { label, Icon } = CLUTCH[k.kind]
+            return (
+              <li key={k.kind} className="flex-1 min-w-0 py-2 tiny:py-1.5 flex flex-col items-center gap-0.5" style={card}>
+                <Icon size={20} strokeWidth={2.4} style={{ color: 'var(--mm-yellow)' }} aria-hidden />
+                <b className="text-lg font-black tabular-nums leading-tight">{k.n}</b>
+                <span className="text-xs font-bold whitespace-nowrap">{label}</span>
+              </li>
+            )
+          })}
         </ul>
       )}
-      <p className="text-xs" style={sub}>{c.n > 0 && (c.record.rate ?? 0) >= 50 && <><Num>클러치샷을 넣은 경기 {rec(c.record)}</Num> · </>}{c.top.length > 0 ? <Num>점수는 우리 팀 : 상대 팀</Num> : c.n === 0 && '접전의 마지막 2분을 노려 봐요'}</p>
+      {c.n === 0 ? <p className="text-sm font-bold">접전의 마지막 2분을 노려 봐요</p>
+        : (c.record.rate ?? 0) >= 50 && <p className="text-xs" style={sub}><Num>클러치샷을 넣은 경기 {rec(c.record)}</Num></p>}
     </>
   )
 }
