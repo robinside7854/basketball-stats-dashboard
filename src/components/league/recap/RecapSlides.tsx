@@ -310,6 +310,12 @@ const gapText = (t: RecapTrait) => {
   return t.unit === '%' ? `평균보다 ${gap}%p ${more ? '높아요' : '낮아요'}` : `평균보다 하루 ${gap}${t.unit} ${more ? '많아요' : '적어요'}`
 }
 
+/** 상위 몇 % — 반 안에 들 때만. 그 아래는 평균과의 차이로 말한다(2026-12-22 운영진) */
+const topText = (t: RecapTrait) => {
+  const p = Math.max(1, Math.round((t.rank / Math.max(1, t.total)) * 100))
+  return p <= 50 ? `리그 상위 ${p}%` : gapText(t)
+}
+
 function Strengths({ d }: { d: RecapData }) {
   const top = d.strengths[0], t = rankText(top.rank)
   return (
@@ -324,7 +330,7 @@ function Strengths({ d }: { d: RecapData }) {
             <div key={s.key} className="p-4 short:py-3 flex items-center justify-between gap-3" style={{ ...card, ...(first && { background: 'var(--mm-yellow)' }) }}>
               <div className="min-w-0">
                 <p className="text-lg font-black whitespace-nowrap">{goodName(s)}</p>
-                <p className="text-sm font-bold tabular-nums" style={first ? undefined : sub}>{first ? PRAISE[s.key] : gapText(s)}</p>
+                <p className="text-sm font-bold tabular-nums" style={first ? undefined : sub}>{first ? PRAISE[s.key] : topText(s)}</p>
               </div>
               <div className="shrink-0 text-right">
                 <p className="text-2xl font-black tabular-nums whitespace-nowrap leading-tight">{s.me}{s.unit}</p>
@@ -648,24 +654,35 @@ function Rival({ d }: { d: RecapData }) {
         {r.rate != null && <p className="text-sm" style={sub}>내 승률 <Num>{r.rate}%</Num>{d.record.rate != null && <> · 평소 <Num>{d.record.rate}%</Num></>}</p>}
       </div>
       {r.hot && (
-        <div className={`grid gap-2 ${statUp && rateUp ? 'grid-cols-2' : 'grid-cols-1'}`}>
-          {statUp && <Versus label="경기당 득점+리바+어시" a={String(r.sumVsMe)} b={String(r.sumOther)} />}
-          {rateUp && <Versus label={`${r.name} 승률`} a={`${r.rateVsMe}%`} b={`${r.rateOther}%`} />}
+        <div className="p-4 short:p-3 space-y-4 short:space-y-2.5" style={card}>
+          {statUp && <Versus label="경기당 득점+리바+어시" me={r.sumVsMe} usual={r.sumOther} unit="" max={Math.max(r.sumVsMe, r.sumOther)} />}
+          {rateUp && <Versus label={`${r.name} 승률`} me={r.rateVsMe!} usual={r.rateOther!} unit="%" max={100} />}
         </div>
       )}
       {nextOf(d, r.id)
-        ? <NextLine d={d} id={r.id} same="내년엔 라이벌이 든든한 우리 편!" foe={(r.rate ?? 0) >= 50 ? '내년에도 앞서는 건 나예요!' : '설욕할 기회가 바로 와요!'} />
-        : <p className="text-base font-bold">{(r.rate ?? 0) >= 50 ? '그래도 앞서는 건 나예요' : '내년엔 꼭 넘어 봐요'}</p>}
+        ? <NextLine d={d} id={r.id} same="내년엔 라이벌이 든든한 우리 편!" foe={r.w > r.l ? '내년에도 앞서는 건 나예요!' : r.w === r.l ? '내년엔 승부를 가려 봐요!' : '설욕할 기회가 바로 와요!'} />
+        : <p className="text-base font-bold">{r.w > r.l ? '그래도 앞서는 건 나예요' : r.w === r.l ? '내년엔 승부를 가려 봐요' : '내년엔 꼭 넘어 봐요'}</p>}
     </>
   )
 }
 
-function Versus({ label, a, b }: { label: string; a: string; b: string }) {
+/** 라이벌의 평소와 나를 만날 때 — 0 에서 시작하는 막대 둘 + 얼마나 올랐는지(2026-12-22 운영진) */
+function Versus({ label, me, usual, unit, max }: { label: string; me: number; usual: number; unit: string; max: number }) {
+  const still = useContext(StillCtx)
+  const up = unit === '%' ? `+${Math.round(me - usual)}%p` : usual > 0 ? `+${Math.round((me / usual - 1) * 100)}%` : ''
+  const bars: [string, number, string][] = [['평소', usual, 'color-mix(in srgb, var(--mm-ink) 30%, #fff)'], ['나와 만나면', me, NAVY]]
   return (
-    <div className="p-3" style={card}>
-      <p className="text-xs" style={sub}>{label}</p>
-      <p className="text-2xl font-black tabular-nums whitespace-nowrap">{a}</p>
-      <p className="text-xs" style={sub}><Num>나를 만날 때</Num> · <Num>평소 {b}</Num></p>
+    <div role="img" aria-label={`${label} 평소 ${usual}${unit}, 나를 만나면 ${me}${unit}`}>
+      <p className="flex items-center justify-between gap-2 text-sm font-bold"><Num>{label}</Num>{up && <span className="px-2 py-0.5 text-sm font-black whitespace-nowrap tabular-nums" style={{ background: 'var(--mm-yellow)', borderRadius: 999 }}>{up}</span>}</p>
+      <div className="mt-1.5 short:mt-1 space-y-1.5 short:space-y-1">
+        {bars.map(([l, v, c], i) => (
+          <div key={l} className="grid items-center gap-2" style={{ gridTemplateColumns: '4.75rem minmax(0, 1fr) 3rem' }}>
+            <span className="text-xs font-bold whitespace-nowrap" style={i ? undefined : sub}>{l}</span>
+            <span className="h-5 short:h-4 rounded-full" style={{ background: '#fff' }}><span className={`block h-full rounded-full ${still ? '' : 'rc-grow'}`} style={{ width: `${(v / Math.max(1, max)) * 100}%`, background: c, animationDelay: `${300 + i * 500}ms` }} /></span>
+            <b className="text-base font-black text-right whitespace-nowrap tabular-nums">{v}{unit}</b>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
