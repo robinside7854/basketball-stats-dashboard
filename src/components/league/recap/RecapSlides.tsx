@@ -7,7 +7,7 @@ import Avatar from '@/components/league/ui/Avatar'
 import CountUpBase from '@/components/league/ui/CountUp'
 import Confetti from '@/components/league/Confetti'
 import RecapCourt from './RecapCourt'
-import { FivePlayers, HoopShot, TotalIcon } from './RecapFx'
+import { FivePlayers, HoopShot, Scratch, TotalIcon } from './RecapFx'
 import HighlightsPlayer from '@/components/highlights/HighlightsPlayer'
 import { SHOT_TYPE_LABEL } from '@/lib/highlights/clip'
 import { LEAGUE_BASELINE } from '@/lib/stats/shootingBaseline'
@@ -926,29 +926,59 @@ function NbaFace({ x, size }: { x: RecapData['nba'][number]; size: number }) {
     </span>
   )
 }
+/** 가장 닮은 선수 큰 카드 — 팀 색 바탕에 큰 사진 */
+function NbaCard({ x, team }: { x: RecapData['nba'][number]; team: string }) {
+  const still = useContext(StillCtx), [step, setStep] = useState(0), [ok, setOk] = useState(false)
+  // 큰 사진이 없는 옛 선수는 작은 사진으로, 그것도 없으면 이름 두 글자
+  const url = still || !x.photo ? null : [x.photo.replace('/260x190/', '/1040x760/'), x.photo][step]
+  return (
+    <div className="text-center" style={{ background: x.color, color: '#fff' }}>
+      <div className="relative h-[210px] short:h-[186px] tiny:h-[150px] overflow-hidden">
+        <span aria-hidden className="absolute inset-0 flex items-center justify-center text-7xl font-black" style={{ color: 'rgba(255,255,255,0.28)' }}>{x.name.replace(/\s/g, '').slice(0, 2)}</span>
+        {/* eslint-disable-next-line @next/next/no-img-element -- NBA CDN 을 그대로 쓴다(선수 카드와 같음) */}
+        {url && <img key={url} src={url} alt="" referrerPolicy="no-referrer" onLoad={() => setOk(true)} onError={() => setStep(n => n + 1)} className="absolute inset-0 w-full h-full object-contain object-bottom" style={{ background: x.color, opacity: ok ? 1 : 0 }} />}
+      </div>
+      <div className="px-4 py-3 short:py-2.5" style={{ background: '#fff', color: NAVY }}>
+        <p className="text-3xl short:text-[28px] font-black leading-tight">{x.name}</p>
+        <p className="mt-0.5 text-base font-bold"><Num>{team}</Num> · <Num>{x.role}</Num></p>
+        {x.why && <p className="text-sm">닮은 점 · {x.why}</p>}
+      </div>
+    </div>
+  )
+}
+
+/** 나와 닮은 NBA 선수 — 복권처럼 긁어 1위를 열면 나머지 둘도 보인다(2026-12-22 운영진). 한 번 연 사람은 다시 와도 열린 채 */
+const opened = new Set<string>()
 function Nba({ d }: { d: RecapData }) {
+  const still = useContext(StillCtx), [open, setOpen] = useState(() => still || opened.has(d.player.id)), [fresh, setFresh] = useState(false)
   const [a, ...rest] = d.nba
   const team = (x: typeof a) => (x.legend ? `${x.team} 레전드` : x.team)
+  const show = (how: 'rub' | 'button') => { if (open) return; opened.add(d.player.id); setOpen(true); setFresh(true); navigator.vibrate?.(30); track('recap_click', { what: `nba_${how}` }) }
   return (
     <>
+      {fresh && <Confetti trigger="nba" />}
       <Head eyebrow="올해 기록으로 찾은" title="나와 닮은 NBA 선수" />
-      <div className="px-4 py-6 short:py-3 tiny:py-2 text-center" style={card}>
-        <span className="inline-block short:[zoom:0.75] tiny:[zoom:0.6]"><NbaFace x={a} size={128} /></span>
-        <p className="mt-3 short:mt-1 text-3xl font-black leading-tight" style={{ color: 'var(--mm-yellow)' }}>{a.name}</p>
-        <p className="mt-1 text-base font-bold"><Num>{team(a)}</Num> · <Num>{a.role}</Num></p>
-        {a.why && <p className="mt-1 text-sm" style={sub}>닮은 점 · {a.why}</p>}
-      </div>
+      {still ? <div className="overflow-hidden" style={{ borderRadius: 'var(--mm-radius-card)' }}><NbaCard x={a} team={team(a)} /></div>
+        : <Scratch done={open} onDone={() => show('rub')}><NbaCard x={a} team={team(a)} /></Scratch>}
       {rest.length > 0 && (
-        <ul className="space-y-2">
+        <ul className="grid grid-cols-2 gap-2">
           {rest.map((x, i) => (
-            <li key={x.name} className="px-4 py-2.5 short:py-2 flex items-center gap-3" style={card}>
-              <NbaFace x={x} size={48} />
-              <div className="min-w-0"><p className="text-xs font-bold" style={sub}>{i + 2}번째로 닮은 선수</p><p className="text-base font-black leading-snug">{x.name}</p><p className="text-xs" style={sub}><Num>{team(x)}</Num> · <Num>{x.role}</Num></p></div>
+            <li key={x.name} className="p-2.5 short:p-2 min-h-[118px] short:min-h-[104px] flex flex-col items-center justify-center text-center gap-1" style={card}>
+              {open ? (
+                <div className={`flex flex-col items-center gap-1 short:gap-0.5 ${fresh ? 'fx-up' : ''}`} style={{ animationDelay: `${0.5 + i * 0.15}s` }}>
+                  <NbaFace x={x} size={44} />
+                  <p className="text-sm font-black leading-snug">{x.name}</p>
+                  <p className="text-xs leading-snug" style={sub}><Num>{team(x)}</Num><br /><Num>{x.role}</Num></p>
+                </div>
+              ) : <><Lock size={22} aria-hidden style={{ color: 'var(--mm-yellow)' }} /><p className="text-sm font-bold" style={sub}>{i + 2}번째로 닮은 선수</p></>}
             </li>
           ))}
         </ul>
       )}
-      <p className="text-xs" style={sub}>재미로 보는 비교 · 올해 전체 기록과 슛 비중이 기준이에요</p>
+      <div className="min-h-11 flex items-center justify-between gap-3 text-xs" style={sub}>
+        {open ? <p>재미로 보는 비교 · 올해 기록과 슛 비중 기준</p>
+          : <><p>절반 넘게 긁으면 공개</p><button type="button" onClick={() => show('button')} className="min-h-11 px-1 font-bold underline underline-offset-4 whitespace-nowrap cursor-pointer">바로 보기</button></>}
+      </div>
     </>
   )
 }
