@@ -29,7 +29,7 @@ import { requireCeoSession } from '@/lib/auth/ceo'
 import type { HighlightClip } from '@/lib/highlights/types'
 import type { PlayerStat } from '@/types/league'
 import { loadRecapGate } from './gate'
-import { attendance, bestDays, buddies, clutchOf, quarterLine, compareToLeague, headlineOf, pickRival, recordOf, winLossOf, yearGames } from './compute'
+import { attendance, bestDays, buddies, clutchOf, quarterLine, compareToLeague, headlineOf, leagueDayValues, pickRival, recordOf, winLossOf, yearGames } from './compute'
 import { RECAP_HEADLINES } from './headlines'
 import { pickRecapClips } from './clips'
 import type { RecapData } from './types'
@@ -94,7 +94,7 @@ async function loadBase(leagueId: string, year: number) {
   const clutchCounts = new Map(playedIds.map(id => [id, clips.get(id)!.filter(c => c.is_clutch && inYear.has(c.game_id)).length]))
   const champs = games.length ? await loadChampions(leagueId, stats.qs, games[games.length - 1].date, today).catch(() => []) : []
   const nextQ = await loadNextQuarter(leagueId, year).catch(() => null)
-  return { teamId, nextQ, log, index, ...stats, players, rules, plusGames, marks, games, playedIds, clips, clutchCounts, champs, events: clipShared.events.filter(e => inYear.has(e.league_game_id)) }
+  return { teamId, nextQ, log, index, ...stats, players, rules, plusGames, marks, games, playedIds, clips, clutchCounts, champs, dayValues: leagueDayValues(games, playedIds), events: clipShared.events.filter(e => inYear.has(e.league_game_id)) }
 }
 /** 다음 해 1분기에 팀이 정해진 정규 멤버(id → 그 분기 팀 이름). 드래프트를 「리그에 반영하기」 전이면 비어 있다 */
 async function loadNextQuarter(leagueId: string, year: number): Promise<{ label: string; teams: Map<string, string> } | null> {
@@ -151,7 +151,7 @@ export async function buildRecap(leagueId: string, pid: string, year: number, gi
   const att = attendance(openDates, mine)
   const rec = recordOf(games, pid)
   const cmp = qualified ? compareToLeague(pool, pid) : { compare: [], strengths: [], homework: [] }
-  const { bests, tripleDoubles, ddKinds } = bestDays(games, pid)
+  const { bests, tripleDoubles, ddKinds } = bestDays(games, pid, base.dayValues)
 
   // 절친·라이벌 후보 = 게스트가 아닌 선수
   const people = new Map(players.filter(p => !p.is_guest).map(p => [p.id, { name: p.name, photo_url: p.photo_url }]))
@@ -319,7 +319,7 @@ async function pickClips(leagueId: string, clips: HighlightClip[], year: number,
   return { total: mine.length, picked: pickRecapClips(all, new Set(pins), marks) }
 }
 
-const VERSION = 'v13'
+const VERSION = 'v14'
 /** 기록·설정이 바뀌면 태그로 바로 비워지므로 시간 만료는 하루로 넉넉히 */
 const cacheOpts = (leagueId: string) => ({ tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 86_400 })
 

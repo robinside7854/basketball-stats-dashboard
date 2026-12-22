@@ -1,7 +1,7 @@
 'use client'
 // 리캡 장면들 (2026-12-21 운영진) — 순서와 문구. 숫자는 받은 그대로 그리기만 한다.
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, Coffee, Crown, Flame, HeartHandshake, Lock, Swords, Trophy } from 'lucide-react'
+import { Coffee, Crown, Flame, HeartHandshake, Lock, Medal, Swords, Trophy } from 'lucide-react'
 import Avatar from '@/components/league/ui/Avatar'
 import CountUpBase from '@/components/league/ui/CountUp'
 import Confetti from '@/components/league/Confetti'
@@ -48,13 +48,15 @@ const josa = (w: string) => (/(드|트|버)$/.test(w) ? '가' : '이')
 
 /** 순위 말하기 (2026-12-21 운영진) — 1위는 칭찬 · 5위까지는 몇 위 · 10위까지는 「10위 안」 · 그 아래는 순위를 말하지 않는다 */
 const rankText = (rank: number): string | null => (rank <= 5 ? `${rank}위` : rank <= 10 ? '10위 안' : null)
-function RankChip({ rank }: { rank: number }) {
-  const t = rankText(rank); if (!t) return null
+/** 1·2·3위 = 금·은·동(2026-12-22 운영진 — 2위와 10위 안이 같은 색이라 안 보였다) */
+const MEDAL: Record<number, string> = { 1: 'var(--mm-yellow)', 2: '#CBD2DB', 3: '#E3A97A' }
+function RankChip({ rank, text }: { rank: number; text?: string }) {
+  const t = text ?? rankText(rank); if (!t) return null
   const first = rank === 1
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-black whitespace-nowrap tabular-nums"
-      style={{ borderRadius: 999, background: first ? 'var(--mm-yellow)' : 'var(--rc-card)', color: NAVY }}>
-      {first && <Crown size={13} strokeWidth={2.6} aria-hidden />}{t}
+    <span className={`inline-flex items-center gap-1 py-0.5 text-xs font-black whitespace-nowrap tabular-nums ${text ? 'px-1.5 sm:px-2' : 'px-2'}`}
+      style={{ borderRadius: 999, background: MEDAL[rank] ?? 'var(--rc-chip, var(--rc-card))', color: MEDAL[rank] ? NAVY : 'var(--rc-chip-fg, ' + NAVY + ')' }}>
+      {first && !text && <Crown size={13} strokeWidth={2.6} aria-hidden />}{t}
     </span>
   )
 }
@@ -91,7 +93,7 @@ export function buildSlides(d: RecapData, brand: Brand): Slide[] {
     d.nba.length > 0 && { key: 'nba', name: '닮은 NBA 선수', theme: 'navy', body: () => <Nba d={d} /> },
     d.bests.length > 0 && { key: 'best', name: '최고의 하루', theme: 'navy', body: () => <BestDay d={d} /> },
     // 한 번도 못 한 사람에게는 보이지 않는다(2026-12-22 운영진)
-    (d.dd.mine > 0 || d.tripleDoubles.length > 0) && { key: 'double', name: '더블더블', theme: 'paper', body: () => <Double d={d} /> },
+    (d.dd.mine > 0 || d.tripleDoubles.length > 0) && { key: 'double', name: '더블더블', theme: topDouble(d) ? 'yellow' : 'paper', body: () => (topDouble(d) ? <DoubleTop d={d} /> : <Double d={d} />) },
     d.tripleDoubles.length > 0 && { key: 'triple', name: '트리플더블', theme: 'yellow', body: () => <Triple d={d} /> },
     (!!d.buddy || !!d.charm) && { key: 'buddy', name: '절친', theme: 'paper', body: () => <Buddy d={d} /> },
     !!d.rival && { key: 'rival', name: '라이벌', theme: 'paper', body: () => <Rival d={d} /> },
@@ -244,15 +246,15 @@ function Tile({ label, value, note }: { label: string; value: string; note?: str
 }
 
 function RecordSlide({ d }: { d: RecapData }) {
-  const r = d.record, n = Math.max(1, r.w + r.l + r.d)
+  const r = d.record
   const grow = useContext(StillCtx) ? '' : 'rc-grow'
   return (
     <>
       <Head eyebrow={`올해 뛴 ${d.games}경기`} title={<>내가 뛴 경기 승률<br /><span className="text-6xl sm:text-7xl tabular-nums">{r.rate == null ? '–' : <><CountUp value={r.rate} />%</>}</span></>} />
       <div>
         <div className="flex h-6 overflow-hidden rounded-full" style={{ background: 'var(--mm-rule)' }} aria-hidden>
-          <span className={grow} style={{ width: `${(r.w / n) * 100}%`, background: NAVY }} />
-          <span className={grow} style={{ width: `${(r.d / n) * 100}%`, background: 'var(--mm-yellow)', animationDelay: '1.3s' }} />
+          {/* 이긴 만큼만 채운다 — 무승부 노란 칸은 무엇인지 알 수 없었다(2026-12-22 운영진) */}
+          <span className={grow} style={{ width: `${r.rate ?? 0}%`, background: NAVY }} />
         </div>
         <p className="mt-2 text-lg font-black"><Num>{rec(r)}</Num></p>
         {d.bestMonth && <p className="text-sm" style={sub}>가장 잘 나간 달 <Num>{d.bestMonth.month}월 · {d.bestMonth.w}승 {d.bestMonth.l}패</Num></p>}
@@ -276,7 +278,7 @@ function Totals({ d }: { d: RecapData }) {
     <>
       <Head eyebrow="올해 내가 쌓은 숫자" title={<><Hi>{t.pts.toLocaleString()}점</Hi>을 넣었어요</>}
         note={firsts.length > 0
-          ? <b className="inline-flex items-start gap-1" style={{ color: 'var(--rc-fg)' }}><Crown size={16} strokeWidth={2.6} className="shrink-0 mt-0.5" aria-hidden /><span>{firsts.map((l, i) => <span key={l}>{i > 0 && ' · '}<Num>{l}</Num></span>)} <Num>리그 1위!</Num> <Num>올해 가장 많이 쌓았어요</Num></span></b>
+          ? <b className="inline-flex items-start gap-1" style={{ color: 'var(--rc-fg)' }}><Crown size={16} strokeWidth={2.6} className="shrink-0 mt-0.5" aria-hidden /><span>{firsts.map((l, i) => <span key={l}>{i > 0 && ' · '}<Num>{l}</Num></span>)} <Num>리그 1위!</Num></span></b>
           : rows.some(([k]) => (d.totalRanks[k] ?? 99) <= 10) ? '올해 합계로 본 리그 순위예요' : undefined} />
       <dl>
         {rows.map(([k, label, unit]) => (
@@ -480,11 +482,14 @@ function BestDay({ d }: { d: RecapData }) {
   return (
     <>
       <Head eyebrow="하루에 가장 많이 한" title="최고의 하루" />
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2 [--rc-chip:rgba(255,255,255,0.16)] [--rc-chip-fg:#fff]">
         {d.bests.map(b => (
-          <div key={b.key} className="px-3 py-3" style={card}>
+          <div key={b.key} className="px-2.5 sm:px-3 py-3" style={card}>
             <p className="text-sm font-bold">{b.label}</p>
-            <p className="font-black tabular-nums whitespace-nowrap text-4xl leading-tight" style={{ color: 'var(--rc-accent)' }}>{b.value}<span className="text-base">{b.unit}</span></p>
+            <p className="flex items-center justify-between gap-1">
+              <span className="font-black tabular-nums whitespace-nowrap text-[30px] sm:text-4xl leading-tight tracking-tight" style={{ color: 'var(--rc-accent)' }}>{b.value}<span className="text-base">{b.unit}</span></span>
+              {b.rank <= 10 && <RankChip rank={b.rank} text={b.rank === 1 ? '리그 최고' : `리그 ${b.rank}번째`} />}
+            </p>
             <p className="text-xs whitespace-nowrap tabular-nums" style={sub}>{day(b.date)}</p>
           </div>
         ))}
@@ -529,6 +534,39 @@ function Double({ d }: { d: RecapData }) {
           {x.kinds.slice(0, 3).map(k => (
             <div key={k.label} className="flex items-baseline justify-between gap-3 py-0.5">
               <dt className="text-sm font-bold whitespace-nowrap" style={sub}>{k.label}</dt><dd className="font-black whitespace-nowrap tabular-nums">{k.n}번</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </>
+  )
+}
+
+/** 더블더블을 리그에서 세 번째 안으로 많이 한 사람 — 트리플더블처럼 축하하는 장으로(2026-12-22 운영진) */
+const topDouble = (d: RecapData) => d.dd.mine > 0 && d.dd.rank >= 1 && d.dd.rank <= 3
+function DoubleTop({ d }: { d: RecapData }) {
+  const still = useContext(StillCtx)
+  const x = d.dd
+  const often = (n: number, days: number) => (days > 0 ? Math.round((n / days) * 10) : 0)
+  return (
+    <>
+      {!still && <Confetti trigger="double" />}
+      {x.rank === 1 ? <Crown size={52} strokeWidth={2.4} className="short:w-9 short:h-9" aria-hidden /> : <Medal size={52} strokeWidth={2.2} className="short:w-9 short:h-9" aria-hidden />}
+      <Head eyebrow="축하해요!" title={<><span className="text-5xl short:text-4xl sm:text-6xl">더블더블</span><br /><span className="tabular-nums">{x.mine}번</span> 달성</>}
+        note={<>{x.rank === 1 ? '올해 리그에서 가장 많이 해냈어요' : `올해 리그에서 ${x.rank === 2 ? '두' : '세'} 번째로 많이 해냈어요`}<br /><Num>{x.players}명</Num> 가운데 <Num>{x.players - x.doers}명</Num>은 한 번도 못 한 기록이에요</>} />
+      <div className="px-4 py-3 short:py-2" style={card}>
+        <p className="text-sm font-bold">하루에 두 부문을 10개 이상</p>
+        <dl className="mt-1">
+          {([['나는', often(x.mine, d.days)], ['리그 평균은', often(x.leagueDd, x.leagueDays)]] as [string, number][]).map(([l, n]) => (
+            <div key={l} className="flex items-baseline justify-between gap-3"><dt className="text-base font-bold whitespace-nowrap">{l}</dt><dd className="text-lg font-black whitespace-nowrap tabular-nums">10번 나오면 {n}번</dd></div>
+          ))}
+        </dl>
+      </div>
+      {x.kinds.length > 0 && (
+        <dl className="px-4 py-3 short:py-2" style={card}>
+          {x.kinds.slice(0, 3).map(k => (
+            <div key={k.label} className="flex items-baseline justify-between gap-3">
+              <dt className="text-base font-bold whitespace-nowrap">{k.label}</dt><dd className="text-lg font-black whitespace-nowrap tabular-nums">{k.n}번</dd>
             </div>
           ))}
         </dl>
@@ -910,31 +948,31 @@ function Clutch({ d }: { d: RecapData }) {
 const TAG_STYLE: Record<string, { background: string; color: string }> = {
   '클러치': { background: '#B3261E', color: '#fff' }, '베스트샷': { background: 'var(--mm-yellow)', color: NAVY }, '숏폼': { background: NAVY, color: '#fff' },
 }
-const CLIP_PAGE = 5
+/** 폰은 한 줄 다섯 칸 = 장면 넷 + 「+N 더 보기」 칸. 다섯 개뿐인 줄 알았다는 신고(2026-12-22 운영진) — 남은 수를 늘 보인다. 다섯 개 이하면 다 보인다 */
+const CLIP_ROW = 5
 function Clips({ d }: { d: RecapData }) {
   const [i, setI] = useState(0)
-  const [on, setOn] = useState(false)
   const [page, setPage] = useState(0)
-  const c = d.clips[i], pages = Math.ceil(d.clips.length / CLIP_PAGE)
+  const c = d.clips[i], size = d.clips.length > CLIP_ROW ? CLIP_ROW - 1 : CLIP_ROW, pages = Math.ceil(d.clips.length / size)
+  const left = d.clips.length - (page + 1) * size, peek = d.clips[left > 0 ? (page + 1) * size : 0]
   const clutch = d.clips.filter(x => x.is_clutch).length
   // 영상이 도는 동안 배경음악을 멈추고, 장을 넘기면 다시 튼다
   useEffect(() => () => recapMusic.clip(false), [])
-  const pick = (n: number) => { setI(n); setOn(true); setPage(Math.floor(n / CLIP_PAGE)) }
+  const pick = (n: number) => { setI(n); setPage(Math.floor(n / size)) }
   const thumb = (x: RecapData['clips'][number], n: number) => (
     <button key={x.event_id} type="button" onClick={() => pick(n)} aria-pressed={n === i}
       aria-label={`${n + 1}번째 장면 ${x.game_day ? day(x.game_day) : ''} ${SHOT_TYPE_LABEL[x.shot_type] ?? ''}`}
-      className={`relative aspect-video min-h-11 w-full overflow-hidden cursor-pointer ${Math.floor(n / CLIP_PAGE) === page ? '' : 'hidden @[44rem]:block'}`}
+      className={`relative aspect-video min-h-11 w-full overflow-hidden cursor-pointer ${Math.floor(n / size) === page ? '' : 'hidden @[44rem]:block'}`}
       style={{ borderRadius: 6, background: NAVY, outline: n === i ? `3px solid ${NAVY}` : 'none', outlineOffset: 1 }}>
       {/* eslint-disable-next-line @next/next/no-img-element -- YouTube 썸네일(외부 호스트) */}
       <img src={`https://i.ytimg.com/vi/${x.video_id}/default.jpg`} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover opacity-80" />
       {x.is_clutch && <span className="absolute left-0.5 top-0.5 inline-flex p-0.5" style={{ ...TAG_STYLE['클러치'], borderRadius: 4 }}><Flame size={12} aria-hidden /></span>}
     </button>
   )
-  const arrow = 'mm-press inline-flex items-center justify-center w-11 h-11 cursor-pointer disabled:opacity-30'
   return (
     <>
-      <Head eyebrow={<span className="short:hidden">올해 내 하이라이트 {d.clipTotal}개 중</span>} title="올해의 장면"
-        note={<span className="tiny:hidden">고른 장면 <Num>{d.clips.length}개</Num>{clutch > 0 && <> · 클러치 <Num>{clutch}개</Num></>}{!on && <> · <Num>영상을 누르면 재생</Num></>}</span>} />
+      <Head eyebrow={<span className="short:hidden">올해 내 하이라이트 {d.clipTotal}개 중</span>} title={<>올해의 장면 <Hi>{d.clips.length}개</Hi></>}
+        note={<span className="tiny:hidden">{clutch > 0 && <>클러치 <Num>{clutch}개</Num> · </>}<Num>영상을 누르면 재생</Num></span>} />
       <div className="w-full max-w-[440px] tiny:max-w-[316px] mx-auto @[44rem]:max-w-none grid gap-2 @[44rem]:grid-cols-[minmax(0,440px)_minmax(0,1fr)] @[44rem]:gap-6 items-start">
         <div data-no-tap className="min-w-0"><HighlightsPlayer clips={d.clips} currentIdx={i} onIndexChange={pick} autoAdvance onPlayingChange={recapMusic.clip} /></div>
         <div className="min-w-0 space-y-2">
@@ -942,14 +980,17 @@ function Clips({ d }: { d: RecapData }) {
             <Num>{c.game_day ? day(c.game_day) : ''}</Num><span>{SHOT_TYPE_LABEL[c.shot_type] ?? c.shot_type}</span>
             {c.recap_tags.map(t => <span key={t} className="px-1.5 py-0.5 text-xs font-black whitespace-nowrap" style={{ ...TAG_STYLE[t], borderRadius: 6 }}>{t}</span>)}
           </p>
-          <div data-no-tap className="grid grid-cols-5 @[44rem]:grid-cols-3 gap-1.5">{d.clips.map(thumb)}</div>
-          {pages > 1 && (
-            <div data-no-tap className="@[44rem]:hidden flex tiny:hidden items-center justify-center gap-2 text-sm font-bold tabular-nums">
-              <button type="button" className={arrow} onClick={() => setPage(p => p - 1)} disabled={page === 0} aria-label="앞 장면들"><ChevronLeft size={18} aria-hidden /></button>
-              {page + 1} / {pages}
-              <button type="button" className={arrow} onClick={() => setPage(p => p + 1)} disabled={page === pages - 1} aria-label="다음 장면들"><ChevronRight size={18} aria-hidden /></button>
-            </div>
-          )}
+          <div data-no-tap className="grid grid-cols-5 @[44rem]:grid-cols-3 gap-1.5">{d.clips.map(thumb)}
+            {pages > 1 && (
+              <button type="button" onClick={() => setPage(left > 0 ? page + 1 : 0)} aria-label={left > 0 ? `남은 장면 ${left}개 더 보기` : '첫 장면들로'}
+                className="mm-press relative @[44rem]:hidden aspect-video min-h-11 w-full overflow-hidden cursor-pointer flex flex-col items-center justify-center text-[#fff] leading-tight" style={{ borderRadius: 6, background: NAVY, gridColumn: 5 }}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- YouTube 썸네일(외부 호스트) */}
+                <img src={`https://i.ytimg.com/vi/${peek.video_id}/default.jpg`} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover opacity-25" />
+                {left > 0 && <span className="relative text-base font-black tabular-nums">+{left}</span>}
+                <span className="relative text-xs font-bold whitespace-nowrap">{left > 0 ? '더 보기' : '처음으로'}</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </>

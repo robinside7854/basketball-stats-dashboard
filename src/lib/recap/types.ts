@@ -8,7 +8,8 @@ export type RecapTotals = { pts: number; reb: number; ast: number; stl: number; 
 /** 리그 평균 비교 한 줄 — dots = 순위에 드는 선수 모두의 값(이름 없음) */
 export type RecapCompare = { key: string; label: string; unit: string; me: number; avg: number; dots: number[]; rank: number; total: number; lowBetter: boolean }
 export type RecapTrait = { key: string; label: string; unit: string; me: number; avg: number; rank: number; total: number; tip?: string }
-export type RecapBest = { key: string; label: string; unit: string; value: number; date: string }
+/** rank = 올해 리그의 모든 하루 기록(게스트 제외) 가운데 몇 번째인가 — 같은 값은 같은 순서 */
+export type RecapBest = { key: string; label: string; unit: string; value: number; date: string; rank: number }
 export type RecapMate = {
   id: string; name: string; photo_url: string | null
   games: number; w: number; l: number; d: number; rate: number | null

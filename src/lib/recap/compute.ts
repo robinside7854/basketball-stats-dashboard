@@ -141,14 +141,22 @@ function dayLines(games: LogGame[], pid: string): Map<string, BoxLine> {
   return by
 }
 
+/** 올해 리그의 모든 하루 기록 — 부문마다 큰 값부터. 한 선수의 여러 날도 각각 센다(「리그 몇 번째 기록」용, 2026-12-22 운영진) */
+export function leagueDayValues(games: LogGame[], ids: string[]): ReadonlyMap<string, number[]> {
+  const days = ids.flatMap(id => [...dayLines(games, id).values()])
+  return new Map(BEST_DEFS.map(([k]) => [k, days.map(s => s[k]).filter(v => v > 0).sort((a, b) => b - a)]))
+}
+
 /** 최고의 하루(하루 합계) + 트리플더블 한 날들 */
-export function bestDays(games: LogGame[], pid: string) {
+export function bestDays(games: LogGame[], pid: string, league: ReadonlyMap<string, number[]>) {
   const days = [...dayLines(games, pid).entries()].sort((a, b) => a[0].localeCompare(b[0]))
   const bests: RecapBest[] = BEST_DEFS.flatMap(([k, label, unit]) => {
     let top: { date: string; v: number } | null = null
     // 같은 값이면 가장 최근 날
     for (const [date, s] of days) if (s[k] > 0 && (!top || s[k] >= top.v)) top = { date, v: s[k] }
-    return top ? [{ key: k, label, unit, value: top.v, date: top.date }] : []
+    if (!top) return []
+    const { v, date } = top
+    return [{ key: k, label, unit, value: v, date, rank: 1 + (league.get(k) ?? []).filter(x => x > v).length }]
   })
   const tripleDoubles = days.filter(([, s]) => doubleDoubleKind(s) === 'TD').map(([date, s]) => ({
     date, parts: doubleDoubleCategories(s).map(c => ({ label: DD_LABEL[c], value: s[c] })),
