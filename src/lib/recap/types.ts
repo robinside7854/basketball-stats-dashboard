@@ -32,8 +32,6 @@ export type RecapWinLoss = {
 export type RecapDouble = {
   mine: number; rank: number
   kinds: { label: string; n: number }[]
-  /** 아직 없으면 — 가장 가까웠던 날의 두 부문 */
-  near: { date: string; parts: { label: string; value: number }[] } | null
   /** 올해 리그: 더블더블 수 · 선수들이 코트에 나온 날을 모두 더한 수 · 해낸 사람 · 전체 회원 */
   leagueDd: number; leagueDays: number; doers: number; players: number
 }
@@ -57,6 +55,8 @@ export type RecapData = {
   /** 어디까지 반영됐나 — 마지막으로 마감된 경기일 */
   through: string
   player: { id: string; name: string; position: string | null; photo_url: string | null }
+  /** 동호회 전체의 한 해 — 게스트까지 모두 더한 숫자 */
+  club: { games: number; days: number; members: number; guests: number; pts: number; reb: number; ast: number; stl: number; blk: number; fg3m: number } | null
   days: number
   totalDays: number
   /** 처음 나온 날부터 열린 날 — 출석률 분모 */

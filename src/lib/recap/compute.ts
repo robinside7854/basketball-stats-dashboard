@@ -9,8 +9,8 @@ import { SHOT_TYPE_LABEL } from '@/lib/highlights/clip'
 import type { BoxLine } from '@/lib/stats/boxLine'
 import { addBoxLine, emptyBoxLine } from '@/lib/stats/boxLine'
 import { competitionRank, meetsAttemptMin } from '@/lib/stats/eligibility'
-import { DD_CATEGORIES, doubleDoubleCategories, doubleDoubleKind } from '@/lib/stats/doubleDouble'
-import type { RecapBest, RecapBuddy, RecapClutch, RecapClutchKind, RecapQuarter, RecapCompare, RecapDouble, RecapMate, RecapMonth, RecapRecord, RecapRival, RecapTrait, RecapWinLoss } from './types'
+import { doubleDoubleCategories, doubleDoubleKind } from '@/lib/stats/doubleDouble'
+import type { RecapBest, RecapBuddy, RecapClutch, RecapClutchKind, RecapQuarter, RecapCompare, RecapMate, RecapMonth, RecapRecord, RecapRival, RecapTrait, RecapWinLoss } from './types'
 
 const r1 = (n: number) => Math.round(n * 10) / 10
 const pct = (w: number, l: number) => (w + l > 0 ? Math.round((w / (w + l)) * 100) : null)
@@ -154,16 +154,11 @@ export function bestDays(games: LogGame[], pid: string) {
     date, parts: doubleDoubleCategories(s).map(c => ({ label: DD_LABEL[c], value: s[c] })),
   }))
   const kinds = new Map<string, number>()
-  let near: RecapDouble['near'] = null, short = Infinity
-  for (const [date, s] of days) {
+  for (const [, s] of days) {
     const cats = doubleDoubleCategories(s)
     if (cats.length === 2) { const k = cats.map(c => DD_LABEL[c]).join(' + '); kinds.set(k, (kinds.get(k) ?? 0) + 1) }
-    if (cats.length >= 2) continue
-    const two = [...DD_CATEGORIES].sort((a, b) => s[b] - s[a]).slice(0, 2)
-    const miss = two.reduce((n, c) => n + Math.max(0, 10 - s[c]), 0)
-    if (miss <= short) { short = miss; near = { date, parts: two.map(c => ({ label: DD_LABEL[c], value: s[c] })) } }
   }
-  return { bests, tripleDoubles, ddKinds: [...kinds.entries()].map(([label, n]) => ({ label, n })).sort((a, b) => b.n - a.n), ddNear: near }
+  return { bests, tripleDoubles, ddKinds: [...kinds.entries()].map(([label, n]) => ({ label, n })).sort((a, b) => b.n - a.n) }
 }
 
 type Who = { name: string; photo_url: string | null }

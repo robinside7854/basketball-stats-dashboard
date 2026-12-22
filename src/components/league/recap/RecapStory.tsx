@@ -63,7 +63,8 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
   const [more, setMore] = useState(false)
   useEffect(() => {
     const el = boxRef.current; if (!el) return
-    const check = () => setMore(el.scrollHeight - el.clientHeight - el.scrollTop > 12)
+    // scrollHeight 로 재지 않는다 — 나타나는 움직임 · 폭죽(fixed)이 잠깐 높이에 섞여, 다 보이는데도 단추가 남았다
+    const check = () => setMore(((el.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0) - el.clientHeight - el.scrollTop > 12)
     const ro = new ResizeObserver(check)
     ro.observe(el); if (el.firstElementChild) ro.observe(el.firstElementChild)
     el.addEventListener('scroll', check, { passive: true })

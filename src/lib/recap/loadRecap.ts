@@ -151,7 +151,7 @@ export async function buildRecap(leagueId: string, pid: string, year: number, gi
   const att = attendance(openDates, mine)
   const rec = recordOf(games, pid)
   const cmp = qualified ? compareToLeague(pool, pid) : { compare: [], strengths: [], homework: [] }
-  const { bests, tripleDoubles, ddKinds, ddNear } = bestDays(games, pid)
+  const { bests, tripleDoubles, ddKinds } = bestDays(games, pid)
 
   // 절친·라이벌 후보 = 게스트가 아닌 선수
   const people = new Map(players.filter(p => !p.is_guest).map(p => [p.id, { name: p.name, photo_url: p.photo_url }]))
@@ -219,7 +219,7 @@ export async function buildRecap(leagueId: string, pid: string, year: number, gi
   for (const k of ['pts', 'reb', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'fgm', 'fg3m', 'ftm'] as const) if (row[k] > 0 && season.players.some(p => p.player_id === pid)) totalRanks[k] = competitionRank(season.players, pid, p => p[k], true)
   const dd: RecapData['dd'] = {
     mine: row.dd2 ?? 0, rank: season.players.some(p => p.player_id === pid) ? competitionRank(season.players, pid, p => p.dd2 ?? 0, true) : 0,
-    kinds: ddKinds, near: (row.dd2 ?? 0) + (row.td3 ?? 0) > 0 ? null : ddNear,
+    kinds: ddKinds,
     leagueDd: season.players.reduce((s, p) => s + (p.dd2 ?? 0), 0), leagueDays: season.players.reduce((s, p) => s + p.gp, 0),
     doers: season.players.filter(p => (p.dd2 ?? 0) > 0).length, players: season.players.filter(p => p.gp > 0).length,
   }
@@ -254,10 +254,18 @@ export async function buildRecap(leagueId: string, pid: string, year: number, gi
     for (const p of season.players) { m += p[`${k}${k === 'fg3' ? '' : '_'}m` as keyof PlayerStat] as number ?? 0; a += p[`${k}${k === 'fg3' ? '' : '_'}a` as keyof PlayerStat] as number ?? 0 }
     return a >= 20 ? Math.round((m / a) * 100) : fallback
   }
+  // 동호회 전체 — 선수 줄(정본)을 게스트까지 더한다. 리그에 나온 사람 수 = 한 경기라도 뛴 사람
+  const everyone = [...season.players, ...(season.guests ?? [])]
+  const sumOf = (k: 'pts' | 'reb' | 'ast' | 'stl' | 'blk' | 'fg3m') => everyone.reduce((s, p) => s + p[k], 0)
   const joinedDays = Math.max(row.gp, row.rounds_since_join ?? totalDays)
   return {
     year, through,
     player: { id: pid, name: self.name, position: self.position, photo_url: self.photo_url },
+    club: {
+      games: games.length, days: totalDays,
+      members: season.players.filter(p => p.gp > 0).length, guests: (season.guests ?? []).filter(p => p.gp > 0).length,
+      pts: sumOf('pts'), reb: sumOf('reb'), ast: sumOf('ast'), stl: sumOf('stl'), blk: sumOf('blk'), fg3m: sumOf('fg3m'),
+    },
     days: row.gp, totalDays, joinedDays, games: rec.games, qualified, minDays,
     months: att.months, streak: att.streak, record: rec.record, bestMonth: rec.bestMonth, teams,
     mainTeam: main ? { name: main[0], days: main[1].days.size, games: main[1].games } : null, totalRanks,
@@ -311,7 +319,7 @@ async function pickClips(leagueId: string, clips: HighlightClip[], year: number,
   return { total: mine.length, picked: pickRecapClips(all, new Set(pins), marks) }
 }
 
-const VERSION = 'v11'
+const VERSION = 'v12'
 /** 기록·설정이 바뀌면 태그로 바로 비워지므로 시간 만료는 하루로 넉넉히 */
 const cacheOpts = (leagueId: string) => ({ tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 86_400 })
 

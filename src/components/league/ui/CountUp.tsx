@@ -23,9 +23,11 @@ interface Props {
   className?: string
   style?: React.CSSProperties
   suffix?: string
+  /** 천 단위 쉼표 */
+  comma?: boolean
 }
 
-export default function CountUp({ value, decimals = 0, delay = 0, className, style, suffix }: Props) {
+export default function CountUp({ value, decimals = 0, delay = 0, className, style, suffix, comma }: Props) {
   // 초기값을 value 로 둬야 서버 렌더 결과와 첫 클라이언트 렌더가 일치한다(하이드레이션 불일치 방지).
   // 0 으로 되감는 일은 아래 layout effect 가 페인트 전에 처리하므로 최종값이 깜빡이지 않는다.
   const [display, setDisplay] = useState(value)
@@ -73,7 +75,7 @@ export default function CountUp({ value, decimals = 0, delay = 0, className, sty
   return (
     // tabular-nums 필수 — 없으면 자릿수가 바뀔 때마다 폭이 흔들려 옆 요소가 밀린다.
     <span className={className} style={{ fontVariantNumeric: 'tabular-nums', ...style }}>
-      {display.toFixed(decimals)}
+      {comma ? Math.round(display).toLocaleString('en-US') : display.toFixed(decimals)}
       {suffix}
     </span>
   )
