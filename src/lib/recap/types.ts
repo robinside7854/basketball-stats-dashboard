@@ -27,6 +27,15 @@ export type RecapWinLoss = {
   rows: { key: string; label: string; unit: string; win: number; loss: number }[]
   winKey: string | null; lossKey: string | null
 }
+/** 더블더블(하루 두 부문 10 이상 · 트리플더블 날은 뺀다) — 내 것과 리그에서 얼마나 드문지 */
+export type RecapDouble = {
+  mine: number; rank: number
+  kinds: { label: string; n: number }[]
+  /** 아직 없으면 — 가장 가까웠던 날의 두 부문 */
+  near: { date: string; parts: { label: string; value: number }[] } | null
+  /** 올해 리그: 더블더블 수 · 선수들이 코트에 나온 날을 모두 더한 수 · 해낸 사람 · 전체 회원 */
+  leagueDd: number; leagueDays: number; doers: number; players: number
+}
 export type RecapQuarter = { label: string; gp: number; pts: number; reb: number; ast: number }
 export type RecapZone = { m: number; a: number; fg_pct: number }
 export type RecapClip = HighlightClip & { recap_tags: string[] }
@@ -49,7 +58,11 @@ export type RecapData = {
   record: RecapRecord
   bestMonth: { month: number; w: number; l: number; rate: number } | null
   teams: { label: string; name: string }[]
+  /** 가장 여러 날 뛴 팀(분기마다 이름이 바뀌므로 이름으로 묶는다) */
+  mainTeam: { name: string; days: number; games: number } | null
   totals: RecapTotals
+  /** 올해 합계 순위 — 기록이 있는 회원 모두 가운데. 0 이거나 턴오버면 없음 */
+  totalRanks: Partial<Record<keyof RecapTotals, number>>
   tovPerDay: number
   compare: RecapCompare[]
   strengths: RecapTrait[]
@@ -59,7 +72,7 @@ export type RecapData = {
   zones: { post: RecapZone; layup: RecapZone; mid: RecapZone; three: RecapZone }
   zoneAvg: { post: number; layup: number; mid: number; three: number }
   bests: RecapBest[]
-  dd: number
+  dd: RecapDouble
   tripleDoubles: { date: string; parts: { label: string; value: number }[] }[]
   /** 올해 리그 전체 트리플더블 날 수 */
   leagueTd: number

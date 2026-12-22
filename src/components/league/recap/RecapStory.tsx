@@ -10,21 +10,23 @@ import { ChevronLeft, ChevronRight, Pointer, X } from 'lucide-react'
 import { track } from '@vercel/analytics'
 import type { RecapData } from '@/lib/recap/types'
 import { buildSlides, THEME, type Slide } from './RecapSlides'
+import RecapExport, { themeVars } from './RecapExport'
 
 type Person = { id: string; name: string }
 
-export default function RecapStory({ data, year, base, club, roster }: {
-  data: RecapData | null; year: number; base: string; club: string; roster: Person[]
+export default function RecapStory({ data, year, base, club, logo = null, roster }: {
+  data: RecapData | null; year: number; base: string; club: string; logo?: string | null; roster: Person[]
 }) {
   const router = useRouter()
   const [mounted, setMounted] = useState(false)
   const [idx, setIdx] = useState(0)
   const [picking, setPicking] = useState(!data && roster.length > 0)
+  const [exporting, setExporting] = useState(false)
   const boxRef = useRef<HTMLDivElement>(null)
   const start = useRef<{ x: number; y: number } | null>(null)
   const swiped = useRef(false)
 
-  const slides: Slide[] = data ? buildSlides(data, club) : []
+  const slides: Slide[] = data ? buildSlides(data, { club, logo }) : []
   const last = slides.length - 1
   const slide = slides[Math.min(idx, Math.max(0, last))]
   const theme = THEME[picking || !slide ? 'navy' : slide.theme]
@@ -50,6 +52,7 @@ export default function RecapStory({ data, year, base, club, roster }: {
     const onKey = (e: KeyboardEvent) => {
       // 선수 카드가 위에 떠 있으면 그쪽이 키를 받는다
       if ([...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].some(d => !d.hasAttribute('data-recap'))) return
+      if (exporting) { if (e.key === 'Escape') setExporting(false); return }
       if (e.key === 'Escape') { close(); return }
       // 장면 재생 장에서는 화살표가 영상 5초 이동이다(재생기 단축키)
       if (picking || isClips) return
@@ -58,7 +61,7 @@ export default function RecapStory({ data, year, base, club, roster }: {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [go, close, picking, isClips])
+  }, [go, close, picking, isClips, exporting])
 
   if (!mounted) return null
 
@@ -67,7 +70,7 @@ export default function RecapStory({ data, year, base, club, roster }: {
   return createPortal(
     <div role="dialog" aria-modal="true" data-recap aria-label={`${year} 리캡`}
       className="fixed inset-0 z-[45] flex flex-col break-keep transition-colors duration-300"
-      style={{ background: theme.bg, color: theme.fg, ['--rc-sub' as string]: theme.sub, ['--rc-line' as string]: theme.line, ['--rc-card' as string]: theme.card, ['--rc-accent' as string]: theme.accent, ['--rc-fg' as string]: theme.fg, ['--rc-hi-bg' as string]: theme.hiBg, ['--rc-hi-fg' as string]: theme.hiFg }}>
+      style={themeVars(theme)}>
       <style>{`@keyframes rcIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .rc-in>*{animation:rcIn .42s ease-out both}
 .rc-in>*:nth-child(2){animation-delay:.08s}.rc-in>*:nth-child(3){animation-delay:.16s}.rc-in>*:nth-child(4){animation-delay:.24s}.rc-in>*:nth-child(n+5){animation-delay:.32s}
@@ -86,8 +89,15 @@ export default function RecapStory({ data, year, base, club, roster }: {
           </div>
         )}
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold whitespace-nowrap tabular-nums" style={{ color: theme.sub }}>
-            {year} 리캡{!picking && slides.length > 0 ? ` · ${idx + 1}/${slides.length}` : ''}
+          <span className="flex items-center gap-2 min-w-0">
+            {/* eslint-disable-next-line @next/next/no-img-element -- 작은 로고(같은 사이트 파일) */}
+            {logo && <img src={logo} alt="" className="w-8 h-8 shrink-0" />}
+            <span className="leading-tight">
+              <span className="block text-sm font-black whitespace-nowrap">{club}</span>
+              <span className="block text-xs font-bold whitespace-nowrap tabular-nums" style={{ color: theme.sub }}>
+                {year} 리캡{!picking && slides.length > 0 ? ` · ${idx + 1}/${slides.length}` : ''}
+              </span>
+            </span>
           </span>
           <span className="flex items-center">
             {roster.length > 0 && (
@@ -136,7 +146,7 @@ export default function RecapStory({ data, year, base, club, roster }: {
           {picking ? (
             <Picker data={data} year={year} roster={roster} onPick={id => { if (id === data?.player.id) setPicking(false); else router.push(`${base}/recap?player=${id}`) }} />
           ) : slide ? (
-            <div key={slide.key} className="rc-in flex flex-col gap-4" aria-live="polite">{slide.body({ next: () => go(1), first: () => setIdx(0) })}</div>
+            <div key={slide.key} className="rc-in flex flex-col gap-4" aria-live="polite">{slide.body({ first: () => setIdx(0), save: () => { setExporting(true); track('recap_click', { what: 'save_open' }) } })}</div>
           ) : (
             <div className="text-center space-y-2">
               <p className="text-2xl font-black">올해 뛴 기록이 없어요</p>
@@ -161,6 +171,7 @@ export default function RecapStory({ data, year, base, club, roster }: {
           </button>
         </div>
       )}
+      {exporting && <RecapExport slides={slides} brand={{ club, logo }} year={year} onClose={() => setExporting(false)} />}
     </div>,
     document.body,
   )

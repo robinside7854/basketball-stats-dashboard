@@ -10,7 +10,7 @@ import { loadPeriodStatsMany, quarterPeriod } from '@/lib/stats/playerTotals'
 import { pickPlayerRow } from '@/lib/stats/playerPeriod'
 import { getCachedLeagueEventIndex } from '@/lib/stats/leagueEventIndex'
 import { fetchScoringRules, isPlusOneFor, scorePoints, type GamePlusOne } from '@/lib/stats/scoring'
-import { leagueMinRounds } from '@/lib/stats/eligibility'
+import { competitionRank, leagueMinRounds } from '@/lib/stats/eligibility'
 import { buildQuarterAwards, championMembers } from '@/lib/stats/awards'
 import { computeQuarterStandings } from '@/lib/stats/quarterStandings'
 import { loadIdentityResolver } from '@/lib/stats/teamIdentity'
@@ -86,7 +86,7 @@ export async function buildRecap(leagueId: string, pid: string, year: number): P
   const att = attendance(openDates, mine)
   const rec = recordOf(games, pid)
   const cmp = qualified ? compareToLeague(pool, pid) : { compare: [], strengths: [], homework: [] }
-  const { bests, tripleDoubles } = bestDays(games, pid)
+  const { bests, tripleDoubles, ddKinds, ddNear } = bestDays(games, pid)
 
   // 절친·라이벌 후보 = 게스트가 아닌 선수
   const people = new Map(players.filter(p => !p.is_guest).map(p => [p.id, { name: p.name, photo_url: p.photo_url }]))
@@ -134,6 +134,23 @@ export async function buildRecap(leagueId: string, pid: string, year: number): P
     const top = [...n.entries()].sort((a, b) => b[1] - a[1])[0]
     if (top) teams.push({ label: label(q), name: top[0] })
   })
+  // 가장 여러 날 뛴 팀 — 하루에 두 팀에서 뛰었으면 두 팀 모두 하루로 친다
+  const byTeam = new Map<string, { days: Set<string>; games: number }>()
+  for (const g of games) {
+    const me = g.lines[pid]; if (!me) continue
+    const name = me[0] === g.home ? g.homeName : g.awayName
+    const x = byTeam.get(name) ?? { days: new Set<string>(), games: 0 }
+    x.days.add(g.date); x.games++; byTeam.set(name, x)
+  }
+  const main = [...byTeam.entries()].sort((a, b) => b[1].days.size - a[1].days.size || b[1].games - a[1].games)[0]
+  const totalRanks: RecapData['totalRanks'] = {}
+  for (const k of ['pts', 'reb', 'ast', 'stl', 'blk', 'fgm', 'fg3m', 'ftm'] as const) if (row[k] > 0 && season.players.some(p => p.player_id === pid)) totalRanks[k] = competitionRank(season.players, pid, p => p[k], true)
+  const dd: RecapData['dd'] = {
+    mine: row.dd2 ?? 0, rank: season.players.some(p => p.player_id === pid) ? competitionRank(season.players, pid, p => p.dd2 ?? 0, true) : 0,
+    kinds: ddKinds, near: (row.dd2 ?? 0) + (row.td3 ?? 0) > 0 ? null : ddNear,
+    leagueDd: season.players.reduce((s, p) => s + (p.dd2 ?? 0), 0), leagueDays: season.players.reduce((s, p) => s + p.gp, 0),
+    doers: season.players.filter(p => (p.dd2 ?? 0) > 0).length, players: season.players.filter(p => p.gp > 0).length,
+  }
   const bestQ = flow.length >= 2 ? [...flow].filter(f => f.gp >= 3).sort((a, b) => (b.pts + b.reb + b.ast) - (a.pts + a.reb + a.ast))[0] : null
 
   const [rings, clips] = await Promise.all([
@@ -153,6 +170,7 @@ export async function buildRecap(leagueId: string, pid: string, year: number): P
     player: { id: pid, name: self.name, position: self.position, photo_url: self.photo_url },
     days: row.gp, totalDays, joinedDays, games: rec.games, qualified, minDays,
     months: att.months, streak: att.streak, record: rec.record, bestMonth: rec.bestMonth, teams,
+    mainTeam: main ? { name: main[0], days: main[1].days.size, games: main[1].games } : null, totalRanks,
     totals: { pts: row.pts, reb: row.reb, ast: row.ast, stl: row.stl, blk: row.blk, fgm: row.fgm, fg3m: row.fg3m, ftm: row.ftm, tov: row.tov },
     tovPerDay: row.topg,
     ...cmp, winLoss: winLossOf(games, pid),
@@ -161,7 +179,7 @@ export async function buildRecap(leagueId: string, pid: string, year: number): P
       post: zAvg('ds', LEAGUE_BASELINE.zone.post), layup: zAvg('lu', LEAGUE_BASELINE.zone.layup),
       mid: zAvg('md', LEAGUE_BASELINE.zone.mid), three: zAvg('fg3', LEAGUE_BASELINE.zone.three),
     },
-    bests, dd: row.dd2 ?? 0, tripleDoubles, leagueTd: season.players.reduce((s, p) => s + (p.td3 ?? 0), 0),
+    bests, dd, tripleDoubles, leagueTd: season.players.reduce((s, p) => s + (p.td3 ?? 0), 0),
     buddy, charm: charm && charm.id !== buddy?.id ? charm : null, rival: pickRival(games, pid, people),
     quarters: flow, bestQuarter: bestQ?.label ?? null,
     clips: clips.picked, clipTotal: clips.total, awards, rings,
@@ -211,7 +229,7 @@ async function loadClips(leagueId: string, pid: string, year: number, pins: stri
 export function getCachedRecap(leagueId: string, pid: string, year: number): Promise<RecapData | null> {
   return unstable_cache(
     () => buildRecap(leagueId, pid, year),
-    ['season-recap-v3', leagueId, pid, String(year)],
+    ['season-recap-v4', leagueId, pid, String(year)],
     { tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 3600 },
   )()
 }

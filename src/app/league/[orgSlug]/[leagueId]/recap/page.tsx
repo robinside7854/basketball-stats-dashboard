@@ -6,6 +6,7 @@ import { isLeaguePrivateGated } from '@/lib/auth/guard'
 import { fetchLeagueMode } from '@/lib/league/competitions'
 import { resolveTeamId } from '@/lib/league/teamScope'
 import { getClubName } from '@/lib/league/clubName'
+import { clubLogoOf } from '@/lib/league/leagueLogo'
 import { createClient } from '@/lib/supabase/admin'
 import { getCachedRecap, recapAccess } from '@/lib/recap/loadRecap'
 import { RECAP_YEAR } from '@/lib/recap/config'
@@ -30,9 +31,10 @@ export default async function RecapPage({
       .then(r => ((r.data ?? []) as { id: string; name: string }[]).sort((a, b) => a.name.localeCompare(b.name, 'ko')))
     : []
   const pid = roster.some(p => p.id === player) ? player! : access.pid
-  const [data, club] = await Promise.all([
+  const [data, club, logo] = await Promise.all([
     pid ? getCachedRecap(leagueId, pid, RECAP_YEAR) : Promise.resolve(null),
     getClubName(leagueId),
+    clubLogoOf(leagueId),
   ])
-  return <RecapStory key={pid ?? 'none'} data={data} year={RECAP_YEAR} base={base} club={club ?? ''} roster={roster} />
+  return <RecapStory key={pid ?? 'none'} data={data} year={RECAP_YEAR} base={base} club={club ?? ''} logo={logo} roster={roster} />
 }
