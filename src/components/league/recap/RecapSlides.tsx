@@ -287,7 +287,7 @@ function CompareRow({ c, i }: { c: RecapCompare; i: number }) {
         <span className="flex items-center gap-1.5 text-lg short:text-base font-bold whitespace-nowrap leading-tight">{c.label}<RankChip rank={c.rank} /></span>
         <b className="text-2xl short:text-xl font-black whitespace-nowrap tabular-nums leading-none">{c.me}{c.unit}</b>
       </div>
-      <div className="relative mt-1.5 short:mt-1 h-5 short:h-4 rounded-full" role="img" aria-label={`${c.label} 나 ${c.me}, 리그 평균 ${c.avg}${rank ? `, 리그 ${rank}` : ''}`} style={{ background: 'var(--mm-panel-alt)' }}>
+      <div className="relative mt-1.5 short:mt-1 h-5 short:h-4 tiny:h-3 rounded-full" role="img" aria-label={`${c.label} 나 ${c.me}, 리그 평균 ${c.avg}${rank ? `, 리그 ${rank}` : ''}`} style={{ background: 'var(--mm-panel-alt)' }}>
         <span className={`absolute inset-y-0 left-0 rounded-full ${still ? '' : 'rc-grow'}`} style={{ width: `${x(c.me)}%`, background: c.rank === 1 ? 'var(--mm-yellow)' : better ? NAVY : 'color-mix(in srgb, var(--mm-ink) 42%, #fff)', animationDelay: `${200 + i * 90}ms` }} />
         <span className="absolute -top-0.5 -bottom-1 w-1 rounded-full" style={{ left: `${at}%`, transform: 'translateX(-50%)', background: NAVY, boxShadow: '0 0 0 2px #fff' }} />
       </div>
@@ -374,9 +374,9 @@ function WinLoss({ d }: { d: RecapData }) {
         <tbody>
           {w.rows.map(x => (
             <tr key={x.key}>
-              <td className="py-0.5 font-bold whitespace-nowrap">{x.label}</td>
-              <td className="py-0.5 text-right font-black whitespace-nowrap">{x.key === w.winKey ? <Hi>{x.win}{x.unit}</Hi> : <>{x.win}{x.unit}</>}</td>
-              <td className="py-0.5 text-right font-black whitespace-nowrap" style={x.key === w.lossKey ? { color: 'var(--mm-negative-fg)' } : undefined}>{x.loss}{x.unit}</td>
+              <td className="py-0.5 tiny:py-0 font-bold whitespace-nowrap">{x.label}</td>
+              <td className="py-0.5 tiny:py-0 text-right font-black whitespace-nowrap">{x.key === w.winKey ? <Hi>{x.win}{x.unit}</Hi> : <>{x.win}{x.unit}</>}</td>
+              <td className="py-0.5 tiny:py-0 text-right font-black whitespace-nowrap" style={x.key === w.lossKey ? { color: 'var(--mm-negative-fg)' } : undefined}>{x.loss}{x.unit}</td>
             </tr>
           ))}
         </tbody>
@@ -392,7 +392,7 @@ function Homework({ d }: { d: RecapData }) {
       {d.homework.length > 0 && (
         <ul className="space-y-3 short:space-y-2">
           {d.homework.map((h, i) => (
-            <li key={h.key} className="flex gap-3">
+            <li key={h.key} className="flex gap-3 tiny:gap-2">
               <span className="shrink-0 w-7 h-7 inline-flex items-center justify-center rounded-full text-sm font-black tabular-nums" style={{ background: NAVY, color: '#fff' }}>{i + 1}</span>
               <div>
                 <p className="text-lg font-black leading-tight">{h.label} {h.key === 'topg' ? '줄이기' : '올리기'}</p>
@@ -574,12 +574,12 @@ function Buddy({ d }: { d: RecapData }) {
   const b = d.buddy, m = d.maker, c = d.charm
   const three = !!b && !!m && m.id !== b.id && !!c
   return (
-    <div className={`flex flex-col ${three ? 'gap-2.5 short:gap-1.5' : 'gap-4 short:gap-2.5'}`}>
+    <div className={`flex flex-col ${three ? 'gap-2.5 short:gap-1.5 tiny:gap-1' : 'gap-4 short:gap-2.5'}`}>
       {b && (
         <>
           <p className="inline-flex items-center gap-1.5 text-sm font-bold" style={sub}><HeartHandshake size={20} aria-hidden />나의 절친</p>
           <div className="flex items-center gap-4">
-            <Avatar src={b.photo_url} name={b.name} size={56} decorative />
+            <span className="shrink-0 tiny:[zoom:0.8]"><Avatar src={b.photo_url} name={b.name} size={56} decorative /></span>
             <div>
               <h2 className="text-3xl font-black whitespace-nowrap">{b.name}</h2>
               <p className="text-sm" style={sub}>패스를 가장 많이 주고받은 동료</p>
@@ -598,7 +598,7 @@ function Buddy({ d }: { d: RecapData }) {
         </>
       )}
       {m && m.id !== b?.id && (
-        <div className="px-4 py-3 short:px-3 short:py-2 space-y-1.5 short:space-y-1" style={card}>
+        <div className="px-4 py-3 short:px-3 short:py-2 tiny:py-1 space-y-1.5 short:space-y-1 tiny:space-y-0.5" style={card}>
           <div className="flex items-center gap-3">
             <Avatar src={m.photo_url} name={m.name} size={48} decorative />
             <div className="min-w-0">
@@ -611,7 +611,7 @@ function Buddy({ d }: { d: RecapData }) {
         </div>
       )}
       {c && (
-        <div className="px-4 py-3 short:px-3 short:py-2 space-y-1.5 short:space-y-1" style={{ borderRadius: 'var(--mm-radius-card)', border: '1.5px solid var(--rc-line)' }}>
+        <div className="px-4 py-3 short:px-3 short:py-2 tiny:py-1 space-y-1.5 short:space-y-1 tiny:space-y-0.5" style={{ borderRadius: 'var(--mm-radius-card)', border: '1.5px solid var(--rc-line)' }}>
          <div className="flex items-center gap-3">
           <Avatar src={c.photo_url} name={c.name} size={48} decorative />
           <div className="min-w-0">
@@ -660,20 +660,20 @@ function Rival({ d }: { d: RecapData }) {
     <>
       <p className="inline-flex items-center gap-1.5 text-sm font-bold" style={sub}><Swords size={20} aria-hidden />나의 라이벌</p>
       <div className="flex items-center gap-4">
-        <Avatar src={r.photo_url} name={r.name} size={80} decorative />
+        <span className="shrink-0 tiny:[zoom:0.7]"><Avatar src={r.photo_url} name={r.name} size={80} decorative /></span>
         <div>
           <h2 className="text-3xl font-black whitespace-nowrap">{r.name}</h2>
           <p className="text-sm" style={sub}>{r.hot ? '나만 만나면 유독 강해지는 상대' : '올해 가장 많이 맞붙은 상대'}</p>
         </div>
       </div>
-      <div className="p-4" style={card}>
+      <div className="p-4 short:p-3 tiny:py-2" style={card}>
         <p className="text-sm" style={sub}>올해 맞대결 <Num>{r.games}경기</Num></p>
         <p className="text-2xl font-black"><Num>나 {rec(r)}</Num></p>
         <p className="text-base font-black">{now}</p>
         {r.rate != null && <p className="text-sm" style={sub}>내 승률 <Num>{r.rate}%</Num>{d.record.rate != null && <> · 평소 <Num>{d.record.rate}%</Num></>}</p>}
       </div>
       {r.hot && (
-        <div className="p-4 short:p-3 space-y-4 short:space-y-2.5" style={card}>
+        <div className="p-4 short:p-3 tiny:py-2 space-y-4 short:space-y-2.5 tiny:space-y-1.5" style={card}>
           {statUp && <Versus label="경기당 득점+리바+어시" me={r.sumVsMe} usual={r.sumOther} unit="" max={Math.max(r.sumVsMe, r.sumOther)} />}
           {rateUp && <Versus label={`${r.name} 승률`} me={r.rateVsMe!} usual={r.rateOther!} unit="%" max={100} />}
         </div>
@@ -834,8 +834,8 @@ function Nba({ d }: { d: RecapData }) {
   return (
     <>
       <Head eyebrow="올해 기록으로 찾은" title="나와 닮은 NBA 선수" />
-      <div className="px-4 py-6 short:py-3 text-center" style={card}>
-        <span className="inline-block short:[zoom:0.75]"><NbaFace x={a} size={128} /></span>
+      <div className="px-4 py-6 short:py-3 tiny:py-2 text-center" style={card}>
+        <span className="inline-block short:[zoom:0.75] tiny:[zoom:0.6]"><NbaFace x={a} size={128} /></span>
         <p className="mt-3 short:mt-1 text-3xl font-black leading-tight" style={{ color: 'var(--mm-yellow)' }}>{a.name}</p>
         <p className="mt-1 text-base font-bold"><Num>{team(a)}</Num> · <Num>{a.role}</Num></p>
         {a.why && <p className="mt-1 text-sm" style={sub}>닮은 점 · {a.why}</p>}
@@ -918,9 +918,9 @@ function Clips({ d }: { d: RecapData }) {
   const arrow = 'mm-press inline-flex items-center justify-center w-11 h-11 cursor-pointer disabled:opacity-30'
   return (
     <>
-      <Head eyebrow={<span className="tiny:hidden">올해 내 하이라이트 {d.clipTotal}개 중</span>} title="올해의 장면"
-        note={<>고른 장면 <Num>{d.clips.length}개</Num>{clutch > 0 && <> · 클러치 <Num>{clutch}개</Num></>}{!on && <> · <Num>영상을 누르면 재생</Num></>}</>} />
-      <div className="w-full max-w-[440px] mx-auto @[44rem]:max-w-none grid gap-2 @[44rem]:grid-cols-[minmax(0,440px)_minmax(0,1fr)] @[44rem]:gap-6 items-start">
+      <Head eyebrow={<span className="short:hidden">올해 내 하이라이트 {d.clipTotal}개 중</span>} title="올해의 장면"
+        note={<span className="tiny:hidden">고른 장면 <Num>{d.clips.length}개</Num>{clutch > 0 && <> · 클러치 <Num>{clutch}개</Num></>}{!on && <> · <Num>영상을 누르면 재생</Num></>}</span>} />
+      <div className="w-full max-w-[440px] tiny:max-w-[316px] mx-auto @[44rem]:max-w-none grid gap-2 @[44rem]:grid-cols-[minmax(0,440px)_minmax(0,1fr)] @[44rem]:gap-6 items-start">
         <div data-no-tap className="min-w-0"><HighlightsPlayer clips={d.clips} currentIdx={i} onIndexChange={pick} autoAdvance /></div>
         <div className="min-w-0 space-y-2">
           <p className="flex short:hidden @[44rem]:flex flex-wrap items-center gap-1.5 text-sm font-bold" aria-live="polite">
@@ -929,7 +929,7 @@ function Clips({ d }: { d: RecapData }) {
           </p>
           <div data-no-tap className="grid grid-cols-5 @[44rem]:grid-cols-3 gap-1.5">{d.clips.map(thumb)}</div>
           {pages > 1 && (
-            <div data-no-tap className="@[44rem]:hidden flex items-center justify-center gap-2 text-sm font-bold tabular-nums">
+            <div data-no-tap className="@[44rem]:hidden flex tiny:hidden items-center justify-center gap-2 text-sm font-bold tabular-nums">
               <button type="button" className={arrow} onClick={() => setPage(p => p - 1)} disabled={page === 0} aria-label="앞 장면들"><ChevronLeft size={18} aria-hidden /></button>
               {page + 1} / {pages}
               <button type="button" className={arrow} onClick={() => setPage(p => p + 1)} disabled={page === pages - 1} aria-label="다음 장면들"><ChevronRight size={18} aria-hidden /></button>
@@ -952,26 +952,28 @@ export function FinaleCard({ d, brand }: { d: RecapData; brand: Brand }) {
   const cut = cells.length <= 4 ? cells.length : Math.ceil(cells.length / 2)
   const rows = [cells.slice(0, cut), cells.slice(cut)].filter(r => r.length > 0)
   const trophies = honors.length ? trophyRows(honors) : [], dense = trophies.length > 1 // 트로피가 두 줄이면 위를 조금 줄여 한 화면에
+  // 높이가 낮은 폰 화면에서만 사진 옆에 이름을 놓는다 — 저장하는 그림은 늘 가운데 정렬 그대로
+  const row = !useContext(StillCtx)
   const faint = 'rgba(255,255,255,0.78)', rule = '1px solid rgba(255,255,255,0.24)'
   return (
     <div className="p-2 break-keep" style={{ background: NAVY, color: '#fff', borderRadius: 'var(--mm-radius-card)' }}>
       <div className="px-3 py-4 short:py-2.5 sm:px-6 text-center @[44rem]:grid @[44rem]:grid-cols-[17rem_minmax(0,1fr)] @[44rem]:gap-8 @[44rem]:items-center @[44rem]:py-6" style={{ border: `1.5px solid ${GOLD}`, borderRadius: 14 }}>
-       <div>
-        <p className="flex items-center justify-center gap-2 text-sm font-bold">
+       <div className={row ? 'tiny:grid tiny:@[44rem]:block tiny:grid-cols-[auto_minmax(0,1fr)] tiny:gap-x-3 tiny:items-center' : ''}>
+        <p className={`flex items-center justify-center gap-2 text-sm font-bold ${row ? 'tiny:col-start-2 tiny:row-start-1' : ''}`}>
           {/* eslint-disable-next-line @next/next/no-img-element -- 그림으로 저장할 때 같은 그림을 다시 읽는다 */}
-          {brand.logo && <img src={brand.logo} alt="" className="w-7 h-7 short:w-6 short:h-6" />}{brand.club}
+          {brand.logo && <img src={brand.logo} alt="" className={`w-7 h-7 short:w-6 short:h-6 ${row ? 'tiny:hidden tiny:@[44rem]:block' : ''}`} />}<Num>{brand.club}</Num>
         </p>
-        <p className={`mt-1 short:mt-0 ${dense ? 'text-[42px]' : 'text-[48px]'} short:text-[34px] font-black leading-none tabular-nums tracking-tight`} style={{ color: GOLD }}>{d.year}</p>
+        <p className={`mt-1 short:mt-0 ${dense ? 'text-[42px]' : 'text-[48px]'} short:text-[34px] font-black leading-none tabular-nums tracking-tight ${row ? 'tiny:col-start-2 tiny:row-start-2' : ''}`} style={{ color: GOLD }}>{d.year}</p>
         {/* 월계관 = Openclipart 227361(퍼블릭 도메인), 색만 노랑으로. 잎이 사진 테를 살짝 덮게 사진 위에 얹는다 */}
-        <div className={`relative mx-auto mt-2 short:mt-1 w-[164px] h-[158px] ${dense ? '[zoom:0.76] short:[zoom:0.7] tiny:[zoom:0.58]' : 'short:[zoom:0.78]'}`}>
+        <div className={`relative mx-auto mt-2 short:mt-1 w-[164px] h-[158px] ${dense ? '[zoom:0.76] short:[zoom:0.7] tiny:[zoom:0.72]' : 'short:[zoom:0.78]'} ${row ? 'tiny:col-start-1 tiny:row-start-1 tiny:row-span-4' : ''}`}>
           <div className="absolute left-1/2 top-[14px] -translate-x-1/2 w-[98px] h-[98px] overflow-hidden rounded-full" style={{ background: 'var(--mm-panel)', border: `3px solid ${GOLD}` }}>
             <Face src={d.player.photo_url} name={d.player.name} className="text-4xl" color={NAVY} />
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element -- 그림으로 저장할 때 같은 그림을 다시 읽는다 */}
           <img src="/recap/laurel.svg" alt="" className="absolute inset-0 w-full h-full" />
         </div>
-        <p className="mt-1.5 short:mt-0.5 text-[28px] short:text-2xl font-black whitespace-nowrap leading-tight">{d.player.name}</p>
-        <p className="text-base short:text-sm font-bold" style={{ color: GOLD }}>{d.headline}</p>
+        <p className={`${row ? 'tiny:col-start-2 tiny:row-start-3' : ''} mt-1.5 short:mt-0.5 text-[28px] short:text-2xl font-black whitespace-nowrap leading-tight`}>{d.player.name}</p>
+        <p className={`${row ? 'tiny:col-start-2 tiny:row-start-4' : ''} text-base short:text-sm font-bold`} style={{ color: GOLD }}>{d.headline}</p>
        </div>
        <div>
         <div className="mt-3 short:mt-1.5 @[44rem]:mt-0 space-y-2 short:space-y-1 py-2.5 short:py-1.5" style={{ borderTop: rule, borderBottom: honors.length ? rule : 'none' }}>
