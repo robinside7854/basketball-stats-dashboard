@@ -3,11 +3,14 @@
 //   · 경기 단위(승률 · 하루 최고 · 절친 · 라이벌)는 GameLog(마감된 정규전, 선수마다 한 줄)에서 센다.
 import type { PlayerStat } from '@/types/league'
 import type { GameLog, LogGame } from '@/lib/ai/gameLog'
+import type { HighlightClip } from '@/lib/highlights/types'
+import { classifyClutchKind } from '@/lib/highlights/clutchKind'
+import { SHOT_TYPE_LABEL } from '@/lib/highlights/clip'
 import type { BoxLine } from '@/lib/stats/boxLine'
 import { addBoxLine, emptyBoxLine } from '@/lib/stats/boxLine'
 import { competitionRank, meetsAttemptMin } from '@/lib/stats/eligibility'
 import { DD_CATEGORIES, doubleDoubleCategories, doubleDoubleKind } from '@/lib/stats/doubleDouble'
-import type { RecapBest, RecapBuddy, RecapCompare, RecapDouble, RecapMate, RecapMonth, RecapRecord, RecapRival, RecapTrait, RecapWinLoss } from './types'
+import type { RecapBest, RecapBuddy, RecapClutch, RecapClutchKind, RecapQuarter, RecapCompare, RecapDouble, RecapMate, RecapMonth, RecapRecord, RecapRival, RecapTrait, RecapWinLoss } from './types'
 
 const r1 = (n: number) => Math.round(n * 10) / 10
 const pct = (w: number, l: number) => (w + l > 0 ? Math.round((w / (w + l)) * 100) : null)
@@ -228,6 +231,49 @@ export function pickRival(games: LogGame[], pid: string, people: ReadonlyMap<str
     ...mate(id, people.get(id)!, mine.get(id)!),
     sumVsMe: r1(prod(t)), sumOther: o ? r1(prod(o)) : 0,
     rateVsMe: pct(t.w, t.l), rateOther: o ? pct(o.w, o.l) : null, hot: !!hot,
+  }
+}
+
+/** 드문 수비 기록의 무게 — 득점·리바·어시만 더하면 수비 전문 선수의 좋은 분기가 안 보인다(2026-12-22 운영진) */
+export const DEFENSE_WEIGHT = 3
+const quarterScore = (p: PlayerStat) => r1(p.ppg + p.rpg + p.apg + (p.spg + p.bpg) * DEFENSE_WEIGHT)
+const Q_TOPS: [string, (p: PlayerStat) => number][] = [['득점', p => p.ppg], ['리바운드', p => p.rpg], ['어시스트', p => p.apg], ['스틸', p => p.spg], ['블록', p => p.bpg]]
+/** 한 분기의 나 — pool = 그 분기 순위 자격을 채운 선수들 */
+export function quarterLine(label: string, me: PlayerStat, pool: PlayerStat[]): RecapQuarter {
+  const pid = me.player_id, ranked = pool.some(p => p.player_id === pid)
+  return {
+    label, gp: me.gp, pts: me.ppg, reb: me.rpg, ast: me.apg, stl: me.spg, blk: me.bpg, score: quarterScore(me),
+    rank: ranked ? competitionRank(pool, pid, quarterScore, true) : null,
+    tops: ranked ? Q_TOPS.filter(([, f]) => f(me) > 0).map(([l, f]) => ({ label: l, rank: competitionRank(pool, pid, f, true) })).filter(x => x.rank <= 5).sort((a, b) => a.rank - b.rank).slice(0, 4) : [],
+  }
+}
+
+const KIND_ORDER: RecapClutchKind[] = ['winning', 'reversal', 'tie', 'dagger', 'chase']
+/** 나의 클러치샷 — 판정은 하이라이트 로더의 is_clutch 그대로. counts = 뛴 사람마다 클러치샷 수(순위용) */
+export function clutchOf(clips: HighlightClip[], games: LogGame[], pid: string, counts: ReadonlyMap<string, number>): RecapClutch {
+  const by = new Map(games.map(g => [g.id, g]))
+  const shots = clips.flatMap(c => {
+    const g = by.get(c.game_id); if (!c.is_clutch || !g || !g.lines[pid]) return []
+    const home = g.lines[pid][0] === g.home
+    const hb = c.score_home_before ?? 0, ab = c.score_away_before ?? 0, ha = c.score_home_after ?? 0, aa = c.score_away_after ?? 0
+    const base = classifyClutchKind(hb, ab, ha, aa, home)
+    // 역전한 그 점수 그대로 끝났으면 위닝샷
+    const kind: RecapClutchKind = base === 'reversal' && g.hs === ha && g.as === aa ? 'winning' : base
+    const pair = (h: number, a: number): [number, number] => (home ? [h, a] : [a, h])
+    return [{
+      id: c.event_id, date: g.date, vs: home ? g.awayName : g.homeName, shot: /^(ft_|free_throw)/.test(c.shot_type) ? '자유투' : SHOT_TYPE_LABEL[c.shot_type] ?? '득점', kind, gid: g.id,
+      before: pair(hb, ab), after: pair(ha, aa), assist: c.assist_player_name ?? null,
+    }]
+  })
+  const t = tally()
+  for (const gid of new Set(shots.map(s => s.gid))) { const g = by.get(gid)!; t[resultOf(g, g.lines[pid][0])]++ }
+  const mine = shots.length
+  return {
+    n: mine, players: counts.size, rank: 1 + [...counts.values()].filter(n => n > mine).length,
+    record: { w: t.w, l: t.l, d: t.d, rate: pct(t.w, t.l) },
+    kinds: KIND_ORDER.map(kind => ({ kind, n: shots.filter(s => s.kind === kind).length })).filter(k => k.n > 0),
+    top: [...shots].sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || b.date.localeCompare(a.date)).slice(0, 3)
+      .map(s => ({ id: s.id, date: s.date, vs: s.vs, shot: s.shot, kind: s.kind, before: s.before, after: s.after, assist: s.assist })),
   }
 }
 

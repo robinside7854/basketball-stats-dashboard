@@ -7,3 +7,5 @@ export const RECAP_LAST_DAY = '2026-12-26'
 export const RECAP_DAY_GAMES = 9
 /** 9경기보다 적게 한 날 — 마지막 기록 뒤 이만큼 조용하면 끝난 것으로 본다 */
 export const RECAP_QUIET_HOURS = 3
+/** 이 날까지만 미리 만들어 둔다 — 새 시즌 기록이 쌓일 때마다 지난해 리캡을 다시 만들 필요는 없다 */
+export const RECAP_WARM_UNTIL = '2027-02-28'

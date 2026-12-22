@@ -6,7 +6,7 @@ import { scorePoints, fetchScoringRules, isPlusOneFor, type GamePlusOne } from '
 import { resolveTeamId } from '@/lib/league/teamScope'
 import { computeLastPlayed } from '@/lib/stats/lastPlayed'
 import { buildPercentileBars, type PercentileInput } from '@/lib/stats/percentileBars'
-import { buildHexRadar, type HexInput } from '@/lib/stats/hexRadar'
+import { buildHexRadar, toHexInput } from '@/lib/stats/hexRadar'
 import { buildQuarterRow, type QuarterTableRow } from '@/lib/stats/quarterTable'
 import { rateIfQualified } from '@/lib/stats/eligibility'
 import { isAssistEvent, FIELD_SHOT_TYPES } from '@/lib/stats/boxLine'
@@ -28,7 +28,7 @@ import { tovPct } from '@/lib/stats/advanced'
 /** 턴오버율 — 집계 행 값(캐시 v5)을 쓰고, 옛 행이면 같은 식으로 계산 */
 const tovPctOf = (p: PlayerStat): number | null => p.tov_pct !== undefined ? p.tov_pct : tovPct(p)
 import { buildPlayerForm, type PlayerForm } from '@/lib/stats/playerForm'
-import { buildPlayStyle, pairBlockedShots, type StyleInput as PlayStyleInput } from '@/lib/stats/playStyle'
+import { buildPlayStyle, pairBlockedShots, toStyleInput } from '@/lib/stats/playStyle'
 
 // 「선수 숫자는 한 벌」(2026-10-14) — 이 라우트의 합계·하루 평균·순위·백분위는 전부
 //   computeLeagueStats(스탯 탭과 같은 결과)에서 나온다(playerTotals.ts). 아래 자체 이벤트 루프는
@@ -597,11 +597,6 @@ export async function GET(
   // ── 6축 레이더 (2026-10-14) ── 공격·수비·리바운드·슈팅·리딩·효율. 막대와 같은 모집단·같은 기간·같은 최소 시도.
   //   정의·식의 정본은 lib/stats/hexRadar.ts — 여기서 축을 다시 만들지 말 것.
   //   team_fgm_in_games 는 옛 캐시 항목에 없을 수 있다(60초) → null 이면 어시 점유율만 빠진다.
-  const toHexInput = (p: PlayerStat): HexInput => ({
-    pid: p.player_id, gp: p.gp, pts: p.pts, fgm: p.fgm, fga: p.fga, fg3m: p.fg3m, fg3a: p.fg3a, ftm: p.ftm, fta: p.fta,
-    md_m: p.md_m, md_a: p.md_a, oreb: p.oreb, dreb: p.dreb, reb: p.reb, ast: p.ast, stl: p.stl, blk: p.blk, tov: p.tov,
-    team_poss: p.team_poss_in_games ?? null, team_reb: p.team_reb_in_games ?? null, team_fgm: p.team_fgm_in_games ?? null,
-  })
   const hex_radar = buildHexRadar(eligibleForRank.map(toHexInput), myRow ? toHexInput(myRow) : null)
 
   // ── 플레이스타일 (2026-10-26) ── 공격·수비·리바운드 성향. 규칙은 lib/stats/playStyle.ts.
@@ -624,15 +619,10 @@ export async function GET(
     const blocked = pairBlockedShots(blocks, missed.map(s => ({
       game: s.league_game_id as string, quarter: s.quarter as number | null, t: Number(s.video_timestamp), team: s.team_id as string | null, type: s.type as string,
     })))
-    const toIn = (p: PlayerStat): PlayStyleInput => ({
-      pid: p.player_id, gp: p.gp, oreb: p.oreb, dreb: p.dreb, stl: p.stl, blk: p.blk, ast: p.ast,
-      fga: p.fga, lu_a: p.lu_a ?? 0, ds_a: p.ds_a ?? 0, md_a: p.md_a ?? 0, fg3a: p.fg3a,
-      sc_pts: p.sc_pts ?? 0, fg_pts: p.fg_pts ?? 0, ast_pts: p.ast_pts ?? 0, fb_pts: p.fb_pts ?? 0,
-    })
     // 블록 수는 정본(myRow.blk)과 맞춘다 — 짝을 못 찾은 블록·영상 시각 없는 블록은 「위치 모름」
     blocked.unknown += Math.max(0, myRow.blk - blocked.total)
     blocked.total = Math.max(blocked.total, myRow.blk)
-    return buildPlayStyle(eligibleForRank.map(toIn), toIn(myRow), blocked)
+    return buildPlayStyle(eligibleForRank.map(toStyleInput), toStyleInput(myRow), blocked)
   })().catch(() => null)
 
   // 승률 — 선수별 (승, 패). 모집단은 아래 순위 자격(eligibleForRank — 종전엔 따로 「출전 3일 이상」), 승패는 경기 단위.

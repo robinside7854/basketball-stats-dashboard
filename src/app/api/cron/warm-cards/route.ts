@@ -12,6 +12,8 @@ import { createClient } from '@/lib/supabase/admin'
 import { NextResponse } from 'next/server'
 import { getPlayerCardBundle, type CardQuarter } from '@/lib/stats/playerCardBundle'
 import { pickCurrentQuarter } from '@/lib/league/currentQuarter'
+import { warmRecaps } from '@/lib/recap/loadRecap'
+import { RECAP_WARM_UNTIL, RECAP_YEAR } from '@/lib/recap/config'
 
 export const maxDuration = 120
 
@@ -24,12 +26,12 @@ export async function GET(req: Request) {
   // 최근 60일 안에 기록이 시작된 경기가 있는 리그만 — 쉬는 리그까지 데우지 않는다
   const since = new Date(Date.now() - 60 * 86_400_000).toISOString().slice(0, 10)
   const { data: recent, error } = await supabase
-    .from('league_games').select('league_id').eq('is_started', true).gte('date', since)
+    .from('league_games').select('league_id, date, is_complete').eq('is_started', true).gte('date', since)
   if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 })
   const leagueIds = [...new Set((recent ?? []).map(r => r.league_id as string))]
   const { data: leagues } = await supabase.from('leagues').select('id, mode').in('id', leagueIds.length ? leagueIds : ['00000000-0000-0000-0000-000000000000'])
 
-  const results: Array<{ leagueId: string; ms: number; warmed: number; error?: string }> = []
+  const results: Array<{ leagueId: string; ms: number; warmed: number; recap?: number; error?: string }> = []
   for (const lg of (leagues ?? []) as Array<{ id: string; mode: string | null }>) {
     if (lg.mode === 'tournament') continue
     const t0 = Date.now()
@@ -53,7 +55,10 @@ export async function GET(req: Request) {
       }
       // 같은 안쪽 캐시(리그 이벤트 등)를 나눠 쓰므로 하나씩 — 동시에 돌리면 빈 캐시를 세 번 계산한다
       for (const o of jobs) await getPlayerCardBundle(lg.id, qs, o)
-      results.push({ leagueId: lg.id, ms: Date.now() - t0, warmed: jobs.length })
+      // 시즌 리캡(2026-12-22) — 경기를 기록하는 동안은 쉰다(기록 한 줄마다 모두 다시 만들게 된다)
+      const recording = (recent ?? []).some(g => g.league_id === lg.id && g.date === todayKst && !g.is_complete)
+      const recap = todayKst <= RECAP_WARM_UNTIL && !recording ? (await warmRecaps(lg.id, RECAP_YEAR)).made : 0
+      results.push({ leagueId: lg.id, ms: Date.now() - t0, warmed: jobs.length, recap })
     } catch (e) {
       results.push({ leagueId: lg.id, ms: Date.now() - t0, warmed: 0, error: e instanceof Error ? e.message : String(e) })
     }

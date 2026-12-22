@@ -7,6 +7,7 @@
 import { unstable_cache } from 'next/cache'
 import { createClient } from '@/lib/supabase/admin'
 import { fetchAllPaged } from '@/lib/supabase/paged'
+import { loadLeagueEventsFor } from '@/lib/stats/leagueEventsShared'
 import { resolveTeamId } from '@/lib/league/teamScope'
 import { loadIdentityResolver } from '@/lib/stats/teamIdentity'
 import { gameDateRange, pickCurrentQuarter } from '@/lib/league/currentQuarter'
@@ -47,9 +48,8 @@ async function build(leagueId: string): Promise<GameLog> {
   const ids = games.map(g => g.id as string)
   type Ev = { id: number | string; video_timestamp: number | null; league_game_id: string; league_player_id: string; related_player_id: string | null; team_id: string | null; type: string; result: string | null; quarter: number | null }
   const [events, gpRows, { data: mem }, { data: players }] = await Promise.all([
-    fetchAllPaged<Ev>((f, t) => sb.from('league_game_events')
-      .select('id, video_timestamp, league_game_id, league_player_id, related_player_id, team_id, type, result, quarter')
-      .in('league_game_id', ids).not('league_player_id', 'is', null).order('id').range(f, t)),
+    // 리그 기록 한 번 읽기를 같이 쓴다(2026-12-22 — 리캡·선수 카드가 같은 기록을 따로 읽어 오래 걸렸다)
+    loadLeagueEventsFor(leagueId, ids).then(rs => rs.filter(e => e.league_player_id != null) as Ev[]),
     fetchAllPaged<{ league_game_id: string; league_player_id: string; team_id: string }>((f, t) => sb.from('league_game_players')
       .select('league_game_id, league_player_id, team_id').in('league_game_id', ids).order('id').range(f, t)),
     sb.from('league_player_quarters').select('league_player_id, quarter_id, team_id').eq('league_id', leagueId),

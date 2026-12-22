@@ -7,6 +7,8 @@
 //   · 공격은 야투 시도 비중(레이업·골밑·미드·3점)과 어시스트 백분위.
 // 문턱은 아래 상수 하나씩 — 화면에서 다시 정하지 말 것.
 
+import type { PlayerStat } from '@/types/league'
+
 export type BlockZone = 'rim' | 'mid' | 'three'
 export type StyleTag = { key: string; label: string; side: 'offense' | 'defense' | 'rebound' }
 
@@ -35,6 +37,13 @@ export type StyleInput = {
   /** 속공 득점(2026-12-10, fastBreak.ts) — 없으면 0 */
   fb_pts?: number
 }
+
+/** 시즌 스탯 한 줄 → 플레이스타일 입력. 선수 카드와 시즌 리캡이 같이 쓴다 */
+export const toStyleInput = (p: PlayerStat): StyleInput => ({
+  pid: p.player_id, gp: p.gp, oreb: p.oreb, dreb: p.dreb, stl: p.stl, blk: p.blk, ast: p.ast,
+  fga: p.fga, lu_a: p.lu_a ?? 0, ds_a: p.ds_a ?? 0, md_a: p.md_a ?? 0, fg3a: p.fg3a,
+  sc_pts: p.sc_pts ?? 0, fg_pts: p.fg_pts ?? 0, ast_pts: p.ast_pts ?? 0, fb_pts: p.fb_pts ?? 0,
+})
 
 type ShotEv = { game: string; quarter: number | null; t: number; team: string | null; type: string }
 type BlockEv = { game: string; quarter: number | null; t: number; team: string | null }

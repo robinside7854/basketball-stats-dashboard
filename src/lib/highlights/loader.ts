@@ -8,6 +8,7 @@ import { extractYouTubeId } from '@/lib/youtube/utils'
 import { fetchQuarterVideos, resolveGameVideo } from '@/lib/youtube/gameVideo'
 import { isHighlightShot, isHighlightPlay, isDefensePlay, getClipBounds, SHOT_TYPE_LABEL, shouldShowAssist, mergeAndOneClips } from './clip'
 import { loadIdentityResolver } from '@/lib/stats/teamIdentity'
+import { classifyClutchKind, type ClutchKind } from './clutchKind'
 // 러닝 스코어(홈/원정 누적 점수) 계산 — 저장된 points 컬럼이 아니라 리그 채점 룰로 재계산한다.
 // 이유: 클러치 판정은 게임 내 이벤트를 순서대로 훑으며 누적하는 구조라, 값 하나가 룰과
 // 어긋나면 그 뒤 모든 이벤트의 margin 이 함께 틀어진다. leagueStats.ts 등 다른 화면은 이미
@@ -15,6 +16,7 @@ import { loadIdentityResolver } from '@/lib/stats/teamIdentity'
 // 하이라이트 화면만 옛 값으로 클러치를 판정하는 불일치가 생긴다.
 import { scorePoints, fetchScoringRules, isPlusOneFor, type GamePlusOne } from '@/lib/stats/scoring'
 import { resolveTeamId } from '@/lib/league/teamScope'
+import { loadLeagueEvents, type LeagueEventRow } from '@/lib/stats/leagueEventsShared'
 import type {
   HighlightRound, HighlightRoundDetail, HighlightClip,
   HighlightPlayerOption, HighlightTeamOption,
@@ -32,31 +34,6 @@ import type {
 const CLUTCH_TIME_WINDOW_SECONDS = 120
 const CLUTCH_MARGIN_BEFORE_MAX = 6   // 슛 직전 (2포제션)
 const CLUTCH_MARGIN_AFTER_MAX = 3    // 슛 직후 (1포제션)
-
-// 클러치샷 종류 판정 (2026-07-18)
-//   · 슛한 팀 관점의 own/opp 스코어 (before/after) 로 판정
-//   · tie      · own_before < opp_before  AND own_after === opp_after
-//   · reversal · own_before <= opp_before AND own_after > opp_after (지고 있거나 동점 → 앞섬)
-//   · dagger   · own_before > opp_before  AND (own_after - opp_after) > (own_before - opp_before)
-//   · chase    · own_before < opp_before  AND own_after < opp_after (여전히 지지만 격차 축소)
-//   · winning  · reversal + 이 슛으로 스코어 확정(=이후 득점 없음) + 우리 팀 승리 — 별도 업그레이드
-type ClutchKind = 'tie' | 'chase' | 'reversal' | 'dagger'
-function classifyClutchKind(
-  hb: number, ab: number,
-  ha: number, aa: number,
-  isHomeShooter: boolean,
-): ClutchKind {
-  const ownB = isHomeShooter ? hb : ab
-  const oppB = isHomeShooter ? ab : hb
-  const ownA = isHomeShooter ? ha : aa
-  const oppA = isHomeShooter ? aa : ha
-  const diffB = ownB - oppB
-  const diffA = ownA - oppA
-  if (diffB < 0 && diffA === 0) return 'tie'
-  if (diffB <= 0 && diffA > 0)  return 'reversal'
-  if (diffB > 0  && diffA > diffB) return 'dagger'
-  return 'chase'  // 사실상 남은 케이스 = 여전히 지고 있으나 좁힘 (혹은 fallback)
-}
 
 // 게임별 "마지막 이벤트" timestamp — 이벤트 종류 무관 (득점/리바/파울/서브 등)
 //   클러치 시간 창의 기준점 · 득점 공백 구간을 정확히 커버하기 위해 별도 조회
@@ -487,10 +464,61 @@ export async function loadRoundDetail(supabase: SupabaseClient, leagueId: string
 
 // ── 선수별 하이라이트 ────────────────────────────────────────────
 // 한 선수의 전체 성공 슛 클립 (라운드 무관) + 분기/유형별 카운트
+/** 여러 선수를 한꺼번에 만들 때 나눠 쓰는 재료(시즌 리캡, 2026-12-22) — 경기 기록은 리그 전체를 한 번만 읽는다 */
+export type PlayerClipShared = {
+  events: LeagueEventRow[]
+  eventsByPlayer: Map<string, LeagueEventRow[]>
+  players: Map<string, { id: string; name: string; number: number | null; photo_url: string | null; plus_one: boolean | null }>
+  games: unknown[]
+  resolver: Awaited<ReturnType<typeof loadIdentityResolver>>
+  rules: Awaited<ReturnType<typeof fetchScoringRules>>
+  uniformOf: Awaited<ReturnType<typeof loadUniformColors>>
+  quarterVideos: Awaited<ReturnType<typeof fetchQuarterVideos>>
+  quarters: { id: string; year: number; quarter: number }[]
+  meta: ClutchMeta | null
+}
+type ClutchMeta = Record<string, { is_clutch: boolean; hb: number; ab: number; ha: number; aa: number }>
+
+const PLAYER_GAME_COLS = `
+        id, date, slot_num, sides_swapped_quarters, quarter_id, youtube_url, youtube_start_offset,
+        home_team_id, away_team_id, plus_one_player_id, plus_one_extra_ids, plus_one_quarters,
+        home_team:league_teams!league_games_home_team_id_fkey(id, name, color),
+        away_team:league_teams!league_games_away_team_id_fkey(id, name, color)
+      `
+
+export async function loadPlayerClipShared(supabase: SupabaseClient, leagueId: string): Promise<PlayerClipShared> {
+  const teamId = await resolveTeamId(leagueId)
+  const fail = (what: string, m: string) => new Error(`loadPlayerClipShared: leagueId=${leagueId} ${what} 조회 실패 — ${m}`)
+  const [events, games, resolver, rules, players, uniformOf, quarters] = await Promise.all([
+    loadLeagueEvents(leagueId),
+    supabase.from('league_games').select(PLAYER_GAME_COLS).eq('league_id', leagueId).not('youtube_url', 'is', null).not('date', 'is', null),
+    loadIdentityResolver(supabase, leagueId),
+    fetchScoringRules(supabase, leagueId),
+    supabase.from('league_players').select('id, name, number, photo_url, plus_one').eq('team_id', teamId),
+    loadUniformColors(supabase, leagueId),
+    supabase.from('league_quarters').select('id, year, quarter').eq('league_id', leagueId),
+  ])
+  if (games.error) throw fail('league_games', games.error.message)
+  if (players.error) throw fail('league_players', players.error.message)
+  const eventsByPlayer = new Map<string, LeagueEventRow[]>()
+  for (const e of events) {
+    if (!e.league_player_id) continue
+    const list = eventsByPlayer.get(e.league_player_id)
+    if (list) list.push(e); else eventsByPlayer.set(e.league_player_id, [e])
+  }
+  return {
+    events, eventsByPlayer, resolver, rules, uniformOf, games: games.data ?? [],
+    players: new Map((players.data ?? []).map(p => [p.id as string, p as never])),
+    quarterVideos: await fetchQuarterVideos(supabase, (games.data ?? []).map(g => g.id as string)),
+    quarters: (quarters.data ?? []) as PlayerClipShared['quarters'], meta: null,
+  }
+}
+
 export async function loadPlayerHighlights(
   supabase: SupabaseClient,
   leagueId: string,
   playerId: string,
+  shared?: PlayerClipShared,
 ): Promise<PlayerHighlightsData | null> {
   // 1. 선수 정보 (팀 소속 확인 — 명단은 팀 소유라 이 선수 행의 출생 league_id 가
   //    지금 보고 있는 leagueId 와 다를 수 있다. league_id 로 확인하면 대회에서 리그
@@ -498,7 +526,7 @@ export async function loadPlayerHighlights(
   // 선수는 팀에 매달려 있다(087) — league_id 로 찾으면 대회 묶음에서 0명이 나와
   //   plus_one 맵이 비고, 가산점이 에러 없이 조용히 빠진다.
   const teamId = await resolveTeamId(leagueId)
-  const { data: playerRow, error: pErr } = await supabase
+  const { data: playerRow, error: pErr } = shared ? { data: shared.players.get(playerId) ?? null, error: null } : await supabase
     .from('league_players')
     .select('id, name, number, photo_url, league_id')
     .eq('id', playerId)
@@ -517,15 +545,12 @@ export async function loadPlayerHighlights(
 
   // 2. 리그의 영상 있는 게임 목록 (id, date, quarter_id, home/away 팀) + identity resolver 병렬 로드
   //    + 채점 룰 · 리그 전체 plus_one 플래그 (러닝 스코어 재계산용)
-  const [{ data: gamesRaw, error: gErr }, resolver, scoringRules, { data: allLeaguePlayers, error: plErr }] = await Promise.all([
+  const [{ data: gamesRaw, error: gErr }, resolver, scoringRules, { data: allLeaguePlayers, error: plErr }] = shared ? [
+    { data: shared.games, error: null }, shared.resolver, shared.rules, { data: [...shared.players.values()], error: null },
+  ] as const : await Promise.all([
     supabase
       .from('league_games')
-      .select(`
-        id, date, slot_num, sides_swapped_quarters, quarter_id, youtube_url, youtube_start_offset,
-        home_team_id, away_team_id, plus_one_player_id, plus_one_extra_ids, plus_one_quarters,
-        home_team:league_teams!league_games_home_team_id_fkey(id, name, color),
-        away_team:league_teams!league_games_away_team_id_fkey(id, name, color)
-      `)
+      .select(PLAYER_GAME_COLS)
       .eq('league_id', leagueId)
       .not('youtube_url', 'is', null)
       .not('date', 'is', null),
@@ -534,7 +559,7 @@ export async function loadPlayerHighlights(
     supabase.from('league_players').select('id, plus_one').eq('team_id', await resolveTeamId(leagueId)),
   ])
   // 스코어보드 팀 색 = 그 달 유니폼 색(2026-11-10 운영진 — 팀 색은 정해 둔 상징색이라 실제 입은 색과 달랐다)
-  const uniformOf = await loadUniformColors(supabase, leagueId)
+  const uniformOf = shared?.uniformOf ?? await loadUniformColors(supabase, leagueId)
   // 쿼리 실패를 빈 결과로 넘기면 "영상 있는 경기 없음"과 구분이 안 돼 이 선수의 하이라이트가 조용히 텅 빈다.
   if (gErr) throw new Error(`loadPlayerHighlights: leagueId=${leagueId} playerId=${playerId} league_games 조회 실패 — ${gErr.message}`)
   // 쿼리 실패를 조용히 넘기면 plusOneSet 이 비어 모든 플러스원 선수가 일반 선수로 채점되고,
@@ -569,7 +594,7 @@ export async function loadPlayerHighlights(
   const gameIds = gameRows.map(g => g.id)
 
   // 쿼터별 영상 — 쿼터로 쪼갠 촬영본은 이벤트마다 재생할 영상이 다르다(gameVideo.ts).
-  const quarterVideos = await fetchQuarterVideos(supabase, gameIds)
+  const quarterVideos = shared?.quarterVideos ?? await fetchQuarterVideos(supabase, gameIds)
 
   // 3. 해당 선수의 성공 슛 이벤트 (video_timestamp 필수) — 페이지네이션 필수
   type EvtRow = {
@@ -584,7 +609,9 @@ export async function loadPlayerHighlights(
   }
   const events: EvtRow[] = []
   const PAGE = 1000
-  for (let pg = 0; ; pg++) {
+  const wanted = (e: LeagueEventRow) => e.video_timestamp != null && (e.result === 'made' || e.type === 'block' || e.type === 'steal')
+  if (shared) events.push(...((shared.eventsByPlayer.get(playerId) ?? []).filter(e => wanted(e) && gameMap[e.league_game_id]) as unknown as EvtRow[]))
+  else for (let pg = 0; ; pg++) {
     const { data: chunk, error: eErr } = await supabase
       .from('league_game_events')
       .select('id, league_game_id, team_id, related_player_id, type, result, points, video_timestamp, quarter, created_at')
@@ -610,7 +637,9 @@ export async function loadPlayerHighlights(
     quarter: number | null
   }
   const fullEvents: FullEvRow[] = []
-  if (gameIdsWithPlayer.length > 0) {
+  if (shared) {
+    if (!shared.meta) fullEvents.push(...(shared.events.filter(e => wanted(e) && gameMap[e.league_game_id]) as unknown as FullEvRow[]))
+  } else if (gameIdsWithPlayer.length > 0) {
     for (let pg = 0; ; pg++) {
       const { data: chunk, error: feErr } = await supabase
         .from('league_game_events')
@@ -629,12 +658,15 @@ export async function loadPlayerHighlights(
   }
   // 게임별 group + 시간순 sort → event_id → { is_clutch, scores }
   // 시간 창 기준은 "마지막 이벤트"(득점 무관) 로 별도 조회 (득점 공백 구간 정확도 확보)
-  const evMeta: Record<string, { is_clutch: boolean; hb: number; ab: number; ha: number; aa: number }> = {}
+  const evMeta: ClutchMeta = shared?.meta ?? {}
   const grouped: Record<string, FullEvRow[]> = {}
   for (const e of fullEvents) {
     ;(grouped[e.league_game_id] ||= []).push(e)
   }
-  const gameMaxTs = await fetchGameMaxTs(supabase, Object.keys(grouped))
+  const gameMaxTs = shared ? {} as Record<string, number> : await fetchGameMaxTs(supabase, Object.keys(grouped))
+  if (shared && !shared.meta) for (const e of shared.events) {
+    if (e.video_timestamp != null && e.video_timestamp > (gameMaxTs[e.league_game_id] ?? -1)) gameMaxTs[e.league_game_id] = e.video_timestamp
+  }
   for (const gid of Object.keys(grouped)) {
     const evs = grouped[gid]
     evs.sort((a, b) => (a.video_timestamp - b.video_timestamp) || a.id.localeCompare(b.id))
@@ -660,6 +692,7 @@ export async function loadPlayerHighlights(
       evMeta[e.id] = { is_clutch: isClutch, hb, ab, ha: home, aa: away }
     }
   }
+  if (shared) shared.meta = evMeta
 
   // 3-b. 어시스트 선수 정보 (related_player_id 매핑) — 야투에만 유의미
   const assistPlayerIds = Array.from(new Set(
@@ -669,7 +702,8 @@ export async function loadPlayerHighlights(
       .filter((x): x is string => !!x),
   ))
   const assistPlayerMap: Record<string, { id: string; name: string; number: number | null }> = {}
-  if (assistPlayerIds.length > 0) {
+  if (shared) for (const id of assistPlayerIds) { const p = shared.players.get(id); if (p) assistPlayerMap[id] = p }
+  if (!shared && assistPlayerIds.length > 0) {
     const { data: assistPlayers } = await supabase
       .from('league_players')
       .select('id, name, number')
@@ -680,7 +714,7 @@ export async function loadPlayerHighlights(
   }
 
   // 4. league_quarters (분기 옵션 라벨용)
-  const { data: quartersRaw } = await supabase
+  const { data: quartersRaw } = shared ? { data: shared.quarters } : await supabase
     .from('league_quarters')
     .select('id, year, quarter')
     .eq('league_id', leagueId)

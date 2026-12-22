@@ -31,6 +31,7 @@
 //     효율 축은 득점과 무관한 eFG%(야투 성공·3점 성공만) 하나다. PER 은 출전 시간이 추정값이라 쓰지 않는다.
 //   · 「상대 실책 유도」 — 스틸은 기록 화면에서 상대 실책과 짝(related_player_id)으로 입력돼 짝지은 스틸 수가
 //     곧 스틸 수(입력 누락분만 적다)다. 같은 숫자를 두 번 세게 되므로 수비 축은 스틸·블록 둘이다.
+import type { PlayerStat } from '@/types/league'
 import { PCT_MIN_ATTEMPTS, rankPercentile } from './percentileBars'
 import { rateIfQualified, meetsAttemptMin } from './eligibility'
 
@@ -57,6 +58,13 @@ export interface HexInput {
   /** 뛴 경기들에서 자기 팀 야투 성공 합 (본인 포함) */
   team_fgm: number | null
 }
+
+/** 시즌 스탯 한 줄 → 레이더 입력. 선수 카드와 시즌 리캡이 같이 쓴다 */
+export const toHexInput = (p: PlayerStat): HexInput => ({
+  pid: p.player_id, gp: p.gp, pts: p.pts, fgm: p.fgm, fga: p.fga, fg3m: p.fg3m, fg3a: p.fg3a, ftm: p.ftm, fta: p.fta,
+  md_m: p.md_m, md_a: p.md_a, oreb: p.oreb, dreb: p.dreb, reb: p.reb, ast: p.ast, stl: p.stl, blk: p.blk, tov: p.tov,
+  team_poss: p.team_poss_in_games ?? null, team_reb: p.team_reb_in_games ?? null, team_fgm: p.team_fgm_in_games ?? null,
+})
 
 export type HexAxisKey = 'offense' | 'defense' | 'rebounding' | 'shooting' | 'leading' | 'efficiency'
 

@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, ChevronRight, Pointer, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Images, Pointer, RotateCcw, X } from 'lucide-react'
 import { track } from '@vercel/analytics'
 import type { RecapData } from '@/lib/recap/types'
 import { buildSlides, THEME, type Slide } from './RecapSlides'
@@ -192,11 +192,11 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
           if (picking || leaving.current || !mine(e.target) || interactive(e.target) || slide?.noTap) return
           go(e.clientX < window.innerWidth * 0.25 ? -1 : 1)
         }}>
-        <div className="min-h-full w-full max-w-xl mx-auto px-5 py-3 flex flex-col justify-center">
+        <div className={`@container min-h-full w-full ${slide?.wide && !picking ? 'max-w-xl lg:max-w-4xl' : 'max-w-xl'} mx-auto px-5 py-3 short:py-1.5 flex flex-col justify-center`}>
           {picking ? (
             <Picker data={data} year={year} roster={roster} onPick={id => { if (id === data?.player.id) setPicking(false); else router.push(`${base}/recap?player=${id}`) }} />
           ) : slide ? (
-            <div key={slide.key} ref={slideRef} className={`${enter > 0 ? 'rc-from-r' : enter < 0 ? 'rc-from-l' : 'rc-in'} flex flex-col gap-4`} aria-live="polite">{slide.body({ first: () => { setEnter(0); setIdx(0) }, save: () => { setExporting(true); track('recap_click', { what: 'save_open' }) } })}</div>
+            <div key={slide.key} ref={slideRef} className={`${enter > 0 ? 'rc-from-r' : enter < 0 ? 'rc-from-l' : 'rc-in'} flex flex-col gap-4 short:gap-2.5`} aria-live="polite">{slide.body()}</div>
           ) : (
             <div className="text-center space-y-2">
               <p className="text-2xl font-black">올해 뛴 기록이 없어요</p>
@@ -208,16 +208,23 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
 
       {/* 아래 — 이전 · 다음 */}
       {!picking && slides.length > 0 && (
-        <div className="shrink-0 w-full max-w-xl mx-auto px-4 pt-2 pb-[calc(12px+env(safe-area-inset-bottom,0px))] flex gap-2">
+        <div className="shrink-0 w-full max-w-xl mx-auto px-4 pt-2 pb-[calc(12px+env(safe-area-inset-bottom,0px))] short:pb-[calc(8px+env(safe-area-inset-bottom,0px))] flex gap-2">
           <button type="button" onClick={() => go(-1)} disabled={idx === 0} aria-label="이전 장"
             className="mm-press inline-flex items-center justify-center w-12 min-h-12 cursor-pointer disabled:opacity-30"
             style={{ border: `1px solid ${theme.line}`, borderRadius: 'var(--mm-radius-ctl)' }}>
             <ChevronLeft size={20} aria-hidden />
           </button>
-          <button type="button" onClick={() => (idx === last ? close() : go(1))}
+          {idx === last && (
+            <button type="button" onClick={() => { setEnter(0); setIdx(0) }} aria-label="처음부터 다시"
+              className="mm-press inline-flex items-center justify-center w-12 min-h-12 cursor-pointer"
+              style={{ border: `1px solid ${theme.line}`, borderRadius: 'var(--mm-radius-ctl)' }}>
+              <RotateCcw size={18} aria-hidden />
+            </button>
+          )}
+          <button type="button" onClick={() => { if (idx !== last) go(1); else { setExporting(true); track('recap_click', { what: 'save_open' }) } }}
             className="mm-press flex-1 inline-flex items-center justify-center gap-1 min-h-12 text-base font-black cursor-pointer whitespace-nowrap"
             style={{ background: theme.btn, color: theme.btnFg, borderRadius: 'var(--mm-radius-ctl)' }}>
-            {idx === last ? '홈으로' : slide?.cta ?? '다음'}{idx !== last && <ChevronRight size={18} aria-hidden />}
+            {idx === last ? <><Images size={18} aria-hidden />그림으로 저장</> : <>{slide?.cta ?? '다음'}<ChevronRight size={18} aria-hidden /></>}
           </button>
         </div>
       )}

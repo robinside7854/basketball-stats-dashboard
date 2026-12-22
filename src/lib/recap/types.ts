@@ -1,5 +1,6 @@
 // 시즌 리캡 화면에 넘기는 모양 (2026-12-21 운영진)
 import type { HighlightClip } from '@/lib/highlights/types'
+import type { PlayStyle } from '@/lib/stats/playStyle'
 
 export type RecapMonth = { month: number; played: number; open: number }
 export type RecapRecord = { w: number; l: number; d: number; rate: number | null }
@@ -36,7 +37,18 @@ export type RecapDouble = {
   /** 올해 리그: 더블더블 수 · 선수들이 코트에 나온 날을 모두 더한 수 · 해낸 사람 · 전체 회원 */
   leagueDd: number; leagueDays: number; doers: number; players: number
 }
-export type RecapQuarter = { label: string; gp: number; pts: number; reb: number; ast: number }
+/** 분기 하루 평균. score = 득점+리바운드+어시스트+(스틸+블록)×3 · rank = 그 점수의 그 분기 순위(출전 자격자끼리, 없으면 null) · tops = 그 분기 5위 안에 든 부문 */
+export type RecapQuarter = { label: string; gp: number; pts: number; reb: number; ast: number; stl: number; blk: number; score: number; rank: number | null; tops: { label: string; rank: number }[] }
+export type RecapClutchKind = 'winning' | 'reversal' | 'tie' | 'dagger' | 'chase'
+/** 클러치샷 = 하이라이트 「클러치」와 같은 판정(마지막 2분 · 슛 전 6점 차 이내 · 슛 뒤 3점 차 이내) */
+export type RecapClutch = {
+  n: number; rank: number; players: number
+  /** 클러치샷을 넣은 경기의 결과 */
+  record: RecapRecord
+  kinds: { kind: RecapClutchKind; n: number }[]
+  top: { id: string; date: string; vs: string; shot: string; kind: RecapClutchKind; before: [number, number]; after: [number, number]; assist: string | null }[]
+}
+export type RecapNba = { name: string; team: string; color: string; legend: boolean; role: string; why: string; photo: string | null }
 export type RecapZone = { m: number; a: number; fg_pct: number }
 export type RecapClip = HighlightClip & { recap_tags: string[] }
 
@@ -83,6 +95,10 @@ export type RecapData = {
   rival: RecapRival | null
   quarters: RecapQuarter[]
   bestQuarter: string | null
+  /** 득점 방식 · 수비 · 리바운드 — 선수 카드 「플레이스타일」과 같은 계산(올해 전체) */
+  style: PlayStyle | null
+  nba: RecapNba[]
+  clutch: RecapClutch
   clips: RecapClip[]
   clipTotal: number
   awards: { label: string; title: string }[]

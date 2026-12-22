@@ -46,7 +46,7 @@ function Fit({ top, children }: { top: number; children: ReactNode }) {
   }, [BODY_H])
   return (
     <div className="absolute" style={{ left: SIDE, top, width: BODY_W, height: BODY_H }}>
-      <div ref={ref} className="absolute left-0 flex flex-col gap-4" style={{ width: BODY_W, transformOrigin: '0 0' }}>{children}</div>
+      <div ref={ref} className="@container absolute left-0 flex flex-col gap-4" style={{ width: BODY_W, transformOrigin: '0 0' }}>{children}</div>
     </div>
   )
 }
@@ -64,7 +64,7 @@ function Frame({ slide, brand, year, nodeRef }: { slide: Slide; brand: Brand; ye
           <span className="block text-xs font-bold whitespace-nowrap" style={{ color: t.sub }}>{year} 리캡</span>
         </span>
       </div>}
-      <Fit top={slide.still ? 44 : TOP}>{slide.still ? slide.still() : slide.body({ first: () => {}, save: () => {} })}</Fit>
+      <Fit top={slide.still ? 44 : TOP}>{slide.still ? slide.still() : slide.body()}</Fit>
     </div>
   )
 }
