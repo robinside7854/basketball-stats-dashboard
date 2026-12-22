@@ -509,8 +509,8 @@ function BestDay({ d }: { d: RecapData }) {
         {d.bests.map(b => (
           <div key={b.key} className="px-2.5 sm:px-3 py-3" style={card}>
             <p className="text-sm font-bold">{b.label}</p>
-            <p className="flex items-center justify-between gap-1">
-              <span className="font-black tabular-nums whitespace-nowrap text-[30px] sm:text-4xl leading-tight tracking-tight" style={{ color: 'var(--rc-accent)' }}>{b.value}<span className="text-base">{b.unit}</span></span>
+            <p className="flex items-center justify-between gap-0.5 sm:gap-1">
+              <span className={`font-black tabular-nums whitespace-nowrap ${b.rank === 10 ? 'text-[26px]' : 'text-[30px]'} sm:text-4xl leading-[38px] sm:leading-tight tracking-tight`} style={{ color: 'var(--rc-accent)' }}>{b.value}<span className="text-base">{b.unit}</span></span>
               {b.rank <= 10 && <RankChip rank={b.rank} text={b.rank === 1 ? '리그 최고' : `리그 ${b.rank}번째`} />}
             </p>
             <p className="text-xs whitespace-nowrap tabular-nums" style={sub}>{day(b.date)}</p>
