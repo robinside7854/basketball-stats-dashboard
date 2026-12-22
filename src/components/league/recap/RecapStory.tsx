@@ -34,7 +34,8 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
   const leaving = useRef(false)
   const [enter, setEnter] = useState<0 | 1 | -1>(0)
 
-  const slides: Slide[] = data ? buildSlides(data, { club, logo }) : []
+  const every: Slide[] = data ? buildSlides(data, { club, logo }) : []
+  const slides = every.filter(s => !s.exportOnly)
   const last = slides.length - 1
   const slide = slides[Math.min(idx, Math.max(0, last))]
   const theme = THEME[picking || !slide ? 'navy' : slide.theme]
@@ -149,8 +150,10 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
 @keyframes rcSwipe{0%,100%{transform:translateX(12px)}55%{transform:translateX(-12px)}}
 .rc-hand{animation:rcSwipe 1.6s ease-in-out infinite}
 @keyframes rcPop{0%{transform:scale(0)}70%{transform:scale(1.12)}100%{transform:none}}.rc-pop{animation:rcPop .26s ease-out both}
+@keyframes rcNudge{0%,100%{transform:none}30%{transform:rotateY(-16deg)}65%{transform:rotateY(7deg)}}.rc-nudge{animation:rcNudge 1.1s ease-in-out 1s 2 both}
+.rc-flip{transition:transform .7s cubic-bezier(.3,.1,.2,1)}
 @keyframes rcGrow{from{width:0}}.rc-grow{animation:rcGrow .95s cubic-bezier(.2,.7,.2,1) .3s both}
-@media (prefers-reduced-motion:reduce){.rc-pop,.rc-grow,.rc-from-r,.rc-from-l,.rc-hand,.rc-in>*,.rc-zoom,.rc-slam{animation:none}}`}</style>
+@media (prefers-reduced-motion:reduce){.rc-flip{transition:none}.rc-nudge,.rc-pop,.rc-grow,.rc-from-r,.rc-from-l,.rc-hand,.rc-in>*,.rc-zoom,.rc-slam{animation:none}}`}</style>
 
       {/* 위 — 진행 막대 · 닫기 */}
       <div className="relative z-30 shrink-0 w-full max-w-xl mx-auto px-4 pt-[calc(8px+env(safe-area-inset-top,0px))]">
@@ -208,7 +211,7 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
         onDragStart={e => e.preventDefault()}
         onPointerDown={e => {
           swiped.current = false
-          start.current = picking || leaving.current || !e.isPrimary || e.button !== 0 || !mine(e.target) ? null : { x: e.clientX, y: e.clientY, t: e.timeStamp, drag: false }
+          start.current = picking || leaving.current || !e.isPrimary || e.button !== 0 || !mine(e.target) || !!(e.target as HTMLElement).closest('[data-own-swipe]') ? null : { x: e.clientX, y: e.clientY, t: e.timeStamp, drag: false }
         }}
         onPointerMove={e => {
           const s = start.current; if (!s || !e.isPrimary) return
@@ -285,7 +288,7 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
         </div>
       )}
       {asking && <SoundAsk onPick={choose} />}
-      {exporting && <RecapExport slides={slides} brand={{ club, logo }} year={year} onClose={() => setExporting(false)} />}
+      {exporting && <RecapExport slides={every} brand={{ club, logo }} year={year} onClose={() => setExporting(false)} />}
     </div>,
     document.body,
   )

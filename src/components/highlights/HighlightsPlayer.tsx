@@ -76,6 +76,8 @@ interface Props {
   shortform?: ShortformMarks | null
   /** 영상이 돌기 시작하고 멈출 때 — 리캡이 배경음악을 멈추는 데 쓴다 */
   onPlayingChange?: (playing: boolean) => void
+  /** 점수판 아랫줄 · 조작 줄을 늘 한 줄로 — 클립을 바꿔도 높이가 그대로(시즌 리캡) */
+  oneLine?: boolean
 }
 
 export type HighlightsPlayerHandle = {
@@ -111,7 +113,7 @@ const YT_API_SRC = 'https://www.youtube.com/iframe_api'
 /** iframe_api 스크립트를 한 번만 붙인다 — 포스터에 손이 닿을 때 미리 부르고, 재생기를 만들 때 다시 불러도 안전 */
 const preloadYouTubeApi = preloadYouTubeIframeApi
 
-export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, captionOverride, hideScoreboard, ref, onImmersiveChange, immersiveOnly = false, autoAdvance = false, autoStart = false, shortform = null, onPlayingChange }: Props) {
+export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, captionOverride, hideScoreboard, ref, onImmersiveChange, immersiveOnly = false, autoAdvance = false, autoStart = false, shortform = null, onPlayingChange, oneLine = false }: Props) {
   // 재생기가 있는 화면에서만 유튜브 서버에 미리 연결해 둔다(첫 ▶ 가 덜 기다리게) — 같은 주소는 React 가 한 번만 넣는다
   preconnect('https://www.youtube.com')
   preconnect('https://i.ytimg.com')
@@ -724,11 +726,12 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
       })()}
       points={clip.points}
       label={SHOT_TYPE_LABEL[clip.shot_type] ?? null}
-      scorer={`${clip.player_number != null ? `#${clip.player_number} ` : ''}${clip.player_name}`}
+      scorer={`${!oneLine && clip.player_number != null ? `#${clip.player_number} ` : ''}${clip.player_name}`}
       assist={clip.assist_player_name ?? null}
       clutch={!!clip.is_clutch}
       day={clip.game_day ?? clip.game_date ?? null}
       slot={clip.game_slot ?? null}
+      oneLine={oneLine}
     />
   )
 
@@ -887,7 +890,7 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
 
       {/* 컨트롤 바 */}
       <div
-        className="p-2 lg:p-3 flex items-center gap-2 flex-wrap"
+        className={oneLine ? 'p-2 flex items-center gap-1' : 'p-2 lg:p-3 flex items-center gap-2 flex-wrap'}
         style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: '4px' }}
       >
         <button
@@ -944,11 +947,11 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
         </button>
 
         {/* 진행 표시 */}
-        <div className="flex-1 min-w-[120px] flex items-center gap-2 px-2 flex-wrap">
+        <div className={oneLine ? 'ml-auto pr-0.5 whitespace-nowrap' : 'flex-1 min-w-[120px] flex items-center gap-2 px-2 flex-wrap'}>
           <span className="text-xs font-mono" style={{ color: 'var(--mm-ink)' }}>
             {currentIdx + 1} / {clips.length}
           </span>
-          <span className="text-xs truncate" style={{ color: 'var(--mm-muted)' }}>
+          {!oneLine && <span className="text-xs truncate" style={{ color: 'var(--mm-muted)' }}>
             {captionOverride ? (
               <>
                 <span style={{ color: 'var(--mm-ink)', fontWeight: 700 }}>{captionOverride.primary}</span>
@@ -976,7 +979,7 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
             )}
             <span className="mx-1.5" aria-hidden>·</span>
             {formatTimestamp(clip.video_timestamp)}
-          </span>
+          </span>}
         </div>
 
         {/* 자동재생 토글 제거 (2026-07-15 사용자 요구) — 다음 클립은 SkipForward 로만 이동 */}

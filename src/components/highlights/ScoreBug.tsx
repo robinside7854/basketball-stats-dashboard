@@ -22,6 +22,8 @@ export interface ScoreBugProps {
   clutch?: boolean
   day?: string | null
   slot?: number | null
+  /** 아랫줄을 늘 한 줄로 — 클립마다 높이가 바뀌지 않게(시즌 리캡). 클러치는 그림만, 날짜는 월.일만 */
+  oneLine?: boolean
 }
 
 const INK = '#0b1220'
@@ -60,7 +62,7 @@ function Score({ side, dark, points }: { side: ScoreBugSide; dark: boolean; poin
 }
 
 export default function ScoreBug(p: ScoreBugProps) {
-  const day = fmtDay(p.day)
+  const full = fmtDay(p.day), day = p.oneLine ? full?.slice(3) : full, slot = p.oneLine ? null : p.slot
   return (
     <div className="w-full sm:w-fit sm:max-w-full sm:mx-auto rounded-md overflow-hidden" style={{ background: FRAME, color: '#fff', boxShadow: '0 0 0 1px rgba(255,255,255,0.22), 0 6px 18px rgba(0,0,0,0.35)' }}
       role="img"
@@ -75,10 +77,10 @@ export default function ScoreBug(p: ScoreBugProps) {
       </div>
       {(p.label || p.scorer || p.assist || p.clutch || day || p.slot) && (
         // 아랫줄 = 밝은 띠(윗줄과 색으로 나뉜다 — 노란 구분선은 노랑 팀 칸과 섞여 뺐다)
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 text-xs sm:text-sm font-bold break-keep" style={{ background: '#eef1f6', color: INK }}>
+        <div className={p.oneLine ? 'flex items-center gap-1.5 px-2 h-8 text-xs font-bold whitespace-nowrap' : 'flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 text-xs sm:text-sm font-bold break-keep'} style={{ background: '#eef1f6', color: INK }}>
           {p.clutch && (
             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-xs" style={{ background: 'var(--mm-live-bg)', color: '#fff' }}>
-              <HeartCrack size={12} aria-hidden />클러치
+              <HeartCrack size={12} aria-hidden />{p.oneLine ? <span className="sr-only">클러치</span> : '클러치'}
             </span>
           )}
           {p.label && <span className="px-1.5 py-0.5 rounded-sm text-xs" style={{ background: INK, color: 'var(--mm-yellow)' }}>{p.label}</span>}
@@ -91,9 +93,9 @@ export default function ScoreBug(p: ScoreBugProps) {
             </span>
           )}
           {/* 날짜 · 경기 번호 = 아랫줄 오른쪽 끝(2026-11-11 운영진) */}
-          {(day || p.slot) && (
+          {(day || slot) && (
             <span className="ml-auto tabular-nums text-xs font-bold whitespace-nowrap" style={{ color: '#5b6577' }}>
-              {day}{day && p.slot ? ' · ' : ''}{p.slot ? `${p.slot}경기` : ''}
+              {day}{day && slot ? ' · ' : ''}{slot ? `${slot}경기` : ''}
             </span>
           )}
         </div>

@@ -1,7 +1,8 @@
 'use client'
 // 리캡 장면들 (2026-12-21 운영진) — 순서와 문구. 숫자는 받은 그대로 그리기만 한다.
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { Coffee, Crown, Flame, HeartHandshake, Lock, Medal, Swords, Trophy } from 'lucide-react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Coffee, Crown, Flame, HeartHandshake, Lock, Medal, RotateCcw, Swords, Trophy } from 'lucide-react'
+import { track } from '@vercel/analytics'
 import Avatar from '@/components/league/ui/Avatar'
 import CountUpBase from '@/components/league/ui/CountUp'
 import Confetti from '@/components/league/Confetti'
@@ -26,7 +27,7 @@ export const THEME: Record<ThemeKey, Theme> = {
 }
 
 export type Brand = { club: string; logo: string | null }
-export type Slide = { key: string; theme: ThemeKey; cta?: string; noTap?: boolean; /** PC 에서 두 칸으로 넓게 */ wide?: boolean; /** 스토리 그림 목록에 보일 이름 — 없으면 그림으로 만들지 않는다(영상 장) */ name?: string; /** 그림으로 만들 때 따로 그리는 모양(단추 없음) */ still?: () => ReactNode; body: () => ReactNode }
+export type Slide = { key: string; theme: ThemeKey; cta?: string; noTap?: boolean; /** PC 에서 두 칸으로 넓게 */ wide?: boolean; /** 스토리 그림 목록에 보일 이름 — 없으면 그림으로 만들지 않는다(영상 장) */ name?: string; /** 화면에는 없고 그림으로 저장할 때만 나오는 장(기념 카드 뒷면) */ exportOnly?: boolean; /** 그림으로 만들 때 따로 그리는 모양(단추 없음) */ still?: () => ReactNode; body: () => ReactNode }
 
 /** 그림으로 만드는 중인가 — 숫자 올라가기 · 폭죽을 끈다 */
 export const StillCtx = createContext(false)
@@ -44,7 +45,6 @@ const Num = ({ children }: { children: ReactNode }) => <span className="whitespa
 const Hi = ({ children }: { children: ReactNode }) => (
   <span className="whitespace-nowrap tabular-nums" style={{ background: 'var(--rc-hi-bg)', color: 'var(--rc-hi-fg)', borderRadius: 8, padding: '0 .18em', margin: '0 -.04em', boxDecorationBreak: 'clone' }}>{children}</span>
 )
-const josa = (w: string) => (/(드|트|버)$/.test(w) ? '가' : '이')
 
 /** 순위 말하기 (2026-12-21 운영진) — 1위는 칭찬 · 5위까지는 몇 위 · 10위까지는 「10위 안」 · 그 아래는 순위를 말하지 않는다 */
 const rankText = (rank: number): string | null => (rank <= 5 ? `${rank}위` : rank <= 10 ? '10위 안' : null)
@@ -101,7 +101,8 @@ export function buildSlides(d: RecapData, brand: Brand): Slide[] {
     { key: 'clutch', name: '클러치', theme: 'navy', body: () => <Clutch d={d} /> },
     d.clips.length > 0 && { key: 'clips', theme: 'paper', wide: true, body: () => <Clips d={d} /> },
     d.qualified && (d.homework.length > 0 || !!d.winLoss) && { key: 'homework', name: '숙제', theme: 'paper', body: () => <Homework d={d} /> },
-    { key: 'finale', name: '기념 카드', theme: 'wood', noTap: true, wide: true, still: () => <FinaleCard d={d} brand={brand} />, body: () => <FinaleCard d={d} brand={brand} /> },
+    { key: 'finale', name: '기념 카드', theme: 'wood', noTap: true, still: () => <><CardFront d={d} brand={brand} /><Goodbye /></>, body: () => <Finale d={d} brand={brand} /> },
+    d.rings.length + d.awards.length > 0 && { key: 'trophies', name: '올해 트로피', theme: 'wood', exportOnly: true, still: () => <CardBack d={d} brand={brand} />, body: () => null },
   ]
   return out.filter((s): s is Slide => !!s)
 }
@@ -380,30 +381,44 @@ function Strengths({ d }: { d: RecapData }) {
 }
 
 /** 이긴 경기의 나 · 진 경기의 나 (2026-12-21 운영진 — 진 경기도 보여 준다) */
+/** 이긴 경기의 나 | 진 경기의 나 — 가운데 이름을 두고 양쪽으로 뻗는 막대(2026-12-22 운영진 「너무 텍스트 중심」).
+ *  부문마다 단위가 달라 막대 길이는 그 부문의 큰 쪽을 꽉 찬 것으로 잰다 */
 function WinLoss({ d }: { d: RecapData }) {
+  const still = useContext(StillCtx)
   const w = d.winLoss; if (!w) return null
-  const find = (k: string | null) => w.rows.find(x => x.key === k)
-  const a = find(w.winKey), b = find(w.lossKey)
+  const grid = { gridTemplateColumns: 'minmax(0, 1fr) 4rem minmax(0, 1fr)' }
+  const bar = (v: number, max: number, unit: string, bg: string, i: number, left: boolean) => (
+    <span className={`flex items-center gap-1.5 ${left ? 'flex-row-reverse' : ''}`}>
+      <span className="flex-1 min-w-0 h-3.5 tiny:h-3 flex" style={{ justifyContent: left ? 'flex-end' : 'flex-start' }}>
+        <span className={`block h-full rounded-full ${still ? '' : 'rc-grow'}`} style={{ width: `${max > 0 ? (v / max) * 100 : 0}%`, background: bg, animationDelay: `${300 + i * 80}ms` }} />
+      </span>
+      <b className={`w-9 shrink-0 text-sm font-black whitespace-nowrap tabular-nums ${left ? 'text-left' : 'text-right'}`}>{v}{unit === '%' ? '%' : ''}</b>
+    </span>
+  )
   return (
     <div className="p-4 short:p-3" style={card}>
-      {a && <p className="text-base font-black">이긴 경기에선 {a.label}{josa(a.label)} <Num>{a.key === 'fg' ? '올라갔고' : '늘었고'}</Num>{b ? ',' : '요'}</p>}
-      {b && <p className="text-base font-black">{'진 경기에선 '}{b.label}{josa(b.label)} <Num>{b.key === 'tov' ? '늘었어요' : b.key === 'fg' ? '떨어졌어요' : '줄었어요'}</Num></p>}
-      <table className="mt-2 w-full text-sm tabular-nums">
-        <thead><tr className="text-xs" style={sub}>
-          <th className="text-left font-bold">경기당</th>
-          <th className="text-right font-bold whitespace-nowrap">이긴 {w.wins}경기</th>
-          <th className="text-right font-bold whitespace-nowrap">진 {w.losses}경기</th>
-        </tr></thead>
-        <tbody>
-          {w.rows.map(x => (
-            <tr key={x.key}>
-              <td className="py-0.5 tiny:py-0 font-bold whitespace-nowrap">{x.label}</td>
-              <td className="py-0.5 tiny:py-0 text-right font-black whitespace-nowrap">{x.key === w.winKey ? <Hi>{x.win}{x.unit}</Hi> : <>{x.win}{x.unit}</>}</td>
-              <td className="py-0.5 tiny:py-0 text-right font-black whitespace-nowrap" style={x.key === w.lossKey ? { color: 'var(--mm-negative-fg)' } : undefined}>{x.loss}{x.unit}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="grid items-center gap-2 text-center" style={grid}>
+        <p className="py-1 text-sm font-black whitespace-nowrap" style={{ background: NAVY, color: '#fff', borderRadius: 8 }}>이긴 {w.wins}경기</p>
+        <span className="text-xs font-bold whitespace-nowrap" style={sub}>경기당</span>
+        <p className="py-1 text-sm font-black whitespace-nowrap" style={{ background: '#fff', borderRadius: 8 }}>진 {w.losses}경기</p>
+      </div>
+      <div className="mt-2 space-y-1.5 tiny:space-y-0.5">
+        {w.rows.map((x, i) => {
+          const max = Math.max(x.win, x.loss)
+          return (
+            <div key={x.key} className="grid items-center gap-2" style={grid} role="img" aria-label={`${x.label} 이긴 경기 ${x.win}${x.unit}, 진 경기 ${x.loss}${x.unit}`}>
+              {bar(x.win, max, x.unit, x.key === w.winKey ? 'var(--mm-yellow)' : NAVY, i, true)}
+              <span className="text-xs font-bold text-center whitespace-nowrap">{x.label}</span>
+              {bar(x.loss, max, x.unit, x.key === w.lossKey ? 'var(--mm-negative-fg)' : 'color-mix(in srgb, var(--mm-ink) 30%, #fff)', i, false)}
+            </div>
+          )
+        })}
+      </div>
+      {(w.winKey || w.lossKey) && (
+        <p className="mt-2 flex justify-center gap-4 text-xs font-bold whitespace-nowrap">
+          {([[w.winKey, 'var(--mm-yellow)', '승리의 열쇠'], [w.lossKey, 'var(--mm-negative-fg)', '질 때 아쉬운 점']] as const).map(([k, c, l]) => k && <span key={l} className="inline-flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-full" style={{ background: c }} />{l}</span>)}
+        </p>
+      )}
     </div>
   )
 }
@@ -653,7 +668,7 @@ function Buddy({ d }: { d: RecapData }) {
             <p className="text-sm whitespace-nowrap tabular-nums" style={sub}>같은 팀으로 {b.games}경기 {b.w}승{b.rate != null && ` · 승률 ${b.rate}%`}</p>
             {m?.id === b.id && <CoffeeLine />}
           </div>
-          <NextLine d={d} id={b.id} same="내년에도 이 호흡 그대로 가요!" foe="내년 1분기엔 적으로 만나요!" />
+          <NextLine d={d} id={b.id} same="내년에도 이 호흡 그대로 가요!" foe="내년 1분기엔 상대로 만나요!" />
         </>
       )}
       {m && m.id !== b?.id && (
@@ -666,7 +681,7 @@ function Buddy({ d }: { d: RecapData }) {
             </div>
           </div>
           <CoffeeLine />
-          <NextMini d={d} id={m.id} same="내년에도 이 패스를 받아요" foe="이젠 막을 패스예요" />
+          <NextMini d={d} id={m.id} same="내년에도 이 패스를 받아요" foe="이젠 상대로 만나요" />
         </div>
       )}
       {c && (
@@ -678,7 +693,7 @@ function Buddy({ d }: { d: RecapData }) {
             <p className="text-lg font-black"><Num>{c.name}</Num> <span className="text-sm font-bold"><Num>승률 {c.rate}%</Num> · <Num>{rec(c)}</Num></span></p>
           </div>
          </div>
-         <NextMini d={d} id={c.id} same="내년에도 승리 예감" foe="이젠 꺾어야 해요" />
+         <NextMini d={d} id={c.id} same="내년에도 승리 예감" foe="이젠 상대로 만나요" />
         </div>
       )}
     </div>
@@ -952,47 +967,42 @@ const TAG_STYLE: Record<string, { background: string; color: string }> = {
   '클러치': { background: '#B3261E', color: '#fff' }, '베스트샷': { background: 'var(--mm-yellow)', color: NAVY }, '숏폼': { background: NAVY, color: '#fff' },
 }
 /** 폰은 한 줄 다섯 칸 = 장면 넷 + 「+N 더 보기」 칸. 다섯 개뿐인 줄 알았다는 신고(2026-12-22 운영진) — 남은 수를 늘 보인다. 다섯 개 이하면 다 보인다 */
-const CLIP_ROW = 5
 function Clips({ d }: { d: RecapData }) {
   const [i, setI] = useState(0)
-  const [page, setPage] = useState(0)
-  const c = d.clips[i], size = d.clips.length > CLIP_ROW ? CLIP_ROW - 1 : CLIP_ROW, pages = Math.ceil(d.clips.length / size)
-  const left = d.clips.length - (page + 1) * size, peek = d.clips[left > 0 ? (page + 1) * size : 0]
-  const clutch = d.clips.filter(x => x.is_clutch).length
+  const strip = useRef<HTMLDivElement>(null)
+  const c = d.clips[i], clutch = d.clips.filter(x => x.is_clutch).length
   // 영상이 도는 동안 배경음악을 멈추고, 장을 넘기면 다시 튼다
   useEffect(() => () => recapMusic.clip(false), [])
-  const pick = (n: number) => { setI(n); setPage(Math.floor(n / size)) }
-  const thumb = (x: RecapData['clips'][number], n: number) => (
-    <button key={x.event_id} type="button" onClick={() => pick(n)} aria-pressed={n === i}
-      aria-label={`${n + 1}번째 장면 ${x.game_day ? day(x.game_day) : ''} ${SHOT_TYPE_LABEL[x.shot_type] ?? ''}`}
-      className={`relative aspect-video min-h-11 w-full overflow-hidden cursor-pointer ${Math.floor(n / size) === page ? '' : 'hidden @[44rem]:block'}`}
-      style={{ borderRadius: 6, background: NAVY, outline: n === i ? `3px solid ${NAVY}` : 'none', outlineOffset: 1 }}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- YouTube 썸네일(외부 호스트) */}
-      <img src={`https://i.ytimg.com/vi/${x.video_id}/default.jpg`} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover opacity-80" />
-      {x.is_clutch && <span className="absolute left-0.5 top-0.5 inline-flex p-0.5" style={{ ...TAG_STYLE['클러치'], borderRadius: 4 }}><Flame size={12} aria-hidden /></span>}
-    </button>
-  )
+  // 지금 장면을 필름 가운데로 — 양옆 장면이 걸쳐 보인다
+  useEffect(() => {
+    const el = strip.current, t = el?.children[i] as HTMLElement | undefined
+    if (el && t) el.scrollTo({ left: t.offsetLeft - (el.clientWidth - t.offsetWidth) / 2, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }, [i])
   return (
     <>
       <Head eyebrow={<span className="short:hidden">올해 내 하이라이트 {d.clipTotal}개 중</span>} title={<>올해의 장면 <Hi>{d.clips.length}개</Hi></>}
         note={<span className="tiny:hidden">{clutch > 0 && <>클러치 <Num>{clutch}개</Num> · </>}<Num>영상을 누르면 재생</Num></span>} />
-      <div className="w-full max-w-[440px] tiny:max-w-[316px] mx-auto @[44rem]:max-w-none grid gap-2 @[44rem]:grid-cols-[minmax(0,440px)_minmax(0,1fr)] @[44rem]:gap-6 items-start">
-        <div data-no-tap className="min-w-0"><HighlightsPlayer clips={d.clips} currentIdx={i} onIndexChange={pick} autoAdvance onPlayingChange={recapMusic.clip} /></div>
+      <div className="w-full max-w-[440px] tiny:max-w-[330px] mx-auto @[44rem]:max-w-none grid gap-2 @[44rem]:grid-cols-[minmax(0,440px)_minmax(0,1fr)] @[44rem]:gap-6 items-start">
+        <div data-no-tap className="min-w-0"><HighlightsPlayer clips={d.clips} currentIdx={i} onIndexChange={setI} autoAdvance oneLine onPlayingChange={recapMusic.clip} /></div>
         <div className="min-w-0 space-y-2">
-          <p className="flex short:hidden @[44rem]:flex flex-wrap items-center gap-1.5 text-sm font-bold" aria-live="polite">
-            <Num>{c.game_day ? day(c.game_day) : ''}</Num><span>{SHOT_TYPE_LABEL[c.shot_type] ?? c.shot_type}</span>
+          {/* 늘 한 줄 — 이름표 수에 따라 높이가 바뀌지 않게(2026-12-22 운영진) */}
+          <p className="flex short:hidden @[44rem]:flex h-6 items-center gap-1.5 text-sm font-bold whitespace-nowrap" aria-live="polite">
+            <Num>{c.game_day ? day(c.game_day) : ''}</Num>
             {c.recap_tags.map(t => <span key={t} className="px-1.5 py-0.5 text-xs font-black whitespace-nowrap" style={{ ...TAG_STYLE[t], borderRadius: 6 }}>{t}</span>)}
           </p>
-          <div data-no-tap className="grid grid-cols-5 @[44rem]:grid-cols-3 gap-1.5">{d.clips.map(thumb)}
-            {pages > 1 && (
-              <button type="button" onClick={() => setPage(left > 0 ? page + 1 : 0)} aria-label={left > 0 ? `남은 장면 ${left}개 더 보기` : '첫 장면들로'}
-                className="mm-press relative @[44rem]:hidden aspect-video min-h-11 w-full overflow-hidden cursor-pointer flex flex-col items-center justify-center text-[#fff] leading-tight" style={{ borderRadius: 6, background: NAVY, gridColumn: 5 }}>
+          {/* 폰 = 옆으로 미는 필름(끝 장면이 반쯤 걸쳐 더 있다는 게 보인다) · PC = 모두 펼침 */}
+          <div ref={strip} data-no-tap data-own-swipe className="relative -mx-5 px-5 py-1 flex gap-1.5 overflow-x-auto overscroll-x-contain @[44rem]:mx-0 @[44rem]:px-1 @[44rem]:grid @[44rem]:grid-cols-3 @[44rem]:overflow-visible" style={{ scrollbarWidth: 'none' }}>
+            {d.clips.map((x, n) => (
+              <button key={x.event_id} type="button" onClick={() => setI(n)} aria-pressed={n === i}
+                aria-label={`${n + 1}번째 장면 ${x.game_day ? day(x.game_day) : ''} ${SHOT_TYPE_LABEL[x.shot_type] ?? ''}`}
+                className="relative shrink-0 w-[92px] tiny:w-[84px] @[44rem]:w-full aspect-video overflow-hidden cursor-pointer"
+                style={{ borderRadius: 6, background: NAVY, outline: n === i ? `3px solid ${NAVY}` : 'none', outlineOffset: 1 }}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- YouTube 썸네일(외부 호스트) */}
-                <img src={`https://i.ytimg.com/vi/${peek.video_id}/default.jpg`} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover opacity-25" />
-                {left > 0 && <span className="relative text-base font-black tabular-nums">+{left}</span>}
-                <span className="relative text-xs font-bold whitespace-nowrap">{left > 0 ? '더 보기' : '처음으로'}</span>
+                <img src={`https://i.ytimg.com/vi/${x.video_id}/default.jpg`} alt="" loading="lazy" draggable={false} className="absolute inset-0 w-full h-full object-cover opacity-80" />
+                {x.is_clutch && <span className="absolute left-0.5 top-0.5 inline-flex p-0.5" style={{ ...TAG_STYLE['클러치'], borderRadius: 4 }}><Flame size={12} aria-hidden /></span>}
+                <span className="absolute right-0.5 bottom-0.5 px-1 text-xs font-black tabular-nums text-[#fff]" style={{ background: 'rgba(0,0,0,0.6)', borderRadius: 4 }}>{n + 1}</span>
               </button>
-            )}
+            ))}
           </div>
         </div>
       </div>
@@ -1000,78 +1010,127 @@ function Clips({ d }: { d: RecapData }) {
   )
 }
 
-/** 마지막 장 — 기념 카드. 숙제(약점)와 팀 이름은 넣지 않는다(단톡방 · 스토리에 올리는 그림) */
-export function FinaleCard({ d, brand }: { d: RecapData; brand: Brand }) {
-  const t = d.totals, honors = honorsOf(d), total = honors.reduce((n, h) => n + h.when.length, 0)
-  // 0인 칸은 빼고 남은 칸으로 줄을 다시 나눈다(2026-12-22 운영진) — 8=4·4, 7=4·3, 6=3·3, 5=3·2, 4 아래는 한 줄. 줄마다 폭을 꽉 채운다
-  const cells = ([
-    ['출전', d.days, '일'], ['득점', t.pts, ''], ['리바운드', t.reb, ''], ['어시스트', t.ast, ''],
-    ['스틸', t.stl, ''], ['블록', t.blk, ''], ['더블더블', d.dd.mine, '번'], ['트리플더블', d.tripleDoubles.length, '번'],
-  ] as [string, number, string][]).filter(([, n]) => n > 0)
-  const cut = cells.length <= 4 ? cells.length : Math.ceil(cells.length / 2)
-  const rows = [cells.slice(0, cut), cells.slice(cut)].filter(r => r.length > 0)
-  const trophies = honors.length ? trophyRows(honors) : [], dense = trophies.length > 1 // 트로피가 두 줄이면 위를 조금 줄여 한 화면에
-  // 높이가 낮은 폰 화면에서만 사진 옆에 이름을 놓는다 — 저장하는 그림은 늘 가운데 정렬 그대로
-  const row = !useContext(StillCtx)
-  const faint = 'rgba(255,255,255,0.78)', rule = '1px solid rgba(255,255,255,0.24)'
+const FAINT = 'rgba(255,255,255,0.78)', CARD_RULE = '1px solid rgba(255,255,255,0.24)'
+/** 기념 카드 틀 — 남색 바탕에 금색 테 두 줄 */
+function CardShell({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <div className="p-2 break-keep" style={{ background: NAVY, color: '#fff', borderRadius: 'var(--mm-radius-card)' }}>
-      <div className="px-3 py-4 short:py-2.5 sm:px-6 text-center @[44rem]:grid @[44rem]:grid-cols-[17rem_minmax(0,1fr)] @[44rem]:gap-8 @[44rem]:items-center @[44rem]:py-6" style={{ border: `1.5px solid ${GOLD}`, borderRadius: 14 }}>
-       <div className={row ? 'tiny:grid tiny:@[44rem]:block tiny:grid-cols-[auto_minmax(0,1fr)] tiny:gap-x-3 tiny:items-center' : ''}>
-        <p className={`flex items-center justify-center gap-2 text-sm font-bold ${row ? 'tiny:col-start-2 tiny:row-start-1' : ''}`}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- 그림으로 저장할 때 같은 그림을 다시 읽는다 */}
-          {brand.logo && <img src={brand.logo} alt="" className={`w-7 h-7 short:w-6 short:h-6 ${row ? 'tiny:hidden tiny:@[44rem]:block' : ''}`} />}<Num>{brand.club}</Num>
-        </p>
-        <p className={`mt-1 short:mt-0 ${dense ? 'text-[42px]' : 'text-[48px]'} short:text-[34px] font-black leading-none tabular-nums tracking-tight ${row ? 'tiny:col-start-2 tiny:row-start-2' : ''}`} style={{ color: GOLD }}>{d.year}</p>
-        {/* 월계관 = Openclipart 227361(퍼블릭 도메인), 색만 노랑으로. 잎이 사진 테를 살짝 덮게 사진 위에 얹는다 */}
-        <div className={`relative mx-auto mt-2 short:mt-1 w-[164px] h-[158px] ${dense ? '[zoom:0.76] short:[zoom:0.7] tiny:[zoom:0.72]' : 'short:[zoom:0.78]'} ${row ? 'tiny:col-start-1 tiny:row-start-1 tiny:row-span-4' : ''}`}>
-          <div className="absolute left-1/2 top-[14px] -translate-x-1/2 w-[98px] h-[98px] overflow-hidden rounded-full" style={{ background: 'var(--mm-panel)', border: `3px solid ${GOLD}` }}>
-            <Face src={d.player.photo_url} name={d.player.name} className="text-4xl" color={NAVY} />
-          </div>
-          {/* eslint-disable-next-line @next/next/no-img-element -- 그림으로 저장할 때 같은 그림을 다시 읽는다 */}
-          <img src="/recap/laurel.svg" alt="" className="absolute inset-0 w-full h-full" />
-        </div>
-        <p className={`${row ? 'tiny:col-start-2 tiny:row-start-3' : ''} mt-1.5 short:mt-0.5 text-[28px] short:text-2xl font-black whitespace-nowrap leading-tight`}>{d.player.name}</p>
-        <p className={`${row ? 'tiny:col-start-2 tiny:row-start-4' : ''} text-base short:text-sm font-bold`} style={{ color: GOLD }}>{d.headline}</p>
-       </div>
-       <div>
-        <div className="mt-3 short:mt-1.5 @[44rem]:mt-0 space-y-2 short:space-y-1 py-2.5 short:py-1.5" style={{ borderTop: rule, borderBottom: honors.length ? rule : 'none' }}>
-          {rows.map((r, i) => (
-            <div key={i} className="grid" style={{ gridTemplateColumns: `repeat(${r.length}, minmax(0, 1fr))` }}>
-              {r.map(([l, n, u]) => (
-                <div key={l}>
-                  <p className="text-xs font-bold whitespace-nowrap tracking-tight" style={{ color: faint }}>{l}</p>
-                  <p className="text-xl font-black tabular-nums whitespace-nowrap leading-tight">{n.toLocaleString()}{u}</p>
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-        {honors.length > 0 && (
-          <div className="mt-2.5 short:mt-1.5">
-            <p className="text-sm font-black" style={{ color: GOLD }}>올해 모은 트로피 {total}개</p>
-            <div className="mt-2.5 short:mt-1.5 space-y-2 short:space-y-1.5">
-              {trophies.map((r, i) => (
-                <div key={i} className="grid gap-2 short:gap-1.5" style={{ gridTemplateColumns: `repeat(${r.length}, minmax(0, 1fr))` }}>
-                  {r.map(h => (
-                    <div key={h.title} className={`px-2 ${dense ? 'py-2.5 short:py-1.5 tiny:py-1' : 'py-3 short:py-2'}`} style={{ borderRadius: 12, ...(h.big ? { background: GOLD, color: NAVY } : { background: 'rgba(255,255,255,0.10)' }) }}>
-                      <p className="flex justify-center gap-1.5" style={h.big ? undefined : { color: GOLD }} aria-label={`트로피 ${h.when.length}개`}>
-                        {h.when.map(w => <Trophy key={w} size={h.when.length > 3 ? 16 : 18} strokeWidth={2.2} aria-hidden />)}
-                      </p>
-                      <p className="mt-2 short:mt-1 text-sm font-black whitespace-nowrap leading-tight">{h.title}</p>
-                      {/* 받은 때는 늘 한 줄 — 11px 은 운영진이 정한 예외(2026-12-22) */}
-                      <p className="mt-1 short:mt-0.5 text-[11px] font-bold tabular-nums leading-snug whitespace-nowrap">{h.when.join(' · ')}</p>
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-        {!dense && <p className="mt-3 short:mt-1.5 tiny:hidden text-xs font-bold" style={{ color: faint }}>함께 뛴 {d.year}년을 기념하며</p>}
-       </div>
+    <div className={`p-2 break-keep ${className}`} style={{ background: NAVY, color: '#fff', borderRadius: 18 }}>
+      <div className="h-full p-[3px]" style={{ border: `2px solid ${GOLD}`, borderRadius: 12 }}>
+        <div className="h-full px-3 py-3 short:py-2 text-center flex flex-col" style={{ border: `1px solid ${GOLD}`, borderRadius: 7 }}>{children}</div>
       </div>
     </div>
+  )
+}
+
+/** 앞면 — 누구나 같은 크기 · 같은 자리. 숙제(약점)와 팀 이름은 넣지 않는다(단톡방 · 스토리에 올리는 그림).
+ *  0인 칸은 빼고 줄 폭을 다시 나눈다(줄 높이는 그대로라 카드 크기가 같다) */
+function CardFront({ d, brand, onFlip }: { d: RecapData; brand: Brand; onFlip?: () => void }) {
+  const t = d.totals
+  const small = ([['스틸', t.stl, '개'], ['블록', t.blk, '개'], ['더블더블', d.dd.mine, '번'], ['트리플더블', d.tripleDoubles.length, '번']] as [string, number, string][]).filter(x => x[1] > 0)
+  return (
+    <CardShell>
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-1.5 text-sm font-bold whitespace-nowrap">
+          {/* eslint-disable-next-line @next/next/no-img-element -- 그림으로 저장할 때 같은 그림을 다시 읽는다 */}
+          {brand.logo && <img src={brand.logo} alt="" className="w-7 h-7 short:w-6 short:h-6" />}{brand.club}
+        </span>
+        <span className="text-[34px] short:text-[28px] leading-none tabular-nums [font-family:var(--font-bebas),sans-serif]" style={{ color: GOLD }}>{d.year}</span>
+      </div>
+      {/* 월계관 = Openclipart 227361(퍼블릭 도메인), 색만 노랑으로. 잎이 사진 테를 살짝 덮게 사진 위에 얹는다 */}
+      <div className="relative mx-auto mt-1 w-[164px] h-[158px] short:[zoom:0.8] tiny:[zoom:0.64]">
+        <div className="absolute left-1/2 top-[14px] -translate-x-1/2 w-[98px] h-[98px] overflow-hidden rounded-full" style={{ background: 'var(--mm-panel)', border: `3px solid ${GOLD}` }}>
+          <Face src={d.player.photo_url} name={d.player.name} className="text-4xl" color={NAVY} />
+        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element -- 그림으로 저장할 때 같은 그림을 다시 읽는다 */}
+        <img src="/recap/laurel.svg" alt="" className="absolute inset-0 w-full h-full" />
+      </div>
+      <p className="mt-1 text-[30px] short:text-[26px] font-black whitespace-nowrap leading-tight">{d.player.name}</p>
+      <p className="text-base short:text-[15px] font-bold whitespace-nowrap" style={{ color: GOLD }}>{d.headline}</p>
+      {/* 득점 · 리바운드 · 어시스트 = 금색 명판 */}
+      <div className="mt-3 short:mt-2 grid grid-cols-3 py-2 short:py-1.5" style={{ background: GOLD, color: NAVY, borderRadius: 8 }}>
+        {([['득점', t.pts], ['리바운드', t.reb], ['어시스트', t.ast]] as [string, number][]).map(([l, n], i) => (
+          <div key={l} style={i ? { borderLeft: '1px solid rgba(27,42,74,0.3)' } : undefined}>
+            <p className="text-[40px] short:text-[34px] leading-none tabular-nums whitespace-nowrap [font-family:var(--font-bebas),sans-serif]">{n.toLocaleString('en-US')}</p>
+            <p className="text-xs font-black whitespace-nowrap">{l}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 short:mt-1.5 h-11 short:h-10 flex items-center justify-center">
+        {small.length > 0 ? small.map(([l, n, u]) => (
+          <div key={l} className="flex-1">
+            <p className="text-base font-black tabular-nums whitespace-nowrap leading-tight">{n.toLocaleString('en-US')}{u}</p>
+            <p className="text-xs font-bold whitespace-nowrap leading-tight" style={{ color: FAINT }}>{l}</p>
+          </div>
+        )) : <p className="text-sm font-bold">내년엔 더 많은 기록을 함께 써요</p>}
+      </div>
+      <div className="mt-2 short:mt-1.5 h-11 flex items-center justify-center text-sm font-bold whitespace-nowrap" style={{ borderTop: onFlip ? undefined : CARD_RULE }}>
+        {onFlip
+          ? <button type="button" onClick={onFlip} className="mm-press w-full h-11 inline-flex items-center justify-center gap-1.5 text-sm font-black tracking-tight cursor-pointer" style={{ border: `1.5px solid ${GOLD}`, color: GOLD, borderRadius: 8 }}>
+              <Trophy size={17} strokeWidth={2.4} className="shrink-0" aria-hidden />뒤집으면 올해 내가 모은 트로피가 보여요
+            </button>
+          : <span>{d.year}년, 코트에서 함께한 {d.days}일</span>}
+      </div>
+    </CardShell>
+  )
+}
+
+/** 뒷면 — 올해 모은 트로피. 상을 받은 사람에게만 있다 */
+function CardBack({ d, brand, onFlip, className = '' }: { d: RecapData; brand: Brand; onFlip?: () => void; className?: string }) {
+  const honors = honorsOf(d), total = honors.reduce((n, h) => n + h.when.length, 0), rows = trophyRows(honors), many = rows.length > 1
+  return (
+    <CardShell className={`${className} ${onFlip ? '' : 'h-[480px]'}`}>
+      <p className="text-sm font-bold whitespace-nowrap" style={{ color: FAINT }}>{brand.club} · {d.year} {d.player.name}</p>
+      <p className="mt-0.5 text-xl short:text-lg font-black whitespace-nowrap" style={{ color: GOLD }}>올해 내가 모은 트로피 {total}개</p>
+      <div className="flex-1 min-h-0 py-3 short:py-2 flex flex-col justify-center gap-2">
+        {rows.map((r, i) => (
+          <div key={i} className="grid gap-2 flex-1 max-h-[190px]" style={{ gridTemplateColumns: `repeat(${r.length}, minmax(0, 1fr))` }}>
+            {r.map(h => (
+              <div key={h.title} className="px-1.5 py-2 flex flex-col items-center justify-center" style={{ borderRadius: 10, ...(h.big ? { background: GOLD, color: NAVY } : { background: 'rgba(255,255,255,0.10)' }) }}>
+                <p className="flex flex-wrap justify-center gap-1" style={h.big ? undefined : { color: GOLD }} aria-label={`트로피 ${h.when.length}개`}>
+                  {h.when.map(w => <Trophy key={w} size={h.when.length > 2 ? 20 : many || r.length > 2 ? 28 : 40} strokeWidth={2} aria-hidden />)}
+                </p>
+                <p className="mt-1.5 text-base short:text-sm font-black whitespace-nowrap leading-tight">{h.title}</p>
+                {/* 받은 때는 늘 한 줄 — 11px 은 운영진이 정한 예외(2026-12-22) */}
+                <p className="mt-0.5 text-[11px] font-bold tabular-nums leading-snug whitespace-nowrap">{h.when.join(' · ')}</p>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      {onFlip && (
+        <button type="button" onClick={onFlip} className="mm-press shrink-0 w-full h-11 inline-flex items-center justify-center gap-1.5 text-sm font-black whitespace-nowrap cursor-pointer" style={{ border: `1.5px solid ${GOLD}`, color: GOLD, borderRadius: 8 }}>
+          <RotateCcw size={16} strokeWidth={2.4} aria-hidden />앞면 보기
+        </button>
+      )}
+    </CardShell>
+  )
+}
+
+const Goodbye = () => (
+  <p className="text-center text-sm font-black leading-relaxed"><Num>올 한 해 당신의 농구는 어땠나요?</Num><br /><Num>내년에도 꼭 건강하게 코트에서 자주 만나요!</Num></p>
+)
+
+/** 마지막 장 — 기념 카드. 트로피가 있으면 옆으로 뒤집어 뒷면을 본다(2026-12-22 운영진) */
+function Finale({ d, brand }: { d: RecapData; brand: Brand }) {
+  const [back, setBack] = useState(false), [touched, setTouched] = useState(false)
+  const can = d.rings.length + d.awards.length > 0
+  const flip = () => { setBack(b => !b); setTouched(true); if (!touched) track('recap_click', { what: 'card_flip' }) }
+  const face = { backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' } as const
+  return (
+    <>
+      <div className="w-full max-w-[380px] mx-auto" style={{ perspective: 1200 }}>
+        {can ? (
+          // 카드 어디를 눌러도 뒤집힌다 — 안쪽 단추는 자기 누르기를 스스로 처리한다
+          <div className={`cursor-pointer ${touched ? '' : 'rc-nudge'}`} style={{ transformStyle: 'preserve-3d' }} onClick={e => { if (!(e.target as HTMLElement).closest('button')) flip() }}>
+            <div className="rc-flip relative" style={{ transformStyle: 'preserve-3d', transform: back ? 'rotateY(180deg)' : 'rotateY(0deg)' }}>
+              <div style={face} inert={back}><CardFront d={d} brand={brand} onFlip={flip} /></div>
+              <div className="absolute inset-0" style={{ ...face, transform: 'rotateY(180deg)' }} inert={!back}><CardBack d={d} brand={brand} onFlip={flip} className="h-full" /></div>
+            </div>
+          </div>
+        ) : <CardFront d={d} brand={brand} />}
+      </div>
+      <Goodbye />
+    </>
   )
 }
 
