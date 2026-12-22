@@ -7,6 +7,7 @@ import Avatar from '@/components/league/ui/Avatar'
 import CountUpBase from '@/components/league/ui/CountUp'
 import Confetti from '@/components/league/Confetti'
 import RecapCourt from './RecapCourt'
+import { IntroCtx, Sketch } from './RecapSketch'
 import { FivePlayers, HoopShot, Scratch, TotalIcon, PassPlay } from './RecapFx'
 import HighlightsPlayer from '@/components/highlights/HighlightsPlayer'
 import { SHOT_TYPE_LABEL } from '@/lib/highlights/clip'
@@ -112,38 +113,39 @@ const fade = (dir: string, a: number, b: number, c: number) => `linear-gradient(
 /** 표지 — 화면을 채운 사진 위에 연도를 가장 크게(2026-12-22 운영진 「비어 보인다」).
  *  프로필 사진은 모두 남색 배경이라 아래를 남색으로 녹이면 한 장의 포스터가 된다 */
 const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토']
+/** 한 글자씩 타자 치듯 — 자리는 처음부터 잡아 두어 화면이 움직이지 않는다 */
+function Typed({ text, from }: { text: string; from: number }) {
+  return <><span className="sr-only">{text}</span><span aria-hidden>{[...text].map((ch, i) => <span key={i} className="rc-type" style={{ animationDelay: `${from + i * 58}ms` }}>{ch}</span>)}</span></>
+}
 function Cover({ d }: { d: RecapData }) {
-  const still = useContext(StillCtx)
+  const still = useContext(StillCtx), intro = useContext(IntroCtx)
+  const phase = still ? 'done' : intro, burst = phase === 'burst'
   const h = still ? '484px' : 'clamp(440px, calc(100dvh - 176px), 760px)'
   const fs = `min(58cqw, calc(${h} * 0.34))`
   // 턱(사진 높이의 약 63%)이 연도 숫자 바로 위에 오게 — 화면이 낮아도 얼굴을 가리지 않는다
-  const ph = `calc((${h} - 170px - ${fs} * 0.74) / 0.63)`
+  const ph = `calc((${h} - 120px - ${fs} * 0.74) / 0.63)`
+  // 요일은 마지막 경기 날짜에서 — 토요일이 아닌 동호회도 맞게
+  const copy = [`${d.year}년을 되돌아보며`, `당신이 매주 ${WEEKDAY[new Date(`${d.through}T00:00:00Z`).getUTCDay()]}요일 아침에 남긴 코트 위 발자국을 세봤어요`]
+  const box = 'absolute inset-y-0 left-1/2 -translate-x-1/2 h-full aspect-[4/5] max-w-full'
+  const side = { maskImage: fade('to right', 14, 86, 100), WebkitMaskImage: fade('to right', 14, 86, 100) }
   return (
-    <div className="relative -mx-5 -my-3 flex flex-col justify-end overflow-hidden" style={{ height: h, containerType: 'inline-size' }}>
-      <div className={`absolute inset-x-0 top-0 ${still ? '' : 'rc-zoom'}`}
-        style={{ height: ph, maskImage: fade('to bottom', 6, 55, 94), WebkitMaskImage: fade('to bottom', 6, 55, 94) }}>
-        <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 h-full aspect-[4/5] max-w-full"
-          style={{ maskImage: fade('to right', 14, 86, 100), WebkitMaskImage: fade('to right', 14, 86, 100) }}>
-          <Face src={d.player.photo_url} name={d.player.name} className="text-[120px]" color="var(--rc-line)" />
-        </div>
-      </div>
-      <div className="relative px-5 pb-3">
-        {/* 글꼴은 클래스로 — style 에 var() 로 적으면 그림 저장(html-to-image)이 글꼴을 못 찾아 다른 글씨로 나온다 */}
-        <p className={`text-center tabular-nums whitespace-nowrap [font-family:var(--font-bebas),sans-serif] ${still ? '' : 'rc-slam'}`}
-          style={{ fontSize: fs, lineHeight: 0.8, letterSpacing: '-0.02em', color: 'var(--mm-yellow)' }}>{d.year}</p>
-        <h2 className="mt-1 text-center font-black whitespace-nowrap leading-tight" style={{ fontSize: `min(11cqw, 48px)` }}>{d.player.name}의 농구</h2>
-        {d.teams.length > 0 && (
-          <div className="mt-3 pt-2.5 flex justify-center gap-4 sm:gap-8" style={{ borderTop: '2px solid var(--mm-yellow)' }}>
-            {d.teams.map(t => (
-              <p key={t.label} className="text-center leading-tight whitespace-nowrap">
-                <span className="block text-xs font-bold tabular-nums" style={{ color: 'var(--mm-yellow)' }}>{t.label}</span>
-                <span className="text-sm font-black">{t.name}</span>
-              </p>
-            ))}
+    <div className={`relative -mx-5 -my-3 flex flex-col justify-end overflow-hidden ${burst ? 'rc-quake' : ''}`} style={{ height: h, containerType: 'inline-size' }}>
+      <div className="absolute inset-x-0 top-0" style={{ height: ph, maskImage: fade('to bottom', 6, 55, 94), WebkitMaskImage: fade('to bottom', 6, 55, 94) }}>
+        {phase !== 'draw' && (
+          <div className={`${box} ${burst ? 'rc-develop' : ''}`} style={side}>
+            <Face src={d.player.photo_url} name={d.player.name} className="text-[120px]" color="var(--rc-line)" />
           </div>
         )}
-        {/* 요일은 마지막 경기 날짜에서 — 토요일이 아닌 동호회도 맞게 */}
-        <p className="mt-2 text-center text-xs sm:text-sm leading-relaxed tracking-tight whitespace-nowrap" style={sub}>{d.year}년을 되돌아보며<br />당신이 매주 {WEEKDAY[new Date(`${d.through}T00:00:00Z`).getUTCDay()]}요일 아침에 남긴 코트 위 발자국을 세봤어요</p>
+        {phase !== 'done' && <Sketch id={d.player.id} className={`${box} object-cover ${burst ? 'rc-ink' : ''}`} />}
+      </div>
+      <div className={`relative px-5 pb-3 ${phase === 'draw' ? 'invisible' : ''}`}>
+        {/* 글꼴은 클래스로 — style 에 var() 로 적으면 그림 저장(html-to-image)이 글꼴을 못 찾아 다른 글씨로 나온다 */}
+        <p className={`text-center tabular-nums whitespace-nowrap [font-family:var(--font-bebas),sans-serif] ${burst ? 'rc-stamp' : ''}`}
+          style={{ fontSize: fs, lineHeight: 0.8, letterSpacing: '-0.02em', color: 'var(--mm-yellow)' }}>{d.year}</p>
+        <h2 className={`mt-1 text-center font-black whitespace-nowrap leading-tight ${burst ? 'rc-title' : ''}`} style={{ fontSize: `min(11cqw, 48px)` }}>{d.player.name}의 농구</h2>
+        <p className="mt-2 text-center text-xs @[26rem]:text-sm leading-relaxed tracking-tight whitespace-nowrap" style={sub}>
+          {burst ? <><Typed text={copy[0]} from={1750} /><br /><Typed text={copy[1]} from={1750 + (copy[0].length + 4) * 58} /></> : <>{copy[0]}<br />{copy[1]}</>}
+        </p>
       </div>
     </div>
   )
@@ -184,7 +186,7 @@ function Club({ d, brand }: { d: RecapData; brand: Brand }) {
           </div>
         ))}
       </dl>
-      <p className="text-base font-bold">이 숫자 안에 {d.player.name}의 한 해도 있어요</p>
+      <p className="text-base font-bold"><Num>이 숫자에 {d.player.name}님도 기여했어요!</Num></p>
     </>
   )
 }
@@ -265,7 +267,7 @@ function RecordSlide({ d }: { d: RecapData }) {
       </div>
       {/* 「팀 스포츠라 혼자의 성적은 아니다」를 글 대신 그림으로 — 다섯 명 가운데 노란 사람이 나(2026-12-22 운영진) */}
       <div className="px-3 py-4 space-y-3" style={card}>
-        <FivePlayers still={still} />
+        <FivePlayers still={still} me={d.player} mates={d.five} />
         <p className="text-base sm:text-lg font-black text-center"><Num>{r.w > 0 ? <>함께 만든 <Hi>{r.w}승</Hi>,</> : <>함께 뛴 <Hi>{d.games}경기</Hi>,</>}</Num> <Num>내가 한 일은?</Num></p>
       </div>
     </>
@@ -643,15 +645,14 @@ function NextLine({ d, id, same, foe }: { d: RecapData; id: string; same: string
 }
 
 /** 절친 아래 동료 한 줄 — 왼쪽은 누구인지, 오른쪽은 숫자 하나 크게(2026-12-22 운영진 「글이 많고 복잡하다」) */
-function MateRow({ d, who, label, unit, big, small, coffee }: { d: RecapData; who: { id: string; name: string; photo_url: string | null }; label: string; unit?: string; big: string; small: string; coffee?: boolean }) {
-  const n = nextOf(d, who.id)
+function MateRow({ who, label, unit, big, small, coffee }: { who: { id: string; name: string; photo_url: string | null }; label: string; unit?: string; big: string; small: string; coffee?: boolean }) {
   return (
     <div className="flex items-center gap-3 px-4 py-3 short:py-2 tiny:px-3 tiny:py-1.5">
       <Avatar src={who.photo_url} name={who.name} size={48} decorative />
       <div className="min-w-0 flex-1">
         <p className="text-xs font-bold whitespace-nowrap" style={sub}>{label}</p>
         <p className="text-lg leading-tight font-black whitespace-nowrap">{who.name}</p>
-        {coffee ? <CoffeeLine /> : n && <p className="text-xs font-bold whitespace-nowrap">내년 1분기 {n.same ? '같은 팀' : '상대 팀'}</p>}
+        {coffee && <CoffeeLine />}
       </div>
       <div className="shrink-0 text-right whitespace-nowrap tabular-nums">
         <p className="text-2xl leading-tight font-black">{unit && <span className="mr-1 text-xs font-bold align-middle" style={sub}>{unit}</span>}{big}</p>
@@ -682,15 +683,16 @@ function Buddy({ d }: { d: RecapData }) {
             <PassBar b={b} />
             <p className="text-sm whitespace-nowrap tabular-nums" style={sub}>같은 팀으로 {b.games}경기 {b.w}승{b.rate != null && ` · 승률 ${b.rate}%`}</p>
             {d.maker?.id === b.id && <CoffeeLine />}
+            {/* 아래에 다른 동료가 이어져, 절친 상자 안에 이름까지 적는다(2026-12-22 운영진 「누구 얘기인지 헷갈린다」) */}
+            <NextLine d={d} id={b.id} same={`내년에도 ${b.name}님과 같은 팀!`} foe={`내년 1분기, ${b.name}님을 상대로 만나요!`} />
           </div>
-          <NextLine d={d} id={b.id} same="내년에도 이 호흡 그대로 가요!" foe="내년 1분기엔 상대로 만나요!" />
         </>
       )}
       {(m || c) && (
         <div style={{ borderRadius: 'var(--mm-radius-card)', border: '1.5px solid var(--rc-line)', background: '#fff' }}>
-          {m && <MateRow d={d} who={m} label="나에게 패스를 가장 많이" big={`${m.takenPts}점`} small={`패스 ${m.taken}개`} coffee />}
+          {m && <MateRow who={m} label="나에게 패스를 가장 많이" big={`${m.takenPts}점`} small={`패스 ${m.taken}개`} coffee />}
           {m && c && <div className="mx-4" style={{ height: 1.5, background: 'var(--rc-line)' }} />}
-          {c && <MateRow d={d} who={c} label="같이 뛰면 승리 요정" unit="승률" big={`${c.rate}%`} small={`${c.games}경기 ${c.w}승`} />}
+          {c && <MateRow who={c} label="같이 뛰면 승리 요정" unit="승률" big={`${c.rate}%`} small={`${c.games}경기 ${c.w}승`} />}
         </div>
       )}
     </div>
@@ -1002,7 +1004,7 @@ function ClutchBoard({ t }: { t: RecapData['clutch']['top'][number] }) {
       </div>
       <p className="mt-2 tiny:mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm">
         <span className={`px-2.5 py-0.5 font-black whitespace-nowrap ${still ? '' : 'fx-tag'}`} style={{ background: 'var(--mm-yellow)', color: NAVY, borderRadius: 999 }}>{CLUTCH[t.kind].label} {t.shot}</span>
-        <span className="whitespace-nowrap" style={sub}>{day(t.date)}</span>
+        <span className="whitespace-nowrap tabular-nums" style={sub}>{day(t.date)} · {t.before[0]}:{t.before[1]}에서</span>
       </p>
     </div>
   )
@@ -1114,13 +1116,8 @@ function CardFront({ d, brand, onFlip }: { d: RecapData; brand: Brand; onFlip?: 
         </span>
         <span className="text-[34px] short:text-[28px] leading-none tabular-nums [font-family:var(--font-bebas),sans-serif]" style={{ color: GOLD }}>{d.year}</span>
       </div>
-      {/* 월계관 = Openclipart 227361(퍼블릭 도메인), 색만 노랑으로. 잎이 사진 테를 살짝 덮게 사진 위에 얹는다 */}
-      <div className="relative mx-auto mt-1 w-[164px] h-[158px] short:[zoom:0.8] tiny:[zoom:0.64]">
-        <div className="absolute left-1/2 top-[14px] -translate-x-1/2 w-[98px] h-[98px] overflow-hidden rounded-full" style={{ background: 'var(--mm-panel)', border: `3px solid ${GOLD}` }}>
-          <Face src={d.player.photo_url} name={d.player.name} className="text-4xl" color={NAVY} />
-        </div>
-        {/* eslint-disable-next-line @next/next/no-img-element -- 그림으로 저장할 때 같은 그림을 다시 읽는다 */}
-        <img src="/recap/laurel.svg" alt="" className="absolute inset-0 w-full h-full" />
+      <div className="relative mx-auto mt-2 w-[184px] h-[184px] short:w-[150px] short:h-[150px] tiny:w-[min(112px,calc(100dvh-506px))] tiny:h-[min(112px,calc(100dvh-506px))] overflow-hidden rounded-full" style={{ background: 'var(--mm-panel)', border: `4px solid ${GOLD}` }}>
+        <Face src={d.player.photo_url} name={d.player.name} className="text-6xl" color={NAVY} />
       </div>
       <p className="mt-1 text-[30px] short:text-[26px] font-black whitespace-nowrap leading-tight">{d.player.name}</p>
       <p className="text-base short:text-[15px] font-bold whitespace-nowrap" style={{ color: GOLD }}>{d.headline}</p>

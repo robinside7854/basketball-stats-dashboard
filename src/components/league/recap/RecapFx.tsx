@@ -4,6 +4,7 @@
 //   · 저장 그림(StillCtx)에서는 부르는 쪽이 still 을 넘겨 움직임 클래스를 뺀다.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowDownToLine, Flame, Hand, PersonStanding, Share2, Shield, Target, Zap } from 'lucide-react'
+import { CREW } from '@/lib/recap/crew'
 
 /** 던진 공의 길 — 앞 1초는 포물선(가로는 일정 · 세로는 중력), 뒤 0.36초는 그물 속으로 떨어짐.
  *  1/40 마다 자리를 찍고 그 사이는 일정한 빠르기로 잇는다 — 다섯 자리만 찍고 자리마다 늦췄다 빨라지게 했더니 뚝뚝 끊겨 보였다(2026-12-22 운영진) */
@@ -43,6 +44,7 @@ export const FX_CSS = `@media (prefers-reduced-motion:no-preference){
 .fx-vs{animation:fxSlam .38s cubic-bezier(.3,0,.2,1) .78s both}
 @keyframes fxTug{0%{width:50%}22%{width:60%}46%{width:39%}70%{width:55%}}.fx-tug{animation:fxTug 1.25s ease-in-out 1s both}
 @keyframes fxUp{0%{opacity:0;transform:translateY(26px)}70%{opacity:1;transform:translateY(-4px)}100%{opacity:1;transform:none}}.fx-up{animation:fxUp .5s ease-out both}
+@keyframes fxHop{0%{opacity:0;transform:translateY(40px) scale(1.06,.9)}45%{opacity:1;transform:translateY(-16px) scale(.97,1.05)}72%{transform:translateY(0) scale(1.05,.94)}100%{opacity:1;transform:none}}.fx-hop{transform-origin:50% 100%;animation:fxHop .55s ease-out both}
 }`
 
 /** 농구공 */
@@ -91,9 +93,30 @@ export function PassPlay({ still, left, right, children }: { still: boolean; lef
 }
 
 /** 다섯 명이 함께 — 가운데 노란 사람이 나(그림 파일, 2026-12-22 운영진 「선으로 그린 사람은 조잡하다」) */
-export function FivePlayers({ still }: { still: boolean }) {
-  // eslint-disable-next-line @next/next/no-img-element -- 그림 저장(html-to-image)이 원본 주소를 다시 읽는다
-  return <img src="/recap/team.webp" width={880} height={496} alt="어깨동무한 다섯 명 가운데 노란 유니폼이 나" className={`block w-full max-w-[330px] short:max-w-[290px] mx-auto h-auto ${still ? '' : 'fx-up'}`} style={{ animationDelay: '.3s' }} />
+export function FivePlayers({ still, me, mates }: { still: boolean; me: { id: string; name: string }; mates: { id: string; name: string }[] }) {
+  const [bad, setBad] = useState(false)
+  // 내 그림이 없으면(새로 온 선수) 예전 어깨동무 그림
+  if (bad || !CREW.has(me.id)) {
+    // eslint-disable-next-line @next/next/no-img-element -- 그림 저장(html-to-image)이 원본 주소를 다시 읽는다
+    return <img src="/recap/team.webp" width={880} height={496} alt="어깨동무한 다섯 명 가운데 노란 유니폼이 나" className={`block w-full max-w-[330px] short:max-w-[290px] mx-auto h-auto ${still ? '' : 'fx-up'}`} style={{ animationDelay: '.3s' }} />
+  }
+  const m = mates.filter(x => CREW.has(x.id)).slice(0, 4)
+  // 많이 이긴 순서대로 내 옆부터 바깥으로
+  const row = [m[2], m[0], me, m[1], m[3]].filter(x => !!x)
+  return (
+    <ul className="flex justify-center items-end mx-auto max-w-[400px]" aria-label="나와 함께 가장 많이 이긴 동료들">
+      {row.map((p, i) => {
+        const mine = p.id === me.id
+        return (
+          <li key={p.id} className={`relative min-w-0 text-center ${still ? '' : 'fx-hop'}`} style={{ flex: mine ? '1.3 1 0' : '1 1 0', zIndex: mine ? 2 : 1, animationDelay: `${0.3 + (mine ? 0.5 : i * 0.1)}s` }}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- 그림 저장이 원본 주소를 다시 읽는다 */}
+            <img src={`/recap/crew/${p.id}${mine ? '-me' : ''}.png`} width={72} height={120} alt="" onError={mine ? () => setBad(true) : undefined} className="block h-auto" style={{ width: mine ? '112%' : '118%', marginLeft: mine ? '-6%' : '-9%', maxWidth: 'none', imageRendering: 'pixelated' }} />
+            <span className={`mt-1 inline-block text-xs whitespace-nowrap ${mine ? 'px-2 py-0.5 font-black' : 'font-bold'}`} style={mine ? { background: 'var(--mm-yellow)', color: 'var(--mm-ink)', borderRadius: 999 } : { color: 'var(--rc-sub)' }}>{p.name}</span>
+          </li>
+        )
+      })}
+    </ul>
+  )
 }
 
 /** 복권처럼 긁는 덮개 — 절반 넘게 긁으면 onDone. 긁은 넓이는 칸(16×12)으로 센다 */

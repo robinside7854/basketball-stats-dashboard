@@ -176,7 +176,7 @@ const mate = (id: string, who: Who, t: Tally): RecapMate => ({ id, name: who.nam
 export function buddies(
   games: LogGame[], pid: string, people: ReadonlyMap<string, Who>,
   passes: ReadonlyMap<string, { given: number; taken: number; givenPts: number; takenPts: number }>,
-): { buddy: RecapBuddy | null; maker: RecapBuddy | null; charm: RecapMate | null } {
+): { buddy: RecapBuddy | null; maker: RecapBuddy | null; charm: RecapMate | null; five: { id: string; name: string }[] } {
   const by = new Map<string, Tally>(); let mine = 0
   for (const g of games) {
     const me = g.lines[pid]; if (!me) continue
@@ -198,7 +198,9 @@ export function buddies(
   const base = usual.w + usual.l > 0 ? usual.w / (usual.w + usual.l) : 0
   const best = [...by.entries()].filter(([, t]) => t.n >= need && t.w + t.l > 0 && t.w / (t.w + t.l) > base)
     .sort((a, b) => b[1].w / (b[1].w + b[1].l) - a[1].w / (a[1].w + a[1].l) || b[1].n - a[1].n)[0]
-  return { buddy, maker: feed ? full(feed) : null, charm: best ? mate(best[0], people.get(best[0])!, best[1]) : null }
+  // 나와 함께 가장 많이 이긴 네 명 — 승률 장의 「우리 다섯 명」 그림
+  const five = [...by.entries()].sort((a, b) => b[1].w - a[1].w || b[1].n - a[1].n).slice(0, 4).map(([id]) => ({ id, name: people.get(id)!.name }))
+  return { five, buddy, maker: feed ? full(feed) : null, charm: best ? mate(best[0], people.get(best[0])!, best[1]) : null }
 }
 
 /** 라이벌 한 명 — 자주 맞붙은 상대 가운데, 나를 만나면 기록·승률이 가장 오르는 선수 */
@@ -270,7 +272,7 @@ export function clutchOf(clips: HighlightClip[], games: LogGame[], pid: string, 
     const kind: RecapClutchKind = base === 'reversal' && g.hs === ha && g.as === aa ? 'winning' : base
     const pair = (h: number, a: number): [number, number] => (home ? [h, a] : [a, h])
     return [{
-      id: c.event_id, date: g.date, vs: home ? g.awayName : g.homeName, shot: /^(ft_|free_throw)/.test(c.shot_type) ? '자유투' : SHOT_TYPE_LABEL[c.shot_type] ?? '득점', kind, gid: g.id,
+      id: c.event_id, date: g.date, vs: home ? g.awayName : g.homeName, shot: (/^(ft_|free_throw)/.test(c.shot_type) ? '자유투' : SHOT_TYPE_LABEL[c.shot_type] ?? '득점') + (c.has_and_one ? ' + 앤드원' : ''), kind, gid: g.id,
       before: pair(hb, ab), after: pair(ha, aa), assist: c.assist_player_name ?? null,
     }]
   })

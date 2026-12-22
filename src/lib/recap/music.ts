@@ -45,6 +45,8 @@ export const recapMusic = {
   },
   /** 누르는 순간에 부를 것 */
   turn(on: boolean) { set({ chosen: true, on }); sync() },
+  /** 지금 곡의 몇 초인가 — 표지 연출을 박자에 맞춘다. 안 나오면 null */
+  time(): number | null { return el && state.on && !el.paused ? el.currentTime : null },
   /** 하이라이트 영상이 도는 중인가 */
   clip(playing: boolean) { clip = playing; sync() },
 }

@@ -13,6 +13,7 @@ import { recapMusic, useRecapMusic } from '@/lib/recap/music'
 import { buildSlides, THEME, type Slide } from './RecapSlides'
 import RecapBackdrop, { courtSpot } from './RecapBackdrop'
 import { FX_CSS } from './RecapFx'
+import { IntroCtx, introTime, loadSketch, PHOTO_AT, SLAM_AT, startIntro, type Intro } from './RecapSketch'
 import RecapExport, { themeVars } from './RecapExport'
 
 const now = () => Date.now()
@@ -40,7 +41,10 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
   const slides = every.filter(s => !s.exportOnly)
   const last = slides.length - 1
   const slide = slides[Math.min(idx, Math.max(0, last))]
-  const theme = THEME[picking || !slide ? 'navy' : slide.theme]
+  // 여는 장면 — 흰 종이에 얼굴이 그려지고(draw) 사진 · 연도가 박힌다(burst). 한 번 보면 끝난 모양(done)
+  const [intro, setIntro] = useState<Intro>('done')
+  const drawing = intro === 'draw' && slide?.key === 'cover' && !picking
+  const theme = THEME[picking || !slide ? 'navy' : drawing ? 'paper' : slide.theme]
 
   const go = useCallback((d: number, bySwipe = false) => {
     setEnter(bySwipe ? (d > 0 ? 1 : -1) : 0)
@@ -120,7 +124,35 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
       track('recap_done', { slides: last + 1, sec: Math.round((now() - began.current) / 1000) })
     }
   }, [seen]) // eslint-disable-line react-hooks/exhaustive-deps
-  const choose = (on: boolean) => { recapMusic.turn(on); track('recap_click', { what: on ? 'sound_on' : 'sound_off' }) }
+  const pid = data?.player.id
+  useEffect(() => { if (pid && data?.player.photo_url) void loadSketch(pid) }, [pid, data?.player.photo_url])
+  const playIntro = () => {
+    if (!pid || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // 선화가 늦으면 기다리지 않고 사진부터 — 여는 장면 때문에 화면이 멈춰 보이지 않게
+    let late = false
+    const t = setTimeout(() => { late = true; setIntro('done') }, 1200)
+    startIntro(); setIntro('draw')
+    loadSketch(pid).then(a => { clearTimeout(t); if (!a && !late) setIntro('done') })
+  }
+  // 소리를 고르는 창이 없으면 표지가 뜨는 순간 시작한다
+  const introRan = useRef(false)
+  useEffect(() => { if (mounted && data && !hasMusic && !introRan.current) { introRan.current = true; playIntro() } }, [mounted, data, hasMusic]) // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
+  useEffect(() => {
+    if (intro === 'done') return
+    let raf = 0
+    const tick = () => {
+      const t = introTime()
+      if (intro === 'draw' && t >= PHOTO_AT) { setIntro('burst'); return }
+      if (intro === 'burst' && t >= SLAM_AT + 4.6) { setIntro('done'); return }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [intro])
+  // 다른 장으로 갔다 돌아오면 끝난 모양으로
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- 장이 바뀐 뒤 한 번
+  useEffect(() => { if (idx > 0) setIntro('done') }, [idx])
+  const choose = (on: boolean) => { playIntro(); recapMusic.turn(on); track('recap_click', { what: on ? 'sound_on' : 'sound_off' }) }
 
   const isClips = slide?.key === 'clips' && !picking
   useEffect(() => {
@@ -170,6 +202,14 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
 @keyframes rcZoom{from{opacity:0;transform:scale(1.12)}to{opacity:1;transform:none}}
 @keyframes rcSlam{0%{opacity:0;transform:scale(1.7)}70%{opacity:1;transform:scale(.97)}100%{opacity:1;transform:none}}
 .rc-zoom{animation:rcZoom 1.1s cubic-bezier(.2,.7,.2,1) both}.rc-slam{animation:rcSlam .5s cubic-bezier(.3,0,.2,1) .35s both}
+/* 여는 장면 — burst 는 노래 5.45초에 시작하므로 연도(6.39초 큰북)는 0.94초 뒤에 닿는다 */
+@keyframes rcDevelop{from{opacity:0}}.rc-develop{animation:rcDevelop .5s ease-out .24s both}
+@keyframes rcInk{0%{opacity:1;filter:none}30%{opacity:.9;filter:invert(1)}100%{opacity:0;filter:invert(1)}}.rc-ink{animation:rcInk .85s ease-out both}
+@keyframes rcStamp{0%{opacity:0;transform:scale(4.2)}35%{opacity:.5}100%{opacity:1;transform:none}}.rc-stamp{animation:rcStamp .24s cubic-bezier(.7,0,1,.6) .7s both}
+@keyframes rcQuake{0%,100%{transform:none}12%{transform:translate(0,14px) scale(1.035)}28%{transform:translate(-7px,-6px) scale(1.02)}44%{transform:translate(6px,4px) scale(1.01)}62%{transform:translate(-3px,-2px)}80%{transform:translate(2px,1px)}}.rc-quake{animation:rcQuake .5s linear .94s both}
+@keyframes rcTitle{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}.rc-title{animation:rcTitle .16s ease-out 1.2s both}
+@keyframes rcType{0%{opacity:0}1%,99%{opacity:1;box-shadow:2px 0 0 var(--mm-yellow)}100%{opacity:1;box-shadow:none}}.rc-type{opacity:1;animation:rcType .09s linear both}
+@keyframes rcFlash{0%{opacity:0}15%{opacity:.85}100%{opacity:0}}.rc-flash{opacity:0;animation:rcFlash .45s ease-out .92s}
 @keyframes rcFromR{from{opacity:0;transform:translateX(45%)}to{opacity:1;transform:none}}
 @keyframes rcFromL{from{opacity:0;transform:translateX(-45%)}to{opacity:1;transform:none}}
 .rc-from-r{animation:rcFromR .26s cubic-bezier(.2,.7,.2,1)}.rc-from-l{animation:rcFromL .26s cubic-bezier(.2,.7,.2,1)}
@@ -182,9 +222,10 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
 @keyframes rcWipe{from{clip-path:polygon(0 0,130% 0,100% 100%,0 100%)}to{clip-path:polygon(0 0,0 0,-30% 100%,0 100%)}}.rc-wipe{animation:rcWipe .5s cubic-bezier(.6,0,.2,1) both}
 @media (prefers-reduced-motion:reduce){.rc-wipe{display:none}.rc-flip{transition:none}.rc-nudge,.rc-pop,.rc-grow,.rc-from-r,.rc-from-l,.rc-hand,.rc-in>*,.rc-zoom,.rc-slam{animation:none}}`}</style>
 
-      <CourtLayer slides={every} slide={slide} show={!picking && !asking} />
+      <CourtLayer slides={every} slide={slide} show={!picking && !asking && !drawing} />
 
       <style>{FX_CSS}</style>
+      {intro === 'burst' && slide?.key === 'cover' && !picking && <div aria-hidden className="rc-flash absolute inset-0 z-20 pointer-events-none" style={{ background: '#fff' }} />}
 
       {/* 라이벌 장 — 앞 장(절친)의 흰 바탕이 비스듬히 걷히며 노란 띠 뒤로 남색이 드러난다(2026-12-22 운영진) */}
       {slide?.key === 'rival' && !picking && !asking && (
@@ -235,7 +276,7 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
       </div>
 
       {/* 첫 장에서만 — 옆으로 밀거나 눌러서 넘긴다는 안내(누르는 것은 뒤 화면이 받는다) */}
-      {!picking && !asking && idx === 0 && last > 0 && (
+      {!picking && !asking && idx === 0 && last > 0 && intro === 'done' && (
         <div aria-hidden className="absolute right-0 z-10 flex flex-col items-center justify-center gap-2 pointer-events-none overflow-hidden px-3"
           style={{ top: 'calc(72px + env(safe-area-inset-top,0px))', bottom: '56%' }}>
           <span className="rc-hand inline-flex items-center justify-center w-12 h-12 rounded-full" style={{ background: 'var(--rc-accent)', color: 'var(--mm-ink)' }}><Pointer size={24} /></span>
@@ -277,6 +318,8 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
         onClickCapture={e => { if (swiped.current && e.detail > 0) { e.preventDefault(); e.stopPropagation() } }}
         onClick={e => {
           if (picking || leaving.current || !mine(e.target) || interactive(e.target) || slide?.noTap) return
+          // 그리는 동안 누르면 넘기지 않고 다 그려진 모양으로 건너뛴다
+          if (drawing) { setIntro('done'); track('recap_click', { what: 'sketch_skip' }); return }
           go(e.clientX < window.innerWidth * 0.25 ? -1 : 1)
         }}>
         <div className={`@container min-h-full w-full ${slide?.wide && !picking ? 'max-w-xl lg:max-w-4xl' : 'max-w-xl'} mx-auto px-5 py-3 short:py-1.5 tiny:py-0.5 flex flex-col justify-center`}>
@@ -287,7 +330,7 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
             // eslint-disable-next-line @next/next/no-img-element -- 표지 사진 미리 받기
             data?.player.photo_url ? <img src={data.player.photo_url} alt="" hidden /> : null
           ) : slide ? (
-            <div key={slide.key} ref={slideRef} className={`${enter > 0 ? 'rc-from-r' : enter < 0 ? 'rc-from-l' : 'rc-in'} flex flex-col gap-4 short:gap-2.5 tiny:gap-2`} aria-live="polite">{slide.body()}</div>
+            <div key={slide.key} ref={slideRef} className={`${enter > 0 ? 'rc-from-r' : enter < 0 ? 'rc-from-l' : 'rc-in'} flex flex-col gap-4 short:gap-2.5 tiny:gap-2`} aria-live="polite"><IntroCtx.Provider value={intro}>{slide.body()}</IntroCtx.Provider></div>
           ) : (
             <div className="text-center space-y-2">
               <p className="text-2xl font-black">올해 뛴 기록이 없어요</p>
@@ -313,16 +356,16 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
             <ChevronLeft size={20} aria-hidden />
           </button>
           {idx === last && (
-            <button type="button" onClick={() => { setEnter(0); setIdx(0) }} aria-label="처음부터 다시"
+            <button type="button" onClick={() => { setEnter(0); setIdx(0); playIntro() }} aria-label="처음부터 다시"
               className="mm-press inline-flex items-center justify-center w-12 min-h-12 cursor-pointer"
               style={{ border: `1px solid ${theme.line}`, borderRadius: 'var(--mm-radius-ctl)' }}>
               <RotateCcw size={18} aria-hidden />
             </button>
           )}
-          <button type="button" onClick={() => { if (idx !== last) go(1); else { setExporting(true); track('recap_click', { what: 'save_open' }) } }}
+          <button type="button" onClick={() => { if (drawing) setIntro('done'); else if (idx !== last) go(1); else { setExporting(true); track('recap_click', { what: 'save_open' }) } }}
             className="mm-press flex-1 inline-flex items-center justify-center gap-1 min-h-12 text-base font-black cursor-pointer whitespace-nowrap"
             style={{ background: theme.btn, color: theme.btnFg, borderRadius: 'var(--mm-radius-ctl)' }}>
-            {idx === last ? <><Images size={18} aria-hidden />그림으로 저장</> : <>{slide?.cta ?? '다음'}<ChevronRight size={18} aria-hidden /></>}
+            {drawing ? <>건너뛰기<ChevronRight size={18} aria-hidden /></> : idx === last ? <><Images size={18} aria-hidden />그림으로 저장</> : <>{slide?.cta ?? '다음'}<ChevronRight size={18} aria-hidden /></>}
           </button>
         </div>
       )}

@@ -339,6 +339,10 @@ export async function loadRoundDetail(supabase: SupabaseClient, leagueId: string
       }
       evMeta[e.id] = { is_clutch: isClutch, hb, ab, ha: home, aa: away, kind }
     }
+    foldAndOne(evs, evMeta, (m, s) => {
+      const team = evs.find(e => e.id === s.id)?.team_id
+      if (m.kind) m.kind = classifyClutchKind(m.hb, m.ab, m.ha, m.aa, team === game.home_team_id)
+    })
     gameFinalScores[gid] = { home, away }
   }
 
@@ -477,6 +481,18 @@ export type PlayerClipShared = {
   quarters: { id: string; year: number; quarter: number }[]
   meta: ClutchMeta | null
 }
+/** 앤드원까지가 한 장면 — 슛 뒤 점수를 앤드원이 들어간 점수로 늘린다(2026-12-22 운영진 「앤드원까지 친 점수로」).
+ *  evs 는 득점 순서. 사이에 다른 득점이 끼었으면 그대로 둔다 */
+function foldAndOne<M extends { ha: number; aa: number }>(evs: { id: string; type: string; result: string | null; league_player_id: string | null; video_timestamp: number }[], meta: Record<string, M>, onFold?: (m: M, e: { id: string }) => void) {
+  const made = evs.filter(e => e.result === 'made')
+  made.forEach((e, i) => {
+    const s = made[i - 1]
+    if (e.type !== 'and_one' || !s || !e.league_player_id || s.league_player_id !== e.league_player_id || e.video_timestamp - s.video_timestamp > 15 || !meta[s.id] || !meta[e.id]) return
+    meta[s.id] = { ...meta[s.id], ha: meta[e.id].ha, aa: meta[e.id].aa }
+    onFold?.(meta[s.id], s)
+  })
+}
+
 type ClutchMeta = Record<string, { is_clutch: boolean; hb: number; ab: number; ha: number; aa: number }>
 
 const PLAYER_GAME_COLS = `
@@ -691,6 +707,7 @@ export async function loadPlayerHighlights(
         && marginAfter <= CLUTCH_MARGIN_AFTER_MAX
       evMeta[e.id] = { is_clutch: isClutch, hb, ab, ha: home, aa: away }
     }
+    foldAndOne(evs, evMeta)
   }
   if (shared) shared.meta = evMeta
 

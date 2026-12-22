@@ -166,7 +166,7 @@ export async function buildRecap(leagueId: string, pid: string, year: number, gi
     if (s.assister === pid) { x.given++; x.givenPts += pts } else { x.taken++; x.takenPts += pts }
     passes.set(other, x)
   }
-  const { buddy, maker, charm } = buddies(games, pid, people, passes)
+  const { buddy, maker, charm, five } = buddies(games, pid, people, passes)
   const rival = pickRival(games, pid, people)
   const nextTeam = base.nextQ?.teams.get(pid)
   const next: RecapData['next'] = base.nextQ && nextTeam ? {
@@ -278,7 +278,7 @@ export async function buildRecap(leagueId: string, pid: string, year: number, gi
       mid: zAvg('md', LEAGUE_BASELINE.zone.mid), three: zAvg('fg3', LEAGUE_BASELINE.zone.three),
     },
     bests, dd, tripleDoubles, leagueTd: season.players.reduce((s, p) => s + (p.td3 ?? 0), 0),
-    buddy, maker, charm: charm && charm.id !== buddy?.id && charm.id !== maker?.id ? charm : null, rival, next,
+    five, buddy, maker, charm: charm && charm.id !== buddy?.id && charm.id !== maker?.id ? charm : null, rival, next,
     quarters: flow, bestQuarter: bestQ?.label ?? null,
     style, nba, clutch: clutchOf(allClips, games, pid, base.clutchCounts),
     clips: clips.picked, clipTotal: clips.total, awards, rings,
@@ -319,7 +319,7 @@ async function pickClips(leagueId: string, clips: HighlightClip[], year: number,
   return { total: mine.length, picked: pickRecapClips(all, new Set(pins), marks) }
 }
 
-const VERSION = 'v15'
+const VERSION = 'v16'
 /** 기록·설정이 바뀌면 태그로 바로 비워지므로 시간 만료는 하루로 넉넉히 */
 const cacheOpts = (leagueId: string) => ({ tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 86_400 })
 
