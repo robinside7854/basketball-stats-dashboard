@@ -1,5 +1,9 @@
-// 시즌 리캡 공개 설정 (2026-12-21 운영진)
-//   지금은 운영진에게만 보인다. 회원에게 열 때는 audience 를 'member' 로 바꾸면 된다
-//   (12월 26일 올해 마지막 경기 기록이 마감된 뒤 — 홈 카드·화면 입구가 같이 열린다).
+// 시즌 리캡 공개 설정 (2026-12-21 운영진 · 2026-12-22 자동 공개)
+//   운영진은 늘 본다. 회원에게는 올해 마지막 경기일(RECAP_LAST_DAY) 기록이 끝나는 순간 저절로 열린다
+//   (판정 = lib/recap/gate.ts — 홈 카드와 화면 입구가 같은 함수를 쓴다).
 export const RECAP_YEAR = 2026
-export const RECAP_AUDIENCE: 'admin' | 'member' = 'admin'
+export const RECAP_LAST_DAY = '2026-12-26'
+/** 평소 하루 경기 수 — 이만큼 마감되면 바로 연다 */
+export const RECAP_DAY_GAMES = 9
+/** 9경기보다 적게 한 날 — 마지막 기록 뒤 이만큼 조용하면 끝난 것으로 본다 */
+export const RECAP_QUIET_HOURS = 3

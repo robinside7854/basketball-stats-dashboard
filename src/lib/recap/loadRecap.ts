@@ -22,7 +22,7 @@ import { isLeagueAdmin } from '@/lib/auth/leagueAdmin'
 import { requireCeoSession } from '@/lib/auth/ceo'
 import type { HighlightClip } from '@/lib/highlights/types'
 import type { PlayerStat } from '@/types/league'
-import { RECAP_AUDIENCE } from './config'
+import { loadRecapGate } from './gate'
 import { attendance, bestDays, buddies, compareToLeague, headlineOf, pickRival, recordOf, winLossOf, yearGames } from './compute'
 import { pickRecapClips } from './clips'
 import type { RecapData } from './types'
@@ -31,7 +31,8 @@ import type { RecapData } from './types'
 export async function recapAccess(leagueId: string): Promise<{ ok: boolean; staff: boolean; pid: string | null }> {
   const [ceo, admin, me] = await Promise.all([requireCeoSession(), isLeagueAdmin(leagueId), getApprovedSession(leagueId)])
   const staff = !!ceo || admin
-  return { ok: staff || (RECAP_AUDIENCE === 'member' && !!me), staff, pid: me?.pid ?? null }
+  const open = !staff && !!me && (await loadRecapGate(leagueId)).open
+  return { ok: staff || open, staff, pid: me?.pid ?? null }
 }
 
 export async function buildRecap(leagueId: string, pid: string, year: number): Promise<RecapData | null> {

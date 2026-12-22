@@ -1,5 +1,5 @@
 // 시즌 리캡 (2026-12-21 운영진) — 한 장씩 넘기며 한 해를 돌아보는 화면.
-//   입구 = 운영진·CEO(지금) / RECAP_AUDIENCE 를 'member' 로 바꾸면 승인 회원도. 회원은 본인 것만 본다.
+//   입구 = 운영진·CEO 는 늘 / 승인 회원은 올해 마지막 경기일 기록이 끝나면 저절로(lib/recap/gate.ts). 회원은 본인 것만 본다.
 //   ?player= 는 운영진 미리보기 전용(적게 나온 회원 화면 확인용).
 import { redirect } from 'next/navigation'
 import { isLeaguePrivateGated } from '@/lib/auth/guard'

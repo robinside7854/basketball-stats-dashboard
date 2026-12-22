@@ -2,6 +2,7 @@
 import { clubLogoOf } from '@/lib/league/leagueLogo'
 import { loadClub } from '@/lib/club/settings'
 import { InstagramIcon } from '@/components/league/InstagramLink'
+import { loadRecapGate } from '@/lib/recap/gate'
 import RecapHomeCard from '@/components/league/recap/RecapHomeCard'
 import RsvpHomeCard from '@/components/league/rsvp/RsvpHomeCard'
 import AdminPassAlert from '@/components/league/wallet/AdminPassAlert'
@@ -382,10 +383,12 @@ export default async function LeagueDetailPage({
   const [
     { meta: { league }, recentRounds, latestDay },
     approvedSession,
+    recapGate,
   ] = await Promise.all([
     getCachedHome(leagueId, orgSlug)(),
     // 스탯 게이팅 — 쿠키 접근이라 unstable_cache 밖에서 호출 (2026-07-28)
     getApprovedSession(leagueId),
+    loadRecapGate(leagueId).catch(() => ({ open: false, done: 0, total: 0 })),
   ])
 
   if (!league) notFound()
@@ -439,8 +442,8 @@ export default async function LeagueDetailPage({
           신청한 사람은 승인될 때까지 아무것도 못 보고 기다렸다. 가입률이 관문인 지금
           그 지연은 그대로 이탈이 된다. 참여신청 카드보다 위에 두는 이유는 이게
           '나만 처리할 수 있는 일'이기 때문이다. */}
-      {/* 한 해 돌아보기(2026-12-21 운영진) — 지금은 운영진에게만(lib/recap/config.ts) */}
-      <RecapHomeCard base={`/league/${orgSlug}/${leagueId}`} isMember={isMember} />
+      {/* 한 해 돌아보기(2026-12-21 운영진) — 회원에게는 마지막 경기일 기록이 끝나면 저절로(lib/recap/gate.ts) */}
+      <RecapHomeCard base={`/league/${orgSlug}/${leagueId}`} isMember={isMember} gate={recapGate} />
       {/* 이번 주 참가신청(2026-11-09 운영진) — 월요일 0시에 저절로 열리고, 여기서 바로 참/불. 회원·어드민에게만, 일요일엔 안 보인다. */}
       <RsvpHomeCard leagueId={leagueId} base={`/league/${orgSlug}/${leagueId}`} />
       <PendingSignupsAlert leagueId={leagueId} />
