@@ -111,7 +111,9 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
 .rc-from-r{animation:rcFromR .26s cubic-bezier(.2,.7,.2,1)}.rc-from-l{animation:rcFromL .26s cubic-bezier(.2,.7,.2,1)}
 @keyframes rcSwipe{0%,100%{transform:translateX(12px)}55%{transform:translateX(-12px)}}
 .rc-hand{animation:rcSwipe 1.6s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.rc-from-r,.rc-from-l,.rc-hand,.rc-in>*,.rc-zoom,.rc-slam{animation:none}}`}</style>
+@keyframes rcPop{0%{transform:scale(0)}70%{transform:scale(1.12)}100%{transform:none}}.rc-pop{animation:rcPop .26s ease-out both}
+@keyframes rcGrow{from{width:0}}.rc-grow{animation:rcGrow .95s cubic-bezier(.2,.7,.2,1) .3s both}
+@media (prefers-reduced-motion:reduce){.rc-pop,.rc-grow,.rc-from-r,.rc-from-l,.rc-hand,.rc-in>*,.rc-zoom,.rc-slam{animation:none}}`}</style>
 
       {/* 위 — 진행 막대 · 닫기 */}
       <div className="shrink-0 w-full max-w-xl mx-auto px-4 pt-[calc(8px+env(safe-area-inset-top,0px))]">

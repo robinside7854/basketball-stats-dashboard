@@ -104,4 +104,6 @@ export type RecapData = {
   awards: { label: string; title: string }[]
   rings: { label: string; team: string }[]
   headline: string
+  /** 다음 해 1분기 팀 배정 — 내 팀이 정해졌을 때만. teams = 절친·라이벌 등 리캡에 나오는 사람 가운데 팀이 정해진 사람(id → 팀 이름) */
+  next: { label: string; mine: string; teams: Record<string, string> } | null
 }

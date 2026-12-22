@@ -93,7 +93,22 @@ async function loadBase(leagueId: string, year: number) {
   for (const id of playedIds) clips.set(id, (await loadPlayerHighlights(sb, leagueId, id, clipShared))?.clips ?? [])
   const clutchCounts = new Map(playedIds.map(id => [id, clips.get(id)!.filter(c => c.is_clutch && inYear.has(c.game_id)).length]))
   const champs = games.length ? await loadChampions(leagueId, stats.qs, games[games.length - 1].date, today).catch(() => []) : []
-  return { teamId, log, index, ...stats, players, rules, plusGames, marks, games, playedIds, clips, clutchCounts, champs, events: clipShared.events.filter(e => inYear.has(e.league_game_id)) }
+  const nextQ = await loadNextQuarter(leagueId, year).catch(() => null)
+  return { teamId, nextQ, log, index, ...stats, players, rules, plusGames, marks, games, playedIds, clips, clutchCounts, champs, events: clipShared.events.filter(e => inYear.has(e.league_game_id)) }
+}
+/** 다음 해 1분기에 팀이 정해진 정규 멤버(id → 그 분기 팀 이름). 드래프트를 「리그에 반영하기」 전이면 비어 있다 */
+async function loadNextQuarter(leagueId: string, year: number): Promise<{ label: string; teams: Map<string, string> } | null> {
+  const sb = createClient()
+  const { quarters } = await getLeagueQuarters(leagueId)
+  const q = (quarters ?? []).find(x => x.kind !== 'tournament' && x.year === year + 1 && x.quarter === 1)
+  if (!q) return null
+  const [resolver, { data }] = await Promise.all([
+    loadIdentityResolver(sb, leagueId),
+    sb.from('league_player_quarters').select('league_player_id, team_id').eq('quarter_id', q.id).eq('is_regular', true).not('team_id', 'is', null),
+  ])
+  const teams = new Map<string, string>()
+  for (const r of data ?? []) { const name = resolver(r.team_id, q.id)?.display_name; if (name) teams.set(r.league_player_id, name) }
+  return { label: `${String(year + 1).slice(2)}.1Q`, teams }
 }
 type Base = Awaited<ReturnType<typeof loadBase>>
 
@@ -152,6 +167,12 @@ export async function buildRecap(leagueId: string, pid: string, year: number, gi
     passes.set(other, x)
   }
   const { buddy, maker, charm } = buddies(games, pid, people, passes)
+  const rival = pickRival(games, pid, people)
+  const nextTeam = base.nextQ?.teams.get(pid)
+  const next: RecapData['next'] = base.nextQ && nextTeam ? {
+    label: base.nextQ.label, mine: nextTeam,
+    teams: Object.fromEntries([buddy, maker, charm, rival].flatMap(x => { const t = x && base.nextQ!.teams.get(x.id); return t ? [[x.id, t]] : [] })),
+  } : null
 
   // 분기 흐름 · 분기마다 뛴 팀(가장 많이 뛴 팀 이름)
   // 리캡은 한 해 안의 이야기라 분기 앞에 연도를 붙이지 않는다(2026-12-21 운영진)
@@ -249,7 +270,7 @@ export async function buildRecap(leagueId: string, pid: string, year: number, gi
       mid: zAvg('md', LEAGUE_BASELINE.zone.mid), three: zAvg('fg3', LEAGUE_BASELINE.zone.three),
     },
     bests, dd, tripleDoubles, leagueTd: season.players.reduce((s, p) => s + (p.td3 ?? 0), 0),
-    buddy, maker, charm: charm && charm.id !== buddy?.id && charm.id !== maker?.id ? charm : null, rival: pickRival(games, pid, people),
+    buddy, maker, charm: charm && charm.id !== buddy?.id && charm.id !== maker?.id ? charm : null, rival, next,
     quarters: flow, bestQuarter: bestQ?.label ?? null,
     style, nba, clutch: clutchOf(allClips, games, pid, base.clutchCounts),
     clips: clips.picked, clipTotal: clips.total, awards, rings,
@@ -290,7 +311,7 @@ async function pickClips(leagueId: string, clips: HighlightClip[], year: number,
   return { total: mine.length, picked: pickRecapClips(all, new Set(pins), marks) }
 }
 
-const VERSION = 'v9'
+const VERSION = 'v10'
 /** 기록·설정이 바뀌면 태그로 바로 비워지므로 시간 만료는 하루로 넉넉히 */
 const cacheOpts = (leagueId: string) => ({ tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 86_400 })
 
