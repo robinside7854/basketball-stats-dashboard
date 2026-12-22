@@ -707,15 +707,13 @@ function Clips({ d }: { d: RecapData }) {
 /** 마지막 장 — 기념 카드. 숙제(약점)와 팀 이름은 넣지 않는다(단톡방 · 스토리에 올리는 그림) */
 export function FinaleCard({ d, brand }: { d: RecapData; brand: Brand }) {
   const t = d.totals, honors = honorsOf(d), total = honors.reduce((n, h) => n + h.when.length, 0)
-  const cells: [string, string][] = [
-    ['출전', `${d.days}일`], ['득점', t.pts.toLocaleString()], ['리바운드', t.reb.toLocaleString()], ['어시스트', t.ast.toLocaleString()],
-    ['스틸', String(t.stl)], ['블록', String(t.blk)],
-    ...[
-      ['더블더블', d.dd.mine, '번'], ['트리플더블', d.tripleDoubles.length, '번'],
-      // 더블더블 · 트리플더블이 없으면 그 자리에 3점슛부터 채운다(2026-12-22 운영진) — 「0번」을 기념하지 않는다
-      ['3점슛', t.fg3m, '개'], ['야투 성공', t.fgm, '개'], ['경기', d.games, ''],
-    ].filter(x => Number(x[1]) > 0).slice(0, 2).map(([l, n, u]): [string, string] => [String(l), `${n}${u}`]),
-  ]
+  // 0인 칸은 빼고 남은 칸으로 줄을 다시 나눈다(2026-12-22 운영진) — 8=4·4, 7=4·3, 6=3·3, 5=3·2, 4 아래는 한 줄. 줄마다 폭을 꽉 채운다
+  const cells = ([
+    ['출전', d.days, '일'], ['득점', t.pts, ''], ['리바운드', t.reb, ''], ['어시스트', t.ast, ''],
+    ['스틸', t.stl, ''], ['블록', t.blk, ''], ['더블더블', d.dd.mine, '번'], ['트리플더블', d.tripleDoubles.length, '번'],
+  ] as [string, number, string][]).filter(([, n]) => n > 0)
+  const cut = cells.length <= 4 ? cells.length : Math.ceil(cells.length / 2)
+  const rows = [cells.slice(0, cut), cells.slice(cut)].filter(r => r.length > 0)
   const faint = 'rgba(255,255,255,0.78)', rule = '1px solid rgba(255,255,255,0.24)'
   return (
     <div className="p-2 break-keep" style={{ background: NAVY, color: '#fff', borderRadius: 'var(--mm-radius-card)' }}>
@@ -733,11 +731,15 @@ export function FinaleCard({ d, brand }: { d: RecapData; brand: Brand }) {
         </div>
         <p className="mt-1.5 text-[28px] font-black whitespace-nowrap leading-tight">{d.player.name}</p>
         <p className="text-base font-bold" style={{ color: GOLD }}>{d.headline}</p>
-        <div className="mt-3 grid grid-cols-4 gap-y-2 py-2.5" style={{ borderTop: rule, borderBottom: honors.length ? rule : 'none' }}>
-          {cells.map(([l, v]) => (
-            <div key={l}>
-              <p className="text-xs font-bold whitespace-nowrap tracking-tight" style={{ color: faint }}>{l}</p>
-              <p className="text-xl font-black tabular-nums whitespace-nowrap leading-tight">{v}</p>
+        <div className="mt-3 space-y-2 py-2.5" style={{ borderTop: rule, borderBottom: honors.length ? rule : 'none' }}>
+          {rows.map((r, i) => (
+            <div key={i} className="grid" style={{ gridTemplateColumns: `repeat(${r.length}, minmax(0, 1fr))` }}>
+              {r.map(([l, n, u]) => (
+                <div key={l}>
+                  <p className="text-xs font-bold whitespace-nowrap tracking-tight" style={{ color: faint }}>{l}</p>
+                  <p className="text-xl font-black tabular-nums whitespace-nowrap leading-tight">{n.toLocaleString()}{u}</p>
+                </div>
+              ))}
             </div>
           ))}
         </div>
