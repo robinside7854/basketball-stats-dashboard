@@ -1146,7 +1146,7 @@ function CardFront({ d, brand, onFlip }: { d: RecapData; brand: Brand; onFlip?: 
       <div className="mt-2 short:mt-1.5 h-11 flex items-center justify-center text-sm font-bold whitespace-nowrap" style={{ borderTop: onFlip ? undefined : CARD_RULE }}>
         {onFlip
           ? <button type="button" onClick={onFlip} className="mm-press w-full h-11 inline-flex items-center justify-center gap-1 text-xs font-bold cursor-pointer" style={{ color: GOLD }}>
-              <Trophy size={14} strokeWidth={2.4} className="shrink-0" aria-hidden />뒤집으면 올해 내가 모은 트로피가 보여요
+              <Trophy size={14} strokeWidth={2.4} className="shrink-0" aria-hidden />클릭해서 뒷면을 확인해보세요
             </button>
           : <span>{d.year}년, 코트에서 함께한 {d.days}일</span>}
       </div>
