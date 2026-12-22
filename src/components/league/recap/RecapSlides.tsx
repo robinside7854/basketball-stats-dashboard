@@ -26,7 +26,7 @@ export const THEME: Record<ThemeKey, Theme> = {
 
 type Ctl = { first: () => void; save: () => void }
 export type Brand = { club: string; logo: string | null }
-export type Slide = { key: string; theme: ThemeKey; cta?: string; noTap?: boolean; /** 폰에서 오른쪽 끝에 「다음 장」 세로 단추 — 영상이 폭을 다 써서 누를 빈 곳이 없는 장 */ rail?: boolean; /** 스토리 그림 목록에 보일 이름 — 없으면 그림으로 만들지 않는다(영상 장) */ name?: string; /** 그림으로 만들 때 따로 그리는 모양(단추 없음) */ still?: () => ReactNode; body: (c: Ctl) => ReactNode }
+export type Slide = { key: string; theme: ThemeKey; cta?: string; noTap?: boolean; /** 스토리 그림 목록에 보일 이름 — 없으면 그림으로 만들지 않는다(영상 장) */ name?: string; /** 그림으로 만들 때 따로 그리는 모양(단추 없음) */ still?: () => ReactNode; body: (c: Ctl) => ReactNode }
 
 /** 그림으로 만드는 중인가 — 숫자 올라가기 · 폭죽을 끈다 */
 export const StillCtx = createContext(false)
@@ -92,7 +92,7 @@ export function buildSlides(d: RecapData, brand: Brand): Slide[] {
     (!!d.buddy || !!d.charm) && { key: 'buddy', name: '절친', theme: 'paper', body: () => <Buddy d={d} /> },
     !!d.rival && { key: 'rival', name: '라이벌', theme: 'paper', body: () => <Rival d={d} /> },
     d.quarters.length >= 2 && { key: 'growth', name: '분기 흐름', theme: 'paper', body: () => <Growth d={d} /> },
-    d.clips.length > 0 && { key: 'clips', theme: 'paper', rail: true, body: () => <Clips d={d} /> },
+    d.clips.length > 0 && { key: 'clips', theme: 'paper', body: () => <Clips d={d} /> },
     { key: 'finale', name: '기념 카드', theme: 'wood', noTap: true, still: () => <FinaleCard d={d} brand={brand} />, body: c => <Finale d={d} brand={brand} ctl={c} /> },
   ]
   return out.filter((s): s is Slide => !!s)
@@ -680,7 +680,7 @@ function Clips({ d }: { d: RecapData }) {
     <>
       <Head eyebrow={`올해 내 하이라이트 ${d.clipTotal}개 중`} title="올해의 장면"
         note={<>고른 장면 <Num>{d.clips.length}개</Num>{clutch > 0 && <> · 클러치 <Num>{clutch}개</Num></>}</>} />
-      <div className="w-full max-w-[440px] mx-auto space-y-2 pr-9 sm:pr-0">
+      <div className="w-full max-w-[440px] mx-auto space-y-2">
         <div data-no-tap><HighlightsPlayer clips={d.clips} currentIdx={i} onIndexChange={n => { setI(n); setOn(true) }} autoAdvance /></div>
         <p className="flex flex-wrap items-center gap-1.5 text-sm font-bold" aria-live="polite">
           <Num>{c.game_day ? day(c.game_day) : ''}</Num><span>{SHOT_TYPE_LABEL[c.shot_type] ?? c.shot_type}</span>
