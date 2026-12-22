@@ -96,7 +96,7 @@ export function buildSlides(d: RecapData, brand: Brand): Slide[] {
     (d.dd.mine > 0 || d.tripleDoubles.length > 0) && { key: 'double', name: '더블더블', theme: topDouble(d) ? 'yellow' : 'paper', body: () => (topDouble(d) ? <DoubleTop d={d} /> : <Double d={d} />) },
     d.tripleDoubles.length > 0 && { key: 'triple', name: '트리플더블', theme: 'yellow', body: () => <Triple d={d} /> },
     (!!d.buddy || !!d.charm) && { key: 'buddy', name: '절친', theme: 'paper', body: () => <Buddy d={d} /> },
-    !!d.rival && { key: 'rival', name: '라이벌', theme: 'paper', body: () => <Rival d={d} /> },
+    !!d.rival && { key: 'rival', name: '라이벌', theme: 'navy', body: () => <Rival d={d} /> },
     d.quarters.length >= 2 && { key: 'growth', name: '분기 흐름', theme: 'paper', body: () => <Growth d={d} /> },
     { key: 'clutch', name: '클러치', theme: 'navy', body: () => <Clutch d={d} /> },
     d.clips.length > 0 && { key: 'clips', theme: 'paper', wide: true, body: () => <Clips d={d} /> },
@@ -110,12 +110,13 @@ export function buildSlides(d: RecapData, brand: Brand): Slide[] {
 const fade = (dir: string, a: number, b: number, c: number) => `linear-gradient(${dir}, transparent 0, #000 ${a}%, #000 ${b}%, transparent ${c}%)`
 /** 표지 — 화면을 채운 사진 위에 연도를 가장 크게(2026-12-22 운영진 「비어 보인다」).
  *  프로필 사진은 모두 남색 배경이라 아래를 남색으로 녹이면 한 장의 포스터가 된다 */
+const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토']
 function Cover({ d }: { d: RecapData }) {
   const still = useContext(StillCtx)
   const h = still ? '484px' : 'clamp(440px, calc(100dvh - 176px), 760px)'
   const fs = `min(58cqw, calc(${h} * 0.34))`
   // 턱(사진 높이의 약 63%)이 연도 숫자 바로 위에 오게 — 화면이 낮아도 얼굴을 가리지 않는다
-  const ph = `calc((${h} - 152px - ${fs} * 0.74) / 0.63)`
+  const ph = `calc((${h} - 170px - ${fs} * 0.74) / 0.63)`
   return (
     <div className="relative -mx-5 -my-3 flex flex-col justify-end overflow-hidden" style={{ height: h, containerType: 'inline-size' }}>
       <div className={`absolute inset-x-0 top-0 ${still ? '' : 'rc-zoom'}`}
@@ -140,7 +141,8 @@ function Cover({ d }: { d: RecapData }) {
             ))}
           </div>
         )}
-        <p className="mt-2 text-center text-xs" style={sub}><Num>{day(d.through)}</Num> 경기까지의 기록</p>
+        {/* 요일은 마지막 경기 날짜에서 — 토요일이 아닌 동호회도 맞게 */}
+        <p className="mt-2 text-center text-xs sm:text-sm leading-relaxed tracking-tight whitespace-nowrap" style={sub}>{d.year}년을 되돌아보며<br />당신이 매주 {WEEKDAY[new Date(`${d.through}T00:00:00Z`).getUTCDay()]}요일 아침에 남긴 코트 위 발자국을 세봤어요</p>
       </div>
     </div>
   )
@@ -627,7 +629,7 @@ function nextOf(d: RecapData, id: string) {
 function NextLine({ d, id, same, foe }: { d: RecapData; id: string; same: string; foe: string }) {
   const n = nextOf(d, id); if (!n) return null
   return (
-    <div className="px-3 py-2.5 short:py-1.5 flex items-center gap-2.5" style={{ borderRadius: 12, background: n.same ? 'var(--mm-yellow)' : NAVY, color: n.same ? NAVY : '#fff' }}>
+    <div className="px-3 py-2.5 short:py-1.5 flex items-center gap-2.5" style={{ borderRadius: 12, background: n.same ? 'var(--mm-yellow)' : 'var(--rc-fg)', color: n.same ? NAVY : 'var(--rc-foe-fg)' }}>
       {n.same ? <HeartHandshake size={20} className="shrink-0" aria-hidden /> : <Swords size={20} className="shrink-0" aria-hidden />}
       <div className="min-w-0">
         <p className="text-sm font-black leading-snug">{n.same ? same : foe}</p>
@@ -728,7 +730,7 @@ function rivalWords(r: { w: number; l: number; rate: number | null }): [string, 
 }
 
 function Rival({ d }: { d: RecapData }) {
-  const r = d.rival!, [now, foe, later] = rivalWords(r)
+  const r = d.rival!, [now, foe, later] = rivalWords(r), still = useContext(StillCtx)
   const statUp = r.sumVsMe > r.sumOther, rateUp = r.rateVsMe != null && r.rateOther != null && r.rateVsMe > r.rateOther
   return (
     <>
@@ -736,7 +738,7 @@ function Rival({ d }: { d: RecapData }) {
       <div className="flex items-center gap-4">
         <span className="shrink-0 tiny:[zoom:0.7]"><Avatar src={r.photo_url} name={r.name} size={80} decorative /></span>
         <div>
-          <h2 className="text-3xl font-black whitespace-nowrap">{r.name}</h2>
+          <h2 className={`text-3xl font-black whitespace-nowrap ${still ? '' : 'rc-slam'}`} style={{ color: 'var(--mm-yellow)' }}>{r.name}</h2>
           <p className="text-sm" style={sub}>{r.hot ? '나만 만나면 유독 강해지는 상대' : '올해 가장 많이 맞붙은 상대'}</p>
         </div>
       </div>
@@ -763,15 +765,15 @@ function Rival({ d }: { d: RecapData }) {
 function Versus({ label, me, usual, unit, max }: { label: string; me: number; usual: number; unit: string; max: number }) {
   const still = useContext(StillCtx)
   const up = unit === '%' ? `+${Math.round(me - usual)}%p` : usual > 0 ? `+${Math.round((me / usual - 1) * 100)}%` : ''
-  const bars: [string, number, string][] = [['평소', usual, 'color-mix(in srgb, var(--mm-ink) 30%, #fff)'], ['나와 만나면', me, NAVY]]
+  const bars: [string, number, string][] = [['평소', usual, 'rgba(255,255,255,0.5)'], ['나와 만나면', me, 'var(--mm-yellow)']]
   return (
     <div role="img" aria-label={`${label} 평소 ${usual}${unit}, 나를 만나면 ${me}${unit}`}>
-      <p className="flex items-center justify-between gap-2 text-sm font-bold"><Num>{label}</Num>{up && <span className="px-2 py-0.5 text-sm font-black whitespace-nowrap tabular-nums" style={{ background: 'var(--mm-yellow)', borderRadius: 999 }}>{up}</span>}</p>
+      <p className="flex items-center justify-between gap-2 text-sm font-bold"><Num>{label}</Num>{up && <span className="px-2 py-0.5 text-sm font-black whitespace-nowrap tabular-nums" style={{ background: 'var(--mm-yellow)', color: NAVY, borderRadius: 999 }}>{up}</span>}</p>
       <div className="mt-1.5 short:mt-1 space-y-1.5 short:space-y-1">
         {bars.map(([l, v, c], i) => (
           <div key={l} className="grid items-center gap-2" style={{ gridTemplateColumns: '4.75rem minmax(0, 1fr) 3rem' }}>
             <span className="text-xs font-bold whitespace-nowrap" style={i ? undefined : sub}>{l}</span>
-            <span className="h-5 short:h-4 rounded-full" style={{ background: '#fff' }}><span className={`block h-full rounded-full ${still ? '' : 'rc-grow'}`} style={{ width: `${(v / Math.max(1, max)) * 100}%`, background: c, animationDelay: `${300 + i * 500}ms` }} /></span>
+            <span className="h-5 short:h-4 rounded-full" style={{ background: 'rgba(255,255,255,0.14)' }}><span className={`block h-full rounded-full ${still ? '' : 'rc-grow'}`} style={{ width: `${(v / Math.max(1, max)) * 100}%`, background: c, animationDelay: `${300 + i * 500}ms` }} /></span>
             <b className="text-base font-black text-right whitespace-nowrap tabular-nums">{v}{unit}</b>
           </div>
         ))}

@@ -160,7 +160,7 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
 
   return createPortal(
     <div role="dialog" aria-modal="true" data-recap aria-label={`${year} 리캡`} onPointerUp={arm} onKeyUp={arm}
-      className="fixed inset-0 z-[45] flex flex-col break-keep transition-colors duration-300"
+      className="fixed inset-0 z-[45] isolate flex flex-col break-keep transition-colors duration-300"
       style={themeVars(theme)}>
       <style>{`@keyframes rcIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .rc-in>*{animation:rcIn .42s ease-out both}
@@ -177,7 +177,16 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
 @keyframes rcNudge{0%,100%{transform:none}30%{transform:rotateY(-16deg)}65%{transform:rotateY(7deg)}}.rc-nudge{animation:rcNudge 1.1s ease-in-out 1s 2 both}
 .rc-flip{transition:transform .7s cubic-bezier(.3,.1,.2,1)}
 @keyframes rcGrow{from{width:0}}.rc-grow{animation:rcGrow .95s cubic-bezier(.2,.7,.2,1) .3s both}
-@media (prefers-reduced-motion:reduce){.rc-flip{transition:none}.rc-nudge,.rc-pop,.rc-grow,.rc-from-r,.rc-from-l,.rc-hand,.rc-in>*,.rc-zoom,.rc-slam{animation:none}}`}</style>
+@keyframes rcWipe{from{clip-path:polygon(0 0,130% 0,100% 100%,0 100%)}to{clip-path:polygon(0 0,0 0,-30% 100%,0 100%)}}.rc-wipe{animation:rcWipe .5s cubic-bezier(.6,0,.2,1) both}
+@media (prefers-reduced-motion:reduce){.rc-wipe{display:none}.rc-flip{transition:none}.rc-nudge,.rc-pop,.rc-grow,.rc-from-r,.rc-from-l,.rc-hand,.rc-in>*,.rc-zoom,.rc-slam{animation:none}}`}</style>
+
+      {/* 라이벌 장 — 앞 장(절친)의 흰 바탕이 비스듬히 걷히며 노란 띠 뒤로 남색이 드러난다(2026-12-22 운영진) */}
+      {slide?.key === 'rival' && !picking && !asking && (
+        <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden pointer-events-none">
+          <div className="rc-wipe absolute inset-0" style={{ background: 'var(--mm-yellow)', animationDelay: '.14s' }} />
+          <div className="rc-wipe absolute inset-0" style={{ background: '#fff' }} />
+        </div>
+      )}
 
       {/* 위 — 진행 막대 · 닫기 */}
       <div className="relative z-30 shrink-0 w-full max-w-xl mx-auto px-4 pt-[calc(8px+env(safe-area-inset-top,0px))]">

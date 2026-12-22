@@ -18,7 +18,7 @@ const SHARE_MAX = 10
 export function themeVars(t: (typeof THEME)[keyof typeof THEME]): CSSProperties {
   return {
     background: t.bg, color: t.fg, ['--rc-sub' as string]: t.sub, ['--rc-line' as string]: t.line, ['--rc-card' as string]: t.card,
-    ['--rc-accent' as string]: t.accent, ['--rc-fg' as string]: t.fg, ['--rc-hi-bg' as string]: t.hiBg, ['--rc-hi-fg' as string]: t.hiFg,
+    ['--rc-accent' as string]: t.accent, ['--rc-fg' as string]: t.fg, ['--rc-foe-fg' as string]: t.fg === '#fff' ? 'var(--mm-ink)' : '#fff', ['--rc-hi-bg' as string]: t.hiBg, ['--rc-hi-fg' as string]: t.hiFg,
   }
 }
 
