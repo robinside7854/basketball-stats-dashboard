@@ -687,7 +687,7 @@ function Buddy({ d }: { d: RecapData }) {
         </div>
       )}
       {c && (
-        <div className="px-4 py-3 short:px-3 short:py-2 tiny:py-1 space-y-1.5 short:space-y-1 tiny:space-y-0.5" style={{ borderRadius: 'var(--mm-radius-card)', border: '1.5px solid var(--rc-line)' }}>
+        <div className="px-4 py-3 short:px-3 short:py-2 tiny:py-1 space-y-1.5 short:space-y-1 tiny:space-y-0.5" style={{ borderRadius: 'var(--mm-radius-card)', border: '1.5px solid var(--rc-line)', background: '#fff' }}>
          <div className="flex items-center gap-3">
           <Avatar src={c.photo_url} name={c.name} size={48} decorative />
           <div className="min-w-0">

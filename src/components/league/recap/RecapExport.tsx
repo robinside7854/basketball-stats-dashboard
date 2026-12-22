@@ -8,6 +8,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Re
 import { ArrowDownToLine, Check, Share2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { track } from '@vercel/analytics'
+import RecapBackdrop, { courtSpot } from './RecapBackdrop'
 import { StillCtx, THEME, type Brand, type Slide } from './RecapSlides'
 
 const W = 360, H = 640, SIDE = 20, TOP = 112, BOTTOM = 44
@@ -51,10 +52,11 @@ function Fit({ top, children }: { top: number; children: ReactNode }) {
   )
 }
 
-function Frame({ slide, brand, year, nodeRef }: { slide: Slide; brand: Brand; year: number; nodeRef: (n: HTMLDivElement | null) => void }) {
+function Frame({ slide, spot, brand, year, nodeRef }: { slide: Slide; /** 흰 장이면 코트 선 자리, 아니면 -1 */ spot: number; brand: Brand; year: number; nodeRef: (n: HTMLDivElement | null) => void }) {
   const t = THEME[slide.theme]
   return (
-    <div ref={nodeRef} className="relative overflow-hidden break-keep text-left" style={{ width: W, height: H, ...themeVars(t) }}>
+    <div ref={nodeRef} className="relative isolate overflow-hidden break-keep text-left" style={{ width: W, height: H, ...themeVars(t) }}>
+      {spot >= 0 && <RecapBackdrop spot={spot} />}
       {/* 기념 카드(still)는 카드 안에 로고와 이름이 있다 */}
       {!slide.still && <div className="absolute flex items-center gap-2" style={{ left: SIDE, top: 50 }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- 그림으로 저장할 때 같은 그림을 다시 읽는다 */}
@@ -150,7 +152,7 @@ export default function RecapExport({ slides, brand, year, onClose }: { slides: 
               const on = picked.has(s.key)
               return (
                 <div key={s.key} className="relative">
-                  <Thumb><Frame slide={s} brand={brand} year={year} nodeRef={n => { if (n) nodes.current.set(s.key, n); else nodes.current.delete(s.key) }} /></Thumb>
+                  <Thumb><Frame slide={s} spot={courtSpot(slides, s.key)} brand={brand} year={year} nodeRef={n => { if (n) nodes.current.set(s.key, n); else nodes.current.delete(s.key) }} /></Thumb>
                   <p className="mt-1 text-xs font-bold text-center whitespace-nowrap">{s.name}</p>
                   {/* 고르는 단추는 그림 위에 덮는다 — 저장되는 그림 안에는 아무것도 넣지 않는다 */}
                   <button type="button" onClick={() => toggle(s.key)} aria-pressed={on} aria-label={`${s.name} ${on ? '빼기' : '고르기'}`}
