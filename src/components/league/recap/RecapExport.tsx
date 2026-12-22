@@ -98,6 +98,10 @@ export default function RecapExport({ slides, brand, year, onClose }: { slides: 
       const ios = /iPhone|iPad/i.test(navigator.userAgent)
       for (const s of targets) {
         const node = nodes.current.get(s.key); if (!node || stop.current) return
+        // 사진이 다 온 뒤에 찍는다(길어도 6초) — NBA 사진은 우리 서버를 거쳐 조금 늦게 온다
+        const wait = [...node.querySelectorAll('img')].filter(i => !i.complete).map(i => new Promise(ok => { i.addEventListener('load', ok, { once: true }); i.addEventListener('error', ok, { once: true }) }))
+        if (wait.length) await Promise.race([Promise.all(wait), new Promise(ok => setTimeout(ok, 6000))])
+        await new Promise(ok => setTimeout(ok, 50))
         const opt = { width: W, height: H, pixelRatio: 3, cacheBust: true, fontEmbedCSS, backgroundColor: getComputedStyle(node).backgroundColor }
         // 아이폰 사파리는 첫 번째 그림에 사진이 빠지는 일이 있어 한 번 버린다
         if (ios) await toBlob(node, opt)

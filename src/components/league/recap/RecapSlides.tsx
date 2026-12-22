@@ -908,10 +908,12 @@ function Style({ d }: { d: RecapData }) {
   )
 }
 
-/** NBA 얼굴 — 그림으로 저장할 때는 이름 두 글자(NBA 사진 서버가 그림 저장을 막는다) */
+/** 그림으로 저장할 때 쓰는 NBA 사진 주소 — NBA 서버는 그림 저장을 막아 우리 서버가 대신 받아 준다 */
+const stillNba = (photo: string, small = false) => photo.replace(/^.*\/(\d+)\.png$/, `/api/nba-face/$1${small ? '-s' : ''}`)
+/** NBA 얼굴 — 사진이 없으면 이름 두 글자 */
 function NbaFace({ x, size }: { x: RecapData['nba'][number]; size: number }) {
   const still = useContext(StillCtx), [bad, setBad] = useState(false), [ok, setOk] = useState(false)
-  const url = still || bad ? null : x.photo
+  const url = bad || !x.photo ? null : still ? stillNba(x.photo, true) : x.photo
   return (
     <span className="relative shrink-0 inline-flex items-center justify-center overflow-hidden rounded-full font-black" aria-hidden
       style={{ width: size, height: size, background: x.color, color: '#fff', fontSize: size * 0.3, border: '2px solid var(--mm-yellow)' }}>
@@ -925,7 +927,7 @@ function NbaFace({ x, size }: { x: RecapData['nba'][number]; size: number }) {
 function NbaCard({ x, team }: { x: RecapData['nba'][number]; team: string }) {
   const still = useContext(StillCtx), [step, setStep] = useState(0), [ok, setOk] = useState(false)
   // 큰 사진이 없는 옛 선수는 작은 사진으로, 그것도 없으면 이름 두 글자
-  const url = still || !x.photo ? null : [x.photo.replace('/260x190/', '/1040x760/'), x.photo][step]
+  const url = !x.photo ? null : (still ? [stillNba(x.photo)] : [x.photo.replace('/260x190/', '/1040x760/'), x.photo])[step]
   return (
     <div className="text-center" style={{ background: x.color, color: '#fff' }}>
       <div className="relative h-[210px] short:h-[186px] tiny:h-[150px] overflow-hidden">
