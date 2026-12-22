@@ -35,6 +35,11 @@ export async function recapAccess(leagueId: string): Promise<{ ok: boolean; staf
   return { ok: staff || open, staff, pid: me?.pid ?? null }
 }
 
+/** 그 해 한 경기라도 뛴 선수 id — 운영진 「다른 선수 보기」 목록용 */
+export async function playedInYear(leagueId: string, year: number): Promise<Set<string>> {
+  return new Set(yearGames(await getGameLog(leagueId), year).flatMap(g => Object.keys(g.lines)))
+}
+
 export async function buildRecap(leagueId: string, pid: string, year: number): Promise<RecapData | null> {
   const sb = createClient()
   const teamId = await resolveTeamId(leagueId)
@@ -58,7 +63,8 @@ export async function buildRecap(leagueId: string, pid: string, year: number): P
   ])
   const self = players.find(p => p.id === pid)
   const games = yearGames(log, year)
-  if (!self || games.length === 0) return null
+  // 게스트는 리캡이 없다(2026-12-22 운영진)
+  if (!self || self.is_guest || games.length === 0) return null
 
   const qs = (quarters ?? []).filter(q => q.kind !== 'tournament' && q.year === year && q.start_date && q.start_date <= today)
     .sort((a, b) => a.quarter - b.quarter)
@@ -230,7 +236,7 @@ async function loadClips(leagueId: string, pid: string, year: number, pins: stri
 export function getCachedRecap(leagueId: string, pid: string, year: number): Promise<RecapData | null> {
   return unstable_cache(
     () => buildRecap(leagueId, pid, year),
-    ['season-recap-v5', leagueId, pid, String(year)],
+    ['season-recap-v6', leagueId, pid, String(year)],
     { tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 3600 },
   )()
 }

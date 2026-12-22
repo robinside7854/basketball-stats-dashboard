@@ -8,7 +8,7 @@ import { resolveTeamId } from '@/lib/league/teamScope'
 import { getClubName } from '@/lib/league/clubName'
 import { clubLogoOf } from '@/lib/league/leagueLogo'
 import { createClient } from '@/lib/supabase/admin'
-import { getCachedRecap, recapAccess } from '@/lib/recap/loadRecap'
+import { getCachedRecap, playedInYear, recapAccess } from '@/lib/recap/loadRecap'
 import { RECAP_YEAR } from '@/lib/recap/config'
 import RecapStory from '@/components/league/recap/RecapStory'
 
@@ -25,10 +25,11 @@ export default async function RecapPage({
   if (!access.ok || mode === 'tournament') redirect(base)
 
   const { player } = await searchParams
-  // 운영진만 다른 선수를 미리 본다 · 그 팀 선수인지는 명단에서 확인한다
-  const roster = access.staff
+  // 운영진만 다른 선수를 미리 본다 · 그 팀 선수인지는 명단에서 확인한다 · 게스트와 올해 안 뛴 사람은 뺀다(2026-12-22 운영진)
+  const played = access.staff ? await playedInYear(leagueId, RECAP_YEAR) : null
+  const roster = played
     ? await createClient().from('league_players').select('id, name').eq('team_id', (await resolveTeamId(leagueId)) ?? '').not('is_guest', 'is', true)
-      .then(r => ((r.data ?? []) as { id: string; name: string }[]).sort((a, b) => a.name.localeCompare(b.name, 'ko')))
+      .then(r => ((r.data ?? []) as { id: string; name: string }[]).filter(p => played.has(p.id)).sort((a, b) => a.name.localeCompare(b.name, 'ko')))
     : []
   const pid = roster.some(p => p.id === player) ? player! : access.pid
   const [data, club, logo] = await Promise.all([
