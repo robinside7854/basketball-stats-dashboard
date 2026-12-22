@@ -44,7 +44,18 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
     setEnter(bySwipe ? (d > 0 ? 1 : -1) : 0)
     setIdx(i => Math.max(0, Math.min(last, i + d)))
   }, [last])
-  const close = useCallback(() => router.push(base), [router, base])
+  // 뒤로가기 안전장치(2026-12-22 운영진) — 화면을 처음 만지는 순간 방문 기록에 빈 칸을 하나 끼워 둔다.
+  //   뒤로가기는 그 칸만 빼고 리캡은 그대로 남는다 → 저장 창 · 선수 고르기면 그것만 닫고, 아니면 「그만 볼까요?」를 묻는다.
+  //   손대기 전에 끼우면 크롬이 그 칸을 건너뛰어 소용없다. 묻는 창에서 한 번 더 뒤로가기를 누르면 그대로 나간다.
+  const guard = useRef(false)
+  const [leaveAsk, setLeaveAsk] = useState(false)
+  const arm = () => {
+    if (guard.current) return
+    if (!window.history.state?.rcGuard) window.history.pushState({ rcGuard: true }, '')
+    guard.current = true
+  }
+  // 끼워 둔 칸은 홈으로 바꿔치기 — 나간 뒤 뒤로가기를 눌러도 빈 칸에 걸리지 않게
+  const close = useCallback(() => { if (guard.current) { guard.current = false; router.replace(base) } else router.push(base) }, [router, base])
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- body 포털은 브라우저에서만 그린다
   useEffect(() => { setMounted(true) }, [])
@@ -75,6 +86,18 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
     return () => { ro.disconnect(); el.removeEventListener('scroll', check) }
   }, [mounted, idx, picking])
 
+  useEffect(() => {
+    const onPop = () => {
+      if (!guard.current) return
+      guard.current = false
+      if (exporting) setExporting(false)
+      else if (picking && data) setPicking(false)
+      else { setLeaveAsk(true); track('recap_click', { what: 'back_ask' }) }
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [exporting, picking, data])
+
   // 배경음악 — 처음 열면 소리를 켜고 볼지 먼저 묻는다(2026-12-22 운영진). 고른 뒤에는 위 스피커 단추로 바꾼다
   const sound = useRecapMusic()
   const hasMusic = !!music && !!data
@@ -101,8 +124,9 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // 선수 카드가 위에 떠 있으면 그쪽이 키를 받는다
-      if ([...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].some(d => !d.hasAttribute('data-recap'))) return
+      if ([...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].some(d => !d.hasAttribute('data-recap') && !d.hasAttribute('data-recap-leave'))) return
       if (exporting) { if (e.key === 'Escape') setExporting(false); return }
+      if (leaveAsk) { if (e.key === 'Escape') setLeaveAsk(false); return }
       if (e.key === 'Escape') { close(); return }
       // 장면 재생 장에서는 화살표가 영상 5초 이동이다(재생기 단축키)
       if (picking || asking || isClips) return
@@ -111,7 +135,7 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [go, close, picking, asking, isClips, exporting])
+  }, [go, close, picking, asking, isClips, exporting, leaveAsk])
 
   if (!mounted) return null
 
@@ -135,7 +159,7 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
   }
 
   return createPortal(
-    <div role="dialog" aria-modal="true" data-recap aria-label={`${year} 리캡`}
+    <div role="dialog" aria-modal="true" data-recap aria-label={`${year} 리캡`} onPointerUp={arm} onKeyUp={arm}
       className="fixed inset-0 z-[45] flex flex-col break-keep transition-colors duration-300"
       style={themeVars(theme)}>
       <style>{`@keyframes rcIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -242,7 +266,7 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
         }}>
         <div className={`@container min-h-full w-full ${slide?.wide && !picking ? 'max-w-xl lg:max-w-4xl' : 'max-w-xl'} mx-auto px-5 py-3 short:py-1.5 tiny:py-0.5 flex flex-col justify-center`}>
           {picking ? (
-            <Picker data={data} year={year} roster={roster} onPick={id => { if (id === data?.player.id) setPicking(false); else router.push(`${base}/recap?player=${id}`) }} />
+            <Picker data={data} year={year} roster={roster} onPick={id => { if (id === data?.player.id) setPicking(false); else { guard.current = false; router.push(`${base}/recap?player=${id}`) } }} />
           ) : asking ? (
             // 소리 창에서 고르기 전에는 표지를 보이지 않는다(2026-12-22 운영진) — 사진만 미리 받아 둔다
             // eslint-disable-next-line @next/next/no-img-element -- 표지 사진 미리 받기
@@ -288,9 +312,27 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
         </div>
       )}
       {asking && <SoundAsk onPick={choose} />}
+      {leaveAsk && <LeaveAsk onStay={() => setLeaveAsk(false)} onLeave={() => router.replace(base)} />}
       {exporting && <RecapExport slides={every} brand={{ club, logo }} year={year} onClose={() => setExporting(false)} />}
     </div>,
     document.body,
+  )
+}
+
+/** 뒤로가기를 눌렀을 때 — 정말 나갈지 한 번 묻는다 */
+function LeaveAsk({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
+  const btn = 'mm-press flex-1 inline-flex items-center justify-center min-h-12 text-base font-black cursor-pointer whitespace-nowrap'
+  return (
+    // 「나가기」는 안전장치를 다시 걸지 않게 누르기를 위로 보내지 않는다
+    <div role="dialog" aria-modal="true" data-recap-leave aria-labelledby="rc-leave-title" className="absolute inset-0 z-50 flex items-center justify-center px-6" style={{ background: 'rgba(0,0,0,0.55)' }}>
+      <div className="mm-sheet-in w-full max-w-xs p-5 text-center space-y-4" style={{ background: '#fff', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-card)' }}>
+        <p id="rc-leave-title" className="text-xl font-black">리캡을 그만 볼까요?</p>
+        <div className="flex gap-2">
+          <button type="button" onPointerUp={e => e.stopPropagation()} onKeyUp={e => e.stopPropagation()} onClick={onLeave} className={btn} style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>나가기</button>
+          <button type="button" autoFocus onClick={onStay} className={btn} style={{ background: 'var(--mm-yellow)', borderRadius: 'var(--mm-radius-ctl)' }}>계속 보기</button>
+        </div>
+      </div>
+    </div>
   )
 }
 

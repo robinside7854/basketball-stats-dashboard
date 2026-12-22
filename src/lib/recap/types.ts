@@ -59,6 +59,8 @@ export type RecapData = {
   /** 동호회 전체의 한 해 — 게스트까지 모두 더한 숫자 */
   club: { games: number; days: number; members: number; guests: number; pts: number; reb: number; ast: number; stl: number; blk: number; fg3m: number } | null
   days: number
+  /** 나온 날 수 순위 — 뛴 회원 모두 가운데(없으면 0) */
+  daysRank: number
   totalDays: number
   /** 처음 나온 날부터 열린 날 — 출석률 분모 */
   joinedDays: number

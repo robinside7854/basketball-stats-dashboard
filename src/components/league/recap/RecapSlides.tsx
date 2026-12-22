@@ -1,7 +1,7 @@
 'use client'
 // 리캡 장면들 (2026-12-21 운영진) — 순서와 문구. 숫자는 받은 그대로 그리기만 한다.
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Coffee, Crown, Flame, HeartHandshake, Lock, Medal, RotateCcw, Swords, Trophy } from 'lucide-react'
+import { Coffee, Crown, Flame, HeartHandshake, Lock, Medal, Swords, Trophy } from 'lucide-react'
 import { track } from '@vercel/analytics'
 import Avatar from '@/components/league/ui/Avatar'
 import CountUpBase from '@/components/league/ui/CountUp'
@@ -198,7 +198,7 @@ function Attendance({ d }: { d: RecapData }) {
   const perfect = d.months.filter(m => m.open > 0 && m.played === m.open)
   return (
     <>
-      <Head eyebrow="올해 코트에 나온 날" title={<><span className="text-6xl short:text-5xl sm:text-7xl tabular-nums"><CountUp value={d.days} /></span>일</>}
+      <Head eyebrow="올해 코트에 나온 날" title={<><span className="text-6xl short:text-5xl sm:text-7xl tabular-nums"><CountUp value={d.days} /></span>일{d.daysRank > 0 && rankText(d.daysRank) && <span className="ml-2 inline-flex align-middle"><RankChip rank={d.daysRank} text={`나온 날 리그 ${rankText(d.daysRank)}`} /></span>}</>}
         note={<><Num>{d.joinedDays}일</Num> 중 <Num>{rate}%</Num> 출전</>} />
       <div className="p-3 sm:p-4" style={card}>
         <div className="grid grid-cols-12 gap-1 sm:gap-2 items-end" role="img" aria-label={d.months.filter(m => m.open).map(m => `${m.month}월 ${m.open}일 중 ${m.played}일`).join(', ')}>
@@ -1065,8 +1065,8 @@ function CardFront({ d, brand, onFlip }: { d: RecapData; brand: Brand; onFlip?: 
       </div>
       <div className="mt-2 short:mt-1.5 h-11 flex items-center justify-center text-sm font-bold whitespace-nowrap" style={{ borderTop: onFlip ? undefined : CARD_RULE }}>
         {onFlip
-          ? <button type="button" onClick={onFlip} className="mm-press w-full h-11 inline-flex items-center justify-center gap-1.5 text-sm font-black tracking-tight cursor-pointer" style={{ border: `1.5px solid ${GOLD}`, color: GOLD, borderRadius: 8 }}>
-              <Trophy size={17} strokeWidth={2.4} className="shrink-0" aria-hidden />뒤집으면 올해 내가 모은 트로피가 보여요
+          ? <button type="button" onClick={onFlip} className="mm-press w-full h-11 inline-flex items-center justify-center gap-1 text-xs font-bold cursor-pointer" style={{ color: GOLD }}>
+              <Trophy size={14} strokeWidth={2.4} className="shrink-0" aria-hidden />뒤집으면 올해 내가 모은 트로피가 보여요
             </button>
           : <span>{d.year}년, 코트에서 함께한 {d.days}일</span>}
       </div>
@@ -1098,8 +1098,8 @@ function CardBack({ d, brand, onFlip, className = '' }: { d: RecapData; brand: B
         ))}
       </div>
       {onFlip && (
-        <button type="button" onClick={onFlip} className="mm-press shrink-0 w-full h-11 inline-flex items-center justify-center gap-1.5 text-sm font-black whitespace-nowrap cursor-pointer" style={{ border: `1.5px solid ${GOLD}`, color: GOLD, borderRadius: 8 }}>
-          <RotateCcw size={16} strokeWidth={2.4} aria-hidden />앞면 보기
+        <button type="button" onClick={onFlip} className="mm-press shrink-0 w-full h-11 inline-flex items-center justify-center text-xs font-bold whitespace-nowrap cursor-pointer" style={{ color: GOLD }}>
+          다시 클릭하면 앞면이 나와요
         </button>
       )}
     </CardShell>

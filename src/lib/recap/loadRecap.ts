@@ -266,7 +266,7 @@ export async function buildRecap(leagueId: string, pid: string, year: number, gi
       members: season.players.filter(p => p.gp > 0).length, guests: (season.guests ?? []).filter(p => p.gp > 0).length,
       pts: sumOf('pts'), reb: sumOf('reb'), ast: sumOf('ast'), stl: sumOf('stl'), blk: sumOf('blk'), fg3m: sumOf('fg3m'),
     },
-    days: row.gp, totalDays, joinedDays, games: rec.games, qualified, minDays,
+    days: row.gp, daysRank: season.players.some(p => p.player_id === pid) ? competitionRank(season.players, pid, p => p.gp, true) : 0, totalDays, joinedDays, games: rec.games, qualified, minDays,
     months: att.months, streak: att.streak, record: rec.record, bestMonth: rec.bestMonth, teams,
     mainTeam: main ? { name: main[0], days: main[1].days.size, games: main[1].games } : null, totalRanks,
     totals: { pts: row.pts, reb: row.reb, ast: row.ast, stl: row.stl, blk: row.blk, fgm: row.fgm, fg3m: row.fg3m, ftm: row.ftm, tov: row.tov },
@@ -319,7 +319,7 @@ async function pickClips(leagueId: string, clips: HighlightClip[], year: number,
   return { total: mine.length, picked: pickRecapClips(all, new Set(pins), marks) }
 }
 
-const VERSION = 'v14'
+const VERSION = 'v15'
 /** 기록·설정이 바뀌면 태그로 바로 비워지므로 시간 만료는 하루로 넉넉히 */
 const cacheOpts = (leagueId: string) => ({ tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 86_400 })
 

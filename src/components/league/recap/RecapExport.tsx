@@ -131,7 +131,7 @@ export default function RecapExport({ slides, brand, year, onClose }: { slides: 
 
   const main = 'mm-press flex-1 inline-flex items-center justify-center gap-2 min-h-12 px-3 text-base font-black whitespace-nowrap cursor-pointer disabled:opacity-60'
   return (
-    <div className="absolute inset-0 z-20 flex flex-col" data-recap-export style={themeVars(THEME.paper)}>
+    <div className="absolute inset-0 z-40 flex flex-col" data-recap-export style={themeVars(THEME.paper)}>
       <div className="shrink-0 w-full max-w-3xl mx-auto px-4 pt-[calc(8px+env(safe-area-inset-top,0px))]">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-xl font-black whitespace-nowrap">그림으로 저장</h2>
