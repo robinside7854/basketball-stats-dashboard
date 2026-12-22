@@ -9,7 +9,7 @@ import { getClubName } from '@/lib/league/clubName'
 import { clubLogoOf } from '@/lib/league/leagueLogo'
 import { createClient } from '@/lib/supabase/admin'
 import { getCachedRecap, playedInYear, recapAccess } from '@/lib/recap/loadRecap'
-import { RECAP_YEAR } from '@/lib/recap/config'
+import { RECAP_MUSIC, RECAP_MUSIC_TEMP, RECAP_YEAR } from '@/lib/recap/config'
 import RecapStory from '@/components/league/recap/RecapStory'
 
 export default async function RecapPage({
@@ -37,5 +37,6 @@ export default async function RecapPage({
     getClubName(leagueId),
     clubLogoOf(leagueId),
   ])
-  return <RecapStory key={pid ?? 'none'} data={data} year={RECAP_YEAR} base={base} club={club ?? ''} logo={logo} roster={roster} />
+  return <RecapStory key={pid ?? 'none'} data={data} year={RECAP_YEAR} base={base} club={club ?? ''} logo={logo} roster={roster}
+    music={RECAP_MUSIC ?? (access.staff ? RECAP_MUSIC_TEMP : null)} />
 }

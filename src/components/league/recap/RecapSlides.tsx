@@ -1,6 +1,6 @@
 'use client'
 // 리캡 장면들 (2026-12-21 운영진) — 순서와 문구. 숫자는 받은 그대로 그리기만 한다.
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight, Coffee, Crown, Flame, HeartHandshake, Lock, Swords, Trophy } from 'lucide-react'
 import Avatar from '@/components/league/ui/Avatar'
 import CountUpBase from '@/components/league/ui/CountUp'
@@ -9,6 +9,7 @@ import RecapCourt from './RecapCourt'
 import HighlightsPlayer from '@/components/highlights/HighlightsPlayer'
 import { SHOT_TYPE_LABEL } from '@/lib/highlights/clip'
 import { LEAGUE_BASELINE } from '@/lib/stats/shootingBaseline'
+import { recapMusic } from '@/lib/recap/music'
 import type { RecapClutchKind, RecapCompare, RecapData, RecapTrait } from '@/lib/recap/types'
 
 type ThemeKey = 'cover' | 'navy' | 'paper' | 'yellow' | 'wood'
@@ -927,6 +928,8 @@ function Clips({ d }: { d: RecapData }) {
   const [page, setPage] = useState(0)
   const c = d.clips[i], pages = Math.ceil(d.clips.length / CLIP_PAGE)
   const clutch = d.clips.filter(x => x.is_clutch).length
+  // 영상이 도는 동안 배경음악을 멈추고, 장을 넘기면 다시 튼다
+  useEffect(() => () => recapMusic.clip(false), [])
   const pick = (n: number) => { setI(n); setOn(true); setPage(Math.floor(n / CLIP_PAGE)) }
   const thumb = (x: RecapData['clips'][number], n: number) => (
     <button key={x.event_id} type="button" onClick={() => pick(n)} aria-pressed={n === i}
@@ -944,7 +947,7 @@ function Clips({ d }: { d: RecapData }) {
       <Head eyebrow={<span className="short:hidden">올해 내 하이라이트 {d.clipTotal}개 중</span>} title="올해의 장면"
         note={<span className="tiny:hidden">고른 장면 <Num>{d.clips.length}개</Num>{clutch > 0 && <> · 클러치 <Num>{clutch}개</Num></>}{!on && <> · <Num>영상을 누르면 재생</Num></>}</span>} />
       <div className="w-full max-w-[440px] tiny:max-w-[316px] mx-auto @[44rem]:max-w-none grid gap-2 @[44rem]:grid-cols-[minmax(0,440px)_minmax(0,1fr)] @[44rem]:gap-6 items-start">
-        <div data-no-tap className="min-w-0"><HighlightsPlayer clips={d.clips} currentIdx={i} onIndexChange={pick} autoAdvance /></div>
+        <div data-no-tap className="min-w-0"><HighlightsPlayer clips={d.clips} currentIdx={i} onIndexChange={pick} autoAdvance onPlayingChange={recapMusic.clip} /></div>
         <div className="min-w-0 space-y-2">
           <p className="flex short:hidden @[44rem]:flex flex-wrap items-center gap-1.5 text-sm font-bold" aria-live="polite">
             <Num>{c.game_day ? day(c.game_day) : ''}</Num><span>{SHOT_TYPE_LABEL[c.shot_type] ?? c.shot_type}</span>

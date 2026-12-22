@@ -74,6 +74,8 @@ interface Props {
   autoStart?: boolean
   /** 운영진 「숏폼에 담기」 — 넘기면 전체화면 띠에 ★ 아이콘(2026-12-12 운영진) */
   shortform?: ShortformMarks | null
+  /** 영상이 돌기 시작하고 멈출 때 — 리캡이 배경음악을 멈추는 데 쓴다 */
+  onPlayingChange?: (playing: boolean) => void
 }
 
 export type HighlightsPlayerHandle = {
@@ -109,7 +111,7 @@ const YT_API_SRC = 'https://www.youtube.com/iframe_api'
 /** iframe_api 스크립트를 한 번만 붙인다 — 포스터에 손이 닿을 때 미리 부르고, 재생기를 만들 때 다시 불러도 안전 */
 const preloadYouTubeApi = preloadYouTubeIframeApi
 
-export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, captionOverride, hideScoreboard, ref, onImmersiveChange, immersiveOnly = false, autoAdvance = false, autoStart = false, shortform = null }: Props) {
+export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, captionOverride, hideScoreboard, ref, onImmersiveChange, immersiveOnly = false, autoAdvance = false, autoStart = false, shortform = null, onPlayingChange }: Props) {
   // 재생기가 있는 화면에서만 유튜브 서버에 미리 연결해 둔다(첫 ▶ 가 덜 기다리게) — 같은 주소는 React 가 한 번만 넣는다
   preconnect('https://www.youtube.com')
   preconnect('https://i.ytimg.com')
@@ -465,6 +467,7 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
 
   // 다시 재생되면 「다음 클립」 안내를 걷는다
   useEffect(() => { if (playing) setEndedAtClip(false) }, [playing])
+  useEffect(() => { onPlayingChange?.(playing) }, [playing, onPlayingChange])
 
   // ── 몰입 모드 ────────────────────────────────────────────────
   // 클립이 바뀌면 「끝까지 봄」 해제

@@ -9,3 +9,7 @@ export const RECAP_DAY_GAMES = 9
 export const RECAP_QUIET_HOURS = 3
 /** 이 날까지만 미리 만들어 둔다 — 새 시즌 기록이 쌓일 때마다 지난해 리캡을 다시 만들 필요는 없다 */
 export const RECAP_WARM_UNTIL = '2027-02-28'
+/** 리캡 배경음악(public/ 아래 mp3) — 운영진이 정해 주면 넣는다. null 이면 회원에게는 소리 팝업·소리 단추가 나오지 않는다 */
+export const RECAP_MUSIC: string | null = null
+/** 음악을 정하기 전 — 운영진 미리보기에서만 쓰는 임시 곡(드래프트 음악) */
+export const RECAP_MUSIC_TEMP = '/draft-sound/bgm_wait.mp3'

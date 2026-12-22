@@ -6,16 +6,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
-import { ChevronDown, ChevronLeft, ChevronRight, Images, Pointer, RotateCcw, X } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Images, Pointer, RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
 import { track } from '@vercel/analytics'
 import type { RecapData } from '@/lib/recap/types'
+import { recapMusic, useRecapMusic } from '@/lib/recap/music'
 import { buildSlides, THEME, type Slide } from './RecapSlides'
 import RecapExport, { themeVars } from './RecapExport'
 
 type Person = { id: string; name: string }
 
-export default function RecapStory({ data, year, base, club, logo = null, roster }: {
-  data: RecapData | null; year: number; base: string; club: string; logo?: string | null; roster: Person[]
+export default function RecapStory({ data, year, base, club, logo = null, roster, music = null }: {
+  data: RecapData | null; year: number; base: string; club: string; logo?: string | null; roster: Person[]; music?: string | null
 }) {
   const router = useRouter()
   const [mounted, setMounted] = useState(false)
@@ -70,6 +71,13 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
     el.addEventListener('scroll', check, { passive: true })
     return () => { ro.disconnect(); el.removeEventListener('scroll', check) }
   }, [mounted, idx, picking])
+
+  // 배경음악 — 처음 열면 소리를 켜고 볼지 먼저 묻는다(2026-12-22 운영진). 고른 뒤에는 위 스피커 단추로 바꾼다
+  const sound = useRecapMusic()
+  const hasMusic = !!music && !!data
+  const asking = hasMusic && !sound.chosen && !picking
+  useEffect(() => { if (!hasMusic) return; recapMusic.enter(music!); return () => recapMusic.leave() }, [hasMusic, music])
+  const choose = (on: boolean) => { recapMusic.turn(on); track('recap_click', { what: on ? 'sound_on' : 'sound_off' }) }
 
   const isClips = slide?.key === 'clips' && !picking
   useEffect(() => {
@@ -151,7 +159,13 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
             {roster.length > 0 && (
               <button type="button" onClick={() => setPicking(p => !p)} aria-pressed={picking}
                 className="min-h-11 px-2 text-xs font-bold underline underline-offset-4 whitespace-nowrap cursor-pointer" style={{ color: theme.sub }}>
-                {picking ? '리캡으로' : '다른 선수 보기'}
+                {picking ? '리캡으로' : '다른 선수'}
+              </button>
+            )}
+            {hasMusic && sound.chosen && (
+              <button type="button" onClick={() => choose(!sound.on)} aria-label={sound.on ? '소리 끄기' : '소리 켜기'}
+                className="inline-flex items-center justify-center w-11 h-11 cursor-pointer">
+                {sound.on ? <Volume2 size={21} aria-hidden /> : <VolumeX size={21} aria-hidden />}
               </button>
             )}
             <button type="button" onClick={close} aria-label="리캡 닫기" className="inline-flex items-center justify-center w-11 h-11 -mr-2 cursor-pointer">
@@ -210,7 +224,7 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
           {picking ? (
             <Picker data={data} year={year} roster={roster} onPick={id => { if (id === data?.player.id) setPicking(false); else router.push(`${base}/recap?player=${id}`) }} />
           ) : slide ? (
-            <div key={slide.key} ref={slideRef} className={`${enter > 0 ? 'rc-from-r' : enter < 0 ? 'rc-from-l' : 'rc-in'} flex flex-col gap-4 short:gap-2.5 tiny:gap-2`} aria-live="polite">{slide.body()}</div>
+            <div key={asking ? 'ask' : slide.key} ref={slideRef} className={`${enter > 0 ? 'rc-from-r' : enter < 0 ? 'rc-from-l' : 'rc-in'} flex flex-col gap-4 short:gap-2.5 tiny:gap-2`} aria-live="polite">{slide.body()}</div>
           ) : (
             <div className="text-center space-y-2">
               <p className="text-2xl font-black">올해 뛴 기록이 없어요</p>
@@ -249,9 +263,32 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
           </button>
         </div>
       )}
+      {asking && <SoundAsk onPick={choose} />}
       {exporting && <RecapExport slides={slides} brand={{ club, logo }} year={year} onClose={() => setExporting(false)} />}
     </div>,
     document.body,
+  )
+}
+
+/** 리캡을 열면 먼저 묻는 창 — 고르면 표지가 처음부터 나타난다 */
+function SoundAsk({ onPick }: { onPick: (on: boolean) => void }) {
+  const btn = 'mm-press w-full inline-flex items-center justify-center gap-2 min-h-12 text-base font-black cursor-pointer whitespace-nowrap'
+  return (
+    <div role="dialog" aria-modal="true" aria-labelledby="rc-sound-title" className="absolute inset-0 z-20 flex items-center justify-center px-6"
+      style={{ background: 'rgba(12,16,24,0.78)' }}>
+      <div className="mm-sheet-in w-full max-w-xs p-5 text-center space-y-4" style={{ background: '#fff', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-card)' }}>
+        <div className="space-y-1">
+          <p id="rc-sound-title" className="text-xl font-black">음악이 나오는 리캡이에요</p>
+          <p className="text-sm whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>보는 중에도 바꿀 수 있어요</p>
+        </div>
+        <div className="space-y-2">
+          <button type="button" autoFocus onClick={() => onPick(true)} className={btn}
+            style={{ background: 'var(--mm-yellow)', borderRadius: 'var(--mm-radius-ctl)' }}><Volume2 size={20} aria-hidden />소리 켜고 보기</button>
+          <button type="button" onClick={() => onPick(false)} className={btn}
+            style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}><VolumeX size={20} aria-hidden />소리 끄고 보기</button>
+        </div>
+      </div>
+    </div>
   )
 }
 
