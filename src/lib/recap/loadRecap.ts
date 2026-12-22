@@ -216,7 +216,7 @@ export async function buildRecap(leagueId: string, pid: string, year: number, gi
   }
   const main = [...byTeam.entries()].sort((a, b) => b[1].days.size - a[1].days.size || b[1].games - a[1].games)[0]
   const totalRanks: RecapData['totalRanks'] = {}
-  for (const k of ['pts', 'reb', 'ast', 'stl', 'blk', 'fgm', 'fg3m', 'ftm'] as const) if (row[k] > 0 && season.players.some(p => p.player_id === pid)) totalRanks[k] = competitionRank(season.players, pid, p => p[k], true)
+  for (const k of ['pts', 'reb', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'fgm', 'fg3m', 'ftm'] as const) if (row[k] > 0 && season.players.some(p => p.player_id === pid)) totalRanks[k] = competitionRank(season.players, pid, p => p[k], true)
   const dd: RecapData['dd'] = {
     mine: row.dd2 ?? 0, rank: season.players.some(p => p.player_id === pid) ? competitionRank(season.players, pid, p => p.dd2 ?? 0, true) : 0,
     kinds: ddKinds, near: (row.dd2 ?? 0) + (row.td3 ?? 0) > 0 ? null : ddNear,
@@ -261,7 +261,7 @@ export async function buildRecap(leagueId: string, pid: string, year: number, gi
     days: row.gp, totalDays, joinedDays, games: rec.games, qualified, minDays,
     months: att.months, streak: att.streak, record: rec.record, bestMonth: rec.bestMonth, teams,
     mainTeam: main ? { name: main[0], days: main[1].days.size, games: main[1].games } : null, totalRanks,
-    totals: { pts: row.pts, reb: row.reb, ast: row.ast, stl: row.stl, blk: row.blk, fgm: row.fgm, fg3m: row.fg3m, ftm: row.ftm, tov: row.tov },
+    totals: { pts: row.pts, reb: row.reb, oreb: row.oreb, dreb: row.dreb, ast: row.ast, stl: row.stl, blk: row.blk, fgm: row.fgm, fg3m: row.fg3m, ftm: row.ftm, tov: row.tov },
     tovPerDay: row.topg,
     ...cmp, winLoss: winLossOf(games, pid),
     zones: { post: zone(row.ds_m, row.ds_a), layup: zone(row.lu_m, row.lu_a), mid: zone(row.md_m, row.md_a), three: zone(row.fg3m, row.fg3a) },
@@ -311,7 +311,7 @@ async function pickClips(leagueId: string, clips: HighlightClip[], year: number,
   return { total: mine.length, picked: pickRecapClips(all, new Set(pins), marks) }
 }
 
-const VERSION = 'v10'
+const VERSION = 'v11'
 /** 기록·설정이 바뀌면 태그로 바로 비워지므로 시간 만료는 하루로 넉넉히 */
 const cacheOpts = (leagueId: string) => ({ tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 86_400 })
 

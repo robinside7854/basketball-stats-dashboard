@@ -59,7 +59,7 @@ function RankChip({ rank }: { rank: number }) {
 }
 const goodName = (x: { key: string; label: string }) => (x.key === 'topg' ? '적은 턴오버' : x.label)
 const PRAISE: Record<string, string> = {
-  ppg: '올해 리그 최고의 득점원', rpg: '올해 리그 최고의 리바운더', apg: '올해 리그 최고의 패서', spg: '올해 리그 최고의 스틸러',
+  ppg: '올해 리그 최고의 득점원', rpg: '올해 리그 최고의 리바운더', orpg: '올해 리그 최고의 공격 리바운더', drpg: '올해 리그 최고의 수비 리바운더', apg: '올해 리그 최고의 패서', spg: '올해 리그 최고의 스틸러',
   bpg: '올해 리그 최고의 블로커', topg: '올해 리그에서 공을 가장 아낀 선수', fg_pct: '올해 리그에서 가장 정확한 손',
   fg3_pct: '올해 리그 최고의 3점 슈터', ft_pct: '올해 리그 최고의 자유투 슈터',
 }
@@ -240,7 +240,8 @@ function Totals({ d }: { d: RecapData }) {
     ['pts', '득점', '점'], ['reb', '리바운드', '개'], ['ast', '어시스트', '개'], ['stl', '스틸', '개'],
     ['blk', '블록', '개'], ['fgm', '야투 성공', '개'], ['fg3m', '3점 성공', '개'], ['ftm', '자유투 성공', '개'],
   ]
-  const firsts = rows.filter(([k]) => d.totalRanks[k] === 1).map(([, l]) => l)
+  const rebs = [['oreb', '공격'], ['dreb', '수비']] as const
+  const firsts = rows.flatMap(([k, l]) => (d.totalRanks[k] === 1 ? [l] : k === 'reb' ? rebs.filter(([x]) => d.totalRanks[x] === 1).map(([, x]) => `${x} 리바운드`) : []))
   return (
     <>
       <Head eyebrow="올해 내가 쌓은 숫자" title={<><Hi>{t.pts.toLocaleString()}점</Hi>을 넣었어요</>}
@@ -249,9 +250,19 @@ function Totals({ d }: { d: RecapData }) {
           : rows.some(([k]) => (d.totalRanks[k] ?? 99) <= 10) ? '올해 합계로 본 리그 순위예요' : undefined} />
       <dl>
         {rows.map(([k, label, unit]) => (
-          <div key={k} className="flex items-center justify-between gap-3 py-1.5 short:py-0.5 sm:py-2 sm:short:py-1">
+          <div key={k} className="py-1.5 short:py-0.5 sm:py-2 sm:short:py-1">
+           <div className="flex items-center justify-between gap-3">
             <dt className="flex items-center gap-1.5 text-base font-bold whitespace-nowrap"><span style={sub}>{label}</span>{d.totalRanks[k] && <RankChip rank={d.totalRanks[k]!} />}</dt>
             <dd className="text-xl font-black whitespace-nowrap tabular-nums leading-tight"><CountUp value={t[k]} />{unit}</dd>
+           </div>
+           {/* 공격 · 수비로 나눈 리바운드 — 리바운드 줄 바로 아래(2026-12-22 운영진) */}
+           {k === 'reb' && t.reb > 0 && (
+             <div className="mt-1 short:mt-0.5 px-3 py-1.5 short:py-1 grid grid-cols-2 gap-3" style={{ ...card, borderRadius: 10 }}>
+               {rebs.map(([x, l]) => (
+                 <dd key={x} className="flex flex-wrap items-center gap-x-1.5 text-sm font-bold"><span style={sub}>{l}</span><b className="font-black whitespace-nowrap tabular-nums">{t[x].toLocaleString()}개</b>{d.totalRanks[x] && rankText(d.totalRanks[x]!) && <span className="inline-flex items-center gap-0.5 text-xs font-black whitespace-nowrap">{d.totalRanks[x] === 1 && <Crown size={12} strokeWidth={2.6} aria-hidden />}{rankText(d.totalRanks[x]!)}</span>}</dd>
+               ))}
+             </div>
+           )}
           </div>
         ))}
       </dl>
@@ -288,7 +299,7 @@ function CompareRow({ c, i }: { c: RecapCompare; i: number }) {
   )
 }
 const isBetter = (c: RecapCompare) => (c.lowBetter ? c.me < c.avg : c.me > c.avg)
-const DEF_KEYS = ['rpg', 'spg', 'bpg']
+const DEF_KEYS = ['rpg', 'orpg', 'drpg', 'spg', 'bpg']
 
 function Compare({ d, part }: { d: RecapData; part: 'off' | 'def' }) {
   const rows = d.compare.filter(c => DEF_KEYS.includes(c.key) === (part === 'def'))
@@ -298,7 +309,7 @@ function Compare({ d, part }: { d: RecapData; part: 'off' | 'def' }) {
       <Head eyebrow={part === 'off' ? '리그 평균과 나 · 공격' : '리그 평균과 나 · 리바운드와 수비'} title={good > 0
         ? <>{good === rows.length ? <><Hi>{good}개 모두</Hi></> : <>{rows.length}개 중 <Hi>{good}개</Hi>가</>}<br />리그 평균보다 좋아요</>
         : <>리그 평균까지<br />조금만 더 가면 돼요</>} />
-      <div className={`flex flex-col ${part === 'def' ? 'gap-6 short:gap-4' : 'gap-4 short:gap-2 tiny:gap-1'}`}>{rows.map((c, i) => <CompareRow key={c.key} c={c} i={i} />)}</div>
+      <div className={`flex flex-col gap-4 short:gap-2 tiny:gap-1`}>{rows.map((c, i) => <CompareRow key={c.key} c={c} i={i} />)}</div>
       <p className="text-xs" style={sub}>하루 평균 기준 · 막대가 길수록 좋아요</p>
     </>
   )
@@ -635,8 +646,15 @@ function PassBar({ b }: { b: NonNullable<RecapData['buddy']> }) {
   )
 }
 
+/** 맞대결 전적에 맞는 한마디 — [올해, 내년에 또 적, 내년 배정 모름] (2026-12-22 운영진). 비등 = 승률 45~55% */
+function rivalWords(r: { w: number; l: number; rate: number | null }): [string, string, string] {
+  if (r.w === r.l) return ['올해는 무승부예요', '내년에 제대로 겨뤄 봐요!', '내년에 제대로 겨뤄 봐요']
+  if (r.rate != null && r.rate >= 45 && r.rate <= 55) return ['만날 때마다 박 터지게 싸워요', '내년에도 박 터지는 승부 예고!', '내년엔 누가 앞설까요?']
+  return r.w > r.l ? ['올해 앞선 건 나예요', '내년에도 이 기세 그대로!', '내년에도 이 기세 그대로 가요'] : ['올해는 조금 밀렸어요', '설욕할 기회가 바로 와요!', '내년엔 꼭 넘어 봐요']
+}
+
 function Rival({ d }: { d: RecapData }) {
-  const r = d.rival!
+  const r = d.rival!, [now, foe, later] = rivalWords(r)
   const statUp = r.sumVsMe > r.sumOther, rateUp = r.rateVsMe != null && r.rateOther != null && r.rateVsMe > r.rateOther
   return (
     <>
@@ -651,6 +669,7 @@ function Rival({ d }: { d: RecapData }) {
       <div className="p-4" style={card}>
         <p className="text-sm" style={sub}>올해 맞대결 <Num>{r.games}경기</Num></p>
         <p className="text-2xl font-black"><Num>나 {rec(r)}</Num></p>
+        <p className="text-base font-black">{now}</p>
         {r.rate != null && <p className="text-sm" style={sub}>내 승률 <Num>{r.rate}%</Num>{d.record.rate != null && <> · 평소 <Num>{d.record.rate}%</Num></>}</p>}
       </div>
       {r.hot && (
@@ -660,8 +679,8 @@ function Rival({ d }: { d: RecapData }) {
         </div>
       )}
       {nextOf(d, r.id)
-        ? <NextLine d={d} id={r.id} same="내년엔 라이벌이 든든한 우리 편!" foe={r.w > r.l ? '내년에도 앞서는 건 나예요!' : r.w === r.l ? '내년엔 승부를 가려 봐요!' : '설욕할 기회가 바로 와요!'} />
-        : <p className="text-base font-bold">{r.w > r.l ? '그래도 앞서는 건 나예요' : r.w === r.l ? '내년엔 승부를 가려 봐요' : '내년엔 꼭 넘어 봐요'}</p>}
+        ? <NextLine d={d} id={r.id} same="내년엔 라이벌이 든든한 우리 편!" foe={foe} />
+        : <p className="text-base font-bold">{later}</p>}
     </>
   )
 }
@@ -780,21 +799,17 @@ function ScoringStyle({ d }: { d: RecapData }) {
 }
 
 const DEF_TITLE = { rim: <><Hi>골밑을 지키는</Hi><br />수비</>, perimeter: <><Hi>공을 뺏는</Hi><br />외곽 수비</>, balanced: <><Hi>골밑도 외곽도</Hi><br />고르게 막는 수비</>, quiet: <>올해 막고 뺏은 공<br /></> }
-/** 수비 · 리바운드 방식 — 선수 카드 「수비 · 리바운드」와 같은 숫자(올해 전체) */
+/** 수비 방식 — 스틸 · 블록만. 리바운드는 「쌓은 숫자」 · 「평균과 나」로 옮겼다(2026-12-22 운영진) */
 function DefenseStyle({ d }: { d: RecapData }) {
-  const { defense: f, rebound: b, ranked } = d.style!, z = f.blocked.zones
+  const { defense: f, ranked } = d.style!, z = f.blocked.zones
   return (
     <>
-      <Head eyebrow="내가 막고 잡는 방식" title={f.lean === 'quiet' ? <>{DEF_TITLE.quiet}<Hi>{d.totals.stl + d.totals.blk}개</Hi></> : DEF_TITLE[f.lean]} />
+      <Head eyebrow="내가 상대를 막는 방식" title={f.lean === 'quiet' ? <>{DEF_TITLE.quiet}<Hi>{d.totals.stl + d.totals.blk}개</Hi></> : DEF_TITLE[f.lean]} />
       <dl>
         <StyleRow label="스틸" tip="상대 공을 뺏은 횟수" value={f.stl_per_day} unit="개" rank={f.stl_rank} ranked={ranked} />
         <StyleRow label="블록" tip="상대 슛을 막은 횟수" value={f.blk_per_day} unit="개" rank={f.blk_rank} ranked={ranked} />
-        <StyleRow label="수비 리바운드" tip="상대가 놓친 공을 잡은 횟수" value={b.dreb_per_day} unit="개" rank={b.dreb_rank} ranked={ranked} />
-        <StyleRow label="공격 리바운드" tip="우리 팀이 놓친 공을 다시 잡은 횟수" value={b.oreb_per_day} unit="개" rank={b.oreb_rank} ranked={ranked} />
       </dl>
-      {f.rim_share != null
-        ? <SplitBar title="상대 슛을 막은 곳" unit="개" segs={[{ label: '골밑', n: z.rim }, { label: '미드', n: z.mid }, { label: '3점', n: z.three }]} />
-        : b.oreb_share != null && <SplitBar title="내가 잡은 리바운드" unit="%" segs={[{ label: '공격', n: b.oreb_share }, { label: '수비', n: 100 - b.oreb_share }]} tick={b.league_oreb_share} />}
+      {f.rim_share != null && <SplitBar title="상대 슛을 막은 곳" unit="개" segs={[{ label: '골밑', n: z.rim }, { label: '미드', n: z.mid }, { label: '3점', n: z.three }]} />}
       <p className="text-xs" style={sub}>숫자는 하루 평균이에요</p>
     </>
   )

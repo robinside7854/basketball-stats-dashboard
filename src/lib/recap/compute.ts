@@ -59,6 +59,8 @@ type Metric = { key: string; label: string; unit: string; lowBetter?: boolean; t
 const METRICS: Metric[] = [
   { key: 'ppg', label: '득점', unit: '점', tip: '받자마자 림을 한 번 더 보기', value: p => p.ppg },
   { key: 'rpg', label: '리바운드', unit: '개', tip: '슛이 뜨면 몸부터 대고 자리 잡기', value: p => p.rpg },
+  { key: 'orpg', label: '공격 리바운드', unit: '개', tip: '슛이 뜨면 골밑으로 한 발 먼저 가기', value: p => p.orp },
+  { key: 'drpg', label: '수비 리바운드', unit: '개', tip: '슛이 뜨면 몸부터 대고 자리 잡기', value: p => p.drp },
   { key: 'apg', label: '어시스트', unit: '개', tip: '수비가 몰리면 빈 동료 먼저 찾기', value: p => p.apg },
   { key: 'spg', label: '스틸', unit: '개', tip: '패스 길에 손 하나 더 뻗기', value: p => p.spg },
   { key: 'bpg', label: '블록', unit: '개', tip: '골밑 도움 수비 한 발 먼저 가기', value: p => p.bpg },
@@ -67,7 +69,8 @@ const METRICS: Metric[] = [
   { key: 'fg3_pct', label: '3점 성공률', unit: '%', tip: '발 맞추고 던지는 3점 고르기', value: p => (meetsAttemptMin(p, 'fg3_pct') ? p.fg3_pct : null) },
   { key: 'ft_pct', label: '자유투율', unit: '%', tip: '경기 전 자유투 다섯 개 던지기', value: p => (meetsAttemptMin(p, 'ft_pct') ? p.ft_pct : null) },
 ]
-const COMPARE_KEYS = ['ppg', 'rpg', 'apg', 'spg', 'bpg', 'fg_pct', 'topg']
+const REB_KEYS = ['rpg', 'orpg', 'drpg']
+const COMPARE_KEYS = ['ppg', 'rpg', 'orpg', 'drpg', 'apg', 'spg', 'bpg', 'fg_pct', 'topg']
 
 /** 리그 평균과 나 · 강점 셋 · 숙제 둘 — pool = 순위 자격(열린 날 30%)을 채운 선수들 */
 export function compareToLeague(pool: PlayerStat[], pid: string): { compare: RecapCompare[]; strengths: RecapTrait[]; homework: RecapTrait[] } {
@@ -89,8 +92,10 @@ export function compareToLeague(pool: PlayerStat[], pid: string): { compare: Rec
   })
   const sorted = [...rows].sort((a, b) => b.seat - a.seat)
   // 강점 = 앞에서 셋, 단 평균보다 못한 부문은 강점이라 부르지 않는다(하나는 남긴다)
-  const strengths = sorted.slice(0, 3).filter((x, i) => i === 0 || x.better)
-  const homework = sorted.filter(x => !strengths.includes(x)).reverse().filter(x => !x.better).slice(0, 2)
+  // 리바운드 셋(전체·공격·수비)은 순위가 가장 높은 하나만(2026-12-22 운영진) — 순위가 같으면 전체 먼저
+  const rebs = rows.filter(x => REB_KEYS.includes(x.m.key)), topReb = [...rebs].sort((a, b) => a.rank - b.rank)[0]
+  const strengths = sorted.filter(x => !rebs.includes(x) || x === topReb).slice(0, 3).filter((x, i) => i === 0 || x.better)
+  const homework = sorted.filter(x => !strengths.includes(x) && (!rebs.includes(x) || (x.m.key === 'rpg' && !strengths.includes(topReb)))).reverse().filter(x => !x.better).slice(0, 2)
   return {
     compare: COMPARE_KEYS.flatMap(k => rows.filter(x => x.m.key === k)).map(x => ({
       key: x.m.key, label: x.m.label, unit: x.m.unit, me: r1(x.mine), avg: r1(x.avg),
@@ -279,7 +284,7 @@ export function clutchOf(clips: HighlightClip[], games: LogGame[], pid: string, 
 }
 
 const HEAD: Record<string, string> = {
-  ppg: '득점을 책임진 해결사', rpg: '골밑을 지킨 리바운더', apg: '동료를 살린 패서', spg: '패스 길을 끊은 도둑',
+  ppg: '득점을 책임진 해결사', rpg: '골밑을 지킨 리바운더', orpg: '한 번 더 기회를 만든 리바운더', drpg: '우리 골밑을 지킨 리바운더', apg: '동료를 살린 패서', spg: '패스 길을 끊은 도둑',
   bpg: '림을 지킨 수문장', topg: '공을 아낀 살림꾼', fg_pct: '던지면 들어가는 손끝', fg3_pct: '바깥에서 꽂는 슈터', ft_pct: '흔들림 없는 자유투',
 }
 /** 「2026 나의 한 줄」 */
