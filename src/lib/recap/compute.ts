@@ -234,9 +234,10 @@ export function pickRival(games: LogGame[], pid: string, people: ReadonlyMap<str
   }
 }
 
-/** 드문 수비 기록의 무게 — 득점·리바·어시만 더하면 수비 전문 선수의 좋은 분기가 안 보인다(2026-12-22 운영진) */
-export const DEFENSE_WEIGHT = 3
-const quarterScore = (p: PlayerStat) => r1(p.ppg + p.rpg + p.apg + (p.spg + p.bpg) * DEFENSE_WEIGHT)
+/** 종합 점수의 무게 — 득점·리바·어시만 더하면 수비 전문 선수의 좋은 분기가 안 보인다(2026-12-22 운영진: 스틸·블록 2배 · 어시스트 1.2배) */
+export const DEFENSE_WEIGHT = 2
+export const ASSIST_WEIGHT = 1.2
+const quarterScore = (p: PlayerStat) => r1(p.ppg + p.rpg + p.apg * ASSIST_WEIGHT + (p.spg + p.bpg) * DEFENSE_WEIGHT)
 const Q_TOPS: [string, (p: PlayerStat) => number][] = [['득점', p => p.ppg], ['리바운드', p => p.rpg], ['어시스트', p => p.apg], ['스틸', p => p.spg], ['블록', p => p.bpg]]
 /** 한 분기의 나 — pool = 그 분기 순위 자격을 채운 선수들 */
 export function quarterLine(label: string, me: PlayerStat, pool: PlayerStat[]): RecapQuarter {

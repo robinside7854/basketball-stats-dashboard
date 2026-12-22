@@ -37,7 +37,7 @@ export type RecapDouble = {
   /** 올해 리그: 더블더블 수 · 선수들이 코트에 나온 날을 모두 더한 수 · 해낸 사람 · 전체 회원 */
   leagueDd: number; leagueDays: number; doers: number; players: number
 }
-/** 분기 하루 평균. score = 득점+리바운드+어시스트+(스틸+블록)×3 · rank = 그 점수의 그 분기 순위(출전 자격자끼리, 없으면 null) · tops = 그 분기 5위 안에 든 부문 */
+/** 분기 하루 평균. score = 득점+리바운드+어시스트×1.2+(스틸+블록)×2 · rank = 그 점수의 그 분기 순위(출전 자격자끼리, 없으면 null) · tops = 그 분기 5위 안에 든 부문 */
 export type RecapQuarter = { label: string; gp: number; pts: number; reb: number; ast: number; stl: number; blk: number; score: number; rank: number | null; tops: { label: string; rank: number }[] }
 export type RecapClutchKind = 'winning' | 'reversal' | 'tie' | 'dagger' | 'chase'
 /** 클러치샷 = 하이라이트 「클러치」와 같은 판정(마지막 2분 · 슛 전 6점 차 이내 · 슛 뒤 3점 차 이내) */

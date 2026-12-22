@@ -666,7 +666,7 @@ function Growth({ d }: { d: RecapData }) {
           ))}
         </div>
       </div>
-      <p className="text-xs" style={sub}>종합 = 득점+리바운드+어시스트+(스틸+블록)×3<br />드문 수비 기록은 3배로 쳐요{q.some(p => p.gp < 3) && <> · <Num>3일 이상 나온 분기 기준</Num></>}</p>
+      <p className="text-xs" style={sub}><Num>종합 = 득점+리바운드+어시스트×1.2+(스틸+블록)×2</Num>{q.some(p => p.gp < 3) && <><br /><Num>3일 이상 나온 분기 기준</Num></>}</p>
     </>
   )
 }
