@@ -2,7 +2,7 @@
 // 리캡 배경음악 (2026-12-22 운영진) — 곡 하나를 되풀이한다.
 //   · 브라우저는 누르기 전 소리를 막는다 → 반드시 「소리 켜고 보기」를 누른 그 순간에 play() 를 부른다.
 //   · 멈추는 때 = 하이라이트 영상이 도는 동안(소리가 겹친다) · 폰 화면을 끄거나 다른 앱으로 갔을 때 · 리캡을 닫을 때.
-//   · 운영진이 「다른 선수 보기」로 넘어가면 화면이 새로 그려진다 — 그때는 음악과 고른 값을 이어 간다(leave 의 짧은 기다림).
+//   · 운영진이 「다른 선수 보기」로 넘어가면 처음부터 다시 — 소리 고르기 · 곡 · 여는 장면 모두(restart, 2026-12-22 운영진).
 import { useSyncExternalStore } from 'react'
 
 type State = { chosen: boolean; on: boolean }
@@ -43,6 +43,8 @@ export const recapMusic = {
       set(OFF)
     }, 400)
   },
+  /** 다른 선수로 바꿀 때 — 곡을 처음으로 되감고 소리 고르기부터 다시 */
+  restart() { if (el) { el.pause(); el.currentTime = 0 } clip = false; set(OFF) },
   /** 누르는 순간에 부를 것 */
   turn(on: boolean) { set({ chosen: true, on }); sync() },
   /** 지금 곡의 몇 초인가 — 표지 연출을 박자에 맞춘다. 안 나오면 null */

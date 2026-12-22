@@ -10,7 +10,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, Images, Pointer, RotateCcw, Vol
 import { track } from '@vercel/analytics'
 import type { RecapData } from '@/lib/recap/types'
 import { recapMusic, useRecapMusic } from '@/lib/recap/music'
-import { buildSlides, THEME, type Slide } from './RecapSlides'
+import { buildSlides, resetScratch, THEME, type Slide } from './RecapSlides'
 import RecapBackdrop, { courtSpot } from './RecapBackdrop'
 import { FX_CSS } from './RecapFx'
 import { IntroCtx, introTime, loadSketch, PHOTO_AT, SLAM_AT, startIntro, type Intro } from './RecapSketch'
@@ -324,7 +324,7 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
         }}>
         <div className={`@container min-h-full w-full ${slide?.wide && !picking ? 'max-w-xl lg:max-w-4xl' : 'max-w-xl'} mx-auto px-5 py-3 short:py-1.5 tiny:py-0.5 flex flex-col justify-center`}>
           {picking ? (
-            <Picker data={data} year={year} roster={roster} onPick={id => { if (id === data?.player.id) setPicking(false); else { guard.current = false; router.push(`${base}/recap?player=${id}`) } }} />
+            <Picker data={data} year={year} roster={roster} onPick={id => { if (id === data?.player.id) setPicking(false); else { guard.current = false; recapMusic.restart(); resetScratch(); router.push(`${base}/recap?player=${id}`) } }} />
           ) : asking ? (
             // 소리 창에서 고르기 전에는 표지를 보이지 않는다(2026-12-22 운영진) — 사진만 미리 받아 둔다
             // eslint-disable-next-line @next/next/no-img-element -- 표지 사진 미리 받기

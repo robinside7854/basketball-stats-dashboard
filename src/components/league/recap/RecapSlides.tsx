@@ -266,9 +266,10 @@ function RecordSlide({ d }: { d: RecapData }) {
         {d.bestMonth && <p className="text-sm" style={sub}>가장 잘 나간 달 <Num>{d.bestMonth.month}월 · {d.bestMonth.w}승 {d.bestMonth.l}패</Num></p>}
       </div>
       {/* 「팀 스포츠라 혼자의 성적은 아니다」를 글 대신 그림으로 — 다섯 명 가운데 노란 사람이 나(2026-12-22 운영진) */}
-      <div className="px-3 py-4 space-y-3" style={card}>
+      <div className="px-3 py-4 tiny:py-2 space-y-3 tiny:space-y-1.5" style={card}>
         <FivePlayers still={still} me={d.player} mates={d.five} />
         <p className="text-base sm:text-lg font-black text-center"><Num>{r.w > 0 ? <>함께 만든 <Hi>{r.w}승</Hi>,</> : <>함께 뛴 <Hi>{d.games}경기</Hi>,</>}</Num> <Num>내가 한 일은?</Num></p>
+        {d.five.length > 0 && <p className="!mt-1 text-xs text-center whitespace-nowrap" style={sub}>올해 나와 함께 가장 많이 이긴 {['한', '두', '세', '네'][d.five.length - 1]} 명이에요</p>}
       </div>
     </>
   )
@@ -943,6 +944,8 @@ function NbaCard({ x, team }: { x: RecapData['nba'][number]; team: string }) {
 
 /** 나와 닮은 NBA 선수 — 복권처럼 긁어 1위를 열면 나머지 둘도 보인다(2026-12-22 운영진). 한 번 연 사람은 다시 와도 열린 채 */
 const opened = new Set<string>()
+/** 다른 선수로 바꾸면 긁은 자리도 처음으로 */
+export const resetScratch = () => opened.clear()
 function Nba({ d }: { d: RecapData }) {
   const still = useContext(StillCtx), [open, setOpen] = useState(() => still || opened.has(d.player.id)), [fresh, setFresh] = useState(false)
   const [a, ...rest] = d.nba
