@@ -34,12 +34,12 @@ import { RECAP_HEADLINES } from './headlines'
 import { pickRecapClips } from './clips'
 import type { RecapData } from './types'
 
-/** 리캡을 볼 수 있는가 — pid = 내 선수 id(CEO 는 없을 수 있다), staff = 다른 선수로 미리 보기 가능 */
-export async function recapAccess(leagueId: string): Promise<{ ok: boolean; staff: boolean; pid: string | null }> {
+/** 리캡을 볼 수 있는가 — pid = 내 선수 id(CEO 는 없을 수 있다), staff = 다른 선수로 미리 보기 가능, open = 회원에게 열렸는가 */
+export async function recapAccess(leagueId: string): Promise<{ ok: boolean; staff: boolean; open: boolean; pid: string | null }> {
   const [ceo, admin, me] = await Promise.all([requireCeoSession(), isLeagueAdmin(leagueId), getApprovedSession(leagueId)])
   const staff = !!ceo || admin
-  const open = !staff && !!me && (await loadRecapGate(leagueId)).open
-  return { ok: staff || open, staff, pid: me?.pid ?? null }
+  const open = !!me && (await loadRecapGate(leagueId)).open
+  return { ok: staff || open, staff, open, pid: me?.pid ?? null }
 }
 
 /** 그 해 한 경기라도 뛴 선수 id — 운영진 「다른 선수 보기」 목록용 */
@@ -319,20 +319,23 @@ async function pickClips(leagueId: string, clips: HighlightClip[], year: number,
   return { total: mine.length, picked: pickRecapClips(all, new Set(pins), marks) }
 }
 
-const VERSION = 'v12'
+const VERSION = 'v13'
 /** 기록·설정이 바뀌면 태그로 바로 비워지므로 시간 만료는 하루로 넉넉히 */
 const cacheOpts = (leagueId: string) => ({ tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 86_400 })
 
+// ⚠ 캐시 이름표에는 넘긴 함수의 「글자」도 들어간다. 화살표 함수로 넘기면 압축된 변수 이름이 배포·화면마다 달라져
+//   미리 만든 것을 못 찾고 4~5초씩 다시 만들었다(2026-12-22). bind 한 함수는 글자가 늘 같다 → 구분은 VERSION 하나로만.
 export function getCachedRecap(leagueId: string, pid: string, year: number, given?: Base): Promise<RecapData | null> {
-  return unstable_cache(() => buildRecap(leagueId, pid, year, given), [`season-recap-${VERSION}`, leagueId, pid, String(year)], cacheOpts(leagueId))()
+  return unstable_cache(buildRecap.bind(null, leagueId, pid, year, given), [`season-recap-${VERSION}`, leagueId, pid, String(year)], cacheOpts(leagueId))()
 }
 
 /** 회원 모두의 리캡을 미리 만들어 둔다(2026-12-22 운영진) — cron(warm-cards)이 2분마다 부른다.
  *  「다 만들었다」 표시 하나만 읽고 끝나므로 차 있을 때는 값이 거의 안 든다. 기록이 바뀌면 표시도 같이 지워져 다시 만든다. */
 export function warmRecaps(leagueId: string, year: number): Promise<{ made: number }> {
-  return unstable_cache(async () => {
-    const base = await getBase(leagueId, year)
-    for (let i = 0; i < base.playedIds.length; i += 5) await Promise.all(base.playedIds.slice(i, i + 5).map(id => getCachedRecap(leagueId, id, year, base)))
-    return { made: base.playedIds.length }
-  }, [`season-recap-warm-${VERSION}`, leagueId, String(year)], cacheOpts(leagueId))()
+  return unstable_cache(makeAll.bind(null, leagueId, year), [`season-recap-warm-${VERSION}`, leagueId, String(year)], cacheOpts(leagueId))()
+}
+async function makeAll(leagueId: string, year: number) {
+  const base = await getBase(leagueId, year)
+  for (let i = 0; i < base.playedIds.length; i += 5) await Promise.all(base.playedIds.slice(i, i + 5).map(id => getCachedRecap(leagueId, id, year, base)))
+  return { made: base.playedIds.length }
 }

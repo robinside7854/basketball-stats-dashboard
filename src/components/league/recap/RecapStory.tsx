@@ -13,10 +13,13 @@ import { recapMusic, useRecapMusic } from '@/lib/recap/music'
 import { buildSlides, THEME, type Slide } from './RecapSlides'
 import RecapExport, { themeVars } from './RecapExport'
 
+const now = () => Date.now()
 type Person = { id: string; name: string }
 
-export default function RecapStory({ data, year, base, club, logo = null, roster, music = null }: {
+export default function RecapStory({ data, year, base, club, logo = null, roster, music = null, live = false }: {
   data: RecapData | null; year: number; base: string; club: string; logo?: string | null; roster: Person[]; music?: string | null
+  /** 회원에게 열린 뒤 본인 리캡을 보는 중 — 완주율은 이때만 잰다(운영진 미리보기는 빼고) */
+  live?: boolean
 }) {
   const router = useRouter()
   const [mounted, setMounted] = useState(false)
@@ -58,7 +61,6 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
     el.addEventListener('touchmove', stop, { passive: false })
     return () => el.removeEventListener('touchmove', stop)
   }, [mounted])
-  useEffect(() => { if (slide && !picking) track('recap_slide', { key: slide.key, n: idx + 1 }) }, [slide?.key]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 낮은 화면에서 다 안 들어오는 장 — 「아래에 더 있어요」를 띄우고, 끝까지 내리면 없앤다(2026-12-22 폰 점검)
   const [more, setMore] = useState(false)
@@ -77,6 +79,21 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
   const hasMusic = !!music && !!data
   const asking = hasMusic && !sound.chosen && !picking
   useEffect(() => { if (!hasMusic) return; recapMusic.enter(music!); return () => recapMusic.leave() }, [hasMusic, music])
+  // 완주율(2026-12-22 운영진) — recap_view = 본 장(sound = 소리 창) · recap_done = 마지막 기념 카드까지 본 사람.
+  //   완주율 = recap_done 사람 수 ÷ recap_view 의 cover 사람 수. 미리보기는 recap_slide 로 따로 남긴다
+  const seen = asking ? 'sound' : picking ? null : slide?.key ?? null
+  const began = useRef(0)
+  const done = useRef(false)
+  useEffect(() => {
+    if (!seen) return
+    if (!live) { track('recap_slide', { key: seen, n: idx + 1 }); return }
+    track('recap_view', { key: seen, n: seen === 'sound' ? 0 : idx + 1 })
+    if (seen !== 'sound' && !began.current) began.current = now()
+    if (idx === last && last > 0 && !done.current) {
+      done.current = true
+      track('recap_done', { slides: last + 1, sec: Math.round((now() - began.current) / 1000) })
+    }
+  }, [seen]) // eslint-disable-line react-hooks/exhaustive-deps
   const choose = (on: boolean) => { recapMusic.turn(on); track('recap_click', { what: on ? 'sound_on' : 'sound_off' }) }
 
   const isClips = slide?.key === 'clips' && !picking
@@ -87,13 +104,13 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
       if (exporting) { if (e.key === 'Escape') setExporting(false); return }
       if (e.key === 'Escape') { close(); return }
       // 장면 재생 장에서는 화살표가 영상 5초 이동이다(재생기 단축키)
-      if (picking || isClips) return
+      if (picking || asking || isClips) return
       if (e.key === 'ArrowRight') { e.preventDefault(); go(1) }
       if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1) }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [go, close, picking, isClips, exporting])
+  }, [go, close, picking, asking, isClips, exporting])
 
   if (!mounted) return null
 
@@ -136,8 +153,8 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
 @media (prefers-reduced-motion:reduce){.rc-pop,.rc-grow,.rc-from-r,.rc-from-l,.rc-hand,.rc-in>*,.rc-zoom,.rc-slam{animation:none}}`}</style>
 
       {/* 위 — 진행 막대 · 닫기 */}
-      <div className="shrink-0 w-full max-w-xl mx-auto px-4 pt-[calc(8px+env(safe-area-inset-top,0px))]">
-        {!picking && slides.length > 0 && (
+      <div className="relative z-30 shrink-0 w-full max-w-xl mx-auto px-4 pt-[calc(8px+env(safe-area-inset-top,0px))]">
+        {!picking && !asking && slides.length > 0 && (
           <div className="flex gap-1" aria-hidden>
             {slides.map((s, i) => (
               <span key={s.key} className="h-1 flex-1 rounded-full transition-colors duration-300" style={{ background: i <= idx ? theme.fg : theme.line }} />
@@ -151,7 +168,7 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
             <span className="leading-tight">
               <span className="block text-sm font-black whitespace-nowrap">{club}</span>
               <span className="block text-xs font-bold whitespace-nowrap tabular-nums" style={{ color: theme.sub }}>
-                {year} 리캡{!picking && slides.length > 0 ? ` · ${idx + 1}/${slides.length}` : ''}
+                {year} 리캡{!picking && !asking && slides.length > 0 ? ` · ${idx + 1}/${slides.length}` : ''}
               </span>
             </span>
           </span>
@@ -176,7 +193,7 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
       </div>
 
       {/* 첫 장에서만 — 옆으로 밀거나 눌러서 넘긴다는 안내(누르는 것은 뒤 화면이 받는다) */}
-      {!picking && idx === 0 && last > 0 && (
+      {!picking && !asking && idx === 0 && last > 0 && (
         <div aria-hidden className="absolute right-0 z-10 flex flex-col items-center justify-center gap-2 pointer-events-none overflow-hidden px-3"
           style={{ top: 'calc(72px + env(safe-area-inset-top,0px))', bottom: '56%' }}>
           <span className="rc-hand inline-flex items-center justify-center w-12 h-12 rounded-full" style={{ background: 'var(--rc-accent)', color: 'var(--mm-ink)' }}><Pointer size={24} /></span>
@@ -223,8 +240,12 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
         <div className={`@container min-h-full w-full ${slide?.wide && !picking ? 'max-w-xl lg:max-w-4xl' : 'max-w-xl'} mx-auto px-5 py-3 short:py-1.5 tiny:py-0.5 flex flex-col justify-center`}>
           {picking ? (
             <Picker data={data} year={year} roster={roster} onPick={id => { if (id === data?.player.id) setPicking(false); else router.push(`${base}/recap?player=${id}`) }} />
+          ) : asking ? (
+            // 소리 창에서 고르기 전에는 표지를 보이지 않는다(2026-12-22 운영진) — 사진만 미리 받아 둔다
+            // eslint-disable-next-line @next/next/no-img-element -- 표지 사진 미리 받기
+            data?.player.photo_url ? <img src={data.player.photo_url} alt="" hidden /> : null
           ) : slide ? (
-            <div key={asking ? 'ask' : slide.key} ref={slideRef} className={`${enter > 0 ? 'rc-from-r' : enter < 0 ? 'rc-from-l' : 'rc-in'} flex flex-col gap-4 short:gap-2.5 tiny:gap-2`} aria-live="polite">{slide.body()}</div>
+            <div key={slide.key} ref={slideRef} className={`${enter > 0 ? 'rc-from-r' : enter < 0 ? 'rc-from-l' : 'rc-in'} flex flex-col gap-4 short:gap-2.5 tiny:gap-2`} aria-live="polite">{slide.body()}</div>
           ) : (
             <div className="text-center space-y-2">
               <p className="text-2xl font-black">올해 뛴 기록이 없어요</p>
@@ -235,7 +256,7 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
       </div>
 
       {/* 아래 — 이전 · 다음 */}
-      {!picking && slides.length > 0 && (
+      {!picking && !asking && slides.length > 0 && (
         <div className="relative shrink-0 w-full max-w-xl mx-auto px-4 pt-2 tiny:pt-1 pb-[calc(12px+env(safe-area-inset-bottom,0px))] short:pb-[calc(8px+env(safe-area-inset-bottom,0px))] flex gap-2">
           {more && (
             <button type="button" onClick={() => boxRef.current?.scrollTo({ top: boxRef.current.scrollHeight, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}
@@ -270,12 +291,11 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
   )
 }
 
-/** 리캡을 열면 먼저 묻는 창 — 고르면 표지가 처음부터 나타난다 */
+/** 리캡을 열면 먼저 나오는 창 — 골라야 표지로 넘어간다. 위 닫기(X)는 그대로 눌린다 */
 function SoundAsk({ onPick }: { onPick: (on: boolean) => void }) {
   const btn = 'mm-press w-full inline-flex items-center justify-center gap-2 min-h-12 text-base font-black cursor-pointer whitespace-nowrap'
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="rc-sound-title" className="absolute inset-0 z-20 flex items-center justify-center px-6"
-      style={{ background: 'rgba(12,16,24,0.78)' }}>
+    <div role="dialog" aria-modal="true" aria-labelledby="rc-sound-title" className="absolute inset-0 z-20 flex items-center justify-center px-6">
       <div className="mm-sheet-in w-full max-w-xs p-5 text-center space-y-4" style={{ background: '#fff', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-card)' }}>
         <div className="space-y-1">
           <p id="rc-sound-title" className="text-xl font-black">음악이 나오는 리캡이에요</p>

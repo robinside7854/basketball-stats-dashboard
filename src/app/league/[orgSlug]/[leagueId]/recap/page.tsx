@@ -38,5 +38,5 @@ export default async function RecapPage({
     clubLogoOf(leagueId),
   ])
   return <RecapStory key={pid ?? 'none'} data={data} year={RECAP_YEAR} base={base} club={club ?? ''} logo={logo} roster={roster}
-    music={RECAP_MUSIC} />
+    music={RECAP_MUSIC} live={access.open && pid === access.pid} />
 }

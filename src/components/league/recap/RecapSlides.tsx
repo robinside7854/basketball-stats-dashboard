@@ -126,7 +126,7 @@ function Cover({ d }: { d: RecapData }) {
         {/* 글꼴은 클래스로 — style 에 var() 로 적으면 그림 저장(html-to-image)이 글꼴을 못 찾아 다른 글씨로 나온다 */}
         <p className={`text-center tabular-nums whitespace-nowrap [font-family:var(--font-bebas),sans-serif] ${still ? '' : 'rc-slam'}`}
           style={{ fontSize: fs, lineHeight: 0.8, letterSpacing: '-0.02em', color: 'var(--mm-yellow)' }}>{d.year}</p>
-        <h2 className="mt-1 text-center font-black whitespace-nowrap leading-tight" style={{ fontSize: `min(11cqw, 48px)` }}>{d.player.name}의 한 해</h2>
+        <h2 className="mt-1 text-center font-black whitespace-nowrap leading-tight" style={{ fontSize: `min(11cqw, 48px)` }}>{d.player.name}의 농구</h2>
         {d.teams.length > 0 && (
           <div className="mt-3 pt-2.5 flex justify-center gap-4 sm:gap-8" style={{ borderTop: '2px solid var(--mm-yellow)' }}>
             {d.teams.map(t => (
