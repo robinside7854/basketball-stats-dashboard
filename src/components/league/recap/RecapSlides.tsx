@@ -271,8 +271,7 @@ function Totals({ d }: { d: RecapData }) {
     ['pts', '득점', '점'], ['reb', '리바운드', '개'], ['ast', '어시스트', '개'], ['stl', '스틸', '개'],
     ['blk', '블록', '개'], ['fgm', '야투 성공', '개'], ['fg3m', '3점 성공', '개'], ['ftm', '자유투 성공', '개'],
   ]
-  const rebs = [['oreb', '공격'], ['dreb', '수비']] as const
-  const firsts = rows.flatMap(([k, l]) => (d.totalRanks[k] === 1 ? [l] : k === 'reb' ? rebs.filter(([x]) => d.totalRanks[x] === 1).map(([, x]) => `${x} 리바운드`) : []))
+  const firsts = rows.flatMap(([k, l]) => (d.totalRanks[k] === 1 ? [l] : []))
   return (
     <>
       <Head eyebrow="올해 내가 쌓은 숫자" title={<><Hi>{t.pts.toLocaleString()}점</Hi>을 넣었어요</>}
@@ -281,19 +280,9 @@ function Totals({ d }: { d: RecapData }) {
           : rows.some(([k]) => (d.totalRanks[k] ?? 99) <= 10) ? '올해 합계로 본 리그 순위예요' : undefined} />
       <dl>
         {rows.map(([k, label, unit]) => (
-          <div key={k} className="py-1.5 short:py-0.5 sm:py-2 sm:short:py-1">
-           <div className="flex items-center justify-between gap-3">
+          <div key={k} className="py-3 short:py-2 tiny:py-1.5 [@media(max-height:640px)]:py-1 flex items-center justify-between gap-3">
             <dt className="flex items-center gap-1.5 text-base font-bold whitespace-nowrap"><span style={sub}>{label}</span>{d.totalRanks[k] && <RankChip rank={d.totalRanks[k]!} />}</dt>
             <dd className="text-xl font-black whitespace-nowrap tabular-nums leading-tight"><CountUp value={t[k]} />{unit}</dd>
-           </div>
-           {/* 공격 · 수비로 나눈 리바운드 — 리바운드 줄 바로 아래(2026-12-22 운영진) */}
-           {k === 'reb' && t.reb > 0 && (
-             <div className="mt-1 short:mt-0.5 px-3 py-1.5 short:py-1 grid grid-cols-2 gap-3" style={{ ...card, borderRadius: 10 }}>
-               {rebs.map(([x, l]) => (
-                 <dd key={x} className="flex flex-wrap items-center gap-x-1.5 text-sm font-bold"><span style={sub}>{l}</span><b className="font-black whitespace-nowrap tabular-nums">{t[x].toLocaleString()}개</b>{d.totalRanks[x] && rankText(d.totalRanks[x]!) && <span className="inline-flex items-center gap-0.5 text-xs font-black whitespace-nowrap">{d.totalRanks[x] === 1 && <Crown size={12} strokeWidth={2.6} aria-hidden />}{rankText(d.totalRanks[x]!)}</span>}</dd>
-               ))}
-             </div>
-           )}
           </div>
         ))}
       </dl>

@@ -4,7 +4,7 @@ import type { PlayStyle } from '@/lib/stats/playStyle'
 
 export type RecapMonth = { month: number; played: number; open: number }
 export type RecapRecord = { w: number; l: number; d: number; rate: number | null }
-export type RecapTotals = { pts: number; reb: number; oreb: number; dreb: number; ast: number; stl: number; blk: number; fgm: number; fg3m: number; ftm: number; tov: number }
+export type RecapTotals = { pts: number; reb: number; ast: number; stl: number; blk: number; fgm: number; fg3m: number; ftm: number; tov: number }
 /** 리그 평균 비교 한 줄 — dots = 순위에 드는 선수 모두의 값(이름 없음) */
 export type RecapCompare = { key: string; label: string; unit: string; me: number; avg: number; dots: number[]; rank: number; total: number; lowBetter: boolean }
 export type RecapTrait = { key: string; label: string; unit: string; me: number; avg: number; rank: number; total: number; tip?: string }
