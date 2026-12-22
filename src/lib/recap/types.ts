@@ -77,6 +77,8 @@ export type RecapData = {
   /** 올해 리그 전체 트리플더블 날 수 */
   leagueTd: number
   buddy: RecapBuddy | null
+  /** 나에게 득점을 가장 많이 만들어 준 동료(내가 받은 패스 점수) — 절친과 같은 사람일 수 있다 */
+  maker: RecapBuddy | null
   charm: RecapMate | null
   rival: RecapRival | null
   quarters: RecapQuarter[]

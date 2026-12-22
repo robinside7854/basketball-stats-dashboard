@@ -102,7 +102,7 @@ export async function buildRecap(leagueId: string, pid: string, year: number): P
     if (s.assister === pid) { x.given++; x.givenPts += pts } else { x.taken++; x.takenPts += pts }
     passes.set(other, x)
   }
-  const { buddy, charm } = buddies(games, pid, people, passes)
+  const { buddy, maker, charm } = buddies(games, pid, people, passes)
 
   // 분기 흐름 · 분기마다 뛴 팀(가장 많이 뛴 팀 이름)
   // 리캡은 한 해 안의 이야기라 분기 앞에 연도를 붙이지 않는다(2026-12-21 운영진)
@@ -181,7 +181,7 @@ export async function buildRecap(leagueId: string, pid: string, year: number): P
       mid: zAvg('md', LEAGUE_BASELINE.zone.mid), three: zAvg('fg3', LEAGUE_BASELINE.zone.three),
     },
     bests, dd, tripleDoubles, leagueTd: season.players.reduce((s, p) => s + (p.td3 ?? 0), 0),
-    buddy, charm: charm && charm.id !== buddy?.id ? charm : null, rival: pickRival(games, pid, people),
+    buddy, maker, charm: charm && charm.id !== buddy?.id && charm.id !== maker?.id ? charm : null, rival: pickRival(games, pid, people),
     quarters: flow, bestQuarter: bestQ?.label ?? null,
     clips: clips.picked, clipTotal: clips.total, awards, rings,
     headline: headlineOf({ td: tripleDoubles.length, rate: totalDays > 0 ? row.gp / totalDays : 0, days: row.gp, strengths: cmp.strengths }),
@@ -230,7 +230,7 @@ async function loadClips(leagueId: string, pid: string, year: number, pins: stri
 export function getCachedRecap(leagueId: string, pid: string, year: number): Promise<RecapData | null> {
   return unstable_cache(
     () => buildRecap(leagueId, pid, year),
-    ['season-recap-v4', leagueId, pid, String(year)],
+    ['season-recap-v5', leagueId, pid, String(year)],
     { tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 3600 },
   )()
 }

@@ -165,7 +165,7 @@ const mate = (id: string, who: Who, t: Tally): RecapMate => ({ id, name: who.nam
 export function buddies(
   games: LogGame[], pid: string, people: ReadonlyMap<string, Who>,
   passes: ReadonlyMap<string, { given: number; taken: number; givenPts: number; takenPts: number }>,
-): { buddy: RecapBuddy | null; charm: RecapMate | null } {
+): { buddy: RecapBuddy | null; maker: RecapBuddy | null; charm: RecapMate | null } {
   const by = new Map<string, Tally>(); let mine = 0
   for (const g of games) {
     const me = g.lines[pid]; if (!me) continue
@@ -175,16 +175,19 @@ export function buddies(
       const t = by.get(oid) ?? tally(); add(t, g, me[0], me[1]); by.set(oid, t)
     }
   }
-  const top = [...passes.entries()].filter(([id, x]) => people.has(id) && by.has(id) && x.given + x.taken > 0)
+  const known = [...passes.entries()].filter(([id, x]) => people.has(id) && by.has(id) && x.given + x.taken > 0)
+  const full = ([id, x]: (typeof known)[number]): RecapBuddy => ({ ...mate(id, people.get(id)!, by.get(id)!), ...x })
+  const top = [...known]
     .sort((a, b) => (b[1].given + b[1].taken) - (a[1].given + a[1].taken) || (by.get(b[0])!.n - by.get(a[0])!.n))[0]
-  const buddy = top ? { ...mate(top[0], people.get(top[0])!, by.get(top[0])!), ...top[1] } : null
+  const buddy = top ? full(top) : null
+  const feed = known.filter(([, x]) => x.takenPts > 0).sort((a, b) => b[1].takenPts - a[1].takenPts || b[1].taken - a[1].taken || (a[0] === buddy?.id ? -1 : b[0] === buddy?.id ? 1 : 0))[0]
   const need = Math.max(8, Math.ceil(mine * 0.15))
   // 평소 승률보다 높을 때만 「승리 요정」이다
   const usual = recordOf(games, pid).record
   const base = usual.w + usual.l > 0 ? usual.w / (usual.w + usual.l) : 0
   const best = [...by.entries()].filter(([, t]) => t.n >= need && t.w + t.l > 0 && t.w / (t.w + t.l) > base)
     .sort((a, b) => b[1].w / (b[1].w + b[1].l) - a[1].w / (a[1].w + a[1].l) || b[1].n - a[1].n)[0]
-  return { buddy, charm: best ? mate(best[0], people.get(best[0])!, best[1]) : null }
+  return { buddy, maker: feed ? full(feed) : null, charm: best ? mate(best[0], people.get(best[0])!, best[1]) : null }
 }
 
 /** 라이벌 한 명 — 자주 맞붙은 상대 가운데, 나를 만나면 기록·승률이 가장 오르는 선수 */

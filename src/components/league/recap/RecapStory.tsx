@@ -77,7 +77,10 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
 @keyframes rcTap{0%,100%{transform:scale(1)}50%{transform:scale(.86)}}
 @keyframes rcRing{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.5);opacity:0}}
 .rc-tap{animation:rcTap 1.4s ease-in-out infinite}.rc-ring{animation:rcRing 1.4s ease-out infinite}
-@media (prefers-reduced-motion:reduce){.rc-in>*,.rc-tap,.rc-ring{animation:none}}`}</style>
+@keyframes rcZoom{from{opacity:0;transform:scale(1.12)}to{opacity:1;transform:none}}
+@keyframes rcSlam{0%{opacity:0;transform:scale(1.7)}70%{opacity:1;transform:scale(.97)}100%{opacity:1;transform:none}}
+.rc-zoom{animation:rcZoom 1.1s cubic-bezier(.2,.7,.2,1) both}.rc-slam{animation:rcSlam .5s cubic-bezier(.3,0,.2,1) .35s both}
+@media (prefers-reduced-motion:reduce){.rc-in>*,.rc-tap,.rc-ring,.rc-zoom,.rc-slam{animation:none}}`}</style>
 
       {/* 위 — 진행 막대 · 닫기 */}
       <div className="shrink-0 w-full max-w-xl mx-auto px-4 pt-[calc(8px+env(safe-area-inset-top,0px))]">
@@ -115,14 +118,23 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
 
       {/* 첫 장에서만 — 화면 오른쪽을 눌러도 넘어간다는 안내(누르는 것은 뒤 화면이 받는다) */}
       {!picking && idx === 0 && last > 0 && (
-        <div aria-hidden className="absolute right-0 z-10 flex flex-col items-center justify-center gap-3 pointer-events-none overflow-hidden w-[26%] max-w-[220px]"
-          style={{ top: 'calc(72px + env(safe-area-inset-top,0px))', bottom: 'calc(80px + env(safe-area-inset-bottom,0px))', background: 'rgba(255,255,255,0.08)', borderRadius: '20px 0 0 20px' }}>
+        <div aria-hidden className="absolute right-0 z-10 flex flex-col items-center justify-center gap-2 pointer-events-none overflow-hidden px-3"
+          style={{ top: 'calc(72px + env(safe-area-inset-top,0px))', bottom: '56%' }}>
           <span className="relative inline-flex items-center justify-center w-14 h-14">
             <span className="rc-ring absolute inset-0 rounded-full" style={{ border: '2px solid var(--rc-accent)' }} />
             <span className="rc-tap inline-flex items-center justify-center w-12 h-12 rounded-full" style={{ background: 'var(--rc-accent)', color: 'var(--mm-ink)' }}><Pointer size={24} /></span>
           </span>
-          <span className="text-sm font-black text-center leading-snug whitespace-nowrap">여기를 눌러도<br />넘어가요</span>
+          <span className="px-2 py-1 text-xs font-black text-center leading-snug whitespace-nowrap" style={{ background: '#1D2532', borderRadius: 8 }}>여기를 눌러도<br />넘어가요</span>
         </div>
+      )}
+
+      {/* 영상 장(폰) — 오른쪽 끝 세로 단추. 영상이 폭을 다 써서 누를 빈 곳이 없었다(2026-12-22 운영진) */}
+      {!picking && slide?.rail && idx < last && (
+        <button type="button" onClick={() => go(1)} aria-label="다음 장"
+          className="sm:hidden absolute right-0 z-10 w-12 inline-flex items-center justify-center cursor-pointer"
+          style={{ top: 'calc(72px + env(safe-area-inset-top,0px))', bottom: 'calc(80px + env(safe-area-inset-bottom,0px))', background: 'var(--rc-card)', borderRadius: '16px 0 0 16px' }}>
+          <ChevronRight size={26} strokeWidth={2.6} aria-hidden />
+        </button>
       )}
 
       {/* 가운데 — 한 장. 왼쪽 1/4 을 누르면 이전, 나머지는 다음 */}
