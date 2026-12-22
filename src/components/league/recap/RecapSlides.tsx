@@ -498,12 +498,27 @@ function BestDay({ d }: { d: RecapData }) {
   )
 }
 
+/** 「10번 나오면 몇 번」 동그라미 열 개 — 나와 리그 평균. 더블더블 두 장(보통 · 축하)이 같이 쓴다. 글로 바꾸지 말 것(2026-12-22 운영진) */
+function TenDots({ mine, league, onYellow = false }: { mine: number; league: number; onYellow?: boolean }) {
+  return ([['나', mine], ['리그', league]] as [string, number][]).map(([who, v]) => {
+    const yellow = who === '나' && !onYellow, on = yellow ? 'var(--mm-yellow)' : NAVY, edge = yellow ? 'var(--mm-yellow-strong)' : NAVY
+    return (
+      <div key={who} className="flex items-center gap-2" role="img" aria-label={`${who} 10번 나오면 ${Math.round(v)}번`}>
+        <span className="w-8 shrink-0 text-sm font-bold whitespace-nowrap">{who}</span>
+        <span className="flex-1 flex gap-1">
+          {Array.from({ length: 10 }, (_, i) => <span key={i} className="flex-1 max-w-5 aspect-square rounded-full" style={{ background: i < Math.round(v) ? on : 'transparent', border: `1.5px solid ${i < Math.round(v) ? edge : onYellow ? 'var(--rc-line)' : 'var(--mm-rule)'}` }} />)}
+        </span>
+        <span className="shrink-0 text-sm font-black whitespace-nowrap tabular-nums">10번 중 {Math.round(v)}번</span>
+      </div>
+    )
+  })
+}
+
 /** 더블더블 — 무엇인지 · 얼마나 드문지 · 나는 몇 번 (2026-12-21 운영진) */
 function Double({ d }: { d: RecapData }) {
   const x = d.dd
   const mine = d.days > 0 ? (x.mine / d.days) * 10 : 0, league = x.leagueDays > 0 ? (x.leagueDd / x.leagueDays) * 10 : 0
   const none = x.players - x.doers
-  const dots: [string, number][] = [['나', mine], ['리그', league]]
   return (
     <>
       <Head eyebrow="득점만으로는 안 되는 기록" title={x.mine > 0
@@ -518,15 +533,7 @@ function Double({ d }: { d: RecapData }) {
       </div>
       <div className="p-4 short:px-3 short:py-2.5 space-y-3 short:space-y-1.5" style={card}>
         <p className="text-base font-black">얼마나 귀할까요?</p>
-        {dots.map(([who, v]) => (
-          <div key={who} className="flex items-center gap-2" role="img" aria-label={`${who} 10번 나오면 ${Math.round(v)}번`}>
-            <span className="w-8 shrink-0 text-sm font-bold whitespace-nowrap">{who}</span>
-            <span className="flex-1 flex gap-1">
-              {Array.from({ length: 10 }, (_, i) => <span key={i} className="flex-1 max-w-5 aspect-square rounded-full" style={{ background: i < Math.round(v) ? (who === '나' ? 'var(--mm-yellow)' : NAVY) : 'transparent', border: `1.5px solid ${i < Math.round(v) ? (who === '나' ? 'var(--mm-yellow-strong)' : NAVY) : 'var(--mm-rule)'}` }} />)}
-            </span>
-            <span className="shrink-0 text-sm font-black whitespace-nowrap tabular-nums">10번 중 {Math.round(v)}번</span>
-          </div>
-        ))}
+        <TenDots mine={mine} league={league} />
         {none > 0 && <p className="text-sm" style={sub}>올해 뛴 <Num>{x.players}명</Num> 가운데 <Num>{none}명</Num>은 한 번도 못 했어요</p>}
       </div>
       {x.kinds.length > 0 && (
@@ -547,7 +554,7 @@ const topDouble = (d: RecapData) => d.dd.mine > 0 && d.dd.rank >= 1 && d.dd.rank
 function DoubleTop({ d }: { d: RecapData }) {
   const still = useContext(StillCtx)
   const x = d.dd
-  const often = (n: number, days: number) => (days > 0 ? Math.round((n / days) * 10) : 0)
+  const per = (n: number, days: number) => (days > 0 ? (n / days) * 10 : 0)
   return (
     <>
       {!still && <Confetti trigger="double" />}
@@ -556,11 +563,7 @@ function DoubleTop({ d }: { d: RecapData }) {
         note={<>{x.rank === 1 ? '올해 리그에서 가장 많이 해냈어요' : `올해 리그에서 ${x.rank === 2 ? '두' : '세'} 번째로 많이 해냈어요`}<br /><Num>{x.players}명</Num> 가운데 <Num>{x.players - x.doers}명</Num>은 한 번도 못 한 기록이에요</>} />
       <div className="px-4 py-3 short:py-2" style={card}>
         <p className="text-sm font-bold">하루에 두 부문을 10개 이상</p>
-        <dl className="mt-1">
-          {([['나는', often(x.mine, d.days)], ['리그 평균은', often(x.leagueDd, x.leagueDays)]] as [string, number][]).map(([l, n]) => (
-            <div key={l} className="flex items-baseline justify-between gap-3"><dt className="text-base font-bold whitespace-nowrap">{l}</dt><dd className="text-lg font-black whitespace-nowrap tabular-nums">10번 나오면 {n}번</dd></div>
-          ))}
-        </dl>
+        <div className="mt-2 space-y-2 short:space-y-1.5"><TenDots mine={per(x.mine, d.days)} league={per(x.leagueDd, x.leagueDays)} onYellow /></div>
       </div>
       {x.kinds.length > 0 && (
         <dl className="px-4 py-3 short:py-2" style={card}>
