@@ -24,6 +24,7 @@ import type { HighlightClip } from '@/lib/highlights/types'
 import type { PlayerStat } from '@/types/league'
 import { loadRecapGate } from './gate'
 import { attendance, bestDays, buddies, compareToLeague, headlineOf, pickRival, recordOf, winLossOf, yearGames } from './compute'
+import { RECAP_HEADLINES } from './headlines'
 import { pickRecapClips } from './clips'
 import type { RecapData } from './types'
 
@@ -190,7 +191,7 @@ export async function buildRecap(leagueId: string, pid: string, year: number): P
     buddy, maker, charm: charm && charm.id !== buddy?.id && charm.id !== maker?.id ? charm : null, rival: pickRival(games, pid, people),
     quarters: flow, bestQuarter: bestQ?.label ?? null,
     clips: clips.picked, clipTotal: clips.total, awards, rings,
-    headline: headlineOf({ td: tripleDoubles.length, rate: totalDays > 0 ? row.gp / totalDays : 0, days: row.gp, strengths: cmp.strengths }),
+    headline: RECAP_HEADLINES[year]?.[pid] ?? headlineOf({ td: tripleDoubles.length, rate: totalDays > 0 ? row.gp / totalDays : 0, days: row.gp, strengths: cmp.strengths }),
   }
 }
 
@@ -236,7 +237,7 @@ async function loadClips(leagueId: string, pid: string, year: number, pins: stri
 export function getCachedRecap(leagueId: string, pid: string, year: number): Promise<RecapData | null> {
   return unstable_cache(
     () => buildRecap(leagueId, pid, year),
-    ['season-recap-v6', leagueId, pid, String(year)],
+    ['season-recap-v7', leagueId, pid, String(year)],
     { tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 3600 },
   )()
 }
