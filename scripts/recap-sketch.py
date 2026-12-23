@@ -25,15 +25,17 @@ def trace(sk):
     while P: out.append(walk(next(iter(P))))
     return out
 # 눈을 잘못 찾는 사람(짙은 눈썹 · 안경)만 눈 자리를 적어 둔다: 높이, 왼눈 x, 오른눈 x
-EYES={'09f8bcea':(290,274,394),'79608fa4':(298,256,386),'82c13bbf':(302,280,396),'943a06a3':(292,270,386),'b1c70d2b':(292,258,390)}
+EYES={'de588497':(290,257,383),'09f8bcea':(290,274,394),'79608fa4':(298,256,386),'82c13bbf':(302,280,396),'943a06a3':(292,270,386),'b1c70d2b':(292,258,390)}
 LIP={'fdf567f9':.92}  # 코와 입 사이를 잘못 찾는 사람
+# 거친 연필 화풍(E안) — 겹친 빗금을 뭉개지 않고 한 올씩 나눈다
+ROUGH={'de588497'}
 def run(i):
     g=cv2.imread(f'sk/{i}.png',0);g=cv2.resize(g,(W,H),interpolation=cv2.INTER_AREA).astype(np.float32)
     bg=cv2.medianBlur(cv2.morphologyEx(g.astype(np.uint8),cv2.MORPH_CLOSE,np.ones((15,15))),31).astype(np.float32)
     a=np.clip((bg-g-10)/110,0,1)**.8
     rgba=np.zeros((H,W,4),np.uint8);rgba[...,:3]=(52,38,30);rgba[...,3]=(a*255).astype(np.uint8)
     cv2.imwrite(f'out/{i}.webp',rgba,[cv2.IMWRITE_WEBP_QUALITY,72])
-    b=cv2.GaussianBlur(a,(0,0),.8)>.17
+    b=cv2.GaussianBlur(a,(0,0),.6)>.34 if i[:8] in ROUGH else cv2.GaussianBlur(a,(0,0),.8)>.17
     S=[s for s in trace(skeletonize(b)) if len(s)>=9]
     # 눈 — 가운데 위쪽에서 가장 까만 두 덩이
     e=cv2.GaussianBlur(a,(0,0),5);e[:200]=0;e[420:]=0;e[:,:200]=0;e[:,440:]=0

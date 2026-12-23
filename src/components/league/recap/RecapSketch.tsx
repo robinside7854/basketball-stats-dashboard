@@ -13,6 +13,8 @@ export const IntroCtx = createContext<Intro>('done')
 
 export const DRAW_FROM = 1.8, DRAW_TO = 6.55, PHOTO_AT = 6.67, DRUM_AT = 11.85
 const W = 640, H = 800
+/** 그림을 고쳐 올리면 올린다 — 앱에 남은 옛 그림과 새 획이 섞이지 않게 */
+const ART = '?v=2'
 const base = (id: string) => `/recap/sketch/${id}`
 
 type Lines = { g: number[]; s: number[][] }
@@ -23,8 +25,8 @@ export function loadSketch(id: string): Promise<Art | null> {
   let p = cache.get(id)
   if (!p) {
     p = Promise.all([
-      new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `${base(id)}.webp` }),
-      fetch(`${base(id)}.json`).then(r => (r.ok ? r.json() as Promise<Lines | number[][]> : Promise.reject(new Error('none')))),
+      new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `${base(id)}.webp${ART}` }),
+      fetch(`${base(id)}.json${ART}`).then(r => (r.ok ? r.json() as Promise<Lines | number[][]> : Promise.reject(new Error('none')))),
     ]).then(([img, j]) => ({ img, lines: Array.isArray(j) ? { g: [j.length], s: j } : j }), () => null)
     cache.set(id, p)
   }
