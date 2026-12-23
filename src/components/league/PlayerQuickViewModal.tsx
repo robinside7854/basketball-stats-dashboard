@@ -1275,8 +1275,8 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                       {/* 한 줄 네 칸 = 주 공격 · 정확한 존 · 리바운드 · 수비(2026-12-04 운영진 — 「한눈에 보는 플레이스타일」 세 칸과 합침) */}
                       <div className="grid grid-cols-4 gap-1.5">
                         {[
-                          primary ? { k: '주 공격', v: primary.label, sub: `비중 ${primary.data.dist.toFixed(0)}%` as string | null, hi: true } : null,
-                          bestPct ? { k: '정확한 존', v: bestPct.label, sub: `${bestPct.data.fg_pct.toFixed(0)}%`, hi: false } : null,
+                          primary ? { k: '주 공격', v: primary.label, sub: `슛의 ${primary.data.dist.toFixed(0)}%` as string | null, hi: true } : null,
+                          bestPct ? { k: '정확한 존', v: bestPct.label, sub: `성공률 ${bestPct.data.fg_pct.toFixed(0)}%`, hi: false } : null,
                           ...(['rebound', 'defense'] as const).map(side => {
                             const t = viewDetail?.play_style?.headline?.find(h => h.side === side)
                             return t ? { k: side === 'rebound' ? '리바운드' : '수비', v: t.label, sub: null, hi: false } : null
@@ -1292,6 +1292,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
 
                       {/* 코트 또는 도넛 (토글) */}
                       {/* 코트만(2026-12-03 운영진 — 도넛 보기 삭제) */}
+                        <p className="text-sm font-black break-keep" style={{ color: 'var(--mm-ink)' }}>구역별 성공률 <span className="text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>· 던진 슛 중 넣은 비율</span></p>
                         <div className="flex justify-center">
                           <HalfCourtShotChart zones={courtZones} size={420} baseline={(viewDetail?.shot_breakdown as { zone_avg?: { post: number; layup: number; mid: number; three: number } | null } | undefined)?.zone_avg ? { ...LEAGUE_BASELINE, zone: (viewDetail!.shot_breakdown as unknown as { zone_avg: LeagueZone }).zone_avg } : undefined} />
                         </div>

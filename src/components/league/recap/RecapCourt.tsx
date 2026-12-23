@@ -23,7 +23,7 @@ const ZONES = [
 export default function RecapCourt({ zones, avg, baseline, still = false }: { zones: RecapData['zones']; avg: RecapData['zoneAvg']; baseline: ShootingBaseline; still?: boolean }) {
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="block w-full h-auto" role="img" style={{ borderRadius: 12 }}
-      aria-label={ZONES.map(z => `${z.label} ${zones[z.key].m}/${zones[z.key].a} ${zones[z.key].fg_pct}% 평균 ${avg[z.key]}%`).join(', ')}>
+      aria-label={ZONES.map(z => `${z.label} 성공률 ${zones[z.key].m}/${zones[z.key].a} ${zones[z.key].fg_pct}% 평균 ${avg[z.key]}%`).join(', ')}>
       {ZONES.map((z, i) => {
         const v = zones[z.key], t = TIER[zoneTier(v.fg_pct, v.a, z.key, baseline)], sw = z.key === 'three' ? 0 : 3
         return (
@@ -31,7 +31,7 @@ export default function RecapCourt({ zones, avg, baseline, still = false }: { zo
             <path d={z.path} fill="var(--mm-panel-alt)" stroke="#fff" strokeWidth={sw} />
             <g className={still ? '' : 'fx-paint'} style={{ animationDelay: `${0.55 + (ZONES.length - 1 - i) * 0.4}s` }}>
               <path d={z.path} fill={t.fill} stroke="#fff" strokeWidth={sw} />
-              <text x={CX} y={z.y} textAnchor="middle" fontSize="19" fontWeight="900" fill={t.fg}>{z.label} {v.a ? `${v.fg_pct}%` : '–'}</text>
+              <text x={CX} y={z.y} textAnchor="middle" fontSize="19" fontWeight="900" fill={t.fg}>{z.label} <tspan fontSize="14">성공률</tspan> {v.a ? `${v.fg_pct}%` : '–'}</text>
               <text x={CX} y={z.y + 19} textAnchor="middle" fontSize="14.5" fontWeight="700" fill={t.fg}>{v.m}/{v.a} · 평균 {avg[z.key]}%</text>
             </g>
           </g>

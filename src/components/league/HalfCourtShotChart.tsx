@@ -1,5 +1,4 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
 
 // 하프코트 슛 차트 — FIBA 실측 비례 기반
 //
@@ -75,9 +74,9 @@ const CORNER_Y = 370.33         // 3점 코너 직선-아크 교점
 //  라이트 모드에서 글자가 거의 안 보였다 — 리뉴얼 1단계에서 둘을 분리했다.)
 // SVG 라벨 박스 안의 글자는 늘 어두운 스크림 위라 테마와 무관하게 흰색이다(LABEL_* 참조).
 const TIER_COLORS: Record<'high' | 'mid' | 'low' | 'none', { fill: string; fg: string; label: string }> = {
-  high: { fill: 'var(--mm-positive)',        fg: 'text-[color:var(--mm-positive-fg)]',  label: '핫'    },
-  mid:  { fill: 'var(--mm-yellow)',          fg: 'text-[color:var(--mm-yellow-strong)]', label: '중간'  },
-  low:  { fill: 'var(--mm-negative)',        fg: 'text-[color:var(--mm-negative-fg)]',  label: '콜드'  },
+  high: { fill: 'var(--mm-positive)',        fg: 'text-[color:var(--mm-positive-fg)]',  label: '높음'},
+  mid:  { fill: 'var(--mm-yellow)',          fg: 'text-[color:var(--mm-yellow-strong)]', label: '비슷'},
+  low:  { fill: 'var(--mm-negative)',        fg: 'text-[color:var(--mm-negative-fg)]',  label: '낮음'},
   none: { fill: 'var(--mm-neutral-strong)',  fg: 'text-[color:var(--mm-ink)]',          label: '표본 부족' },
 }
 
@@ -87,22 +86,6 @@ const LABEL_SCRIM = '#000'
 const LABEL_TEXT = '#fff'
 
 export default function HalfCourtShotChart({ zones, size = 400, baseline = LEAGUE_BASELINE }: Props) {
-  // 실제로 그려진 폭이 좁으면(폰) 라벨의 「비중」 줄을 숨긴다 — 글자가 8px 아래로 줄어 읽히지 않는다.
-  const boxRef = useRef<HTMLDivElement>(null)
-  const [narrow, setNarrow] = useState(false)
-  useEffect(() => {
-    const el = boxRef.current
-    if (!el || typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(entries => {
-      const w = entries[0]?.contentRect.width ?? 0
-      setNarrow(w > 0 && w < 380)
-    })
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-
-  const totalAttempts = zones.post.a + zones.layup.a + zones.mid.a + zones.three.a
-
   const dsT = zoneTier(zones.post.fg_pct, zones.post.a, 'post', baseline)
   const luT = zoneTier(zones.layup.fg_pct, zones.layup.a, 'layup', baseline)
   const mdT = zoneTier(zones.mid.fg_pct, zones.mid.a, 'mid', baseline)
@@ -115,7 +98,7 @@ export default function HalfCourtShotChart({ zones, size = 400, baseline = LEAGU
 
   return (
     <div className="relative w-full" style={{ maxWidth: size }}>
-      <div ref={boxRef} style={{ width: '100%', aspectRatio: `${VBW} / ${VBH}` }}>
+      <div style={{ width: '100%', aspectRatio: `${VBW} / ${VBH}` }}>
       <svg
         viewBox={`0 0 ${VBW} ${VBH}`}
         width="100%"
@@ -123,7 +106,7 @@ export default function HalfCourtShotChart({ zones, size = 400, baseline = LEAGU
         preserveAspectRatio="xMidYMid meet"
         className="block rounded-lg overflow-hidden"
         role="img"
-        aria-label="하프코트 슛 차트"
+        aria-label="구역별 슛 성공률"
       >
         <defs>
           {/* 하드우드 바닥 (밝은 원목톤) — 코트 일러스트(원목·나뭇결·흰 라인·주황 림)는 실물 코트를 그린 그림이라
@@ -243,69 +226,46 @@ export default function HalfCourtShotChart({ zones, size = 400, baseline = LEAGU
         {/* ═══════════════════════════════════════════ */}
         {/* 라벨 (효율 % + M/A + 비중)                    */}
         {/* ═══════════════════════════════════════════ */}
-        {(() => {
-          const labels: { x: number; y: number; w: number; h: number; zone: 'post' | 'layup' | 'mid' | 'three'; small?: boolean }[] = [
-            { x: RIM_X - 26, y: 438,   w: 52, h: 28, zone: 'post', small: true },
-            { x: RIM_X - 38, y: 336,   w: 76, h: 66, zone: 'layup' },
-            { x: RIM_X - 40, y: 210,   w: 80, h: 66, zone: 'mid'   },
-            { x: RIM_X - 40, y: 110,   w: 80, h: 66, zone: 'three' },
-          ]
-          const values = { post: zones.post, layup: zones.layup, mid: zones.mid, three: zones.three }
-          const colors = { post: dsC, layup: luC, mid: mdC, three: thC }
-          const codes  = { post: 'DS', layup: 'LU', mid: 'MD', three: '3P' }
-          return labels.map(({ x, y, w, h, zone, small }) => {
-            const z = values[zone]
-            const c = colors[zone]
-            const active = false
-            return (
-              <g key={zone} pointerEvents="none" filter="url(#labelShadow)">
-                <rect x={x} y={y} width={w} height={h} rx={6}
-                      fill={LABEL_SCRIM} fillOpacity={active ? 0.9 : 0.78}
-                      stroke={c.fill} strokeWidth={active ? 2 : 1.4} strokeOpacity="0.95" />
-                {/* 존 코드 */}
-                <text x={x + w / 2} y={y + (small ? 11 : 15)} textAnchor="middle"
-                      style={{ fontSize: 11, fontWeight: 800, letterSpacing: 0.7 }}
-                      fill={LABEL_TEXT} fillOpacity={0.88}>
-                  {codes[zone]}
-                </text>
-                {/* FG% */}
-                <text x={x + w / 2} y={y + (small ? 24 : 34)} textAnchor="middle"
-                      style={{ fontSize: small ? 11 : 18, fontWeight: 700 }}
-                      fill={LABEL_TEXT}>
-                  {z.a > 0 ? `${z.fg_pct.toFixed(0)}%` : '—'}
-                </text>
-                {!small && (
-                  <>
-                    <text x={x + w / 2} y={y + 48} textAnchor="middle"
-                          style={{ fontSize: 11, fontWeight: 700 }}
-                          fill={LABEL_TEXT} fillOpacity={0.8}>
-                      {z.m}/{z.a}
-                    </text>
-                    {(
-                      <text x={x + w / 2} y={y + 61} textAnchor="middle"
-                            style={{ fontSize: 11, fontWeight: 700 }}
-                            fill={LABEL_TEXT} fillOpacity={0.62}>
-                        평균 {baseline.zone[zone]}%
-                      </text>
-                    )}
-                  </>
-                )}
-              </g>
-            )
-          })
-        })()}
+        {/* 2026-12-23 운영진: 팀원이 비중(얼마나 던졌나)과 성공률(얼마나 넣었나)을 헷갈렸다 → 칸마다 「OO 성공률」이라고 적는다 */}
+        {([
+          { zone: 'layup', name: '레이업', y: 283, c: luC },
+          { zone: 'mid', name: '미들슛', y: 194, c: mdC },
+          { zone: 'three', name: '3점슛', y: 84, c: thC },
+          { zone: 'post', name: '골밑슛', y: 431, c: dsC },
+        ] as const).map(({ zone, name, y, c }) => {
+          const z = zones[zone], pct = z.a > 0 ? `${z.fg_pct.toFixed(0)}%` : '—'
+          const t = (dy: number, size: number, text: string, soft = false) => (
+            <text x={RIM_X} y={y + dy} textAnchor="middle" style={{ fontSize: size, fontWeight: 800 }} fill={LABEL_TEXT} fillOpacity={soft ? 0.86 : 1}>{text}</text>
+          )
+          const small = zone === 'post'
+          const w = small ? 146 : 122, h = small ? 37 : 82
+          return (
+            <g key={zone} pointerEvents="none" filter="url(#labelShadow)">
+              <rect x={RIM_X - w / 2} y={y} width={w} height={h} rx={6} fill={LABEL_SCRIM} fillOpacity={0.78} stroke={c.fill} strokeWidth={1.6} />
+              {small ? (<>
+                {t(16, 16, `${name} 성공률 ${pct}`)}
+                {t(32, 14.5, `${z.m}/${z.a} · 평균 ${baseline.zone[zone]}%`, true)}
+              </>) : (<>
+                {t(18, 16, `${name} 성공률`)}
+                {t(43, 26, pct)}
+                {t(60, 15, `${z.m}/${z.a}`, true)}
+                {t(76, 15, `평균 ${baseline.zone[zone]}%`, true)}
+              </>)}
+            </g>
+          )
+        })}
       </svg>
       </div>
 
-      {/* 범례 + 존별 평균 = 한 줄(2026-12-03 운영진 — 마우스 올리기 상세는 뺐다) */}
+      {/* 범례 한 줄 — 「핫·콜드」는 많이 던진 곳으로 읽혀 바꿨다(2026-12-23)(2026-12-03 운영진 — 마우스 올리기 상세는 뺐다) */}
       <p className="mt-2.5 flex items-center justify-center gap-x-2 gap-y-1 flex-wrap text-xs text-[color:var(--mm-muted)] break-keep">
+        <span className="whitespace-nowrap">성공률이 평균보다</span>
         {(['high', 'mid', 'low'] as const).map(k => (
           <span key={k} className="inline-flex items-center gap-1 whitespace-nowrap">
             <span className="w-2.5 h-2.5 rounded-sm" style={{ background: TIER_COLORS[k].fill }} />
             <span className="font-semibold text-[color:var(--mm-ink-soft)]">{TIER_COLORS[k].label}</span>
           </span>
         ))}
-        <span className="whitespace-nowrap">· 존 평균 대비</span>
       </p>
     </div>
   )

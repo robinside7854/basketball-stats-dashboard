@@ -611,7 +611,7 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                 <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-5">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 mb-3">
                     <h2 className="text-base font-semibold text-[var(--mm-ink)] whitespace-nowrap">슛 차트</h2>
-                    <span className="text-xs text-[var(--mm-muted)] whitespace-nowrap">코트 위치별 야투율</span>
+                    <span className="text-xs text-[var(--mm-muted)] whitespace-nowrap">구역별 성공률 · 던진 슛 중 넣은 비율</span>
                   </div>
                   {/* 2026-12-20 사용자 「슛 차트가 작다」 — 폰은 카드 폭을 꽉 채우고(바깥 여백 줄임) PC 는 680 까지 */}
                   <div className="-mx-3 sm:mx-0 flex justify-center">

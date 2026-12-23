@@ -493,8 +493,8 @@ function Shots({ d }: { d: RecapData }) {
       </div>
       {sharp && (
         <div className="w-full max-w-[400px] grid grid-cols-2 gap-2">
-          <Tile label="가장 많이" value={most[1]} note={`전체의 ${Math.round((d.zones[most[0]].a / Math.max(1, total)) * 100)}%`} />
-          <Tile label={d.zones[sharp[0]].fg_pct > d.zoneAvg[sharp[0]] ? '평균보다 정확한 곳' : '평균에 가장 가까운 곳'} value={sharp[1]} note={`${d.zones[sharp[0]].fg_pct}% · 평균 ${d.zoneAvg[sharp[0]]}%`} />
+          <Tile label="가장 많이" value={most[1]} note={`던진 슛의 ${Math.round((d.zones[most[0]].a / Math.max(1, total)) * 100)}%`} />
+          <Tile label={d.zones[sharp[0]].fg_pct > d.zoneAvg[sharp[0]] ? '평균보다 정확한 곳' : '평균에 가장 가까운 곳'} value={sharp[1]} note={`성공률 ${d.zones[sharp[0]].fg_pct}%`} />
         </div>
       )}
     </>
