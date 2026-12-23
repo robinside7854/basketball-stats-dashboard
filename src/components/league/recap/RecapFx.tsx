@@ -110,7 +110,7 @@ export function FivePlayers({ still, me, mates }: { still: boolean; me: { id: st
         return (
           <li key={p.id} className={`relative min-w-0 text-center ${still ? '' : 'fx-hop'}`} style={{ flex: mine ? '1.3 1 0' : '1 1 0', zIndex: mine ? 2 : 1, animationDelay: `${0.3 + (mine ? 0.5 : i * 0.1)}s` }}>
             {/* eslint-disable-next-line @next/next/no-img-element -- 그림 저장이 원본 주소를 다시 읽는다 */}
-            <img src={`/recap/crew/${p.id}${mine ? '-me' : ''}.png`} width={72} height={120} alt="" onError={mine ? () => setBad(true) : undefined} className="block h-auto" style={{ width: mine ? '112%' : '118%', marginLeft: mine ? '-6%' : '-9%', maxWidth: 'none', imageRendering: 'pixelated' }} />
+            <img src={`/recap/crew/${p.id}${mine ? '-me' : ''}.png?v=2`} width={72} height={120} alt="" onError={mine ? () => setBad(true) : undefined} className="block h-auto" style={{ width: mine ? '112%' : '118%', marginLeft: mine ? '-6%' : '-9%', maxWidth: 'none', imageRendering: 'pixelated' }} />
             <span className={`mt-1 inline-block text-xs whitespace-nowrap ${mine ? 'px-2 py-0.5 font-black' : 'font-bold'}`} style={mine ? { background: 'var(--mm-yellow)', color: 'var(--mm-ink)', borderRadius: 999 } : { color: 'var(--rc-sub)' }}>{p.name}</span>
           </li>
         )
