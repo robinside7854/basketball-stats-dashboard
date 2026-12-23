@@ -20,7 +20,7 @@ export type RecapRival = RecapMate & {
   sumVsMe: number; sumOther: number
   /** 그 선수의 승률(%) — 나를 만났을 때 / 다른 상대일 때 */
   rateVsMe: number | null; rateOther: number | null
-  /** 나를 만나면 더 잘하는가(아니면 그냥 가장 많이 맞붙은 상대) */
+  /** 나를 만나면 더 잘하는가(아니면 전적이 팽팽했거나 가장 많이 맞붙은 상대) */
   hot: boolean
 }
 /** 이긴 경기 · 진 경기의 경기당 기록. winKey = 이길 때 가장 돋보인 것, lossKey = 질 때 가장 나빠진 것(없으면 null) */

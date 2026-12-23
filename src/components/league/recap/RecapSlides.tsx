@@ -761,7 +761,7 @@ function Rival({ d }: { d: RecapData }) {
   const statUp = r.sumVsMe > r.sumOther, rateUp = r.rateVsMe != null && r.rateOther != null && r.rateVsMe > r.rateOther
   return (
     <>
-      <p className="inline-flex items-center gap-1.5 text-sm font-bold" style={sub}><Swords size={20} className="shrink-0" aria-hidden /><span><Num>나의 라이벌</Num> · <Num>{r.hot ? '나만 만나면 강해지는 상대' : '올해 가장 많이 맞붙은 상대'}</Num></span></p>
+      <p className="inline-flex items-center gap-1.5 text-sm font-bold" style={sub}><Swords size={20} className="shrink-0" aria-hidden /><span><Num>나의 라이벌</Num> · <Num>{r.hot ? '나만 만나면 강해지는 상대' : r.w + r.l > 0 && (r.w === r.l || (r.rate != null && r.rate >= 45 && r.rate <= 55)) ? '올해 막상막하였던 상대' : '올해 가장 많이 맞붙은 상대'}</Num></span></p>
       <div className="flex items-start justify-center gap-3">
         <Fighter name={d.player.name} photo={d.player.photo_url} move={still ? '' : 'fx-from-l'} color="#fff" />
         <span aria-hidden className={`mt-5 tiny:mt-3 inline-flex items-center justify-center w-12 h-12 rounded-full text-xl font-black ${still ? '' : 'fx-vs'}`} style={{ background: 'var(--mm-negative)', color: '#fff', border: '3px solid #fff' }}>VS</span>

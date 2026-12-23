@@ -203,7 +203,13 @@ export function buddies(
   return { five, buddy, maker: feed ? full(feed) : null, charm: best ? mate(best[0], people.get(best[0])!, best[1]) : null }
 }
 
-/** 라이벌 한 명 — 자주 맞붙은 상대 가운데, 나를 만나면 기록·승률이 가장 오르는 선수 */
+/** 맞대결이 얼마나 팽팽했나 — 승과 패가 똑같으면(무승부) 다른 이유보다 앞서게 크게, 승률 45~55% 면 조금(2026-12-23 운영진 「무승부인 경우를 더 높게」) */
+const tightness = (t: Tally) => {
+  if (t.w + t.l === 0) return 0
+  return t.w === t.l ? 1 : Math.abs(t.w / (t.w + t.l) - 0.5) <= 0.05 ? 0.15 : 0
+}
+
+/** 라이벌 한 명 — 자주 맞붙은 상대 가운데, 나를 만나면 기록·승률이 가장 오르거나 전적이 팽팽한 선수 */
 export function pickRival(games: LogGame[], pid: string, people: ReadonlyMap<string, Who>): RecapRival | null {
   const vs = new Map<string, Tally>(), mine = new Map<string, Tally>(), other = new Map<string, Tally>()
   for (const g of games) {
@@ -230,17 +236,18 @@ export function pickRival(games: LogGame[], pid: string, people: ReadonlyMap<str
   // 내가 많이 이기는 선수면 모든 상대의 승률이 내려간다 — 상대들 평균 변화를 빼야 「유독」 오른 사람이 보인다
   const usual = cand.length ? cand.reduce((s, c) => s + c.rate, 0) / cand.length : 0
   const best = cand
-    // 기록이든 승률이든 실제로 하나는 눈에 띄게(5% 넘게) 올라야 「나에게 강하다」고 말한다 · 적게 만난 상대는 우연이 커서 눌러 준다
-    .filter(c => c.stat > 0.05 || c.rate > 0.05)
-    .map(c => ({ ...c, score: (c.stat + (c.rate - usual)) * (c.t.n / (c.t.n + 10)) }))
-    .sort((a, b) => b.score - a.score)[0]
+    .map(c => ({ ...c, up: c.stat > 0.05 || c.rate > 0.05, tight: tightness(c.t) }))
+    // 기록이든 승률이든 실제로 하나는 눈에 띄게(5% 넘게) 올랐거나, 전적이 팽팽해야 라이벌이다 · 적게 만난 상대는 우연이 커서 눌러 준다
+    .filter(c => c.up || c.tight > 0)
+    .map(c => ({ ...c, score: (c.stat + (c.rate - usual) + c.tight) * (c.t.n / (c.t.n + 10)) }))
+    .sort((a, b) => b.score - a.score || b.t.n - a.t.n)[0]
   const hot = best && best.score > 0 ? best : null
   const [id, t] = hot ? [hot.id, hot.t] : faced[0]
   const o = other.get(id)
   return {
     ...mate(id, people.get(id)!, mine.get(id)!),
     sumVsMe: r1(prod(t)), sumOther: o ? r1(prod(o)) : 0,
-    rateVsMe: pct(t.w, t.l), rateOther: o ? pct(o.w, o.l) : null, hot: !!hot,
+    rateVsMe: pct(t.w, t.l), rateOther: o ? pct(o.w, o.l) : null, hot: !!hot?.up,
   }
 }
 
