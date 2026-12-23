@@ -10,7 +10,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, Images, Pointer, RotateCcw, Vol
 import { track } from '@vercel/analytics'
 import type { RecapData } from '@/lib/recap/types'
 import { recapMusic, useRecapMusic } from '@/lib/recap/music'
-import { buildSlides, resetScratch, THEME, type Slide } from './RecapSlides'
+import { buildSlides, COVER_LIFT, resetScratch, THEME, type Slide } from './RecapSlides'
 import RecapBackdrop, { courtSpot } from './RecapBackdrop'
 import { FX_CSS } from './RecapFx'
 import { IntroCtx, introTime, loadSketch, DRUM_AT, PHOTO_AT, startIntro, type Intro } from './RecapSketch'
@@ -361,7 +361,7 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
             </button>
           )}
           {opening ? (
-            <div className="flex-1 min-h-12 flex items-end justify-end">
+            <div className="flex-1 flex items-end justify-end" style={{ minHeight: `calc(3rem + ${COVER_LIFT})` }}>
               <button type="button" onClick={skipIntro} className="px-1 py-1 text-xs cursor-pointer whitespace-nowrap" style={{ color: theme.sub, opacity: 0.7 }}>건너뛰기</button>
             </div>
           ) : <>
@@ -379,7 +379,7 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
           )}
           <button type="button" onClick={() => { if (idx !== last) go(1); else { setExporting(true); track('recap_click', { what: 'save_open' }) } }}
             className={`mm-press flex-1 inline-flex items-center justify-center gap-1 min-h-12 text-base font-black cursor-pointer whitespace-nowrap ${beat && idx === 0 ? 'rc-start' : ''}`}
-            style={{ background: theme.btn, color: theme.btnFg, borderRadius: 'var(--mm-radius-ctl)' }}>
+            style={{ background: theme.btn, color: theme.btnFg, borderRadius: 'var(--mm-radius-ctl)', marginBottom: slide?.key === 'cover' ? COVER_LIFT : undefined }}>
             {idx === last ? <><Images size={18} aria-hidden />그림으로 저장</> : <>{slide?.cta ?? '다음'}<ChevronRight size={18} aria-hidden /></>}
           </button>
           </>}

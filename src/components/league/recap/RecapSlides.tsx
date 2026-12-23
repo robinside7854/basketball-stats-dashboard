@@ -117,10 +117,12 @@ const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토']
 function Typed({ text, from }: { text: string; from: number }) {
   return <><span className="sr-only">{text}</span><span aria-hidden>{[...text].map((ch, i) => <span key={i} className="rc-type" style={{ animationDelay: `${from + i * 58}ms` }}>{ch}</span>)}</span></>
 }
+/** 표지의 「시작하기」를 화면 맨 아래에서 띄우는 높이 — 표지 그림은 그만큼 줄어든다(2026-12-23 운영진) */
+export const COVER_LIFT = 'clamp(32px, calc(16dvh - 60px), 96px)'
 function Cover({ d }: { d: RecapData }) {
   const still = useContext(StillCtx), intro = useContext(IntroCtx)
   const phase = still ? 'done' : intro, burst = phase === 'burst'
-  const h = still ? '484px' : 'clamp(440px, calc(100dvh - 176px), 760px)'
+  const h = still ? '484px' : `clamp(380px, calc(100dvh - 176px - ${COVER_LIFT}), 760px)`
   const fs = `min(58cqw, calc(${h} * 0.34))`
   // 턱(사진 높이의 약 63%)이 연도 숫자 바로 위에 오게 — 화면이 낮아도 얼굴을 가리지 않는다
   const ph = `calc((${h} - 120px - ${fs} * 0.74) / 0.63)`
