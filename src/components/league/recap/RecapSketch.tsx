@@ -14,7 +14,7 @@ export const IntroCtx = createContext<Intro>('done')
 export const DRAW_FROM = 1.8, DRAW_TO = 6.55, PHOTO_AT = 6.67, DRUM_AT = 11.85
 const W = 640, H = 800
 /** 그림을 고쳐 올리면 올린다 — 앱에 남은 옛 그림과 새 획이 섞이지 않게 */
-const ART = '?v=5'
+const ART = '?v=6'
 const base = (id: string) => `/recap/sketch/${id}`
 
 type Lines = { g: number[]; s: number[][] }
