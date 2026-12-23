@@ -144,7 +144,7 @@ function Cover({ d }: { d: RecapData }) {
           style={{ fontSize: fs, lineHeight: 0.8, letterSpacing: '-0.02em', color: 'var(--mm-yellow)' }}>{d.year}</p>
         <h2 className={`mt-1 text-center font-black whitespace-nowrap leading-tight ${burst ? 'rc-title' : ''}`} style={{ fontSize: `min(11cqw, 48px)` }}>{d.player.name}의 농구</h2>
         <p className="mt-2 text-center text-xs @[26rem]:text-sm leading-relaxed tracking-tight whitespace-nowrap" style={sub}>
-          {burst ? <><Typed text={copy[0]} from={1750} /><br /><Typed text={copy[1]} from={1750 + (copy[0].length + 4) * 58} /></> : <>{copy[0]}<br />{copy[1]}</>}
+          {burst ? <><Typed text={copy[0]} from={1490} /><br /><Typed text={copy[1]} from={1490 + (copy[0].length + 4) * 58} /></> : <>{copy[0]}<br />{copy[1]}</>}
         </p>
       </div>
     </div>

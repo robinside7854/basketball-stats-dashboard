@@ -9,6 +9,6 @@ export const RECAP_DAY_GAMES = 9
 export const RECAP_QUIET_HOURS = 3
 /** 이 날까지만 미리 만들어 둔다 — 새 시즌 기록이 쌓일 때마다 지난해 리캡을 다시 만들 필요는 없다 */
 export const RECAP_WARM_UNTIL = '2027-02-28'
-/** 리캡 배경음악(public/ 아래 mp3) — LOVE ROCKETS(2026-12-22 운영진 · 앞에 무음 1초 = 표지에서 연필이 먼저 움직인다 · 이 길이를 바꾸면 RecapSketch 의 시각도 같이).
+/** 리캡 배경음악(public/ 아래 mp3) — LOVE ROCKETS(2026-12-22 운영진 · 앞에 무음 0.3초 = 폰에서 첫 음성이 잘리지 않게 · 이 길이나 곡을 바꾸면 RecapSketch 의 시각도 같이).
  *  null 로 바꾸면 소리 팝업·스피커 단추가 나오지 않는다 */
-export const RECAP_MUSIC: string | null = '/recap/bgm-2.mp3'
+export const RECAP_MUSIC: string | null = '/recap/bgm-3.mp3'

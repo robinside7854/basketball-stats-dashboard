@@ -45,6 +45,8 @@ export const recapMusic = {
   },
   /** 다른 선수로 바꿀 때 — 곡을 처음으로 되감고 소리 고르기부터 다시 */
   restart() { if (el) { el.pause(); el.currentTime = 0 } clip = false; set(OFF) },
+  /** 「처음부터 다시」 — 곡도 처음으로(표지 연출이 악기 소리에 맞춰져 있다) */
+  rewind() { if (el) el.currentTime = 0 },
   /** 누르는 순간에 부를 것 */
   turn(on: boolean) { set({ chosen: true, on }); sync() },
   /** 지금 곡의 몇 초인가 — 표지 연출을 박자에 맞춘다. 안 나오면 null */
