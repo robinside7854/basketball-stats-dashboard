@@ -262,10 +262,10 @@ export const ASSIST_WEIGHT = 1.2
 const quarterScore = (p: PlayerStat) => r1(p.ppg + p.rpg + p.apg * ASSIST_WEIGHT + (p.spg + p.bpg) * DEFENSE_WEIGHT)
 const Q_TOPS: [string, (p: PlayerStat) => number][] = [['득점', p => p.ppg], ['리바운드', p => p.rpg], ['어시스트', p => p.apg], ['스틸', p => p.spg], ['블록', p => p.bpg]]
 /** 한 분기의 나 — pool = 그 분기 순위 자격을 채운 선수들 */
-export function quarterLine(label: string, me: PlayerStat, pool: PlayerStat[]): RecapQuarter {
+export function quarterLine(label: string, me: PlayerStat, pool: PlayerStat[], team: string): RecapQuarter {
   const pid = me.player_id, ranked = pool.some(p => p.player_id === pid)
   return {
-    label, gp: me.gp, pts: me.ppg, reb: me.rpg, ast: me.apg, stl: me.spg, blk: me.bpg, score: quarterScore(me),
+    label, team, gp: me.gp, pts: me.ppg, reb: me.rpg, ast: me.apg, stl: me.spg, blk: me.bpg, score: quarterScore(me),
     rank: ranked ? competitionRank(pool, pid, quarterScore, true) : null,
     tops: ranked ? Q_TOPS.filter(([, f]) => f(me) > 0).map(([l, f]) => ({ label: l, rank: competitionRank(pool, pid, f, true) })).filter(x => x.rank <= 5).sort((a, b) => a.rank - b.rank).slice(0, 4) : [],
   }

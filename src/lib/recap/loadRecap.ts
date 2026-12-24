@@ -194,7 +194,6 @@ export async function buildRecap(leagueId: string, pid: string, year: number, gi
   // 분기 흐름 · 분기마다 뛴 팀(가장 많이 뛴 팀 이름)
   // 리캡은 한 해 안의 이야기라 분기 앞에 연도를 붙이지 않는다(2026-12-21 운영진)
   const label = (q: { quarter: number }) => `${q.quarter}Q`
-  const teamOf = new Map<string, string>()
   const flow: RecapData['quarters'] = []
   const awards: RecapData['awards'] = []
   for (const m of (teamId ? SEASON_MVPS[teamId] ?? [] : [])) if (m.year === year && m.player_id === pid) awards.push({ label: `${year}`, title: '시즌 MVP' })
@@ -210,7 +209,6 @@ export async function buildRecap(leagueId: string, pid: string, year: number, gi
     const r = st ? pickPlayerRow(st, pid) as PlayerStat | null : null
     if (!r?.gp) return
     const qMin = leagueMinRounds(st.total_rounds ?? 0, st.players)
-    flow.push(quarterLine(label(q), r, st.players.filter(p => p.gp >= qMin)))
     topOf(st, label(q), '분기')
     if ((st.total_rounds ?? 0) > 0 && r.gp >= (st.total_rounds ?? 0)) awards.push({ label: label(q), title: '개근상' })
     const n = new Map<string, number>()
@@ -222,7 +220,8 @@ export async function buildRecap(leagueId: string, pid: string, year: number, gi
     }
     const top = [...n.entries()].sort((a, b) => b[1] - a[1])[0]
     const all = [...n.values()].reduce((a, b) => a + b, 0)
-    teamOf.set(label(q), base.regulars[i].get(pid) ?? (top && top[1] / all >= ONE_TEAM ? top[0] : '비정규'))
+    const team = base.regulars[i].get(pid) ?? (top && top[1] / all >= ONE_TEAM ? top[0] : '비정규')
+    flow.push(quarterLine(label(q), r, st.players.filter(p => p.gp >= qMin), team))
   })
   // 가장 여러 날 뛴 팀 — 하루에 두 팀에서 뛰었으면 두 팀 모두 하루로 친다
   const byTeam = new Map<string, { days: Set<string>; games: number }>()
@@ -306,7 +305,7 @@ export async function buildRecap(leagueId: string, pid: string, year: number, gi
     },
     bests, dd, tripleDoubles, leagueTd: season.players.reduce((s, p) => s + (p.td3 ?? 0), 0),
     five, buddy, maker, charm: charm && charm.id !== buddy?.id && charm.id !== maker?.id ? charm : null, rival, next,
-    quarters: flow, bestQuarter: bestQ?.label ?? null, bestTeam: bestQ ? teamOf.get(bestQ.label) ?? null : null,
+    quarters: flow, bestQuarter: bestQ?.label ?? null,
     style, nba, clutch: clutchOf(allClips, games, pid, base.clutchCounts),
     clips: clips.picked, clipTotal: clips.total, awards, rings,
     headline: RECAP_HEADLINES[year]?.[pid] ?? headlineOf({ td: tripleDoubles.length, rate: totalDays > 0 ? row.gp / totalDays : 0, days: row.gp, strengths: cmp.strengths }),
@@ -346,7 +345,7 @@ async function pickClips(leagueId: string, clips: HighlightClip[], year: number,
   return { total: mine.length, picked: pickRecapClips(all, new Set(pins), marks) }
 }
 
-const VERSION = 'v20'
+const VERSION = 'v21'
 /** 기록·설정이 바뀌면 태그로 바로 비워지므로 시간 만료는 하루로 넉넉히 */
 const cacheOpts = (leagueId: string) => ({ tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 86_400 })
 

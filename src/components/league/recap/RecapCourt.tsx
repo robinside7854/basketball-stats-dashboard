@@ -39,7 +39,7 @@ export default function RecapCourt({ zones, ranks, avg, baseline, still = false 
             <g className={still ? '' : 'fx-paint'} style={{ animationDelay: `${0.55 + (ZONES.length - 1 - i) * 0.4}s` }}>
               <path d={z.path} fill={t.fill} stroke="#fff" strokeWidth={sw} />
               <text x={CX} y={y} textAnchor="middle" fontSize="19" fontWeight="900" fill={t.fg}>{z.label} <tspan fontSize="14">성공률</tspan> {v.a ? `${v.fg_pct}%` : '–'}</text>
-              <text x={CX} y={y + 18} textAnchor="middle" fontSize="14.5" fontWeight="700" fill={t.fg}>{v.m}/{v.a} · 평균 {avg[z.key]}%</text>
+              <text x={CX} y={y + 18} textAnchor="middle" fontSize="14.5" fontWeight="700" fill={t.fg}>{v.m}/{v.a} <tspan fontSize="12.5" fontWeight="500">· 평균 {avg[z.key]}%</tspan></text>
               {chips.map(([l, r], k) => (
                 <g key={l}>
                   <rect x={x0 + k * (CHIP_W + CHIP_GAP)} y={y + 24} width={CHIP_W} height={19} rx={9.5} fill={MEDAL[r] ?? '#fff'} stroke="var(--mm-ink)" strokeWidth={r <= 3 ? 1.5 : 0} />

@@ -37,7 +37,8 @@ export type RecapDouble = {
   leagueDd: number; leagueDays: number; doers: number; players: number
 }
 /** 분기 하루 평균. score = 득점+리바운드+어시스트×1.2+(스틸+블록)×2 · rank = 그 점수의 그 분기 순위(출전 자격자끼리, 없으면 null) · tops = 그 분기 5위 안에 든 부문 */
-export type RecapQuarter = { label: string; gp: number; pts: number; reb: number; ast: number; stl: number; blk: number; score: number; rank: number | null; tops: { label: string; rank: number }[] }
+/** team = 그 분기 소속 팀 이름, 여러 팀에서 골고루 뛴 비정규 회원은 '비정규' */
+export type RecapQuarter = { team: string; label: string; gp: number; pts: number; reb: number; ast: number; stl: number; blk: number; score: number; rank: number | null; tops: { label: string; rank: number }[] }
 export type RecapClutchKind = 'winning' | 'reversal' | 'tie' | 'dagger' | 'chase'
 /** 클러치샷 = 하이라이트 「클러치」와 같은 판정(마지막 2분 · 슛 전 6점 차 이내 · 슛 뒤 3점 차 이내) */
 export type RecapClutch = {
@@ -101,8 +102,6 @@ export type RecapData = {
   rival: RecapRival | null
   quarters: RecapQuarter[]
   bestQuarter: string | null
-  /** 가장 빛난 분기의 소속 팀 이름 — 여러 팀에서 골고루 뛴 비정규 회원은 '비정규' */
-  bestTeam: string | null
   /** 득점 방식 · 수비 · 리바운드 — 선수 카드 「플레이스타일」과 같은 계산(올해 전체) */
   style: PlayStyle | null
   nba: RecapNba[]
