@@ -6,7 +6,7 @@ import { track } from '@vercel/analytics'
 import Avatar from '@/components/league/ui/Avatar'
 import CountUpBase from '@/components/league/ui/CountUp'
 import Confetti from '@/components/league/Confetti'
-import RecapCourt from './RecapCourt'
+import RecapCourt, { zoneTop } from './RecapCourt'
 import { IntroCtx, Sketch } from './RecapSketch'
 import { FivePlayers, HoopShot, Scratch, TotalIcon, PassPlay } from './RecapFx'
 import HighlightsPlayer from '@/components/highlights/HighlightsPlayer'
@@ -52,13 +52,15 @@ const Hi = ({ children }: { children: ReactNode }) => (
 const rankText = (rank: number): string | null => (rank <= 5 ? `${rank}위` : rank <= 10 ? '10위 안' : null)
 /** 1·2·3위 = 금·은·동(2026-12-22 운영진 — 2위와 10위 안이 같은 색이라 안 보였다) */
 const MEDAL: Record<number, string> = { 1: 'var(--mm-yellow)', 2: '#CBD2DB', 3: '#E3A97A' }
-function RankChip({ rank, text }: { rank: number; text?: string }) {
+const RankIcon = ({ rank, size = 14 }: { rank: number; size?: number }) => (rank === 1 ? <Crown size={size} strokeWidth={2.6} aria-hidden /> : rank <= 3 ? <Medal size={size} strokeWidth={2.6} aria-hidden /> : null)
+/** 3위 안은 메달 색 + 그림 + 큰 글씨, 그 아래는 작게(2026-12-24 운영진 「1등만 강조하는 것 같다」). tight = 좁은 칸(그림 없음) */
+function RankChip({ rank, text, tight = false }: { rank: number; text?: string; tight?: boolean }) {
   const t = text ?? rankText(rank); if (!t) return null
-  const first = rank === 1
+  const top = rank <= 3 && !tight
   return (
-    <span className={`inline-flex items-center gap-1 py-0.5 text-xs font-black whitespace-nowrap tabular-nums ${text ? 'px-1.5 sm:px-2' : 'px-2'}`}
+    <span className={`inline-flex items-center gap-1 py-0.5 font-black whitespace-nowrap tabular-nums ${top ? 'text-sm' : 'text-xs'} ${tight ? 'px-1.5 sm:px-2' : 'px-2'}`}
       style={{ borderRadius: 999, background: MEDAL[rank] ?? 'var(--rc-chip, var(--rc-card))', color: MEDAL[rank] ? NAVY : 'var(--rc-chip-fg, ' + NAVY + ')' }}>
-      {first && !text && <Crown size={13} strokeWidth={2.6} aria-hidden />}{t}
+      {top && <RankIcon rank={rank} />}{t}
     </span>
   )
 }
@@ -283,12 +285,12 @@ function Totals({ d }: { d: RecapData }) {
     ['pts', '득점', '점'], ['reb', '리바운드', '개'], ['ast', '어시스트', '개'], ['stl', '스틸', '개'],
     ['blk', '블록', '개'], ['fgm', '야투 성공', '개'], ['fg3m', '3점 성공', '개'], ['ftm', '자유투 성공', '개'],
   ]
-  const firsts = rows.flatMap(([k, l]) => (d.totalRanks[k] === 1 ? [l] : []))
+  const firsts = rows.flatMap(([k, l]) => ((d.totalRanks[k] ?? 99) <= 3 ? [{ l, r: d.totalRanks[k]! }] : [])).sort((a, b) => a.r - b.r).slice(0, 3)
   return (
     <>
       <Head eyebrow="올해 내가 쌓은 숫자" title={<><Hi>{t.pts.toLocaleString()}점</Hi>을 넣었어요</>}
         note={firsts.length > 0
-          ? <b className="inline-flex items-start gap-1" style={{ color: 'var(--rc-fg)' }}><Crown size={16} strokeWidth={2.6} className="shrink-0 mt-0.5" aria-hidden /><span>{firsts.map((l, i) => <span key={l}>{i > 0 && ' · '}<Num>{l}</Num></span>)} <Num>리그 1위!</Num></span></b>
+          ? <b className="inline-flex items-start gap-1" style={{ color: 'var(--rc-fg)' }}><span className="shrink-0 mt-0.5"><RankIcon rank={firsts[0].r} size={16} /></span><span>{firsts.map(({ l, r }, i) => <span key={l}>{i > 0 && ' · '}<Num>{l} {r}위</Num></span>)}</span></b>
           : rows.some(([k]) => (d.totalRanks[k] ?? 99) <= 10) ? '올해 합계로 본 리그 순위예요' : undefined} />
       <dl>
         {rows.map(([k, label, unit]) => (
@@ -325,7 +327,7 @@ function CompareRow({ c, i }: { c: RecapCompare; i: number }) {
       </div>
       {/* 글자가 한데 몰리지 않게 네 귀퉁이로 — 위: 이름 · 내 숫자 / 아래: 내 순위 · 리그 평균(2026-12-22 운영진) */}
       <p className="mt-1.5 short:mt-1 flex items-center justify-between gap-2 text-xs font-bold whitespace-nowrap tabular-nums leading-4" aria-hidden>
-        <span className="inline-flex items-center gap-1 font-black">{c.rank === 1 && <Crown size={13} strokeWidth={2.6} />}{rank && `리그 ${rank}`}</span>
+        {c.rank <= 3 ? <RankChip rank={c.rank} text={`리그 ${rank}`} /> : <span className="font-black">{rank && `리그 ${rank}`}</span>}
         <span style={sub}>평균 {c.avg}{c.unit}</span>
       </p>
     </div>
@@ -371,14 +373,14 @@ function Strengths({ d }: { d: RecapData }) {
         {d.strengths.map(s => {
           const first = s.rank === 1
           return (
-            <div key={s.key} className="p-4 short:py-3 flex items-center justify-between gap-3" style={{ ...card, ...(first && { background: 'var(--mm-yellow)' }) }}>
+            <div key={s.key} className="p-4 short:py-3 flex items-center justify-between gap-3" style={{ ...card, ...(MEDAL[s.rank] && { background: MEDAL[s.rank] }) }}>
               <div className="min-w-0">
                 <p className="text-lg font-black whitespace-nowrap">{goodName(s)}</p>
-                <p className="text-sm font-bold tabular-nums" style={first ? undefined : sub}>{first ? PRAISE[s.key] : topText(s)}</p>
+                <p className="text-sm font-bold tabular-nums" style={s.rank <= 3 ? undefined : sub}>{first ? PRAISE[s.key] : topText(s)}</p>
               </div>
               <div className="shrink-0 text-right">
                 <p className="text-2xl font-black tabular-nums whitespace-nowrap leading-tight">{s.me}{s.unit}</p>
-                {rankText(s.rank) && <p className="inline-flex items-center gap-1 text-sm font-black whitespace-nowrap">{first && <Crown size={15} strokeWidth={2.6} aria-hidden />}리그 {rankText(s.rank)}</p>}
+                {rankText(s.rank) && <p className="inline-flex items-center gap-1 text-sm font-black whitespace-nowrap"><RankIcon rank={s.rank} size={16} />리그 {rankText(s.rank)}</p>}
               </div>
             </div>
           )
@@ -485,13 +487,14 @@ function Shots({ d }: { d: RecapData }) {
   return (
     <>
       <Head eyebrow={<Num>올해 던진 슛 <CountUp value={total} />개</Num>} title={<>가장 많이 던진 슛은<br /><Hi>{most[1]}</Hi></>} />
-      <div className="w-full max-w-[400px] short:max-w-[290px] short:mx-auto">
-        <RecapCourt zones={d.zones} avg={d.zoneAvg} baseline={{ ...LEAGUE_BASELINE, zone: d.zoneAvg }} still={still} />
+      <div className="w-full max-w-[400px] short:max-w-[290px] [@media(max-height:640px)]:max-w-[276px] short:mx-auto">
+        <RecapCourt zones={d.zones} ranks={d.zoneRanks} avg={d.zoneAvg} baseline={{ ...LEAGUE_BASELINE, zone: d.zoneAvg }} still={still} />
         <p className="mt-2 short:mt-1 flex flex-wrap gap-x-3 short:gap-x-2 text-xs" style={sub}>
           {([['var(--mm-positive)', '평균보다 정확'], ['var(--mm-yellow)', '평균만큼'], ['var(--mm-negative)', '평균보다 아쉬움']] as const).map(([c, l]) => (
             <span key={l} className="inline-flex items-center gap-1 whitespace-nowrap"><span className="w-2.5 h-2.5 rounded-full" style={{ background: c }} aria-hidden />{l}</span>
           ))}
         </p>
+        {ZONES.some(([k]) => zoneTop(d.zoneRanks[k].pct)) && <p className="mt-1 text-xs whitespace-nowrap [@media(max-height:640px)]:hidden" style={sub}>성공률 순위 · 하루 1개(3점 2개) 이상 던진 회원끼리</p>}
       </div>
       {sharp && (
         <div className="w-full max-w-[400px] grid grid-cols-2 gap-2">
@@ -509,11 +512,11 @@ function BestDay({ d }: { d: RecapData }) {
       <Head eyebrow="하루에 가장 많이 한" title="최고의 하루" />
       <div className="grid grid-cols-2 gap-2 [--rc-chip:rgba(255,255,255,0.16)] [--rc-chip-fg:#fff]">
         {d.bests.map(b => (
-          <div key={b.key} className="px-2.5 sm:px-3 py-3" style={card}>
+          <div key={b.key} className="px-2.5 sm:px-3 py-3" style={{ ...card, boxShadow: MEDAL[b.rank] && `inset 0 0 0 2px ${MEDAL[b.rank]}` }}>
             <p className="text-sm font-bold">{b.label}</p>
             <p className="flex items-center justify-between gap-0.5 sm:gap-1">
               <span className={`font-black tabular-nums whitespace-nowrap ${b.rank === 10 ? 'text-[26px]' : 'text-[30px]'} sm:text-4xl leading-[38px] sm:leading-tight tracking-tight`} style={{ color: 'var(--rc-accent)' }}>{b.value}<span className="text-base">{b.unit}</span></span>
-              {b.rank <= 10 && <RankChip rank={b.rank} text={b.rank === 1 ? '리그 최고' : `리그 ${b.rank}번째`} />}
+              {b.rank <= 10 && <RankChip tight rank={b.rank} text={b.rank === 1 ? '리그 최고' : `리그 ${b.rank}번째`} />}
             </p>
             <p className="text-xs whitespace-nowrap tabular-nums" style={sub}>{day(b.date)}</p>
           </div>
@@ -819,9 +822,11 @@ function Growth({ d }: { d: RecapData }) {
       <Head eyebrow="분기마다 하루 평균" title={best ? <>가장 빛난 분기는 <Hi>{best.label}</Hi></> : '분기별 흐름'} />
       {best && (top || best.tops.length > 0) && (
         <div className="px-4 py-3 short:px-3 short:py-2" style={{ background: 'var(--mm-yellow)', borderRadius: 'var(--mm-radius-card)' }}>
-          <p className="flex items-center gap-1.5 text-lg short:text-base font-black leading-snug">{(top === 1 || best.tops[0]?.rank === 1) && <Crown size={18} strokeWidth={2.6} className="shrink-0" aria-hidden />}
+          <p className="flex items-center gap-1.5 text-lg short:text-base font-black leading-snug"><span className="shrink-0"><RankIcon rank={top ?? best.tops[0]?.rank ?? 99} size={18} /></span>
             {top ? <span><Num>{best.label}</Num> 종합 활약 <Num>리그 {top}위{top === 1 ? '!' : ''}</Num></span> : <span>리그에서도 돋보였어요</span>}</p>
-          {best.tops.length > 0 && <p className="text-sm font-bold">{best.tops.map((t, i) => <span key={t.label}>{i > 0 && ' · '}<Num>{t.label} {t.rank}위</Num></span>)}</p>}
+          {best.tops.length > 0 && <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm font-bold">{best.tops.map(t => (
+            <span key={t.label} className="inline-flex items-center gap-1 px-2 py-0.5 whitespace-nowrap tabular-nums" style={{ borderRadius: 999, ...(t.rank <= 3 ? { background: NAVY, color: MEDAL[t.rank], fontWeight: 900 } : { background: 'rgba(255,255,255,0.55)' }) }}><RankIcon rank={t.rank} />{t.label} {t.rank}위</span>
+          ))}</p>}
         </div>
       )}
       <div className="p-4 short:p-3" style={card}>
@@ -1025,7 +1030,7 @@ function Clutch({ d }: { d: RecapData }) {
       <div>
         <Head eyebrow="승부가 갈리는 순간" title={c.n > 0
           ? <>나의 클러치샷<br /><span className="inline-flex items-center gap-3"><span className="text-6xl short:text-5xl tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-yellow)' }}><CountUp value={c.n} />개</span>
-            {rankText(c.rank) && <span className="inline-flex items-center gap-1 px-2.5 py-1 text-sm font-black whitespace-nowrap" style={{ background: 'var(--mm-yellow)', color: NAVY, borderRadius: 999 }}>{c.rank === 1 && <Crown size={14} strokeWidth={2.6} aria-hidden />}리그 {rankText(c.rank)}</span>}</span></>
+            {rankText(c.rank) && <span className="inline-flex text-base [--rc-chip:rgba(255,255,255,0.16)] [--rc-chip-fg:#fff]"><RankChip rank={c.rank} text={`리그 ${rankText(c.rank)}`} /></span>}</span></>
           : <>내년엔 하나 넣어 봐요<br /><Hi>클러치샷</Hi></>} />
         <p className="mt-1 flex items-center gap-1.5 text-sm font-bold" style={sub}><Timer size={17} strokeWidth={2.4} className="shrink-0" aria-hidden /><Num>마지막 2분 · 6점 차 이내</Num></p>
       </div>

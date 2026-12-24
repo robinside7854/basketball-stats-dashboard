@@ -10,7 +10,7 @@ import { loadPeriodStatsMany, quarterPeriod } from '@/lib/stats/playerTotals'
 import { pickPlayerRow } from '@/lib/stats/playerPeriod'
 import { getCachedLeagueEventIndex } from '@/lib/stats/leagueEventIndex'
 import { fetchScoringRules, isPlusOneFor, scorePoints, type GamePlusOne } from '@/lib/stats/scoring'
-import { competitionRank, leagueMinRounds } from '@/lib/stats/eligibility'
+import { competitionRank, leagueMinRounds, meetsAttemptMin } from '@/lib/stats/eligibility'
 import { buildQuarterAwards, championMembers } from '@/lib/stats/awards'
 import { computeQuarterStandings } from '@/lib/stats/quarterStandings'
 import { loadIdentityResolver } from '@/lib/stats/teamIdentity'
@@ -254,6 +254,11 @@ export async function buildRecap(leagueId: string, pid: string, year: number, gi
     for (const p of season.players) { m += p[`${k}${k === 'fg3' ? '' : '_'}m` as keyof PlayerStat] as number ?? 0; a += p[`${k}${k === 'fg3' ? '' : '_'}a` as keyof PlayerStat] as number ?? 0 }
     return a >= 20 ? Math.round((m / a) * 100) : fallback
   }
+  // 구역 순위 — 3점은 정본 최소 시도(하루 2개), 나머지 구역은 하루 1개. 몇 개 안 던지고 1위가 되지 않게(2026-12-24 운영진)
+  const zRank = (m: (p: PlayerStat) => number, a: (p: PlayerStat) => number, need: (p: PlayerStat) => boolean) => ({
+    pct: competitionRank(pool, pid, p => (need(p) && a(p) > 0 ? m(p) / a(p) : null), true),
+    made: m(row) > 0 ? competitionRank(season.players, pid, m, true) : 0,
+  })
   // 동호회 전체 — 선수 줄(정본)을 게스트까지 더한다. 리그에 나온 사람 수 = 한 경기라도 뛴 사람
   const everyone = [...season.players, ...(season.guests ?? [])]
   const sumOf = (k: 'pts' | 'reb' | 'ast' | 'stl' | 'blk' | 'fg3m') => everyone.reduce((s, p) => s + p[k], 0)
@@ -276,6 +281,10 @@ export async function buildRecap(leagueId: string, pid: string, year: number, gi
     zoneAvg: {
       post: zAvg('ds', LEAGUE_BASELINE.zone.post), layup: zAvg('lu', LEAGUE_BASELINE.zone.layup),
       mid: zAvg('md', LEAGUE_BASELINE.zone.mid), three: zAvg('fg3', LEAGUE_BASELINE.zone.three),
+    },
+    zoneRanks: {
+      post: zRank(p => p.ds_m, p => p.ds_a, p => p.ds_a >= p.gp), layup: zRank(p => p.lu_m, p => p.lu_a, p => p.lu_a >= p.gp),
+      mid: zRank(p => p.md_m, p => p.md_a, p => p.md_a >= p.gp), three: zRank(p => p.fg3m, p => p.fg3a, p => meetsAttemptMin(p, 'fg3_pct')),
     },
     bests, dd, tripleDoubles, leagueTd: season.players.reduce((s, p) => s + (p.td3 ?? 0), 0),
     five, buddy, maker, charm: charm && charm.id !== buddy?.id && charm.id !== maker?.id ? charm : null, rival, next,
@@ -319,7 +328,7 @@ async function pickClips(leagueId: string, clips: HighlightClip[], year: number,
   return { total: mine.length, picked: pickRecapClips(all, new Set(pins), marks) }
 }
 
-const VERSION = 'v17'
+const VERSION = 'v18'
 /** 기록·설정이 바뀌면 태그로 바로 비워지므로 시간 만료는 하루로 넉넉히 */
 const cacheOpts = (leagueId: string) => ({ tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 86_400 })
 

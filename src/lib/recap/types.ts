@@ -86,6 +86,8 @@ export type RecapData = {
   winLoss: RecapWinLoss | null
   zones: { post: RecapZone; layup: RecapZone; mid: RecapZone; three: RecapZone }
   zoneAvg: { post: number; layup: number; mid: number; three: number }
+  /** 구역별 리그 순위(없으면 0) — pct = 성공률(출전 자격 + 구역 최소 시도를 채운 사람끼리) · made = 넣은 수(뛴 회원 모두) */
+  zoneRanks: Record<'post' | 'layup' | 'mid' | 'three', { pct: number; made: number }>
   bests: RecapBest[]
   dd: RecapDouble
   tripleDoubles: { date: string; parts: { label: string; value: number }[] }[]
