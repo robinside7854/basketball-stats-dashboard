@@ -10,6 +10,7 @@ import { clubLogoOf } from '@/lib/league/leagueLogo'
 import { createClient } from '@/lib/supabase/admin'
 import { getCachedRecap, playedInYear, recapAccess } from '@/lib/recap/loadRecap'
 import { RECAP_MUSIC, RECAP_YEAR } from '@/lib/recap/config'
+import { makeRecapShare } from '@/lib/recap/shareToken'
 import RecapStory from '@/components/league/recap/RecapStory'
 
 export default async function RecapPage({
@@ -37,6 +38,8 @@ export default async function RecapPage({
     getClubName(leagueId),
     clubLogoOf(leagueId),
   ])
+  // 공유 링크는 본인 리캡에만 준다 — 운영진이 미리보는 다른 선수 화면에는 없다
+  const key = data && pid && pid === access.pid ? makeRecapShare({ leagueId, pid, year: RECAP_YEAR }) : null
   return <RecapStory key={pid ?? 'none'} data={data} year={RECAP_YEAR} base={base} club={club ?? ''} logo={logo} roster={roster}
-    music={RECAP_MUSIC} live={access.open && pid === access.pid} />
+    music={RECAP_MUSIC} share={key ? `/r/${key}` : null} live={access.open && pid === access.pid} />
 }

@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
-import { ChevronDown, ChevronLeft, ChevronRight, Images, Pointer, RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Images, Pointer, RotateCcw, Share2, Volume2, VolumeX, X } from 'lucide-react'
 import { track } from '@vercel/analytics'
 import type { RecapData } from '@/lib/recap/types'
 import { recapMusic, useRecapMusic } from '@/lib/recap/music'
@@ -15,20 +15,26 @@ import RecapBackdrop, { courtSpot } from './RecapBackdrop'
 import { FX_CSS } from './RecapFx'
 import { IntroCtx, introTime, loadSketch, DRUM_AT, PHOTO_AT, startIntro, type Intro } from './RecapSketch'
 import RecapExport, { themeVars } from './RecapExport'
+import RecapShare from './RecapShare'
 
 const now = () => Date.now()
 type Person = { id: string; name: string }
 
-export default function RecapStory({ data, year, base, club, logo = null, roster, music = null, live = false }: {
+export default function RecapStory({ data, year, base, club, logo = null, roster, music = null, live = false, share = null, visitor = false }: {
   data: RecapData | null; year: number; base: string; club: string; logo?: string | null; roster: Person[]; music?: string | null
   /** 회원에게 열린 뒤 본인 리캡을 보는 중 — 완주율은 이때만 잰다(운영진 미리보기는 빼고) */
   live?: boolean
+  /** 이 리캡의 공유 주소(/r/…) — 본인 리캡일 때만 있다 */
+  share?: string | null
+  /** 공유 링크로 들어온 사람 — 닫고 갈 곳이 없으니 닫기 · 뒤로가기 묻기 · 저장 · 공유를 두지 않는다 */
+  visitor?: boolean
 }) {
   const router = useRouter()
   const [mounted, setMounted] = useState(false)
   const [idx, setIdx] = useState(0)
   const [picking, setPicking] = useState(!data && roster.length > 0)
   const [exporting, setExporting] = useState(false)
+  const [sharing, setSharing] = useState(false)
   const boxRef = useRef<HTMLDivElement>(null)
   // 옆으로 밀기 — 손가락을 따라 장이 움직이고, 놓으면 그 방향으로 넘어간다(2026-12-22 운영진). 단추·작은 그림 위에서 시작해도 된다.
   const slideRef = useRef<HTMLDivElement>(null)
@@ -59,7 +65,7 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
   const guard = useRef(false)
   const [leaveAsk, setLeaveAsk] = useState(false)
   const arm = () => {
-    if (guard.current) return
+    if (guard.current || visitor) return
     if (!window.history.state?.rcGuard) window.history.pushState({ rcGuard: true }, '')
     guard.current = true
   }
@@ -100,12 +106,13 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
       if (!guard.current) return
       guard.current = false
       if (exporting) setExporting(false)
+      else if (sharing) setSharing(false)
       else if (picking && data) setPicking(false)
       else { setLeaveAsk(true); track('recap_click', { what: 'back_ask' }) }
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
-  }, [exporting, picking, data])
+  }, [exporting, sharing, picking, data])
 
   // 배경음악 — 처음 열면 소리를 켜고 볼지 먼저 묻는다(2026-12-22 운영진). 고른 뒤에는 위 스피커 단추로 바꾼다
   const sound = useRecapMusic()
@@ -119,7 +126,7 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
   const done = useRef(false)
   useEffect(() => {
     if (!seen) return
-    if (!live) { track('recap_slide', { key: seen, n: idx + 1 }); return }
+    if (!live) { track(visitor ? 'recap_shared_view' : 'recap_slide', { key: seen, n: idx + 1 }); return }
     track('recap_view', { key: seen, n: seen === 'sound' ? 0 : idx + 1 })
     if (seen !== 'sound' && !began.current) began.current = now()
     if (idx === last && last > 0 && !done.current) {
@@ -159,6 +166,7 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
 
   // 위 스피커 단추 — 소리만 바꾸고 표지는 다시 그리지 않는다
   const toggleSound = () => { recapMusic.turn(!sound.on); track('recap_click', { what: sound.on ? 'sound_off' : 'sound_on' }) }
+  const again = () => { setEnter(0); setIdx(0); recapMusic.rewind(); playIntro() }
   const skipIntro = () => { setIntro('done'); track('recap_click', { what: 'sketch_skip' }) }
 
   const isClips = slide?.key === 'clips' && !picking
@@ -167,8 +175,9 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
       // 선수 카드가 위에 떠 있으면 그쪽이 키를 받는다
       if ([...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].some(d => !d.hasAttribute('data-recap') && !d.hasAttribute('data-recap-leave'))) return
       if (exporting) { if (e.key === 'Escape') setExporting(false); return }
+      if (sharing) { if (e.key === 'Escape') setSharing(false); return }
       if (leaveAsk) { if (e.key === 'Escape') setLeaveAsk(false); return }
-      if (e.key === 'Escape') { close(); return }
+      if (e.key === 'Escape') { if (!visitor) close(); return }
       // 장면 재생 장에서는 화살표가 영상 5초 이동이다(재생기 단축키)
       if (picking || asking || opening || isClips) return
       if (e.key === 'ArrowRight') { e.preventDefault(); go(1) }
@@ -176,7 +185,7 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [go, close, picking, asking, opening, isClips, exporting, leaveAsk])
+  }, [go, close, picking, asking, opening, isClips, exporting, sharing, leaveAsk, visitor])
 
   if (!mounted) return null
 
@@ -261,7 +270,7 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
             <span className="leading-tight">
               <span className="block text-sm font-black whitespace-nowrap">{club}</span>
               <span className="block text-xs font-bold whitespace-nowrap tabular-nums" style={{ color: theme.sub }}>
-                {year} 리캡{!picking && !asking && slides.length > 0 ? ` · ${idx + 1}/${slides.length}` : ''}
+                {visitor && data ? `${data.player.name}의 ` : ''}{year} 리캡{!picking && !asking && slides.length > 0 ? ` · ${idx + 1}/${slides.length}` : ''}
               </span>
             </span>
           </span>
@@ -278,9 +287,9 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
                 {sound.on ? <Volume2 size={21} aria-hidden /> : <VolumeX size={21} aria-hidden />}
               </button>
             )}
-            <button type="button" onClick={close} aria-label="리캡 닫기" className="inline-flex items-center justify-center w-11 h-11 -mr-2 cursor-pointer">
+            {!visitor && <button type="button" onClick={close} aria-label="리캡 닫기" className="inline-flex items-center justify-center w-11 h-11 -mr-2 cursor-pointer">
               <X size={22} aria-hidden />
-            </button>
+            </button>}
           </span>
         </div>
       </div>
@@ -370,23 +379,39 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
             style={{ border: `1px solid ${theme.line}`, borderRadius: 'var(--mm-radius-ctl)' }}>
             <ChevronLeft size={20} aria-hidden />
           </button>}
-          {idx === last && (
-            <button type="button" onClick={() => { setEnter(0); setIdx(0); recapMusic.rewind(); playIntro() }} aria-label="처음부터 다시"
+          {idx === last && !visitor && (
+            <button type="button" onClick={again} aria-label="처음부터 다시"
               className="mm-press inline-flex items-center justify-center w-12 min-h-12 cursor-pointer"
               style={{ border: `1px solid ${theme.line}`, borderRadius: 'var(--mm-radius-ctl)' }}>
               <RotateCcw size={18} aria-hidden />
             </button>
           )}
-          <button type="button" onClick={() => { if (idx !== last) go(1); else { setExporting(true); track('recap_click', { what: 'save_open' }) } }}
+          {idx === last && share && (
+            <button type="button" onClick={() => { setExporting(true); track('recap_click', { what: 'save_open' }) }}
+              className="mm-press flex-1 inline-flex items-center justify-center gap-1 min-h-12 text-base font-black cursor-pointer whitespace-nowrap"
+              style={{ border: `1px solid ${theme.line}`, borderRadius: 'var(--mm-radius-ctl)' }}>
+              <Images size={18} aria-hidden />그림 저장
+            </button>
+          )}
+          <button type="button" onClick={() => {
+            if (idx !== last) go(1)
+            else if (visitor) again()
+            else if (share) { setSharing(true); track('recap_click', { what: 'share_open' }) }
+            else { setExporting(true); track('recap_click', { what: 'save_open' }) }
+          }}
             className={`mm-press flex-1 inline-flex items-center justify-center gap-1 min-h-12 text-base font-black cursor-pointer whitespace-nowrap ${beat && idx === 0 ? 'rc-start' : ''}`}
             style={{ background: theme.btn, color: theme.btnFg, borderRadius: 'var(--mm-radius-ctl)', marginBottom: slide?.key === 'cover' ? COVER_LIFT : undefined }}>
-            {idx === last ? <><Images size={18} aria-hidden />그림으로 저장</> : <>{slide?.cta ?? '다음'}<ChevronRight size={18} aria-hidden /></>}
+            {idx !== last ? <>{slide?.cta ?? '다음'}<ChevronRight size={18} aria-hidden /></>
+              : visitor ? <><RotateCcw size={18} aria-hidden />처음부터 다시</>
+              : share ? <><Share2 size={18} aria-hidden />링크 공유</>
+              : <><Images size={18} aria-hidden />그림으로 저장</>}
           </button>
           </>}
         </div>
       )}
       {asking && <SoundAsk onPick={choose} />}
       {leaveAsk && <LeaveAsk onStay={() => setLeaveAsk(false)} onLeave={() => router.replace(base)} />}
+      {sharing && share && <RecapShare path={share} year={year} onClose={() => setSharing(false)} />}
       {exporting && <RecapExport slides={every} brand={{ club, logo }} year={year} onClose={() => setExporting(false)} />}
     </div>,
     document.body,
