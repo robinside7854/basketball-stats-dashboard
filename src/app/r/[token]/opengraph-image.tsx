@@ -6,7 +6,7 @@ import { sharedRecap } from '@/lib/recap/shared'
 
 export const dynamic = 'force-dynamic'
 export const size = { width: 1200, height: 630 }
-export const contentType = 'image/jpeg'
+export const contentType = 'image/png'
 export const alt = '농구 리캡'
 
 export default async function Image({ params }: { params: Promise<{ token: string }> }) {
