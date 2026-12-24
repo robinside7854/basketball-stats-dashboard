@@ -2,9 +2,9 @@
 import type { HighlightClip } from '@/lib/highlights/types'
 import type { RecapClip } from './types'
 
-export const RECAP_CLIP_MAX = 15
+export const RECAP_CLIP_MAX = 10
 /** 클러치는 꼭 들어간다 — 베스트샷·숏폼이 많아도 이만큼은 자리를 남긴다 */
-const CLUTCH_MIN = 5
+const CLUTCH_MIN = 3
 
 const KIND: Record<string, number> = { shot_3p: 2, block: 2, steal: -1, free_throw: -9, ft_2pt: -9, ft_3pt_1: -9, ft_3pt_2: -9 }
 const fun = (c: HighlightClip) => (KIND[c.shot_type] ?? 0) + (c.has_and_one ? 3 : 0) + (c.assist_player_id ? 1 : 0)

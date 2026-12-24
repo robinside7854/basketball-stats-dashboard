@@ -72,7 +72,6 @@ export type RecapData = {
   streak: number
   record: RecapRecord
   bestMonth: { month: number; w: number; l: number; rate: number } | null
-  teams: { label: string; name: string }[]
   /** 가장 여러 날 뛴 팀(분기마다 이름이 바뀌므로 이름으로 묶는다) */
   mainTeam: { name: string; days: number; games: number } | null
   totals: RecapTotals
@@ -102,6 +101,8 @@ export type RecapData = {
   rival: RecapRival | null
   quarters: RecapQuarter[]
   bestQuarter: string | null
+  /** 가장 빛난 분기의 소속 팀 이름 — 여러 팀에서 골고루 뛴 비정규 회원은 '비정규' */
+  bestTeam: string | null
   /** 득점 방식 · 수비 · 리바운드 — 선수 카드 「플레이스타일」과 같은 계산(올해 전체) */
   style: PlayStyle | null
   nba: RecapNba[]

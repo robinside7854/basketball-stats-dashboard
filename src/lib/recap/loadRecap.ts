@@ -4,7 +4,7 @@ import { unstable_cache } from 'next/cache'
 import { createClient } from '@/lib/supabase/admin'
 import { resolveTeamId } from '@/lib/league/teamScope'
 import { getLeagueQuarters } from '@/lib/league/loadQuarters'
-import { monthsBetween } from '@/lib/league/monthlyRoster'
+import { loadRegularTeamsInRange, monthOf, monthsBetween } from '@/lib/league/monthlyRoster'
 import { getGameLog } from '@/lib/ai/gameLog'
 import { loadPeriodStatsMany, quarterPeriod } from '@/lib/stats/playerTotals'
 import { pickPlayerRow } from '@/lib/stats/playerPeriod'
@@ -93,9 +93,26 @@ async function loadBase(leagueId: string, year: number) {
   for (const id of playedIds) clips.set(id, (await loadPlayerHighlights(sb, leagueId, id, clipShared))?.clips ?? [])
   const clutchCounts = new Map(playedIds.map(id => [id, clips.get(id)!.filter(c => c.is_clutch && inYear.has(c.game_id)).length]))
   const champs = games.length ? await loadChampions(leagueId, stats.qs, games[games.length - 1].date, today).catch(() => []) : []
-  const nextQ = await loadNextQuarter(leagueId, year).catch(() => null)
-  return { teamId, nextQ, log, index, ...stats, players, rules, plusGames, marks, games, playedIds, clips, clutchCounts, champs, dayValues: leagueDayValues(games, playedIds), events: clipShared.events.filter(e => inYear.has(e.league_game_id)) }
+  const [nextQ, regulars] = await Promise.all([loadNextQuarter(leagueId, year).catch(() => null), loadRegulars(leagueId, stats.qs)])
+  return { teamId, nextQ, regulars, log, index, ...stats, players, rules, plusGames, marks, games, playedIds, clips, clutchCounts, champs, dayValues: leagueDayValues(games, playedIds), events: clipShared.events.filter(e => inYear.has(e.league_game_id)) }
 }
+/** 분기마다 정규 멤버의 팀 이름(선수 id → 팀) — 그 분기에 한 달이라도 정규였으면 그 팀(명단 「소속」과 같은 규칙) */
+async function loadRegulars(leagueId: string, qs: Q[]): Promise<Map<string, string>[]> {
+  const sb = createClient()
+  const resolver = await loadIdentityResolver(sb, leagueId)
+  return Promise.all(qs.map(async q => {
+    const [{ data, error }, months] = await Promise.all([
+      sb.from('league_player_quarters').select('league_player_id, team_id').eq('quarter_id', q.id).eq('is_regular', true).not('team_id', 'is', null),
+      loadRegularTeamsInRange(sb, leagueId, monthOf(q.start_date), monthOf(q.end_date)),
+    ])
+    // 실패를 삼키면 정규 회원이 「비정규」로 굳는다
+    if (error) throw new Error(`recap: league_player_quarters 조회 실패 — ${error.message}`)
+    const ids = new Map([...(data ?? []).map(r => [r.league_player_id as string, r.team_id as string] as const), ...months])
+    return new Map([...ids].flatMap(([id, t]) => { const name = resolver(t, q.id)?.display_name; return name ? [[id, name] as const] : [] }))
+  }))
+}
+/** 비정규 회원도 그 분기 경기의 이만큼을 한 팀에서 뛰었으면 그 팀으로 부른다 */
+const ONE_TEAM = 0.8
 /** 다음 해 1분기에 팀이 정해진 정규 멤버(id → 그 분기 팀 이름). 드래프트를 「리그에 반영하기」 전이면 비어 있다 */
 async function loadNextQuarter(leagueId: string, year: number): Promise<{ label: string; teams: Map<string, string> } | null> {
   const sb = createClient()
@@ -177,7 +194,7 @@ export async function buildRecap(leagueId: string, pid: string, year: number, gi
   // 분기 흐름 · 분기마다 뛴 팀(가장 많이 뛴 팀 이름)
   // 리캡은 한 해 안의 이야기라 분기 앞에 연도를 붙이지 않는다(2026-12-21 운영진)
   const label = (q: { quarter: number }) => `${q.quarter}Q`
-  const teams: RecapData['teams'] = []
+  const teamOf = new Map<string, string>()
   const flow: RecapData['quarters'] = []
   const awards: RecapData['awards'] = []
   for (const m of (teamId ? SEASON_MVPS[teamId] ?? [] : [])) if (m.year === year && m.player_id === pid) awards.push({ label: `${year}`, title: '시즌 MVP' })
@@ -204,7 +221,8 @@ export async function buildRecap(leagueId: string, pid: string, year: number, gi
       n.set(name, (n.get(name) ?? 0) + 1)
     }
     const top = [...n.entries()].sort((a, b) => b[1] - a[1])[0]
-    if (top) teams.push({ label: label(q), name: top[0] })
+    const all = [...n.values()].reduce((a, b) => a + b, 0)
+    teamOf.set(label(q), base.regulars[i].get(pid) ?? (top && top[1] / all >= ONE_TEAM ? top[0] : '비정규'))
   })
   // 가장 여러 날 뛴 팀 — 하루에 두 팀에서 뛰었으면 두 팀 모두 하루로 친다
   const byTeam = new Map<string, { days: Set<string>; games: number }>()
@@ -272,7 +290,7 @@ export async function buildRecap(leagueId: string, pid: string, year: number, gi
       pts: sumOf('pts'), reb: sumOf('reb'), ast: sumOf('ast'), stl: sumOf('stl'), blk: sumOf('blk'), fg3m: sumOf('fg3m'),
     },
     days: row.gp, daysRank: season.players.some(p => p.player_id === pid) ? competitionRank(season.players, pid, p => p.gp, true) : 0, totalDays, joinedDays, games: rec.games, qualified, minDays,
-    months: att.months, streak: att.streak, record: rec.record, bestMonth: rec.bestMonth, teams,
+    months: att.months, streak: att.streak, record: rec.record, bestMonth: rec.bestMonth,
     mainTeam: main ? { name: main[0], days: main[1].days.size, games: main[1].games } : null, totalRanks,
     totals: { pts: row.pts, reb: row.reb, ast: row.ast, stl: row.stl, blk: row.blk, fgm: row.fgm, fg3m: row.fg3m, ftm: row.ftm, tov: row.tov },
     tovPerDay: row.topg,
@@ -288,7 +306,7 @@ export async function buildRecap(leagueId: string, pid: string, year: number, gi
     },
     bests, dd, tripleDoubles, leagueTd: season.players.reduce((s, p) => s + (p.td3 ?? 0), 0),
     five, buddy, maker, charm: charm && charm.id !== buddy?.id && charm.id !== maker?.id ? charm : null, rival, next,
-    quarters: flow, bestQuarter: bestQ?.label ?? null,
+    quarters: flow, bestQuarter: bestQ?.label ?? null, bestTeam: bestQ ? teamOf.get(bestQ.label) ?? null : null,
     style, nba, clutch: clutchOf(allClips, games, pid, base.clutchCounts),
     clips: clips.picked, clipTotal: clips.total, awards, rings,
     headline: RECAP_HEADLINES[year]?.[pid] ?? headlineOf({ td: tripleDoubles.length, rate: totalDays > 0 ? row.gp / totalDays : 0, days: row.gp, strengths: cmp.strengths }),
@@ -328,7 +346,7 @@ async function pickClips(leagueId: string, clips: HighlightClip[], year: number,
   return { total: mine.length, picked: pickRecapClips(all, new Set(pins), marks) }
 }
 
-const VERSION = 'v19'
+const VERSION = 'v20'
 /** 기록·설정이 바뀌면 태그로 바로 비워지므로 시간 만료는 하루로 넉넉히 */
 const cacheOpts = (leagueId: string) => ({ tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 86_400 })
 
