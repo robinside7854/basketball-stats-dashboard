@@ -236,9 +236,14 @@ export function pickRival(games: LogGame[], pid: string, people: ReadonlyMap<str
   // 내가 많이 이기는 선수면 모든 상대의 승률이 내려간다 — 상대들 평균 변화를 빼야 「유독」 오른 사람이 보인다
   const usual = cand.length ? cand.reduce((s, c) => s + c.rate, 0) / cand.length : 0
   const best = cand
-    .map(c => ({ ...c, up: c.stat > 0.05 || c.rate > 0.05, tight: tightness(c.t) }))
+    .map(c => {
+      // 나를 만나 승률이 떨어진 사람은 「강해진 상대」가 아니다(2026-12-24 운영진) — 화면에 보이는 반올림한 승률로 비교
+      const o = other.get(c.id)!, fell = (pct(c.t.w, c.t.l) ?? 0) < (pct(o.w, o.l) ?? 0)
+      return { ...c, fell, up: !fell && (c.stat > 0.05 || c.rate > 0.05), tight: tightness(c.t) }
+    })
+    // 승 = 패인 상대는 승률이 떨어졌어도 남긴다(무승부 우선)
     // 기록이든 승률이든 실제로 하나는 눈에 띄게(5% 넘게) 올랐거나, 전적이 팽팽해야 라이벌이다 · 적게 만난 상대는 우연이 커서 눌러 준다
-    .filter(c => c.up || c.tight > 0)
+    .filter(c => c.up || c.tight === 1 || (c.tight > 0 && !c.fell))
     .map(c => ({ ...c, score: (c.stat + (c.rate - usual) + c.tight) * (c.t.n / (c.t.n + 10)) }))
     .sort((a, b) => b.score - a.score || b.t.n - a.t.n)[0]
   const hot = best && best.score > 0 ? best : null
