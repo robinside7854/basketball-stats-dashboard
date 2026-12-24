@@ -388,9 +388,9 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
           )}
           {idx === last && share && (
             <button type="button" onClick={() => { setExporting(true); track('recap_click', { what: 'save_open' }) }}
-              className="mm-press flex-1 inline-flex items-center justify-center gap-1 min-h-12 text-base font-black cursor-pointer whitespace-nowrap"
+              className="mm-press flex-1 inline-flex items-center justify-center gap-1.5 min-h-12 text-sm font-bold cursor-pointer whitespace-nowrap"
               style={{ border: `1px solid ${theme.line}`, borderRadius: 'var(--mm-radius-ctl)' }}>
-              <Images size={18} aria-hidden />그림 저장
+              <Images size={16} aria-hidden />그림 저장
             </button>
           )}
           <button type="button" onClick={() => {
@@ -399,11 +399,11 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
             else if (share) { setSharing(true); track('recap_click', { what: 'share_open' }) }
             else { setExporting(true); track('recap_click', { what: 'save_open' }) }
           }}
-            className={`mm-press flex-1 inline-flex items-center justify-center gap-1 min-h-12 text-base font-black cursor-pointer whitespace-nowrap ${beat && idx === 0 ? 'rc-start' : ''}`}
+            className={`mm-press flex-1 inline-flex items-center justify-center min-h-12 cursor-pointer whitespace-nowrap ${idx === last && share ? 'gap-1.5 text-sm font-bold' : 'gap-1 text-base font-black'} ${beat && idx === 0 ? 'rc-start' : ''}`}
             style={{ background: theme.btn, color: theme.btnFg, borderRadius: 'var(--mm-radius-ctl)', marginBottom: slide?.key === 'cover' ? COVER_LIFT : undefined }}>
             {idx !== last ? <>{slide?.cta ?? '다음'}<ChevronRight size={18} aria-hidden /></>
               : visitor ? <><RotateCcw size={18} aria-hidden />처음부터 다시</>
-              : share ? <><Share2 size={18} aria-hidden />링크 공유</>
+              : share ? <><Share2 size={16} aria-hidden />링크 공유</>
               : <><Images size={18} aria-hidden />그림으로 저장</>}
           </button>
           </>}
@@ -411,7 +411,7 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
       )}
       {asking && <SoundAsk onPick={choose} />}
       {leaveAsk && <LeaveAsk onStay={() => setLeaveAsk(false)} onLeave={() => router.replace(base)} />}
-      {sharing && share && <RecapShare path={share} year={year} onClose={() => setSharing(false)} />}
+      {sharing && share && <RecapShare path={share} title={`${data!.player.name}의 ${year} 농구 리캡`} onClose={() => setSharing(false)} />}
       {exporting && <RecapExport slides={every} brand={{ club, logo }} year={year} onClose={() => setExporting(false)} />}
     </div>,
     document.body,
