@@ -485,34 +485,43 @@ export function matchNbaComps(mine: readonly (number | null)[], n = 3, pool: rea
   if (idx.length < 4) return []
   const a = idx.map(i => mine[i] as number)
   const ma = a.reduce((s, v) => s + v, 0) / a.length
-  const ca = a.map(v => v - ma)
-  const na = Math.hypot(...ca)
+  // 잘하는 능력치일수록 크게 본다(2026-12-25 운영진) — 0점 = 0.5배, 100점 = 1.5배. 공격형은 공격, 수비형은 수비가 저절로 앞선다
+  const w = a.map(v => 0.5 + v / 100)
+  const ws = w.reduce((s, v) => s + v, 0)
+  const wmean = (xs: readonly number[]) => xs.reduce((s, v, k) => s + v * w[k], 0) / ws
+  const wnorm = (xs: readonly number[]) => Math.sqrt(xs.reduce((s, v, k) => s + v * v * w[k], 0))
+  const wa = wmean(a)
+  const ca = a.map(v => v - wa)
+  const na = wnorm(ca)
   // 강점 = 내 평균보다 10 이상 높은 축 — 「왜 닮았나」 한 줄
   const myStrong = new Set(idx.filter(i => (mine[i] as number) - ma >= 10))
 
   const scored = pool.map(comp => {
     const b = idx.map(i => comp.axes[i])
     const mb = b.reduce((s, v) => s + v, 0) / b.length
-    const cb = b.map(v => v - mb)
-    const nb = Math.hypot(...cb)
+    const wb = wmean(b)
+    const cb = b.map(v => v - wb)
+    const nb = wnorm(cb)
     // 둘 다 고른 모양(편차 거의 0)이면 모양은 중립(0.5)으로 둔다
-    const shape = na < 1e-6 || nb < 1e-6 ? 0.5 : (ca.reduce((s, v, k) => s + v * cb[k], 0) / (na * nb) + 1) / 2
-    const rmse = Math.sqrt(a.reduce((s, v, k) => s + (v - b[k]) ** 2, 0) / a.length)
+    const shape = na < 1e-6 || nb < 1e-6 ? 0.5 : (ca.reduce((s, v, k) => s + v * cb[k] * w[k], 0) / (na * nb) + 1) / 2
+    const rmse = Math.sqrt(a.reduce((s, v, k) => s + w[k] * (v - b[k]) ** 2, 0) / ws)
     const level = Math.max(0, 1 - rmse / 40)
     let score: number
     let shotStyle: string | null = null
     const theirs = comp.shots
     if (shots && theirs) {
       const overlap = 1 - shots.reduce((s, v, k) => s + Math.abs(v - theirs[k]), 0) / 200
-      score = Math.round((0.3 * shape + 0.25 * overlap + 0.45 * level) * 100)
+      score = (0.3 * shape + 0.25 * overlap + 0.45 * level) * 100
       // 둘 다 가장 많이 쏘는 슛이 같으면 한 줄 이유에 붙인다
       const top = (v: readonly number[]) => v.indexOf(Math.max(...v))
       if (top(shots) === top(theirs)) shotStyle = `${SHOT_LABELS[top(shots)]} 위주`
     } else {
-      score = Math.round((0.4 * shape + 0.6 * level) * 100)
+      score = (0.4 * shape + 0.6 * level) * 100
     }
     const strengths = idx.filter(i => myStrong.has(i) && comp.axes[i] - mb >= 10).map(i => NBA_AXIS_LABELS[i])
     return { comp, score, strengths, shotStyle }
   })
+  // 줄은 반올림 전 점수로 — 반올림한 점수로 세우면 비슷한 선수끼리 가나다순으로 1위가 정해졌다(2026-12-25)
   return scored.sort((x, y) => y.score - x.score || x.comp.name.localeCompare(y.comp.name, 'ko')).slice(0, n)
+    .map(m => ({ ...m, score: Math.round(m.score) }))
 }

@@ -2,9 +2,10 @@
 //   카드의 다른 숫자는 고른 분기를 따르지만 이것만 그 해 전체 기록이다(리캡의 닮은꼴과 같은 기간·같은 모집단).
 import { buildHexRadar, toHexInput } from './hexRadar'
 import { leagueMinRounds, STATS_MIN_ROUND_RATIO } from './eligibility'
+import { NBA_PINS } from './nbaPins'
 import type { PlayerStat } from '@/types/league'
 
-export type NbaBase = { year: number; axes: (number | null)[]; shots: number[] }
+export type NbaBase = { year: number; axes: (number | null)[]; shots: number[]; /** 운영진이 정한 1위 */ pin?: string }
 /** 출전일이 모자란 선수에게 보일 안내(2026-12-25 운영진 — 빈칸 대신 「N일 더 나오면」으로 참가를 권한다)
  *   open = 올해 안에 채울 수 있음 · missed = 그 해는 끝남(또는 남은 경기일로는 못 채움) · next = 새 시즌 초반(지난 시즌도 미달) */
 export type NbaLock = { kind: 'open' | 'missed' | 'next'; year: number; gp: number; need: number; more: number; nextYear: number; nextNeed: number }
@@ -31,7 +32,7 @@ export function buildNbaBase(year: number, cur: SeasonStats, prev: SeasonStats |
   const byId: NbaBaseBundle['byId'] = {}
   pool.forEach((p, i) => {
     const radar = buildHexRadar(inputs, inputs[i])
-    if (radar.qualified) byId[p.player_id] = { axes: radar.axes.map(a => a.value), shots: [p.lu_a, p.ds_a, p.md_a, p.fg3a] }
+    if (radar.qualified) byId[p.player_id] = { axes: radar.axes.map(a => a.value), shots: [p.lu_a, p.ds_a, p.md_a, p.fg3a], ...(NBA_PINS[p.player_id] ? { pin: NBA_PINS[p.player_id] } : {}) }
   })
   const gp: Record<string, number> = {}
   for (const p of [...(prev?.players ?? []), ...cur.players]) if (!byId[p.player_id]) gp[p.player_id] = 0

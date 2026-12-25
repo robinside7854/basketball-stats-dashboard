@@ -19,6 +19,7 @@ import { FIELD_SHOT_TYPES } from '@/lib/stats/boxLine'
 import type { LeagueEventRow } from '@/lib/stats/leagueEventsShared'
 import { buildPlayStyle, pairBlockedShots, toStyleInput } from '@/lib/stats/playStyle'
 import { buildHexRadar, toHexInput } from '@/lib/stats/hexRadar'
+import { NBA_PINS, pinFirst } from '@/lib/stats/nbaPins'
 import { matchNbaComps, nbaHeadshotUrl, shotMix } from '@/lib/stats/nbaComps'
 import { positionGroupOf } from '@/lib/league/positionGroup'
 import { SEASON_MVPS } from '@/lib/stats/seasonMvp'
@@ -260,7 +261,7 @@ export async function buildRecap(leagueId: string, pid: string, year: number, gi
   const style = buildPlayStyle(poolOrMe.map(toStyleInput), toStyleInput(row), blocked)
   // 닮은꼴은 출전일이 모자라도 보여 준다(2026-12-25 운영진 — 리캡을 여는 사람은 관심이 많다): 자격자들 사이에 나를 끼워 자리를 잰다
   const radar = buildHexRadar((qualified ? pool : [...pool, row]).map(toHexInput), toHexInput(row))
-  const nba: RecapData['nba'] = matchNbaComps(radar.axes.map(a => a.value), 3, undefined, shotMix([row.lu_a, row.ds_a, row.md_a, row.fg3a]), positionGroupOf(self.position))
+  const nba: RecapData['nba'] = pinFirst(matchNbaComps(radar.axes.map(a => a.value), Infinity, undefined, shotMix([row.lu_a, row.ds_a, row.md_a, row.fg3a]), positionGroupOf(self.position)), NBA_PINS[pid]).slice(0, 3)
     .map(m => ({
       name: m.comp.name, team: m.comp.team, color: m.comp.color, legend: m.comp.legend, role: m.comp.role, photo: nbaHeadshotUrl(m.comp.name),
       strengths: m.strengths, shot: m.shotStyle,
@@ -346,7 +347,7 @@ async function pickClips(leagueId: string, clips: HighlightClip[], year: number,
   return { total: mine.length, picked: pickRecapClips(all, new Set(pins), marks) }
 }
 
-const VERSION = 'v23'
+const VERSION = 'v24'
 /** 기록·설정이 바뀌면 태그로 바로 비워지므로 시간 만료는 하루로 넉넉히 */
 const cacheOpts = (leagueId: string) => ({ tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 86_400 })
 

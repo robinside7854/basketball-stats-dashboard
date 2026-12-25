@@ -5,6 +5,7 @@
 import { useMemo, useState } from 'react'
 import { Pager } from '@/components/league/wallet/walletParts'
 import { matchNbaComps, nbaHeadshotUrl, shotMix, type NbaComp } from '@/lib/stats/nbaComps'
+import { pinFirst } from '@/lib/stats/nbaPins'
 import { Lock } from 'lucide-react'
 import type { NbaBase, NbaLock } from '@/lib/stats/nbaBase'
 
@@ -13,7 +14,7 @@ import type { NbaBase, NbaLock } from '@/lib/stats/nbaBase'
 export default function NbaComps({ base, position = null }: { base: NbaBase; position?: 'G' | 'F' | 'C' | null }) {
   // 전체 순위(2026-12-09 운영진 「전체 리스트를 보고 싶다」) — 같은 계산을 상한 없이 · 위 3명은 그대로
   const all = useMemo(() => {
-    return matchNbaComps(base.axes, Infinity, undefined, shotMix(base.shots), position)
+    return pinFirst(matchNbaComps(base.axes, Infinity, undefined, shotMix(base.shots), position), base.pin)
   }, [base, position])
   const matches = all.slice(0, 3)
   const [showAll, setShowAll] = useState(false)
