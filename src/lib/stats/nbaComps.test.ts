@@ -1,13 +1,14 @@
 // 실행: node --test --import jiti/register src/lib/stats/nbaComps.test.ts
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { NBA_POOL, NBA_POSITIONS, matchNbaComps, shotMix } from './nbaComps'
+import { NBA_POOL, NBA_POSITIONS, matchNbaComps, nbaHeadshotUrl, shotMix } from './nbaComps'
 
-test('풀은 100명 안팎, 이름 중복 없음, 6축 0~100', () => {
+test('풀은 137명, 이름 중복 없음, 6축 0~100, 소속팀·사진 번호 있음', () => {
   assert.ok(NBA_POOL.length >= 130 && NBA_POOL.length <= 150, `풀 ${NBA_POOL.length}명`)
   assert.equal(new Set(NBA_POOL.map(p => p.name)).size, NBA_POOL.length)
   for (const p of NBA_POOL) {
     assert.equal(p.axes.length, 6, p.name)
+    assert.ok(p.team && !p.team.includes('undefined') && p.color.startsWith('#') && nbaHeadshotUrl(p.name), p.name)
     for (const v of p.axes) assert.ok(v >= 0 && v <= 100, `${p.name} ${v}`)
   }
   assert.ok(NBA_POOL.some(p => p.legend) && NBA_POOL.some(p => !p.legend))
@@ -32,8 +33,9 @@ test('비교 가능한 축이 4개 미만이면 빈 배열, 점수는 내림차�
   assert.ok(r[0].score >= r[1].score && r[1].score >= r[2].score)
 })
 
-test('슛 분포는 모두 합 100', () => {
-  for (const p of NBA_POOL) assert.equal(p.shots.reduce((s, v) => s + v, 0), 100, p.name)
+test('슛 분포는 모두 합 100 — 슛 위치가 없는 옛 선수 넷만 비어 있다', () => {
+  assert.deepEqual(NBA_POOL.filter(p => !p.shots).map(p => p.name).sort(), ['래리 버드', '매직 존슨', '아이재아 토마스', '카림 압둘자바'])
+  for (const p of NBA_POOL) if (p.shots) assert.equal(p.shots.reduce((s, v) => s + v, 0), 100, p.name)
 })
 
 test('같은 6축이라도 슛 분포가 돌파형이면 돌파형, 포스트형이면 포스트형이 앞선다', () => {

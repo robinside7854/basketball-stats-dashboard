@@ -972,7 +972,7 @@ function Nba({ d }: { d: RecapData }) {
         </ul>
       )}
       <div className="min-h-11 flex items-center justify-between gap-3 text-xs" style={sub}>
-        {open ? <p>재미로 보는 비교 · 올해 기록과 슛 비중 기준</p>
+        {open ? <p>재미로 보는 비교 · 내 올해 기록과 NBA 통산 기록</p>
           : <><p>절반 넘게 긁으면 공개</p><button type="button" onClick={() => show('button')} className="min-h-11 px-1 font-bold underline underline-offset-4 whitespace-nowrap cursor-pointer">바로 보기</button></>}
       </div>
     </>

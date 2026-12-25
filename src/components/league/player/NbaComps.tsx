@@ -1,5 +1,5 @@
 'use client'
-// 선수 카드 「닮은 NBA 선수」 (2026-10-25) — 6축 레이더 값으로 NBA 100여 명 중 3명. 규칙·표는 lib/stats/nbaComps.ts.
+// 선수 카드 「닮은 NBA 선수」 (2026-10-25) — 6축 레이더 값으로 NBA 137명 중 3명. 규칙·표는 lib/stats/nbaComps.ts.
 //   사진은 NBA CDN 얼굴 사진을 그대로 띄운다(2026-10-25 운영진 결정 — 비영리 동호회). 없거나 실패하면 팀 색 이니셜 동그라미.
 //   끄는 스위치: NEXT_PUBLIC_NBA_PHOTOS=off (빌드 때 반영).
 import { useMemo, useState } from 'react'
@@ -30,7 +30,7 @@ export default function NbaComps({ radar, shots, position = null }: { radar: Hex
     <section aria-labelledby="nba-comps-title" className="mt-16px">
       <div className="mb-8px flex flex-wrap items-baseline justify-between gap-x-16px gap-y-4px">
         <h3 id="nba-comps-title" className="text-sm font-black" style={{ color: 'var(--mm-ink)' }}>닮은 NBA 선수</h3>
-        <span className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>닮은 순서 · 6축 + 슛 분포</span>
+        <span className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>재미로 보는 비교 · 실제 NBA 통산 기록 기준</span>
       </div>
       <ul className="overflow-hidden rounded-sm" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
         {matches.map((m, i) => (
