@@ -165,10 +165,12 @@ export default function GlobalLoading() {
         <div
           className="h-full"
           style={{
-            width: `${width}%`,
+            width: '100%',
+            transformOrigin: 'left center',
+            transform: `scaleX(${width / 100})`,
             background: '#F2C230',
             borderBottom: '1px solid #1B2A4A',
-            transition: phase === 'idle' ? 'none' : 'width 200ms ease-out',
+            transition: phase === 'idle' ? 'none' : 'transform 200ms ease-out',
           }}
         />
       </div>

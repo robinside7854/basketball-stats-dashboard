@@ -4,7 +4,7 @@ import { SegBoard } from '@/components/league/ui/SegBoard'
 import { QuarterChips } from '@/components/league/QuarterChips'
 import { track } from '@vercel/analytics'
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react'
-import { playCardOpen, playCardClose, motionOk, type PressOrigin } from '@/lib/motion/pressOrigin'
+import { playOpen, playClose, motionOk, type Opening, type PressOrigin } from '@/lib/motion/pressOrigin'
 import Image from 'next/image'
 import { useFocusTrap } from '@/hooks/useFocusTrap'
 import { Loader2, X, Crown, Pencil, Camera, Flame, Medal, Film, Lock, LogIn, ChevronDown, Sparkles } from 'lucide-react'
@@ -163,13 +163,13 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
   const originRef = useRef(origin)
   const closingRef = useRef(false)
   const aliveRef = useRef(false)
-  const stopOpenRef = useRef<(() => void) | null>(null)
+  const openingRef = useRef<Opening | null>(null)
   useLayoutEffect(() => {
     aliveRef.current = true
-    const panel = modalScrollRef.current, hero = heroRef.current, avatar = avatarRef.current, o = originRef.current
-    const stop = fromOrigin && o && panel && hero && avatar ? playCardOpen({ panel, hero, avatar, origin: o }) : null
-    stopOpenRef.current = stop
-    return () => { aliveRef.current = false; stop?.() }
+    const panel = modalScrollRef.current
+    const opening = fromOrigin && panel ? playOpen(panel, originRef.current, avatarRef.current) : null
+    openingRef.current = opening
+    return () => { aliveRef.current = false; opening?.stop() }
   }, [fromOrigin])
   // 닫기 단추·배경·Esc·쓸어내리기 = 움직임 뒤에 닫는다. 다른 화면으로 가는 링크는 onClose 로 바로 닫는다
   const requestClose = useCallback(() => {
@@ -177,7 +177,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
     const root = trapRef.current, panel = modalScrollRef.current
     if (!root || !panel) { onClose(); return }
     closingRef.current = true
-    void playCardClose(root, panel, avatarRef.current, originRef.current, stopOpenRef.current).then(() => { if (aliveRef.current) onClose() })
+    void playClose(root, panel, originRef.current, openingRef.current, avatarRef.current).then(() => { if (aliveRef.current) onClose() })
   }, [onClose, trapRef])
 
   // 스와이프-투-디스미스: 헤더에서 아래로 100px+ 드래그 시 close.
@@ -236,7 +236,10 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
     const q = qs.toString()
     fetch(`/api/leagues/${leagueId}/players/${playerId}/detail${q ? `?${q}` : ''}`)
       .then(async r => {
+        // 펼쳐지는 동안에는 내용을 바꾸지 않는다 — 도중에 기록이 들어오면 화면이 덜컥했다(2026-12-25)
+        const settled = () => openingRef.current?.done ?? Promise.resolve()
         if (r.status === 401) {
+          await settled()
           // 비승인 회원 — 상세는 막혀도 머리(이름·사진)는 보인다. 그때만 명단에서 이 선수를 찾는다.
           setGated(true)
           const all: PlayerInfo[] | null = await fetch(`/api/leagues/${leagueId}/players`).then(x => (x.ok ? x.json() : null)).catch(() => null)
@@ -245,6 +248,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
         }
         if (!r.ok) throw new Error(String(r.status))
         const d: Detail = await r.json()
+        await settled()
         setDetails(m => ({ ...m, [key]: d }))
         setMeta(m => mergeMeta(m, d))
         if (withProfile && d.player) { havePlayerRef.current = true; setPlayer(d.player) }
@@ -580,11 +584,11 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
       aria-modal="true"
       aria-labelledby="player-modal-name"
     >
-      <div className={`absolute inset-0 bg-black/75 backdrop-blur-sm${fromOrigin ? ' mm-fade-in' : ''}`} onClick={requestClose} />
+      <div className={`absolute inset-0 bg-black/75 will-change-[opacity]${fromOrigin ? ' mm-fade-in' : ''}`} onClick={requestClose} />
 
       <div
         ref={modalScrollRef}
-        className={`relative border-0 sm:border rounded-none w-full max-w-lg sm:max-w-xl h-[100dvh] sm:h-auto sm:max-h-[90vh] overflow-y-auto z-10${fromOrigin ? '' : ' mm-sheet-in'}`}
+        className={`relative border-0 sm:border rounded-none w-full max-w-lg sm:max-w-xl h-[100dvh] ${gated ? 'sm:h-auto' : 'sm:h-[90vh]'} sm:max-h-[90vh] overflow-y-auto z-10${fromOrigin ? '' : ' mm-sheet-in'}`}
         style={{
           background: 'var(--mm-panel)',
           borderColor: 'var(--mm-rule)',
@@ -596,9 +600,9 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
         {/* touch 이벤트를 이 영역에만 붙여 하위 스크롤과 충돌 회피 */}
         <div
           ref={actionBarRef}
-          className="sticky top-0 z-20 px-16px pt-safe-or-2 pb-8px flex items-center gap-8px touch-pan-y backdrop-blur-sm"
+          className="sticky top-0 z-20 px-16px pt-safe-or-2 pb-8px flex items-center gap-8px touch-pan-y"
           style={{
-            background: 'color-mix(in srgb, var(--mm-panel) 95%, transparent)',
+            background: 'var(--mm-panel)',
             borderBottom: '1px solid var(--mm-rule)',
           }}
           {...swipeHandlers}
@@ -792,24 +796,23 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
               ) : null}
               {player?.number != null && (
                 <div
-                  className="text-sm sm:text-base font-mono mb-4px leading-none mm-rise-in"
-                  style={{ color: 'var(--mm-muted)', animationDelay: '80ms', animationDuration: '400ms', animationFillMode: 'backwards' }}
+                  className="text-sm sm:text-base font-mono mb-4px leading-none"
+                  style={{ color: 'var(--mm-muted)' }}
                 >
                   #{player.number}
                 </div>
               )}
               <h1
                 id="player-modal-name"
-                className="font-jersey text-3xl sm:text-5xl font-black leading-[0.95] tracking-tight mb-8px sm:mb-16px break-words mm-rise-in"
-                style={{ color: 'var(--mm-ink)', animationDelay: '140ms', animationDuration: '500ms', animationFillMode: 'backwards' }}
+                className="font-jersey text-3xl sm:text-5xl font-black leading-[0.95] tracking-tight mb-8px sm:mb-16px break-words"
+                style={{ color: 'var(--mm-ink)' }}
               >
                 {displayName}
                 {/* 이름 옆 = 포지션(2026-12-03 운영진 — 「나」 표시 자리) */}
                 {positionGroupName && <span className="ml-8px align-middle inline-block px-8px py-4px text-sm font-black leading-none font-sans rounded-sm whitespace-nowrap" style={MM_POSITION_STYLE}>{positionGroupName}</span>}
               </h1>
               <div
-                className="flex items-center gap-8px flex-wrap mm-rise-in"
-                style={{ animationDelay: '220ms', animationDuration: '400ms', animationFillMode: 'backwards' }}
+                className="flex items-center gap-8px flex-wrap"
               >
                 {player?.plus_one && (
                   <span

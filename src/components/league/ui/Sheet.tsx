@@ -5,13 +5,15 @@
 //   (스크롤 잠금이 없어 배경이 같이 밀리는 창, 아이폰 홈바에 버튼이 걸리는 창).
 //   모바일에서 가운데 뜨는 창은 엄지가 닿지 않는다 — 손가락이 있는 아래에서 올라온다.
 // 규칙
-//   · 등장 애니메이션은 globals.css 의 .mm-sheet-in 하나 — 미디어쿼리로 모바일 슬라이드 / PC 스케일이 갈린다.
+//   · 등장 = 누른 단추에서 나온다(2026-12-25, lib/motion/pressOrigin.ts). 누른 자리를 모르면 globals.css 의 .mm-sheet-in
+//     (미디어쿼리로 모바일 슬라이드 / PC 스케일). ✕·배경·Esc = 단추로 들어간 뒤 onClose · 호출부가 스스로 닫으면 바로 닫힌다.
 //   · 열리면 패널에 포커스를 준다. 단, 안쪽 요소가 이미 autoFocus 로 포커스를 가져갔으면 뺏지 않는다.
 //   · 닫히면 열기 전 포커스 위치로 돌려준다.
 //   · aria-labelledby 는 title 을 주면 자동, 직접 제목을 그리면 labelledBy 로 그 id 를 넘긴다.
 
 import { usePlayerCardOpen } from '@/contexts/PlayerCardContext'
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { playClose, playOpen, recentPress, type Opening, type SheetOrigin } from '@/lib/motion/pressOrigin'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 
 const WIDTH = { sm: 'sm:max-w-sm', md: 'sm:max-w-md', lg: 'sm:max-w-lg', xl: 'sm:max-w-xl', wide: 'sm:max-w-5xl' } as const
@@ -39,6 +41,10 @@ export default function Sheet({
   open, onClose, children, title, labelledBy, width = 'md', zIndex = 80, borderColor, padded = true, className = '',
 }: Props) {
   const panelRef = useRef<HTMLDivElement>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const originRef = useRef<SheetOrigin | null>(null)
+  const openingRef = useRef<Opening | null>(null)
+  const closingRef = useRef(false)
   const autoId = useId()
   const titleId = title ? `${autoId}-title` : labelledBy
   // onClose 가 매 렌더 새 함수여도 리스너를 다시 달지 않도록 최신값만 참조한다
@@ -48,6 +54,29 @@ export default function Sheet({
   const cardOpen = usePlayerCardOpen()
   const cardOpenRef = useRef(cardOpen)
   useEffect(() => { cardOpenRef.current = cardOpen }, [cardOpen])
+
+  useLayoutEffect(() => {
+    const panel = panelRef.current
+    if (!open || !panel) return
+    closingRef.current = false
+    originRef.current = recentPress()
+    openingRef.current = playOpen(panel, originRef.current)
+    return () => { openingRef.current?.stop(); openingRef.current = null }
+  }, [open])
+
+  const requestClose = useCallback(() => {
+    const root = rootRef.current, panel = panelRef.current
+    if (closingRef.current) return
+    if (!root || !panel) { onCloseRef.current(); return }
+    closingRef.current = true
+    void playClose(root, panel, originRef.current, openingRef.current).then(undo => {
+      // 접히는 사이 호출부가 먼저 닫았으면 두 번 부르지 않는다
+      if (!closingRef.current || panelRef.current !== panel) return
+      onCloseRef.current()
+      // 저장 중이라 닫지 않는 창은 원래 모양으로 되돌린다
+      setTimeout(() => { undo(); if (panelRef.current === panel) closingRef.current = false }, 60)
+    })
+  }, [])
 
   useEffect(() => {
     if (!open) return
@@ -60,7 +89,7 @@ export default function Sheet({
 
     function onKey(e: KeyboardEvent) {
       if (cardOpenRef.current) return
-      if (e.key === 'Escape') { onCloseRef.current(); return }
+      if (e.key === 'Escape') { requestClose(); return }
       if (e.key !== 'Tab' || !panel) return
       // 가벼운 포커스 가두기 — Tab 이 배경으로 새어 나가지 않게 처음/끝에서 순환
       const items = panel.querySelectorAll<HTMLElement>(
@@ -78,16 +107,17 @@ export default function Sheet({
       document.body.style.overflow = prevOverflow
       if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus({ preventScroll: true })
     }
-  }, [open])
+  }, [open, requestClose])
 
   if (!open) return null
 
   return (
     <div
+      ref={rootRef}
       className="fixed inset-0 flex items-end sm:items-center justify-center sm:p-16px"
       style={{ zIndex, paddingTop: 'max(1rem, env(safe-area-inset-top))' }}
     >
-      <div className="absolute inset-0 bg-black/70 mm-fade-in" onClick={onClose} aria-hidden />
+      <div className="absolute inset-0 bg-black/70 mm-fade-in will-change-[opacity]" onClick={requestClose} aria-hidden />
       <div
         ref={panelRef}
         role="dialog"
@@ -106,7 +136,7 @@ export default function Sheet({
             </h2>
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose}
               aria-label="닫기"
               className="-mr-2 -mt-1 inline-flex items-center justify-center min-h-11 min-w-11 rounded-full cursor-pointer transition-colors hover:bg-[color:var(--mm-panel-alt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
               style={{ color: 'var(--mm-muted)' }}

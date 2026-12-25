@@ -1,6 +1,7 @@
 'use client'
 import ScrollAssist from '@/components/league/ScrollAssist'
 import ReportOpen from '@/components/league/ReportOpen'
+import FilmOpen from '@/components/league/FilmOpen'
 import FloatingChatButton from '@/components/league/analysis/FloatingChatButton'
 import { ClubProvider, useClub } from '@/contexts/ClubContext'
 import type { ClubFeatures, ClubSettings } from '@/lib/club/features'
@@ -521,6 +522,7 @@ function LeagueLayout({
       <DraftProbe leagueId={leagueId} onChange={setShowDraft} />
       <ScrollAssist />
       <ReportOpen />
+      <FilmOpen />
       <div className="mm-shell min-h-dvh text-[color:var(--mm-ink-soft)]">
         {/* 키보드 사용자용 — Tab 첫 번째에 나타나 위 메뉴를 건너뛴다 */}
         <a

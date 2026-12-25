@@ -6,13 +6,14 @@
 //   · 절대 남지 않게: 뒤로가기 → 바로 치움 · 표지를 누르면 바로 넘김 · 4초가 지나면 무조건 치움.
 //   · 새 창 열기·하이라이트 바로가기(?hl=)·동작 줄이기 기기에서는 하지 않는다.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { motionOk } from '@/lib/motion/pressOrigin'
+import { EASE, holdStill, motionOk } from '@/lib/motion/pressOrigin'
 
 type Cover = { id: number; date: string; box: { left: number; top: number; width: number; height: number }; src: DOMRect }
 
 const GROW_MS = 340
 const TURN_MS = 520
-const DATA_WAIT_MS = 800
+const DATA_WAIT_MS = 1200
+const CALM_MS = 400
 const MAX_MS = 4000
 const EVENT = 'mm-report-open'
 const DATE_RE = /\/boxscore\/(\d{4}-\d{2}-\d{2})\/?$/
@@ -22,7 +23,7 @@ export function openReport(el: Element, date: string) {
   window.dispatchEvent(new CustomEvent(EVENT, { detail: { el, date } }))
 }
 
-function mainBox(): Cover['box'] | null {
+export function mainBox(): Cover['box'] | null {
   const main = document.getElementById('mm-main')
   if (!main) return null
   const r = main.getBoundingClientRect()
@@ -74,17 +75,18 @@ export default function ReportOpen() {
     const el = sheet.current
     if (!cover || !el) return
     const { box, src } = cover
-    const cut = (v: number, max: number) => Math.max(0, Math.min(v, max))
-    // 누른 자리 모양의 창에서 시작 — 표지 밖으로 걸친 부분은 잘라 낸다
-    const t = cut(src.top - box.top, box.height - 24), l = cut(src.left - box.left, box.width - 24)
-    const b = cut(box.top + box.height - src.bottom, box.height - 24 - t), r = cut(box.left + box.width - src.right, box.width - 24 - l)
+    const release = holdStill()
+    // 누른 자리만 한 종이에서 시작해 커진다 — transform 만 쓴다(기준점 = 왼쪽 가운데). 글자는 다 커진 뒤에 나타나 찌그러지지 않는다
     const grow = el.animate(
-      [{ clipPath: `inset(${t}px ${r}px ${b}px ${l}px round 12px)` }, { clipPath: 'inset(0px 0px 0px 0px round 12px)' }],
-      { duration: GROW_MS, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      [
+        { transform: `translate(${src.left - box.left}px, ${src.top + src.height / 2 - box.top - box.height / 2}px) scale(${src.width / box.width}, ${src.height / box.height})` },
+        { transform: 'translate(0px, 0px) scale(1, 1)' },
+      ],
+      { duration: GROW_MS, easing: EASE },
     )
     const words = el.querySelector('[data-words]')?.animate(
-      [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 0, transform: 'translateY(10px)', offset: 0.35 }, { opacity: 1, transform: 'none' }],
-      { duration: GROW_MS },
+      [{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }],
+      { duration: GROW_MS + 120 },
     )
     const t0 = performance.now()
     let pageAt = 0
@@ -93,10 +95,11 @@ export default function ReportOpen() {
     const leave = () => {
       if (turn) return
       clearInterval(timer)
+      clearTimeout(endTimer)
       turn = arrived()
         ? el.animate(
-          [{ transform: 'rotateY(0deg)', opacity: 1 }, { opacity: 1, offset: 0.7 }, { transform: 'rotateY(-104deg)', opacity: 0 }],
-          { duration: TURN_MS, easing: 'cubic-bezier(0.45, 0, 0.25, 1)', fill: 'forwards' },
+          [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-90deg)' }],
+          { duration: TURN_MS, easing: 'cubic-bezier(0.45, 0, 0.3, 1)', fill: 'forwards' },
         )
         : el.animate([{ opacity: 0 }], { duration: 160, fill: 'forwards' })
       const end = () => setCover(c => (c?.id === cover.id ? null : c))
@@ -109,10 +112,24 @@ export default function ReportOpen() {
       if (now - t0 > MAX_MS) { leave(); return }
       if (now - t0 < GROW_MS || !arrived()) return
       if (!pageAt) pageAt = now
-      if (document.querySelector('[data-report-ready]') || now - pageAt > DATA_WAIT_MS) leave()
+      if (document.querySelector('[data-report-ready]') || now - pageAt > DATA_WAIT_MS) { clearInterval(timer); whenCalm() }
     }, 50)
+    // 표를 다 그린 뒤에 넘긴다 — 그리는 중에 넘기면 끊겨 보인다. 고른 장면이 세 번 이어지면 시작
+    let raf = 0
+    const whenCalm = () => {
+      const from = performance.now()
+      let prev = from, calm = 0
+      const tick = (now: number) => {
+        calm = now - prev < 30 ? calm + 1 : 0
+        prev = now
+        if (calm >= 3 || performance.now() - from > CALM_MS) leave()
+        else raf = requestAnimationFrame(tick)
+      }
+      raf = requestAnimationFrame(tick)
+      endTimer = setTimeout(leave, CALM_MS + 300)
+    }
     skip.current = leave
-    return () => { clearInterval(timer); clearTimeout(endTimer); grow.cancel(); words?.cancel(); turn?.cancel() }
+    return () => { release(); clearInterval(timer); clearTimeout(endTimer); cancelAnimationFrame(raf); grow.cancel(); words?.cancel(); turn?.cancel() }
   }, [cover])
 
   if (!cover) return null
@@ -129,7 +146,7 @@ export default function ReportOpen() {
       <div
         ref={sheet}
         className="w-full h-full flex overflow-hidden"
-        style={{ transformOrigin: 'left center', backfaceVisibility: 'hidden', background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }}
+        style={{ transformOrigin: 'left center', willChange: 'transform', outline: '1px solid transparent', background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }}
       >
         {/* 책등 */}
         <span className="shrink-0 w-3 sm:w-5" style={{ background: 'var(--mm-ink)' }} />

@@ -906,6 +906,8 @@
     from { background-position: 100% 0; }
     to   { background-position: -50% 0; }
   }
+  /* 창이 펼쳐지는 동안에는 반짝임을 멈춘다 — 매 순간 창 전체를 다시 그리게 해 움직임이 지직거렸다(2026-12-25, pressOrigin.ts 의 holdStill) */
+  html.mm-moving .mm-shimmer { animation-play-state: paused; }
 }
 /* 라이트 모드의 옛 「rounded-xl/2xl 에 검정 그림자」 보정을 리그 화면에서는 바탕색 그림자로 바꾼다.
    (모달 쪽 .fixed.inset-0 보정은 더 구체적이라 그대로 이긴다) */

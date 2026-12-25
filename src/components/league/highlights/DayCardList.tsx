@@ -24,7 +24,7 @@ const hit = (latest: boolean) => { try { track('highlight_day_card', { latest: l
 
 function Thumb({ id, big, ready, clips, Icon }: { id: string | null; big?: boolean; ready: boolean; clips: number; Icon: typeof PlayCircle }) {
   return (
-    <div className={`relative aspect-video overflow-hidden shrink-0 self-center m-8px mr-0 ${big ? 'w-28 sm:w-56' : 'w-28'}`}
+    <div data-film-thumb className={`relative aspect-video overflow-hidden shrink-0 self-center m-8px mr-0 ${big ? 'w-28 sm:w-56' : 'w-28'}`}
       style={{ background: 'var(--mm-panel-alt)', opacity: ready ? 1 : 0.6 }}>
       {id && (
         // eslint-disable-next-line @next/next/no-img-element -- YouTube 썸네일(외부 호스트)
@@ -86,7 +86,7 @@ export default function DayCardList({ hl, rounds, mine = null }: { hl: string; r
   return (
     <div className="space-y-24px">
       {latest && !myHere && (
-        <Link href={`${hl}?date=${latest.date}`} scroll onClick={() => hit(true)}
+        <Link data-film-open={latest.date} href={`${hl}?date=${latest.date}`} scroll onClick={() => hit(true)}
           className="group flex items-stretch overflow-hidden mm-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
           style={cardStyle}
           aria-label={`최근 경기 ${formatFeedDate(latest.date, true)} 하이라이트 (${latest.clips_count}개 클립)`}>
@@ -96,13 +96,13 @@ export default function DayCardList({ hl, rounds, mine = null }: { hl: string; r
         </Link>
       )}
       {latest && myHere && (
-        <div className="overflow-hidden" style={{ ...cardStyle, border: '2px solid var(--mm-yellow)' }}>
+        <div data-film-card className="overflow-hidden" style={{ ...cardStyle, border: '2px solid var(--mm-yellow)' }}>
           <div className="flex items-stretch">
             <Thumb id={latest.thumb_video_id ?? null} big ready clips={latest.clips_count} Icon={PlayCircle} />
             <LatestText date={latest.date} clips={latest.clips_count} />
           </div>
           <div className="mm-seg-full gap-8px p-8px pt-0">
-            <Link href={`${hl}?date=${latest.date}&player=${encodeURIComponent(myHere.meId)}`} scroll
+            <Link data-film-open={latest.date} href={`${hl}?date=${latest.date}&player=${encodeURIComponent(myHere.meId)}`} scroll
               onClick={() => { writeSeen(myHere.leagueId, myHere.date); try { track('highlight_day_card', { latest: 1, mine: 1 }) } catch { /* ignore */ } }}
               className="mm-press relative min-h-11 px-2 inline-flex items-center justify-center gap-1 text-sm font-bold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
               style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}
@@ -110,7 +110,7 @@ export default function DayCardList({ hl, rounds, mine = null }: { hl: string; r
               {isNew && <span className="w-2 h-2 rounded-full shrink-0" style={{ background: 'var(--mm-live-bg)' }} aria-hidden />}
               내 클립 <span className="tabular-nums">{myHere.count}개</span>
             </Link>
-            <Link href={`${hl}?date=${latest.date}`} scroll onClick={() => hit(true)}
+            <Link data-film-open={latest.date} href={`${hl}?date=${latest.date}`} scroll onClick={() => hit(true)}
               className="mm-press min-h-11 px-2 inline-flex items-center justify-center gap-1 text-sm font-bold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
               style={{ background: 'var(--mm-panel)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
               aria-label={`그날 전체 클립 ${latest.clips_count}개 보기`}>
@@ -144,7 +144,7 @@ export default function DayCardList({ hl, rounds, mine = null }: { hl: string; r
                 </>
               )
               return isReady ? (
-                <Link key={r.date} href={`${hl}?date=${r.date}`} scroll onClick={() => hit(false)}
+                <Link key={r.date} data-film-open={r.date} href={`${hl}?date=${r.date}`} scroll onClick={() => hit(false)}
                   className="group flex overflow-hidden mm-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
                   style={cardStyle} aria-label={`${formatFeedDate(r.date, true)} 하이라이트 재생 (${r.clips_count}개 클립)`}>
                   {inner}

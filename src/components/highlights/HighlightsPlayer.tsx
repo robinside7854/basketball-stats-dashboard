@@ -701,6 +701,7 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
   if (!clip) {
     return (
       <div
+        data-film-stage
         className="rounded-xl aspect-video flex items-center justify-center"
         style={{ background: 'var(--mm-panel-alt)', border: '1px dashed var(--mm-rule)' }}
       >
@@ -713,6 +714,7 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
   if (!clip.video_id) {
     return (
       <div
+        data-film-stage
         className="rounded-xl aspect-video flex flex-col items-center justify-center gap-8px p-24px text-center"
         style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)' }}
       >
@@ -773,6 +775,7 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
         onPointerMove={immersive ? (e) => { if (e.pointerType === 'mouse') revealControls() } : undefined}
       >
       <div
+        data-film-stage
         className={immersive
           // 조작부 띠(세로 아래 ~200px · 가로 오른쪽 148px)를 뺀 자리에 영상을 맞춘다 — 버튼이 영상 위에 겹치지 않게
           ? 'relative shrink-0 aspect-video bg-black [&_iframe]:absolute [&_iframe]:inset-0 [&_iframe]:w-full [&_iframe]:h-full w-[min(100dvw,calc((100dvh-340px)*16/9))] landscape:w-[min(calc(100dvw-180px),calc((100dvh-104px)*16/9))] landscape:col-start-1 landscape:row-start-1'

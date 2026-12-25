@@ -15,7 +15,7 @@ export type HighlightsFeedOptions = {
 /** 재생기 칸 — 모바일은 화면 높이가 넉넉할 때만 고정(가로 모드·작은 창에서 목록이 안 보이는 걸 막는다).
  *  top 은 리그 상단 바(44px) 바로 아래. 배경을 깔아 고정된 재생기 밑으로 목록이 비치지 않게 한다. */
 export const FEED_PLAYER_COL =
-  'lg:col-span-7 space-y-2 z-[5] -mx-4 px-4 py-2 lg:mx-0 lg:px-0 lg:py-0 ' +
+  'lg:col-span-7 space-y-2 z-[5] -mx-16px px-16px py-2 lg:mx-0 lg:px-0 lg:py-0 ' +
   'lg:sticky lg:top-[60px]'
 // (2026-11-28 운영진) 폰에서는 재생기를 고정하지 않는다 — 재생기·스코어·버튼 줄이 화면을 거의 다 차지해
 // 아래 목록이 몇 줄밖에 안 보였다. 목록 상자는 화면 높이의 70% 로 넉넉하게.
