@@ -105,7 +105,10 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
     const onPop = () => {
       if (!guard.current) return
       guard.current = false
-      if (exporting) setExporting(false)
+      // 장면을 전체화면으로 보는 중이면 그것만 닫는다(아이폰 옆으로 밀기)
+      const film = document.querySelector<HTMLElement>('[data-recap-film] [aria-label="전체화면 닫기"]')
+      if (film) film.click()
+      else if (exporting) setExporting(false)
       else if (sharing) setSharing(false)
       else if (picking && data) setPicking(false)
       else { setLeaveAsk(true); track('recap_click', { what: 'back_ask' }) }
@@ -169,23 +172,22 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
   const again = () => { setEnter(0); setIdx(0); recapMusic.rewind(); playIntro() }
   const skipIntro = () => { setIntro('done'); track('recap_click', { what: 'sketch_skip' }) }
 
-  const isClips = slide?.key === 'clips' && !picking
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return // 전체화면 재생기가 먼저 받은 키(Esc 등)
       // 선수 카드가 위에 떠 있으면 그쪽이 키를 받는다
       if ([...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].some(d => !d.hasAttribute('data-recap') && !d.hasAttribute('data-recap-leave'))) return
       if (exporting) { if (e.key === 'Escape') setExporting(false); return }
       if (sharing) { if (e.key === 'Escape') setSharing(false); return }
       if (leaveAsk) { if (e.key === 'Escape') setLeaveAsk(false); return }
       if (e.key === 'Escape') { if (!visitor) close(); return }
-      // 장면 재생 장에서는 화살표가 영상 5초 이동이다(재생기 단축키)
-      if (picking || asking || opening || isClips) return
+      if (picking || asking || opening) return
       if (e.key === 'ArrowRight') { e.preventDefault(); go(1) }
       if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1) }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [go, close, picking, asking, opening, isClips, exporting, sharing, leaveAsk, visitor])
+  }, [go, close, picking, asking, opening, exporting, sharing, leaveAsk, visitor])
 
   if (!mounted) return null
 

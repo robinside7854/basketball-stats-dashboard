@@ -2,7 +2,8 @@
 // 리캡 장면들 (2026-12-21 운영진) — 순서와 문구. 숫자는 받은 그대로 그리기만 한다.
 import { teamChipName } from '@/lib/league/teamShortName'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowLeftRight, ChevronsRight, Coffee, Crown, Equal, Flame, HeartHandshake, Lock, Medal, Swords, Timer, TrendingUp, Trophy } from 'lucide-react'
+import { createPortal, flushSync } from 'react-dom'
+import { ArrowLeftRight, ChevronsRight, Coffee, Crown, Equal, Flame, HeartHandshake, Lock, Medal, Play, Swords, Timer, TrendingUp, Trophy } from 'lucide-react'
 import { track } from '@vercel/analytics'
 import Avatar from '@/components/league/ui/Avatar'
 import CountUpBase from '@/components/league/ui/CountUp'
@@ -10,7 +11,7 @@ import Confetti from '@/components/league/Confetti'
 import RecapCourt, { zoneTop } from './RecapCourt'
 import { IntroCtx, Sketch } from './RecapSketch'
 import { FivePlayers, HoopShot, Scratch, TotalIcon, PassPlay } from './RecapFx'
-import HighlightsPlayer from '@/components/highlights/HighlightsPlayer'
+import HighlightsPlayer, { type HighlightsPlayerHandle } from '@/components/highlights/HighlightsPlayer'
 import { SHOT_TYPE_LABEL } from '@/lib/highlights/clip'
 import { LEAGUE_BASELINE } from '@/lib/stats/shootingBaseline'
 import { recapMusic } from '@/lib/recap/music'
@@ -1062,13 +1063,28 @@ function Clutch({ d }: { d: RecapData }) {
 const TAG_STYLE: Record<string, { background: string; color: string }> = {
   '클러치': { background: '#B3261E', color: '#fff' }, '베스트샷': { background: 'var(--mm-yellow)', color: NAVY }, '숏폼': { background: NAVY, color: '#fff' },
 }
-/** 폰은 한 줄 다섯 칸 = 장면 넷 + 「+N 더 보기」 칸. 다섯 개뿐인 줄 알았다는 신고(2026-12-22 운영진) — 남은 수를 늘 보인다. 다섯 개 이하면 다 보인다 */
+/** 올해의 장면 — 전체화면으로 한 번에 이어 본다(2026-12-25 운영진). 작은 재생기는 클립이 바뀔 때마다 음악이 끊겼다 이어졌다 했다.
+ *  음악은 전체화면을 여는 순간부터 닫을 때까지 한 번만 멈춘다 · 다 보면 저절로 닫힌다 */
 function Clips({ d }: { d: RecapData }) {
   const [i, setI] = useState(0)
   const strip = useRef<HTMLDivElement>(null)
   const c = d.clips[i], clutch = d.clips.filter(x => x.is_clutch).length
-  // 영상이 도는 동안 배경음악을 멈추고, 장을 넘기면 다시 튼다
+  // 재생기는 화면 밖에서 미리 준비한다(누른 뒤 만들면 아이폰이 재생을 막는다) · 움직이는 장 안에 두면 전체화면이 그 칸에 갇혀 리캡 창에 붙인다
+  const player = useRef<HighlightsPlayerHandle>(null)
+  const [host, setHost] = useState<Element | null>(null)
+  const [film, setFilm] = useState(0)
   useEffect(() => () => recapMusic.clip(false), [])
+  const watch = (n: number, what: string) => {
+    flushSync(() => setI(n))
+    player.current?.openImmersive()
+    track('recap_click', { what })
+  }
+  const onFilm = (open: boolean) => {
+    recapMusic.clip(open)
+    if (open) return
+    setFilm(k => k + 1) // 멈춘 새 재생기로 갈아 끼운다
+    setI(n => n === d.clips.length - 1 ? 0 : n)
+  }
   // 지금 장면을 필름 가운데로 — 양옆 장면이 걸쳐 보인다
   useEffect(() => {
     const el = strip.current, t = el?.children[i] as HTMLElement | undefined
@@ -1077,21 +1093,32 @@ function Clips({ d }: { d: RecapData }) {
   return (
     <>
       <Head eyebrow={<span className="short:hidden">올해 내 하이라이트 {d.clipTotal}개 중</span>} title={<>올해의 장면 <Hi>{d.clips.length}개</Hi></>}
-        note={<span className="tiny:hidden">{clutch > 0 && <>클러치 <Num>{clutch}개</Num> · </>}<Num>영상을 누르면 재생</Num></span>} />
-      <div className="w-full max-w-[440px] tiny:max-w-[330px] mx-auto @[44rem]:max-w-none grid gap-8px @[44rem]:grid-cols-[minmax(0,440px)_minmax(0,1fr)] @[44rem]:gap-24px items-start">
-        <div data-no-tap className="min-w-0"><HighlightsPlayer clips={d.clips} currentIdx={i} onIndexChange={setI} autoAdvance oneLine onPlayingChange={recapMusic.clip} /></div>
+        note={<span className="tiny:hidden">{clutch > 0 && <>클러치 <Num>{clutch}개</Num> · </>}<Num>전체화면으로 재생</Num></span>} />
+      <div className="w-full max-w-[440px] mx-auto @[44rem]:max-w-none grid gap-8px @[44rem]:grid-cols-[minmax(0,440px)_minmax(0,1fr)] @[44rem]:gap-24px items-start">
+        <button ref={el => setHost(el?.closest('[data-recap]') ?? null)} type="button" onClick={() => watch(i, 'film_play')}
+          className="relative min-w-0 w-full aspect-video overflow-hidden flex items-center justify-center cursor-pointer" style={{ borderRadius: 12, background: NAVY }}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- YouTube 썸네일(외부 호스트) */}
+          <img src={`https://i.ytimg.com/vi/${c.video_id}/hqdefault.jpg`} alt="" draggable={false} className="absolute inset-0 w-full h-full object-cover" />
+          <span aria-hidden className="absolute inset-0" style={{ background: 'rgba(13,22,41,0.42)' }} />
+          <span className="relative inline-flex items-center gap-8px min-h-14 px-5 text-lg font-black whitespace-nowrap" style={{ background: 'var(--mm-yellow)', color: NAVY, borderRadius: 999 }}>
+            <Play size={22} fill="currentColor" aria-hidden />
+            {i > 0 ? `${i + 1}번째부터 이어보기` : d.clips.length > 1 ? `${d.clips.length}개 이어보기` : '장면 보기'}
+          </span>
+        </button>
+        {host && createPortal(
+          <div data-recap-film><HighlightsPlayer key={film} ref={player} clips={d.clips} currentIdx={i} onIndexChange={setI} onImmersiveChange={onFilm} immersiveOnly closeOnEnd oneLine /></div>, host)}
         <div className="min-w-0 space-y-8px">
           {/* 늘 한 줄 — 이름표 수에 따라 높이가 바뀌지 않게(2026-12-22 운영진) */}
-          <p className="flex short:hidden @[44rem]:flex h-6 items-center gap-1.5 text-sm font-bold whitespace-nowrap" aria-live="polite">
-            <Num>{c.game_day ? day(c.game_day) : ''}</Num>
+          <p className="flex h-6 items-center gap-1.5 text-sm font-bold whitespace-nowrap" aria-live="polite">
+            <Num>{[c.game_day ? day(c.game_day) : null, SHOT_TYPE_LABEL[c.shot_type]].filter(Boolean).join(' · ')}</Num>
             {c.recap_tags.map(t => <span key={t} className="px-1.5 py-0.5 text-xs font-black whitespace-nowrap" style={{ ...TAG_STYLE[t], borderRadius: 6 }}>{t}</span>)}
           </p>
           {/* 폰 = 옆으로 미는 필름(끝 장면이 반쯤 걸쳐 더 있다는 게 보인다) · PC = 모두 펼침 */}
           <div ref={strip} data-no-tap data-own-swipe className="relative -mx-16px px-16px py-4px flex gap-8px overflow-x-auto overscroll-x-contain @[44rem]:mx-0 @[44rem]:px-4px @[44rem]:grid @[44rem]:grid-cols-3 @[44rem]:overflow-visible" style={{ scrollbarWidth: 'none' }}>
             {d.clips.map((x, n) => (
-              <button key={x.event_id} type="button" onClick={() => setI(n)} aria-pressed={n === i}
-                aria-label={`${n + 1}번째 장면 ${x.game_day ? day(x.game_day) : ''} ${SHOT_TYPE_LABEL[x.shot_type] ?? ''}`}
-                className="relative shrink-0 w-[92px] tiny:w-[84px] @[44rem]:w-full aspect-video overflow-hidden cursor-pointer"
+              <button key={x.event_id} type="button" onClick={() => watch(n, 'film_scene')} aria-pressed={n === i}
+                aria-label={`${n + 1}번째 장면부터 이어보기 ${x.game_day ? day(x.game_day) : ''} ${SHOT_TYPE_LABEL[x.shot_type] ?? ''}`}
+                className="relative shrink-0 w-[100px] @[44rem]:w-full aspect-video overflow-hidden cursor-pointer"
                 style={{ borderRadius: 6, background: NAVY, outline: n === i ? `3px solid ${NAVY}` : 'none', outlineOffset: 1 }}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- YouTube 썸네일(외부 호스트) */}
                 <img src={`https://i.ytimg.com/vi/${x.video_id}/default.jpg`} alt="" loading="lazy" draggable={false} className="absolute inset-0 w-full h-full object-cover opacity-80" />

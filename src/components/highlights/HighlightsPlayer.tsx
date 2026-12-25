@@ -76,6 +76,8 @@ interface Props {
   shortform?: ShortformMarks | null
   /** 영상이 돌기 시작하고 멈출 때 — 리캡이 배경음악을 멈추는 데 쓴다 */
   onPlayingChange?: (playing: boolean) => void
+  /** 전체화면에서 마지막 클립까지 다 보면 저절로 닫는다(시즌 리캡) — 안 넘기면 「처음부터」 단추를 보인다 */
+  closeOnEnd?: boolean
   /** 점수판 아랫줄 · 조작 줄을 늘 한 줄로 — 클립을 바꿔도 높이가 그대로(시즌 리캡) */
   oneLine?: boolean
 }
@@ -113,7 +115,7 @@ const YT_API_SRC = 'https://www.youtube.com/iframe_api'
 /** iframe_api 스크립트를 한 번만 붙인다 — 포스터에 손이 닿을 때 미리 부르고, 재생기를 만들 때 다시 불러도 안전 */
 const preloadYouTubeApi = preloadYouTubeIframeApi
 
-export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, captionOverride, hideScoreboard, ref, onImmersiveChange, immersiveOnly = false, autoAdvance = false, autoStart = false, shortform = null, onPlayingChange, oneLine = false }: Props) {
+export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, captionOverride, hideScoreboard, ref, onImmersiveChange, immersiveOnly = false, autoAdvance = false, autoStart = false, shortform = null, onPlayingChange, closeOnEnd = false, oneLine = false }: Props) {
   // 재생기가 있는 화면에서만 유튜브 서버에 미리 연결해 둔다(첫 ▶ 가 덜 기다리게) — 같은 주소는 React 가 한 번만 넣는다
   preconnect('https://www.youtube.com')
   preconnect('https://i.ytimg.com')
@@ -247,7 +249,8 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
       onIndexChangeRef.current(next)
     } else {
       try { playerRef.current?.pauseVideo() } catch { /* ignore */ }
-      setFinished(true)
+      if (closeOnEnd) closeImmersive()
+      else setFinished(true)
     }
   }
 
@@ -557,13 +560,23 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
     // ③ 지금 클립 처음부터 재생 (탭 제스처 안이라 iPhone 도 재생이 허용될 가능성이 가장 높다)
     const player = playerRef.current
     if (player && readyRef.current && pendingStartRef.current === null) {
+      const start = Math.floor(cur.clip_start)
       try {
-        player.seekTo(Math.floor(cur.clip_start), true)
-        player.playVideo()
-        seekGraceUntilRef.current = Date.now() + 1200
+        if (cur.video_id && currentVideoIdRef.current !== cur.video_id) {
+          // 닫혀 있는 동안 다른 경기 클립을 골랐다 — 그 영상으로 바꿔 튼다
+          setPendingStart(start)
+          setSwitching(true)
+          player.loadVideoById({ videoId: cur.video_id, startSeconds: start })
+          currentVideoIdRef.current = cur.video_id
+          armWatchdog()
+        } else {
+          player.seekTo(start, true)
+          player.playVideo()
+          seekGraceUntilRef.current = Date.now() + 1200
+        }
       } catch { /* ignore */ }
     }
-  }, [activate, unmute])
+  }, [activate, unmute, setPendingStart, armWatchdog])
 
   useImperativeHandle(ref, () => ({ openImmersive, activate }), [openImmersive, activate])
 
