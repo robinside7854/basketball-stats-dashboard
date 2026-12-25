@@ -29,6 +29,7 @@ import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { tallyDayRecord, identityKeyOf } from '@/lib/stats/dayRecord'
 
 import { MobileScrollTable } from '@/components/league/boxscore/MobileScrollTable'
+import BoxColumnPicker from '@/components/league/boxscore/BoxColumnPicker'
 import { type DdMap, ddMapOf, type PlayerPick, type PlayerRow, type GameData, type DailyStat, type TeamAgg, MyIdCtx, PlayerName, sumLine, type TotalOpts, type QuarterStandings, withRanks, RankBadge, StatTable } from '@/components/league/boxscore/statTable'
 type BoxTab = 'result' | 'players'
 const BOX_TABS: readonly BoxTab[] = ['result', 'players']
@@ -741,6 +742,7 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
                 </div>
               )}
 
+              {filteredStats.length > 0 && <BoxColumnPicker leagueId={leagueId} />}
               {filteredStats.length > 0
                 ? (
                   <>

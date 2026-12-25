@@ -1,6 +1,7 @@
 'use client'
 import { Fragment, useContext, useRef, useState, type ReactNode } from 'react'
 import { useStickyHead } from './useStickyHead'
+import { useBoxColumns } from '@/lib/boxscore/useBoxColumns'
 import { ChevronsRight } from 'lucide-react'
 import Avatar from '@/components/league/ui/Avatar'
 import { teamChipName } from '@/lib/league/teamShortName'
@@ -14,7 +15,7 @@ import { type DailyStat, type DdMap, type PlayerPick, type PlayerRow, type Total
 type Row = PlayerRow | DailyStat
 export type ScrollGroup = { key: string; name: string; rows: Row[]; total?: TotalLine; totalLabel?: string; totalGp?: number }
 
-type SortKey = 'pts' | 'reb' | 'ast' | 'stl' | 'blk' | 'tov' | 'fgm' | 'fg3m' | 'ftm' | 'oreb' | 'dreb' | 'gp'
+type SortKey = string
 type Col = { key: string; label: string; sort?: SortKey; pair?: [string, string]; dd?: boolean; wide?: boolean }
 
 const BASE: Col[] = [
@@ -35,6 +36,13 @@ const MORE: Col[] = [
   { key: 'post', label: '골밑', pair: ['post_m', 'post_a'], wide: true },
   { key: 'mid', label: '미들', pair: ['mid_m', 'mid_a'], wide: true },
 ]
+
+const EXTRA: Col[] = [
+  { key: 'fb_pts', label: '속공', sort: 'fb_pts' },
+  { key: 'pf', label: '파울', sort: 'pf' },
+]
+const ALL_COLS = [...BASE, ...MORE, ...EXTRA]
+const SORT_OF: Record<string, string> = { lay: 'lay_m', post: 'post_m', mid: 'mid_m' }
 
 const n = (r: unknown, k: string) => Number((r as Record<string, unknown>)[k] ?? 0)
 
@@ -68,7 +76,12 @@ export function MobileScrollTable({ groups, showGP = false, showTeam = false, dd
   // 스크롤해도 머리 줄이 화면 위에 붙어 있게(2026-12-19 운영진) — 옆 밀기 칸 안이라 CSS sticky 대신 따라 내림
   const tableRef = useRef<HTMLTableElement | null>(null)
   useStickyHead(tableRef)
-  const cols: Col[] = [...BASE, ...(showGP ? [{ key: 'gp', label: '경기', sort: 'gp' as SortKey }] : []), ...MORE]
+  // 고른 열(2026-12-25 운영진 — 열 고르기)이 있으면 그 순서로, 없으면 종전 열
+  const picked = useBoxColumns().cols
+  const gpCol: Col[] = showGP ? [{ key: 'gp', label: '경기', sort: 'gp' }] : []
+  const cols: Col[] = picked
+    ? [...gpCol, ...picked.map(k => { const c = ALL_COLS.find(x => x.key === k)!; return c.sort ? c : { ...c, sort: SORT_OF[k] } })]
+    : [...BASE, ...gpCol, ...MORE]
   const cellW = (c: Col) => (c.wide ? 'min-w-[3.6rem]' : c.label.length > 3 ? 'min-w-[3.4rem]' : 'min-w-[2.6rem]')
   // 고정 이름 칸 — 바탕을 칠해야 밀린 숫자가 이름 밑으로 비치지 않는다
   const stick = 'sticky left-0 z-[1]'

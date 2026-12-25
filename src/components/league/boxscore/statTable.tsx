@@ -1,5 +1,7 @@
 'use client'
 import { useState, createContext, useContext, Fragment, useRef } from 'react'
+import { useBoxColumns } from '@/lib/boxscore/useBoxColumns'
+import { BOX_COLS } from '@/lib/boxscore/columns'
 import { useStickyHead } from './useStickyHead'
 import { ChevronDown, ChevronUp, Flame } from 'lucide-react'
 import { doubleDoubleKind } from '@/lib/stats/doubleDouble'
@@ -360,6 +362,17 @@ export function StatTable({ rows, showGP = false, ddKinds, onPlayerPick, total, 
     { key: 'ftm_fta', label: '자유투',   sortKey: 'ftm'  },
     // 파울(PF)은 기록하지 않아 뺐다(2026-11-04 운영진)
   ]
+  // 고른 열이 있으면 그것으로(2026-12-25 운영진 — 열 고르기). 없으면 위 종전 열.
+  const picked = useBoxColumns().cols
+  const PC_KEY: Record<string, ColDef> = {
+    fg: { key: 'fgm_fga', label: '야투', sortKey: 'fgm' }, fg3: { key: 'fg3m_fg3a', label: '3점', sortKey: 'fg3m' },
+    ft: { key: 'ftm_fta', label: '자유투', sortKey: 'ftm' }, lay: { key: 'lay', label: '레이업', sortKey: 'lay_m' },
+    post: { key: 'post', label: '골밑', sortKey: 'post_m' }, mid: { key: 'mid', label: '미들', sortKey: 'mid_m' },
+    fb_pts: { key: 'fb_pts', label: '속공', sortKey: 'fb_pts' },
+    oreb: { key: 'oreb', label: '공리', sortKey: 'oreb' }, dreb: { key: 'dreb', label: '수리', sortKey: 'dreb' },
+  }
+  if (picked) COLS.splice(0, COLS.length, ...(showGP ? [{ key: 'gp', label: '경기', sortKey: 'gp' }] : []),
+    ...picked.map(k => PC_KEY[k] ?? { key: k, label: BOX_COLS.find(c => c.key === k)?.label ?? k, sortKey: k }))
 
   function handleSort(sk: string) {
     if (sk === sortKey) setSortDir(d => d === 'desc' ? 'asc' : 'desc')
@@ -392,6 +405,7 @@ export function StatTable({ rows, showGP = false, ddKinds, onPlayerPick, total, 
     if (key === 'ftm_fta')  return `${rr.ftm}/${rr.fta}`
     if (key === 'ft_pct')   { const v = ftPct(rr); return v != null ? `${v}%` : '—' }
     if (key === 'pf')       return String(rr.pf ?? 0)
+    if (key === 'lay' || key === 'post' || key === 'mid') { const o = rr as unknown as Record<string, number>; return `${o[key + '_m'] ?? 0}/${o[key + '_a'] ?? 0}` }
     return '—'
   }
 

@@ -42,6 +42,8 @@ export interface ClubSettings {
   tov_kind_prompt: boolean
   /** 기록기 선발 인원 — exact5 = 팀마다 꼭 5명 · up_to_5 = 팀마다 1~5명(3대3·4대4) */
   starter_rule: 'exact5' | 'up_to_5'
+  /** 박스스코어 기본 열(운영진이 고름, lib/boxscore/columns.ts 의 key) — null 이면 종전 열 */
+  boxscore_cols: string[] | null
 }
 
 /** 지금 미라클 동작 = 기본값 */
@@ -57,6 +59,7 @@ export const DEFAULT_SETTINGS: ClubSettings = {
   ft_mode: 'one_shot_2',
   tov_kind_prompt: true,
   starter_rule: 'exact5',
+  boxscore_cols: null,
 }
 
 /** 선발 인원이 규칙에 맞는가 — 시작 단추·서버 쪽 확인이 같이 쓴다 */

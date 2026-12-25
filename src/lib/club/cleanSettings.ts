@@ -1,5 +1,6 @@
 // 동호회 운영 설정 값 검사 — CEO 콘솔·동호회 설정이 같이 쓴다(2026-12-15).
 import type { ClubSettings } from './features'
+import { cleanBoxCols } from '@/lib/boxscore/columns'
 
 export function cleanSettings(raw: unknown): Partial<ClubSettings> | string {
   if (!raw || typeof raw !== 'object') return '운영 설정 형식이 맞지 않아요'
@@ -13,6 +14,7 @@ export function cleanSettings(raw: unknown): Partial<ClubSettings> | string {
   if ('ft_mode' in r) { if (r.ft_mode !== 'one_shot_2' && r.ft_mode !== 'standard') return '자유투 방식이 맞지 않아요'; out.ft_mode = r.ft_mode }
   if ('tov_kind_prompt' in r) out.tov_kind_prompt = r.tov_kind_prompt === true
   if ('starter_rule' in r) { if (r.starter_rule !== 'exact5' && r.starter_rule !== 'up_to_5') return '선발 인원 규칙이 맞지 않아요'; out.starter_rule = r.starter_rule }
+  if ('boxscore_cols' in r) out.boxscore_cols = r.boxscore_cols === null ? null : cleanBoxCols(r.boxscore_cols)
   if ('roster_mode' in r) {
     const ok = ['quarter_draft', 'monthly_regular', 'fixed']
     if (!Array.isArray(r.roster_mode) || r.roster_mode.some(v => !ok.includes(String(v)))) return '소속 방식이 맞지 않아요'
