@@ -919,6 +919,7 @@ export async function GET(
     percentile_bars,
     position_ranks,
     hex_radar,
+    nba_base: await bundleP.then(b => { const x = b.nba?.byId[playerId]; return x ? { year: b.nba!.year, ...x } : null }),
     play_style,
     current_team,
     team_history,

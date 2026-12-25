@@ -1371,7 +1371,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
               </div>
             )}
 
-            {shownTab === 'style' && viewDetail && (viewDetail.play_style || viewDetail.hex_radar || (duoSource?.dynamic_duo?.length ?? 0) > 0) && (
+            {shownTab === 'style' && viewDetail && (viewDetail.play_style || viewDetail.nba_base || (duoSource?.dynamic_duo?.length ?? 0) > 0) && (
               <div className="px-16px pb-16px space-y-16px">
                 {viewDetail.play_style && <PlayStyleScoring style={viewDetail.play_style} />}
                 {viewDetail.play_style && <PlayStyleDefense style={viewDetail.play_style} />}
@@ -1381,13 +1381,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                     <DynamicDuoPanel duos={(duoSource!.dynamic_duo ?? []).slice(0, 3)} playerName={displayName} onSelectPartner={onOpenPlayer} />
                   </div>
                 )}
-                {viewDetail.hex_radar && (
-                  <NbaComps
-                    radar={viewDetail.hex_radar}
-                    position={positionGroup}
-                    shots={viewDetail.shot_breakdown ? [viewDetail.shot_breakdown.layup.a, viewDetail.shot_breakdown.post.a, viewDetail.shot_breakdown.mid.a, viewDetail.shot_breakdown.three.a] : null}
-                  />
-                )}
+                {viewDetail.nba_base && <NbaComps base={viewDetail.nba_base} position={positionGroup} />}
               </div>
             )}
 

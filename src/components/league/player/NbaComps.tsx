@@ -5,19 +5,15 @@
 import { useMemo, useState } from 'react'
 import { Pager } from '@/components/league/wallet/walletParts'
 import { matchNbaComps, nbaHeadshotUrl, shotMix, type NbaComp } from '@/lib/stats/nbaComps'
-import type { HexRadarResult } from '@/lib/stats/hexRadar'
+import type { NbaBase } from '@/lib/stats/nbaBase'
 
-const AXIS_ORDER = ['offense', 'defense', 'rebounding', 'shooting', 'leading', 'efficiency'] as const
-
-/** shots = 우리 선수 야투 시도 수 [레이업, 포스트, 미드, 3점] — 공격 스타일 탭과 같은 shot_breakdown */
+/** base = 우리 선수의 시즌 누적 6축·슛 시도(2026-12-25 운영진 — 고른 분기를 따르지 않는다, lib/stats/nbaBase.ts) */
 /** position = 우리 선수 포지션 그룹 — 같은 포지션 NBA 선수만 고른다(포지션이 없으면 전원) */
-export default function NbaComps({ radar, shots, position = null }: { radar: HexRadarResult; shots?: readonly number[] | null; position?: 'G' | 'F' | 'C' | null }) {
+export default function NbaComps({ base, position = null }: { base: NbaBase; position?: 'G' | 'F' | 'C' | null }) {
   // 전체 순위(2026-12-09 운영진 「전체 리스트를 보고 싶다」) — 같은 계산을 상한 없이 · 위 3명은 그대로
   const all = useMemo(() => {
-    if (!radar.qualified) return []
-    const byKey = new Map(radar.axes.map(a => [a.key, a.value]))
-    return matchNbaComps(AXIS_ORDER.map(k => byKey.get(k) ?? null), Infinity, undefined, shotMix(shots), position)
-  }, [radar, shots, position])
+    return matchNbaComps(base.axes, Infinity, undefined, shotMix(base.shots), position)
+  }, [base, position])
   const matches = all.slice(0, 3)
   const [showAll, setShowAll] = useState(false)
   const [page, setPage] = useState(0)
@@ -30,12 +26,12 @@ export default function NbaComps({ radar, shots, position = null }: { radar: Hex
     <section aria-labelledby="nba-comps-title" className="mt-16px">
       <div className="mb-8px flex flex-wrap items-baseline justify-between gap-x-16px gap-y-4px">
         <h3 id="nba-comps-title" className="text-sm font-black" style={{ color: 'var(--mm-ink)' }}>닮은 NBA 선수</h3>
-        <span className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>재미로 보는 비교 · 실제 NBA 통산 기록 기준</span>
+        <span className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>재미로 보는 비교 · {base.year} 시즌과 NBA 통산 기록</span>
       </div>
       <ul className="overflow-hidden rounded-sm" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
         {matches.map((m, i) => (
           <li key={m.comp.name} className="flex items-center gap-16px px-16px py-8px" style={i > 0 ? { borderTop: '1px solid var(--mm-rule)' } : undefined}
-            aria-label={`${m.comp.name}, ${m.comp.team}, ${m.comp.role}`}>
+            aria-label={`${m.comp.name}, ${m.comp.team}, ${m.comp.role}${m.strengths.length ? `, 강점 ${m.strengths.join(' ')}` : ''}${m.shotStyle ? `, ${m.shotStyle}` : ''}`}>
             <NbaFace comp={m.comp} />
             <span className="min-w-0 flex-1">
               <span className="flex min-w-0 items-center gap-8px">
@@ -45,9 +41,14 @@ export default function NbaComps({ radar, shots, position = null }: { radar: Hex
                   {m.comp.legend ? '레전드' : m.comp.team}
                 </span>
               </span>
-              <span className="mt-4px block text-xs font-bold" style={{ color: 'var(--mm-ink-soft)' }}>
-                {[m.comp.role, m.strengths.length > 0 ? `${m.strengths.join('·')} 강점` : null, m.shotStyle].filter(Boolean).join(' · ')}
-              </span>
+              <span className="mt-4px block text-sm font-bold break-keep" style={{ color: 'var(--mm-ink-soft)' }}>{m.comp.role}</span>
+              {/* 닮은 까닭 — 한 줄 글 대신 이름표를 나눠서(2026-12-25 운영진 「텍스트로만 있어 가독성이 떨어진다」) */}
+              {(m.strengths.length > 0 || m.shotStyle) && (
+                <span className="mt-8px grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-8px gap-y-4px text-xs">
+                  {m.strengths.length > 0 && <Why label="강점" items={m.strengths} strong />}
+                  {m.shotStyle && <Why label="슛" items={[m.shotStyle]} />}
+                </span>
+              )}
             </span>
           </li>
         ))}
@@ -84,6 +85,21 @@ export default function NbaComps({ radar, shots, position = null }: { radar: Hex
         </div>
       )}
     </section>
+  )
+}
+
+// 닮은 까닭 한 줄 — 왼쪽 이름, 오른쪽 낱말 칸
+function Why({ label, items, strong = false }: { label: string; items: string[]; strong?: boolean }) {
+  return (
+    <>
+      <span className="whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{label}</span>
+      <span className="flex flex-wrap gap-4px">
+        {items.map(t => (
+          <span key={t} className="rounded-sm px-1.5 py-0.5 font-black whitespace-nowrap"
+            style={{ background: strong ? 'var(--mm-yellow)' : 'var(--mm-panel)', color: 'var(--mm-ink)' }}>{t}</span>
+        ))}
+      </span>
+    </>
   )
 }
 

@@ -7,6 +7,7 @@ import { computeZoneBaseline } from '@/lib/stats/zoneBaseline'
 import { loadPeriodStats, loadPeriodStatsMany, quarterPeriod, type StatsPeriod } from '@/lib/stats/playerTotals'
 import { getCachedDashboardBase } from '@/lib/stats/dashboardBase'
 import { getCachedLeagueEventPacked } from '@/lib/stats/leagueEventIndex'
+import { buildNbaBase } from '@/lib/stats/nbaBase'
 import { pickCurrentQuarter } from '@/lib/league/currentQuarter'
 
 export type CardQuarter = { id: string; year: number; quarter: number; is_current: boolean | null; start_date: string | null; end_date: string | null; kind: string | null }
@@ -28,18 +29,25 @@ export function getPlayerCardBundle(
   const target = lite ? null : (quarterId ? lq.find(q => q.id === quarterId) : pickCurrentQuarter(season ? lq.filter(q => q.year === season) : lq)) ?? null
   const ti = target ? lq.findIndex(q => q.id === target.id) : -1
   const prev = ti > 0 ? lq[ti - 1] : null
+  // 「닮은 NBA 선수」 = 시즌 누적(2026-12-25 운영진) — 보고 있는 분기·시즌의 해, 없으면 올해. 올해 초반이면 지난해(nbaBase.ts)
+  const thisYear = Number(new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 4))
+  const nbaYear = lite ? null : (quarterId ? lq.find(q => q.id === quarterId)?.year : season) ?? thisYear
+  const yearPeriod = (y: number): StatsPeriod => ({ from: `${y}-01-01`, to: `${y}-12-31` })
+  const nbaPrev = nbaYear === thisYear && lq.some(q => q.year === thisYear - 1)
   return unstable_cache(
     async () => {
-      const [packed, base, stats, pair, zoneAvg] = await Promise.all([
+      const [packed, base, stats, pair, zoneAvg, nba] = await Promise.all([
         getCachedLeagueEventPacked(leagueId),
         getCachedDashboardBase(leagueId),
         loadPeriodStats(leagueId, per),
         target && prev ? loadPeriodStatsMany(leagueId, [quarterPeriod(target), quarterPeriod(prev)]) : Promise.resolve(null),
         computeZoneBaseline(leagueId, per).catch(() => null),
+        nbaYear == null ? null : loadPeriodStatsMany(leagueId, nbaPrev ? [yearPeriod(nbaYear), yearPeriod(nbaYear - 1)] : [yearPeriod(nbaYear)])
+          .then(([cur, prevYear]) => buildNbaBase(nbaYear, cur, prevYear ?? null)).catch(() => null),
       ])
-      return { packed, base, stats, pair, zoneAvg }
+      return { packed, base, stats, pair, zoneAvg, nba }
     },
-    ['player-card-bundle-v4', leagueId, JSON.stringify(per), target?.id ?? '', prev?.id ?? ''],
+    ['player-card-bundle-v5', leagueId, JSON.stringify(per), target?.id ?? '', prev?.id ?? '', String(nbaYear ?? ''), nbaPrev ? 'p' : ''],
     { tags: [`league-${leagueId}`, `league-${leagueId}-games`], revalidate: 3600 },
   )()
 }
