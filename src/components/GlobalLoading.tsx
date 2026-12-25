@@ -159,7 +159,7 @@ export default function GlobalLoading() {
     <>
       <div
         aria-hidden
-        className="pointer-events-none fixed inset-x-0 top-0 z-[10000] h-[3px]"
+        className="mm-loading-bar pointer-events-none fixed inset-x-0 top-0 z-[10000] h-[3px]"
         style={{ opacity: phase === 'idle' ? 0 : phase === 'done' ? 0 : 1, transition: 'opacity 300ms ease 150ms' }}
       >
         <div

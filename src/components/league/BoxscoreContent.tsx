@@ -200,6 +200,9 @@ function GameBoxscore({ game, onPlayerPick }: { game: GameData; onPlayerPick?: P
 
 // 멀티테넌트 전환(온볼): leagueName 은 항상 호출부(boxscore page)에서 DB league.name 을 넘겨받음 —
 // 기본값은 다른 클럽명이 아닌 빈 문자열로 폴백 (호출부 fallback 미전달 시에도 특정 클럽명 노출 방지)
+/** 리포트 표지가 덮고 있으면 바로 옮긴다 — 표지가 넘어가는 동안 뒤에서 표가 흘러가면 끊겨 보인다(2026-12-25) */
+const underCover = (): ScrollBehavior => (document.querySelector('[data-report-cover]') ? 'instant' : 'smooth')
+
 export default function BoxscoreContent({ leagueId, date, initialGameId, initialHl, initialTab, initialMe = false }: Props) {
   const { orgSlug } = useParams<{ orgSlug: string }>()
   const myId = useOptionalCurrentUser()?.user?.player_id ?? null
@@ -263,7 +266,7 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
   useEffect(() => {
     if (!initialMe || loading || scrolledToMe.current || !myId) return
     const el = document.querySelector('[data-me="true"]')
-    if (el) { scrolledToMe.current = true; el.scrollIntoView({ block: 'center', behavior: 'smooth' }) }
+    if (el) { scrolledToMe.current = true; el.scrollIntoView({ block: 'center', behavior: underCover() }) }
   })
 
   // ?player= (선수 링크 공유, 2026-11-28 운영진) — 다 그린 뒤 그 선수 카드·줄로 한 번 스크롤 + 잠깐 노란 테
@@ -276,7 +279,7 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
     const el = els[0]
     if (!el) return
     scrolledToPlayer.current = true
-    el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    el.scrollIntoView({ block: 'center', behavior: underCover() })
     const prev = el.style.boxShadow
     el.style.boxShadow = '0 0 0 3px var(--mm-yellow)'
     setTimeout(() => { el.style.boxShadow = prev }, 2500)

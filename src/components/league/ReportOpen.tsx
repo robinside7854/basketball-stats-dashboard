@@ -8,7 +8,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { EASE, holdStill, motionOk } from '@/lib/motion/pressOrigin'
 
-type Cover = { id: number; date: string; box: { left: number; top: number; width: number; height: number }; src: DOMRect }
+type Cover = { id: number; date: string; box: { left: number; top: number; width: number; height: number }; flush: boolean; src: DOMRect }
 
 const GROW_MS = 340
 const TURN_MS = 520
@@ -36,6 +36,14 @@ export function mainBox(): Cover['box'] | null {
   return right - left > 100 && bottom - top > 100 ? { left, top, width: right - left, height: bottom - top } : null
 }
 
+/** 폰·태블릿 — 위 머리 줄과 아래 메뉴 사이를 틈 없이 덮는다. 틈이 있으면 뒤 화면이 바뀌는 게 그 사이로 보였다(2026-12-25) */
+function flushBox(): Cover['box'] | null {
+  const nav = document.querySelector('nav[aria-label="주요 메뉴"]')?.getBoundingClientRect()
+  if (!nav || nav.height === 0) return null
+  const top = Math.max(0, document.querySelector('[data-mm-topbar]')?.getBoundingClientRect().bottom ?? 0)
+  return nav.top - top > 100 ? { left: 0, top, width: document.documentElement.clientWidth, height: nav.top - top } : null
+}
+
 export default function ReportOpen() {
   const [cover, setCover] = useState<Cover | null>(null)
   const sheet = useRef<HTMLDivElement>(null)
@@ -45,8 +53,9 @@ export default function ReportOpen() {
     let id = 0
     const start = (el: Element, date: string) => {
       if (!motionOk() || DATE_RE.exec(window.location.pathname)?.[1] === date) return
-      const box = mainBox()
-      if (box) setCover({ id: ++id, date, box, src: el.getBoundingClientRect() })
+      const flush = flushBox()
+      const box = flush ?? mainBox()
+      if (box) setCover({ id: ++id, date, box, flush: !!flush, src: el.getBoundingClientRect() })
     }
     const onClick = (e: MouseEvent) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
@@ -111,7 +120,11 @@ export default function ReportOpen() {
       const now = performance.now()
       if (now - t0 > MAX_MS) { leave(); return }
       if (now - t0 < GROW_MS || !arrived()) return
-      if (!pageAt) pageAt = now
+      if (!pageAt) {
+        pageAt = now
+        // 표지가 덮고 있을 때 맨 위로 옮겨 둔다 — 넘길 때 제목이 머리 줄에 가려 있지 않게
+        if (window.scrollY > 0 && !document.querySelector('[data-report-ready]')) window.scrollTo({ top: 0, behavior: 'instant' })
+      }
       if (document.querySelector('[data-report-ready]') || now - pageAt > DATA_WAIT_MS) { clearInterval(timer); whenCalm() }
     }, 50)
     // 표를 다 그린 뒤에 넘긴다 — 그리는 중에 넘기면 끊겨 보인다. 고른 장면이 세 번 이어지면 시작
@@ -140,13 +153,14 @@ export default function ReportOpen() {
       aria-hidden
       data-report-cover
       onClick={() => skip.current()}
-      className="fixed z-[48]"
-      style={{ ...cover.box, perspective: Math.max(1800, cover.box.width * 3) }}
+      // 폰은 칸 밖을 자른다 — 넘어가는 표지 모서리가 위 로고 줄과 아래 메뉴 위를 쓸고 지나갔다. 아래 메뉴·떠 있는 단추(z 40)는 그 위에 그대로 둔다. 보는 점 = 책등(끝에 옆면이 남지 않게)
+      className={`fixed ${cover.flush ? 'z-[39] overflow-hidden' : 'z-[48]'}`}
+      style={{ ...cover.box, perspective: Math.max(1800, cover.box.width * 3), perspectiveOrigin: 'left center' }}
     >
       <div
         ref={sheet}
         className="w-full h-full flex overflow-hidden"
-        style={{ transformOrigin: 'left center', willChange: 'transform', outline: '1px solid transparent', background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }}
+        style={{ transformOrigin: 'left center', willChange: 'transform', outline: '1px solid transparent', background: 'var(--mm-panel)', ...(cover.flush ? { borderRight: '1px solid var(--mm-rule)' } : { border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }) }}
       >
         {/* 책등 */}
         <span className="shrink-0 w-3 sm:w-5" style={{ background: 'var(--mm-ink)' }} />
