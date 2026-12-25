@@ -1106,7 +1106,8 @@ function Clips({ d }: { d: RecapData }) {
           </span>
         </button>
         {host && createPortal(
-          <div data-recap-film><HighlightsPlayer key={film} ref={player} clips={d.clips} currentIdx={i} onIndexChange={setI} onImmersiveChange={onFilm} immersiveOnly closeOnEnd oneLine /></div>, host)}
+          // z 60 — 재생기 바깥 칸(fixed)이 층을 새로 만들어, 없으면 아이폰에서 리캡 위 줄이 전체화면 위로 비쳤다
+          <div data-recap-film className="relative z-[60]"><HighlightsPlayer key={film} ref={player} clips={d.clips} currentIdx={i} onIndexChange={setI} onImmersiveChange={onFilm} immersiveOnly closeOnEnd oneLine /></div>, host)}
         <div className="min-w-0 space-y-8px">
           {/* 늘 한 줄 — 이름표 수에 따라 높이가 바뀌지 않게(2026-12-22 운영진) */}
           <p className="flex h-6 items-center gap-1.5 text-sm font-bold whitespace-nowrap" aria-live="polite">

@@ -39,6 +39,7 @@ import { track } from '@vercel/analytics'
 import { preconnect } from 'react-dom'
 import { Play, Pause, SkipBack, SkipForward, RotateCcw, VolumeX } from 'lucide-react'
 import ImmersiveControls from './ImmersiveControls'
+import SpeedPicker from './SpeedPicker'
 import ScoreBug from './ScoreBug'
 import PlayerName from '@/components/league/ui/PlayerName'
 import { extractYouTubeId, formatTimestamp, seekBy } from '@/lib/youtube/utils'
@@ -108,7 +109,6 @@ function canElementFullscreen(el: HTMLElement): boolean {
   return !!enabled && (typeof el.requestFullscreen === 'function' || typeof (el as FsEl).webkitRequestFullscreen === 'function')
 }
 // 재생 속도 차례 — 보통 → 느리게(슬로모션) → 아주 느리게 → 빠르게
-const RATES = [1, 0.5, 0.25, 1.5]
 const ROTATE_HINT_KEY = 'highlights:immersiveRotateHint'
 const YT_API_SRC = 'https://www.youtube.com/iframe_api'
 
@@ -182,8 +182,7 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
   // 재생 속도(2026-11-10 운영진 「재생 환경 개선」) — 느리게 보면 슛 폼·패스가 보인다. 클립이 바뀌어도 유지한다
   const [rate, setRate] = useState(1)
   const rateRef = useRef(1)
-  const cycleRate = useCallback(() => {
-    const next = RATES[(RATES.indexOf(rateRef.current) + 1) % RATES.length]
+  const pickRate = useCallback((next: number) => {
     rateRef.current = next
     setRate(next)
     try { playerRef.current?.setPlaybackRate(next) } catch { /* ignore */ }
@@ -198,6 +197,9 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
   const advanceRef = useRef<() => void>(() => {})
 
   // ── 포스터(facade) ── 몰입 전용 재생기는 처음부터 만든다(화면 밖에서 미리 준비해야 하므로).
+  // 유튜브 조작 막대 숨김(2026-12-25 운영진 「요소가 너무 많아 화면이 안 보인다」) — 우리 전체화면이 있는 화면만.
+  //   없는 화면(파란날개 · 창 재생기)은 유튜브 전체화면 단추가 유일한 길이라 그대로 둔다
+  const bare = immersiveOnly || !!onImmersiveChange
   const [activated, setActivated] = useState(immersiveOnly || autoStart)
   const activatedRef = useRef(immersiveOnly || autoStart)
   // 포스터의 ▶ 로 만든 재생기 — playerVars.autoplay 를 켠다(누른 직후라 자동재생이 허용된다)
@@ -278,7 +280,8 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
           rel: 0,
           modestbranding: 1,
           playsinline: 1,
-          fs: 1,   // YouTube 자체 전체화면 버튼 (기본값과 같음 — iPhone 몰입 모드의 대안 경로라 명시)
+          iv_load_policy: 3,
+          ...(bare ? { controls: 0, fs: 0, disablekb: 1 } : { fs: 1 }),
           // 포스터 ▶ 로 만든 재생기만 자동 시작 — 몰입 전용(화면 밖 준비)은 절대 켜지 않는다
           ...(autoplayOnCreateRef.current ? { autoplay: 1 } : {}),
           ...(mutedStartRef.current ? { mute: 1 } : {}),
@@ -780,6 +783,11 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
           : `${clip.player_name} — ${SHOT_TYPE_LABEL[clip.shot_type] ?? clip.shot_type}${clip.assist_player_name ? `, ${clip.assist_player_name} 어시스트` : ''}, ${currentIdx + 1}/${clips.length}`}
       >
         <div ref={containerRef} className="w-full h-full" />
+        {/* 재생 중 터치·마우스는 우리가 받는다 — 유튜브 제목·추천이 떠올라 화면을 가렸다. 누르면 멈춤.
+            재생 전 · 멈춤 · 광고 때는 치워 둔다(유튜브 단추를 직접 눌러야 할 수 있다) */}
+        {bare && activated && playing && !switching && (
+          <button type="button" tabIndex={-1} aria-hidden data-no-press onClick={() => { togglePlay(); revealControls() }} className="absolute inset-0 z-[3] w-full h-full cursor-pointer" />
+        )}
         {activated && switching && clip.video_id && (
           <div className="absolute inset-0 z-[4] pointer-events-none flex items-center justify-center" aria-hidden>
             {/* eslint-disable-next-line @next/next/no-img-element -- YouTube 썸네일(외부 호스트) */}
@@ -890,7 +898,7 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
           onRestart={() => { setFinished(false); if (currentIdx === 0) { try { playerRef.current?.seekTo(Math.floor(clip.clip_start), true); playerRef.current?.playVideo() } catch { /* ignore */ } } else onIndexChange(0) }}
           onDismissHint={() => setRotateHint(false)}
           rate={rate}
-          onRate={cycleRate}
+          onRate={pickRate}
           onReplay={replay}
           shortformOn={shortform ? shortform.isOn(clip) : undefined}
           shortformCount={shortform ? shortform.dayCount(clip) : undefined}
@@ -916,7 +924,7 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
         >
           <SkipBack size={20} />
         </button>
-        {/* ±5초 버튼은 2026-11-10 뺐다(운영진 「버튼이 많다」 — YouTube 탐색 막대로 된다) */}
+        {/* ±5초 버튼은 2026-11-10 뺐다(운영진 「버튼이 많다」) — PC 는 ← → 키 */}
         
         {/* 주 재생/정지 CTA — 브랜드 노랑 · 채워진 삼각형 · hover 밝기 · active 눌림 · focus 링 */}
         <button
@@ -949,15 +957,9 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
         >
           <SkipForward size={20} />
         </button>
-        <button
-          type="button"
-          onClick={cycleRate}
+        <SpeedPicker rate={rate} onRate={pickRate}
           className="inline-flex items-center justify-center min-h-[44px] min-w-[52px] px-2 text-sm font-black tabular-nums cursor-pointer transition-[transform,filter] duration-150 hover:brightness-95 active:scale-[0.92] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-rule)] focus-visible:ring-offset-1"
-          style={{ background: rate === 1 ? 'var(--mm-panel-alt)' : 'var(--mm-ink)', color: rate === 1 ? 'var(--mm-ink)' : 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: '4px' }}
-          aria-label={`재생 속도 ${rate}배 — 누르면 바뀌어요`}
-        >
-          {rate}×
-        </button>
+          style={{ background: rate === 1 ? 'var(--mm-panel-alt)' : 'var(--mm-ink)', color: rate === 1 ? 'var(--mm-ink)' : 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: '4px' }} />
 
         {/* 진행 표시 */}
         <div className={oneLine ? 'ml-auto pr-4px whitespace-nowrap' : 'flex-1 min-w-[120px] flex items-center gap-8px px-8px flex-wrap'}>

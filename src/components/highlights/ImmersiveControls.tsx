@@ -9,6 +9,7 @@
 //   늘 보이므로 「숨김·탭해서 보기」는 없앴다.
 //   누를 때 손맛: 눌림(작아짐) + 퍼지는 고리 + 짧은 진동(되는 폰만) — `TapButton`.
 import { useState, type ReactNode } from 'react'
+import SpeedPicker from './SpeedPicker'
 import { X, SkipBack, SkipForward, Play, Pause, RotateCcw, Star } from 'lucide-react'
 
 interface Props {
@@ -28,7 +29,7 @@ interface Props {
   onRestart: () => void
   onDismissHint: () => void
   rate?: number
-  onRate?: () => void
+  onRate?: (rate: number) => void
   onReplay?: () => void
   /** 가로 화면에서만 — 스코어보드 세로형(세로 화면은 영상 아래 띠로 따로 그린다) */
   scoreBug?: ReactNode
@@ -124,10 +125,9 @@ export default function ImmersiveControls({
               <span className="landscape:hidden">한 번 더</span>
             </TapButton>
           )}
-          {onRate && <TapButton onClick={onRate} label={`재생 속도 ${rate}배 — 누르면 바뀌어요`} className={`${ROUND} h-10 landscape:h-9 px-4 landscape:px-3 text-sm font-black tabular-nums`}
-            style={{ background: rate === 1 ? 'rgba(255,255,255,0.14)' : '#fff', color: rate === 1 ? '#fff' : '#111' }}>
-            {rate}×
-          </TapButton>}
+          {onRate && <SpeedPicker dark rate={rate} onRate={onRate} onOpen={onDismissHint}
+            className={`${ROUND} h-10 landscape:h-9 px-3 inline-flex items-center justify-center text-sm font-black tabular-nums whitespace-nowrap cursor-pointer select-none touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fff]`}
+            style={{ background: rate === 1 ? 'rgba(255,255,255,0.14)' : '#fff', color: rate === 1 ? '#fff' : '#111' }} />}
           {shortformOn !== undefined && (
             <TapButton onClick={() => onShortform?.()} disabled={!onShortform}
               label={shortformOn ? `숏폼 담김 ${shortformCount ?? 0}개 — 누르면 빼요` : '숏폼에 담기'}
