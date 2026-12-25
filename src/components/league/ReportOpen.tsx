@@ -1,17 +1,18 @@
 'use client'
 // 박스스코어 = 리포트를 펼치는 느낌 (2026-12-25 운영진)
 //   박스스코어로 가는 링크를 누르면 누른 자리에서 크림색 표지(날짜)가 커져 본문 자리를 덮고,
-//   화면이 준비되면 책 표지처럼 왼쪽으로 넘어가며 박스스코어가 드러난다.
+//   화면이 준비되면 종이가 휘며 왼쪽으로 넘어가고(PaperPage) 박스스코어가 드러난다.
 //   · 이동 자체는 건드리지 않는다(링크는 그대로 동작) — 표지는 위에 덮는 그림일 뿐이라 늦어지지 않는다.
 //   · 절대 남지 않게: 뒤로가기 → 바로 치움 · 표지를 누르면 바로 넘김 · 4초가 지나면 무조건 치움.
 //   · 새 창 열기·하이라이트 바로가기(?hl=)·동작 줄이기 기기에서는 하지 않는다.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import PaperPage, { turnPaper } from './PaperPage'
 import { EASE, holdStill, motionOk } from '@/lib/motion/pressOrigin'
 
 type Cover = { id: number; date: string; box: { left: number; top: number; width: number; height: number }; flush: boolean; src: DOMRect }
 
 const GROW_MS = 340
-const TURN_MS = 520
+const TURN_MS = 950
 const DATA_WAIT_MS = 1200
 const CALM_MS = 400
 const MAX_MS = 4000
@@ -47,6 +48,8 @@ function flushBox(): Cover['box'] | null {
 export default function ReportOpen() {
   const [cover, setCover] = useState<Cover | null>(null)
   const sheet = useRef<HTMLDivElement>(null)
+  const paper = useRef<HTMLDivElement>(null)
+  const dim = useRef<HTMLDivElement>(null)
   const skip = useRef<() => void>(() => {})
 
   useEffect(() => {
@@ -99,20 +102,28 @@ export default function ReportOpen() {
     )
     const t0 = performance.now()
     let pageAt = 0
-    let turn: Animation | null = null
+    let turn: Animation[] | null = null
+    // 다 커진 뒤에 넘길 종이를 표지 바로 밑에 미리 그려 둔다 — 넘기는 순간에 그리면 첫 장면이 끊긴다
+    grow.finished.then(() => { if (paper.current) paper.current.style.visibility = 'visible' }, () => {})
     const arrived = () => DATE_RE.exec(window.location.pathname)?.[1] === cover.date && !!document.querySelector('[data-report]')
     const leave = () => {
       if (turn) return
       clearInterval(timer)
       clearTimeout(endTimer)
-      turn = arrived()
-        ? el.animate(
-          [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-90deg)' }],
-          { duration: TURN_MS, easing: 'cubic-bezier(0.45, 0, 0.3, 1)', fill: 'forwards' },
-        )
-        : el.animate([{ opacity: 0 }], { duration: 160, fill: 'forwards' })
       const end = () => setCover(c => (c?.id === cover.id ? null : c))
-      turn.finished.then(end, () => {})
+      const page = paper.current
+      if (arrived() && page) {
+        page.style.visibility = 'visible'
+        el.style.visibility = 'hidden'
+        turn = turnPaper(page, TURN_MS)
+        // 종이가 드리운 그늘 — 넘어가며 걷힌다
+        const d = dim.current?.animate([{ opacity: 0.22 }, { opacity: 0.16, offset: 0.4 }, { opacity: 0 }], { duration: TURN_MS, fill: 'forwards' })
+        if (d) turn.push(d)
+      } else {
+        turn = [el.animate([{ opacity: 0 }], { duration: 160, fill: 'forwards' })]
+        if (page) page.style.visibility = 'hidden'
+      }
+      turn[0].finished.then(end, () => {})
       endTimer = setTimeout(end, TURN_MS + 200)
     }
     let endTimer: ReturnType<typeof setTimeout> | undefined
@@ -142,34 +153,44 @@ export default function ReportOpen() {
       endTimer = setTimeout(leave, CALM_MS + 300)
     }
     skip.current = leave
-    return () => { release(); clearInterval(timer); clearTimeout(endTimer); cancelAnimationFrame(raf); grow.cancel(); words?.cancel(); turn?.cancel() }
+    return () => { release(); clearInterval(timer); clearTimeout(endTimer); cancelAnimationFrame(raf); grow.cancel(); words?.cancel(); turn?.forEach(a => a.cancel()) }
   }, [cover])
 
   if (!cover) return null
   const [y, m, d] = cover.date.split('-')
+  const { width, height } = cover.box
+  const face = (
+    <div className="w-full h-full flex" style={cover.flush ? { borderRight: '1px solid var(--mm-rule)' } : { border: '1px solid var(--mm-rule)' }}>
+      {/* 책등 */}
+      <span className="shrink-0 w-3 sm:w-5" style={{ background: 'var(--mm-ink)' }} />
+      <div data-words className="flex-1 min-w-0 flex flex-col items-center justify-center gap-8px px-16px text-center">
+        <span className="text-sm font-black tracking-[0.24em] whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>BOX SCORE</span>
+        <span className="h-1 w-12" style={{ background: 'var(--mm-yellow)' }} />
+        <span className="font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)', fontSize: 'clamp(32px, 10vw, 60px)', lineHeight: 1.1 }}>{Number(m)}월 {Number(d)}일</span>
+        <span className="text-base font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{y}</span>
+      </div>
+    </div>
+  )
   return (
     <div
       key={cover.id}
       aria-hidden
       data-report-cover
       onClick={() => skip.current()}
-      // 폰은 칸 밖을 자른다 — 넘어가는 표지 모서리가 위 로고 줄과 아래 메뉴 위를 쓸고 지나갔다. 아래 메뉴·떠 있는 단추(z 40)는 그 위에 그대로 둔다. 보는 점 = 책등(끝에 옆면이 남지 않게)
-      className={`fixed ${cover.flush ? 'z-[39] overflow-hidden' : 'z-[48]'}`}
-      style={{ ...cover.box, perspective: Math.max(1800, cover.box.width * 3), perspectiveOrigin: 'left center' }}
+      // 칸 밖은 자른다 — 넘어가는 종이가 위 로고 줄과 아래 메뉴 위를 쓸고 지나갔다. 폰의 아래 메뉴·떠 있는 단추(z 40)는 그 위에 그대로 둔다
+      className={`fixed overflow-hidden ${cover.flush ? 'z-[39]' : 'z-[48]'}`}
+      style={{ ...cover.box, perspective: Math.max(1800, width * 2.5) }}
     >
+      <div ref={dim} className="absolute inset-0" style={{ background: 'var(--mm-ink)', opacity: 0 }} />
+      <div ref={paper} className="absolute inset-0" style={{ visibility: 'hidden', transformStyle: 'preserve-3d' }}>
+        <PaperPage width={width} height={height}>{face}</PaperPage>
+      </div>
       <div
         ref={sheet}
-        className="w-full h-full flex overflow-hidden"
-        style={{ transformOrigin: 'left center', willChange: 'transform', outline: '1px solid transparent', background: 'var(--mm-panel)', ...(cover.flush ? { borderRight: '1px solid var(--mm-rule)' } : { border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }) }}
+        className="absolute inset-0"
+        style={{ transformOrigin: 'left center', willChange: 'transform', outline: '1px solid transparent', background: 'var(--mm-panel)' }}
       >
-        {/* 책등 */}
-        <span className="shrink-0 w-3 sm:w-5" style={{ background: 'var(--mm-ink)' }} />
-        <div data-words className="flex-1 min-w-0 flex flex-col items-center justify-center gap-8px px-16px text-center">
-          <span className="text-sm font-black tracking-[0.24em] whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>BOX SCORE</span>
-          <span className="h-1 w-12" style={{ background: 'var(--mm-yellow)' }} />
-          <span className="font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)', fontSize: 'clamp(32px, 10vw, 60px)', lineHeight: 1.1 }}>{Number(m)}월 {Number(d)}일</span>
-          <span className="text-base font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{y}</span>
-        </div>
+        {face}
       </div>
     </div>
   )
