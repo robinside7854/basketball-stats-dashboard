@@ -1,6 +1,8 @@
 import type React from 'react'
 import { AlertTriangle, ArrowLeftRight, Loader2, Play, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useClub } from '@/contexts/ClubContext'
+import { starterCountOk, starterRuleText } from '@/lib/club/features'
 import type { SideView } from '../_lib/sides'
 import type { GameSlot, IrregularPlayer, RosterPlayer, Setter } from '../_lib/types'
 
@@ -44,6 +46,7 @@ export default function StarterSelect({
   startGame: () => Promise<void>
   startingGame: boolean
 }) {
+  const rule = useClub().settings.starter_rule
   function renderStarterCard(p: RosterPlayer, side: 'home' | 'away') {
     const checked = selectedStarters.has(p.id)
     const isIrregular = p.is_regular === false
@@ -321,22 +324,22 @@ style={{ color: 'var(--mm-ink)', backgroundColor: 'var(--mm-panel-alt)', borderR
         const hc = homeRoster.filter(p => selectedStarters.has(p.id)).length
         const ac = awayRoster.filter(p => selectedStarters.has(p.id)).length
         const oc = ourRoster.filter(p => selectedStarters.has(p.id)).length
-        const ok = isTournament ? oc === 5 : hc === 5 && ac === 5
+        const ok = isTournament ? starterCountOk(oc, rule) : starterCountOk(hc, rule) && starterCountOk(ac, rule)
         if (ok || rosterLoading) return null
         return (
           <p className="text-xs font-bold text-center break-keep" style={{ color: 'var(--mm-live)' }}>
             {isTournament
-              ? <>선발 5명이어야 시작 · 지금 <span className="whitespace-nowrap">{oc}명</span></>
-              : <>팀마다 선발 5명이어야 시작 · <span className="whitespace-nowrap">홈 {hc}명</span> · <span className="whitespace-nowrap">어웨이 {ac}명</span></>}
+              ? <>선발 {starterRuleText(rule)}이어야 시작 · 지금 <span className="whitespace-nowrap">{oc}명</span></>
+              : <>팀마다 선발 {starterRuleText(rule)}이어야 시작 · <span className="whitespace-nowrap">홈 {hc}명</span> · <span className="whitespace-nowrap">어웨이 {ac}명</span></>}
           </p>
         )
       })()}
       <Button
         onClick={startGame}
         disabled={startingGame || rosterLoading || (isTournament
-          ? ourRoster.filter(p => selectedStarters.has(p.id)).length !== 5
-          : homeRoster.filter(p => selectedStarters.has(p.id)).length !== 5
-            || awayRoster.filter(p => selectedStarters.has(p.id)).length !== 5)}
+          ? !starterCountOk(ourRoster.filter(p => selectedStarters.has(p.id)).length, rule)
+          : !starterCountOk(homeRoster.filter(p => selectedStarters.has(p.id)).length, rule)
+            || !starterCountOk(awayRoster.filter(p => selectedStarters.has(p.id)).length, rule))}
         className="w-full bg-green-600 hover:bg-green-500 cursor-pointer"
       >
         {startingGame

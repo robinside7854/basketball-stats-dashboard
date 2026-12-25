@@ -36,6 +36,12 @@ export interface ClubSettings {
   bank_reserved_words: string[]
   /** 동호회 인스타그램 주소(https://www.instagram.com/…) — 있으면 홈·「나」에 바로가기 버튼 */
   instagram_url: string | null
+  /** 기록기 자유투 방식(2026-12-25) — one_shot_2 = 2점슛 파울 1구 2점(미라클) · standard = 정식 1구 1점씩 */
+  ft_mode: 'one_shot_2' | 'standard'
+  /** 기록기 턴오버 종류 묻기(패스·드리블 등) — 끄면 턴오버를 바로 저장 */
+  tov_kind_prompt: boolean
+  /** 기록기 선발 인원 — exact5 = 팀마다 꼭 5명 · up_to_5 = 팀마다 1~5명(3대3·4대4) */
+  starter_rule: 'exact5' | 'up_to_5'
 }
 
 /** 지금 미라클 동작 = 기본값 */
@@ -48,6 +54,17 @@ export const DEFAULT_SETTINGS: ClubSettings = {
   roster_mode: ['quarter_draft', 'monthly_regular'],
   bank_reserved_words: ['모임통장'],
   instagram_url: null,
+  ft_mode: 'one_shot_2',
+  tov_kind_prompt: true,
+  starter_rule: 'exact5',
+}
+
+/** 선발 인원이 규칙에 맞는가 — 시작 단추·서버 쪽 확인이 같이 쓴다 */
+export function starterCountOk(n: number, rule: ClubSettings['starter_rule']): boolean {
+  return rule === 'up_to_5' ? n >= 1 && n <= 5 : n === 5
+}
+export function starterRuleText(rule: ClubSettings['starter_rule']): string {
+  return rule === 'up_to_5' ? '1~5명' : '5명'
 }
 
 /** 동호회를 모를 때(화면 기본값) — 종전처럼 전부 켬 */

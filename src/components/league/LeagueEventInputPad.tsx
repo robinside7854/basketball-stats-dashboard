@@ -1,5 +1,6 @@
 'use client'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
+import { useClub } from '@/contexts/ClubContext'
 import { Handshake, CircleDashed, Crosshair, UserPlus, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
 import { useGameStore } from '@/store/gameStore'
@@ -57,7 +58,7 @@ const NEUTRAL_BTN = 'bg-[color:var(--mm-panel-alt)] hover:bg-[color:var(--mm-rul
 const NEUTRAL_ACTIVE = 'bg-[color:var(--mm-rule)]'
 
 // 순서: 슈팅 → 기타 → 자유투 → 그 외(드문 보정)
-const EVENT_GROUPS: { label: string; cols: number; buttons: EventBtn[]; small?: boolean }[] = [
+const BASE_GROUPS: { label: string; cols: number; buttons: EventBtn[]; small?: boolean }[] = [
   {
     label: '슈팅', cols: 4,
     buttons: [
@@ -86,7 +87,7 @@ const EVENT_GROUPS: { label: string; cols: number; buttons: EventBtn[]; small?: 
   },
 ]
 // 「자유투」를 누르면 보이는 종류. 실측(2.2만 건): 2점 파울 470 · 앤드원 117 · 3점 파울 21 · 정식 1점 1.
-const FT_CHOICES: (EventBtn & { hint: string })[] = [
+const FT_CHOICES_2PT: (EventBtn & { hint: string })[] = [
   { type: 'ft_2pt',     label: '2점슛 파울', hint: '1구 · 2점',   color: NEUTRAL_BTN, activeColor: NEUTRAL_ACTIVE, needsResult: true },
   { type: 'ft_3pt_1',   label: '3점슛 파울', hint: '2구 · 2+1점', color: NEUTRAL_BTN, activeColor: NEUTRAL_ACTIVE, needsResult: true },
   { type: 'and_one',    label: '앤드원',     hint: '1점 · 바로 저장', color: NEUTRAL_BTN, activeColor: NEUTRAL_ACTIVE },
@@ -102,7 +103,13 @@ const EXTRA_GROUP: { label: string; cols: number; buttons: EventBtn[]; small: tr
     { type: 'block',    label: '블록',     color: NEUTRAL_BTN, activeColor: NEUTRAL_ACTIVE },
   ],
 }
-EVENT_GROUPS.push(EXTRA_GROUP)
+BASE_GROUPS.push(EXTRA_GROUP)
+// 정식 자유투 동호회(2026-12-25 — 오농 등, 설정 ft_mode='standard'): 한 구씩 1점으로 기록한다.
+const FT_CHOICES_STANDARD: (EventBtn & { hint: string })[] = [
+  { type: 'free_throw', label: '자유투', hint: '1구 · 1점', color: NEUTRAL_BTN, activeColor: NEUTRAL_ACTIVE, needsResult: true },
+  { type: 'and_one',    label: '앤드원', hint: '1점 · 바로 저장', color: NEUTRAL_BTN, activeColor: NEUTRAL_ACTIVE },
+]
+const FOUL_BTN: EventBtn = { type: 'foul', label: '파울', color: NEUTRAL_BTN, activeColor: NEUTRAL_ACTIVE }
 
 const SHOT_TYPES = ['shot_3p', 'shot_2p_mid', 'shot_layup', 'shot_post']
 
@@ -126,7 +133,7 @@ function Kbd({ k, className = '' }: { k: string; className?: string }) {
 /** pendingShot 이 이 묶음 것인가 — 자유투 종류(FT_CHOICES)는 「자유투」 묶음 소속으로 본다 */
 function groupOwns(group: { label: string; buttons: EventBtn[] }, type: string): boolean {
   if (group.buttons.some(b => b.type === type)) return true
-  return group.label === '자유투' && FT_CHOICES.some(c => c.type === type)
+  return group.label === '자유투' && ['ft_2pt', 'ft_3pt_1', 'and_one', 'free_throw'].includes(type)
 }
 function playerHotkey(side: 'home' | 'away', index: number): string | null {
   return (side === 'home' ? HOME_KEYS : AWAY_KEYS)[index] ?? null
@@ -154,6 +161,13 @@ export default function LeagueEventInputPad({
   currentQuarter = 1,
 }: Props) {
   const { getCurrentTimestamp } = useGameStore()
+  // 동호회별 기록기 설정(2026-12-25) — 비어 있으면 미라클 방식 그대로
+  const clubSettings = useClub().settings
+  const askTovKind = clubSettings.tov_kind_prompt !== false
+  const FT_CHOICES = clubSettings.ft_mode === 'standard' ? FT_CHOICES_STANDARD : FT_CHOICES_2PT
+  const EVENT_GROUPS = useMemo(() => clubSettings.record_fouls
+    ? BASE_GROUPS.map(g => g.label === '기타' ? { ...g, cols: 3, buttons: [...g.buttons, FOUL_BTN] } : g)
+    : BASE_GROUPS, [clubSettings.record_fouls])
   const ytPlayer = useGameStore(st => st.ytPlayer)
   // ── 방금 장면 다시 보기 (2026-11-15 운영진) ─────────────────────────
   //   폰에서는 정확도 때문에 기록할 때마다 장면을 되감아 확인한다 — −5·−10 을 여러 번 눌러 찾아가던 것을
@@ -451,7 +465,7 @@ export default function LeagueEventInputPad({
 
   function saveInstant(btn: EventBtn, tovKind?: string | null) {
     if (!selectedPlayer) return
-    if (btn.type === 'turnover' && tovKind === undefined) { setFtChooser(false); setRebChooser(false); setTovKindFor({ mode: 'solo' }); return }
+    if (btn.type === 'turnover' && tovKind === undefined && askTovKind) { setFtChooser(false); setRebChooser(false); setTovKindFor({ mode: 'solo' }); return }
     if (btn.type === 'turnover') setTovKindFor(null)
     if (btn.type === 'ft_menu') { setFtChooser(v => !v); return }
     if (btn.type === 'reb_auto') {
@@ -779,11 +793,11 @@ export default function LeagueEventInputPad({
             <button onClick={() => setRebChooser(false)} className={`${cell} ${NEUTRAL_BTN} text-[color:var(--mm-ink-soft)]`}>취소</button>
           </div>
         ) : (
-          <div className="grid grid-cols-5 gap-1">
+          <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${others.length}, minmax(0, 1fr))` }}>
             {others.map(btn => (
               <button key={btn.type} onClick={() => { if (btn.needsResult) handleShotClick(btn); else saveInstant(btn) }}
                 className={`${cell} ${btn.color}`}>
-                {btn.label}
+                {others.length > 5 && btn.type === 'reb_auto' ? '리바' : btn.label}
               </button>
             ))}
           </div>
@@ -1282,7 +1296,7 @@ export default function LeagueEventInputPad({
                 <div className="grid grid-cols-3 gap-1.5">
                   {opposing.map(p => {
                     return (
-                    <button key={p.id} onClick={() => setTovKindFor({ mode: 'steal', playerId: p.id })}
+                    <button key={p.id} onClick={() => askTovKind ? setTovKindFor({ mode: 'steal', playerId: p.id }) : handleTovPair(p.id)}
                       className="py-2 min-h-11 rounded-xl text-sm font-bold cursor-pointer active:scale-95 transition-all bg-[color:var(--mm-panel-alt)] border border-[color:var(--mm-rule)] text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-rule)]">
                       {p.name}
                     </button>

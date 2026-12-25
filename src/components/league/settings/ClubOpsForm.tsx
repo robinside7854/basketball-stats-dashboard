@@ -53,13 +53,20 @@ export default function ClubOpsForm({ leagueId, headers, showWallet }: { leagueI
           <button type="button" aria-pressed={s.rotation === 'none'} onClick={() => setS({ ...s, rotation: 'none' })} className={seg(s.rotation === 'none')}>직접 정함</button>
         </div>
       </div>
-      <div className="space-y-8px">
-        <p className="t-label">파울 기록</p>
-        <div className="grid grid-cols-2 gap-4px">
-          <button type="button" aria-pressed={s.record_fouls} onClick={() => setS({ ...s, record_fouls: true })} className={seg(s.record_fouls)}>기록함</button>
-          <button type="button" aria-pressed={!s.record_fouls} onClick={() => setS({ ...s, record_fouls: false })} className={seg(!s.record_fouls)}>안 함</button>
+      <p className="t-label">기록기</p>
+      {([
+        ['자유투 방식', [['one_shot_2', '2점 파울 1구 2점'], ['standard', '정식 1구 1점']], s.ft_mode, (v: string) => setS({ ...s, ft_mode: v as ClubSettings['ft_mode'] })],
+        ['선발 인원', [['exact5', '팀마다 5명'], ['up_to_5', '1~5명']], s.starter_rule, (v: string) => setS({ ...s, starter_rule: v as ClubSettings['starter_rule'] })],
+        ['턴오버 종류 묻기', [['on', '묻기'], ['off', '바로 저장']], s.tov_kind_prompt ? 'on' : 'off', (v: string) => setS({ ...s, tov_kind_prompt: v === 'on' })],
+        ['파울 기록', [['on', '기록함'], ['off', '안 함']], s.record_fouls ? 'on' : 'off', (v: string) => setS({ ...s, record_fouls: v === 'on' })],
+      ] as [string, [string, string][], string, (v: string) => void][]).map(([label, opts, cur, set]) => (
+        <div key={label} className="space-y-8px">
+          <p className="text-sm font-bold text-[color:var(--mm-ink)]">{label}</p>
+          <div className="grid grid-cols-2 gap-4px">
+            {opts.map(([v, t]) => <button key={v} type="button" aria-pressed={cur === v} onClick={() => set(v)} className={seg(cur === v)}>{t}</button>)}
+          </div>
         </div>
-      </div>
+      ))}
       <label className="space-y-8px block"><span className="t-label">인스타그램 주소</span>
         <input className={FIELD} inputMode="url" placeholder="https://www.instagram.com/아이디/" value={s.instagram_url ?? ''} onChange={e => setS({ ...s, instagram_url: e.target.value })} /></label>
       {showWallet && (

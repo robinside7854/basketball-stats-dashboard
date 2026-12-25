@@ -10,6 +10,9 @@ export function cleanSettings(raw: unknown): Partial<ClubSettings> | string {
   if ('team_count' in r) { const n = Number(r.team_count); if (!Number.isInteger(n) || n < 2 || n > 12) return '팀 수는 2~12 사이로'; out.team_count = n }
   if ('rotation' in r) { if (r.rotation !== 'winner_stays' && r.rotation !== 'none') return '대진 방식이 맞지 않아요'; out.rotation = r.rotation }
   if ('record_fouls' in r) out.record_fouls = r.record_fouls === true
+  if ('ft_mode' in r) { if (r.ft_mode !== 'one_shot_2' && r.ft_mode !== 'standard') return '자유투 방식이 맞지 않아요'; out.ft_mode = r.ft_mode }
+  if ('tov_kind_prompt' in r) out.tov_kind_prompt = r.tov_kind_prompt === true
+  if ('starter_rule' in r) { if (r.starter_rule !== 'exact5' && r.starter_rule !== 'up_to_5') return '선발 인원 규칙이 맞지 않아요'; out.starter_rule = r.starter_rule }
   if ('roster_mode' in r) {
     const ok = ['quarter_draft', 'monthly_regular', 'fixed']
     if (!Array.isArray(r.roster_mode) || r.roster_mode.some(v => !ok.includes(String(v)))) return '소속 방식이 맞지 않아요'

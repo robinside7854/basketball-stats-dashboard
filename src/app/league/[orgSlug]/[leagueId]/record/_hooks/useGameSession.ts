@@ -1,6 +1,8 @@
 import type React from 'react'
 import { toast } from 'sonner'
 import { clearResume } from '../_lib/resume'
+import { useClub } from '@/contexts/ClubContext'
+import { starterCountOk, starterRuleText } from '@/lib/club/features'
 import type { GameSlot, IrregularPlayer, MinRow, ResumeSnap, RosterPlayer } from '../_lib/types'
 import type { RecordState } from './useRecordState'
 
@@ -23,6 +25,7 @@ export type UseGameSessionCtx = Pick<RecordState,
 }
 
 export function useGameSession(ctx: UseGameSessionCtx) {
+  const starterRule = useClub().settings.starter_rule
   const { awayRoster, currentQuarter, gameStarted, homeRoster, isTournament, oppFinalScore,
     plusOneConflict, selectedSlotId, selectedStarters, setActivePlusOneIds, setAddingIrregular,
     setCompleting, setGameStarted, setLiveScore, setMinutes, setPendingIrregular,
@@ -63,9 +66,9 @@ export function useGameSession(ctx: UseGameSessionCtx) {
     // 선발은 팀마다 정확히 5명(2026-12-12 운영진). 대회는 우리 한 팀만 센다.
     if (isTournament) {
       const n = homeStarters.length + awayStarters.length
-      if (n !== 5) { toast.error(`선발은 5명이어야 시작할 수 있습니다 (지금 ${n}명)`); return }
-    } else if (homeStarters.length !== 5 || awayStarters.length !== 5) {
-      toast.error(`선발은 팀마다 5명이어야 시작할 수 있습니다 (홈 ${homeStarters.length}명 / 어웨이 ${awayStarters.length}명)`)
+      if (!starterCountOk(n, starterRule)) { toast.error(`선발은 ${starterRuleText(starterRule)}이어야 시작할 수 있습니다 (지금 ${n}명)`); return }
+    } else if (!starterCountOk(homeStarters.length, starterRule) || !starterCountOk(awayStarters.length, starterRule)) {
+      toast.error(`선발은 팀마다 ${starterRuleText(starterRule)}이어야 시작할 수 있습니다 (홈 ${homeStarters.length}명 / 어웨이 ${awayStarters.length}명)`)
       return
     }
 

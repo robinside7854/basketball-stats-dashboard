@@ -1164,6 +1164,10 @@ PIN은 단톡방을 떠도는 4자리 공유 비밀이라, 그걸로 **영구 �
   ⚠ 새 기능을 만들면 스위치를 하나 더하고, 서버 입구와 화면 둘 다에 건다(화면만 숨기면 주소로 들어온다).
 - **새 동호회 만들기(4단계, 2026-11-10)**: CEO 콘솔 「+ 새 동호회」 → `/admin/clubs/new`(`components/admin/club/ClubWizard.tsx`) → `POST /api/admin/clubs` 가 한 번에 동호회(teams, sub_slug 'main', 편집 PIN 은 아무도 모르는 값) · 첫 시즌(올해, slug = 연도) · 경기 팀 2~6개 · 명단 · 어드민 계정(아이디 = 이름, 비밀번호 = 생년월일 6자리, 바로 승인)을 만든다. 중간 실패면 만든 것을 거꾸로 지운다. 견본 = `CLUB_TEMPLATES`(`lib/club/features.ts` — 전부 쓰기 / 기록만), 명단 붙여 넣기 규칙 정본 `lib/club/rosterPaste.ts`(이름 · 포지션 · 생년월일 6자리, 탭·쉼표·띄어쓰기). 감사 로그 `club.create`. 옛 `/admin/teams/new`(PIN 폼)는 목록에서 뺐다.
 
+### 동호회별 기록기 설정 (2026-12-25 운영진 — 오농 온보딩)
+- 리그 「설정 → 운영 방식 → 기록기」 네 가지(`ClubSettings`, 비어 있으면 미라클 방식): **자유투 방식** `ft_mode`(one_shot_2 = 2점 파울 1구 2점 · standard = 자유투 1구 1점 + 앤드원) · **선발 인원** `starter_rule`(exact5 · up_to_5 = 팀마다 1~5명, 판정 `starterCountOk`) · **턴오버 종류 묻기** `tov_kind_prompt`(끄면 스틸 짝·턴오버 단추가 바로 저장) · **파울 기록** `record_fouls`(켜면 패드 「기타」에 「파울」 · 폰 줄 6칸이면 「리바운드」→「리바」).
+- 읽는 곳 = 기록 패드(`LeagueEventInputPad` 의 `useClub().settings`) · 선발 고르기(`StarterSelect`) · 경기 시작(`useGameSession`). 파울 수는 아직 박스스코어에 보이지 않는다(기록만 쌓임).
+
 ### CEO 콘솔 = 플랫폼만 (2026-12-15 CEO 「콘솔이 중구난방」)
 - 콘솔이 하는 일 = **동호회 목록(온볼 리그 시스템만 · 옛 팀 시스템 숨김) → 동호회 상세 탭 셋: 기능(켜기·끄기) · 어드민(지정·해제, `LeagueAdminRolePanel`) · 영상 채널(제목 규칙 분석·연결·지금 연동)** + 공동관리자 + 이벤트 로그 내려받기. 이름·공개·일정 같은 세부는 동호회 어드민이 리그 「설정」에서 한다.
 - **삭제**(되살리지 말 것): 사이드바 「팀 관리」·`/admin/leagues` 목록·`/admin/leagues/new`·`/admin/teams/*`(PIN 화면)·동호회 상세 「기본 정보」·「운영 설정」·「시즌」·「사람」 탭·옛 팀 시스템 내려받기. `/admin/leagues` 는 `/admin` 으로, `/admin/leagues/[id]` 는 그 동호회 상세로 보낸다.
