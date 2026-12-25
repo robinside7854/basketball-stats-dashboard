@@ -573,6 +573,7 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
             return (
             <div
               key={sd.id}
+              data-report-card
               className={`relative flex flex-col gap-8px px-16px py-16px lg:px-24px ${memberLink ? 'mm-lift' : ''}`}
               style={{
                 background: 'var(--mm-panel)',
@@ -590,6 +591,7 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
                     한 글자씩 쪼개진다("2 0 2 6 년 8 월..."). 날짜는 절대 단어 중간에서
                     끊으면 안 되는 문자열이다 — break-keep 만으로 충분하다. */}
                 <span
+                  data-report-date
                   className="font-bold break-keep min-w-0"
                   style={{ color: 'var(--mm-ink)', fontSize: 'clamp(16px, 4.2vw, 20px)', letterSpacing: '-0.005em', lineHeight: 1.2 }}
                 >

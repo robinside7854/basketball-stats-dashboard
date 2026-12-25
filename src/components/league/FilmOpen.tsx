@@ -8,7 +8,7 @@ import { useEffect } from 'react'
 import { EASE, holdStill, motionOk } from '@/lib/motion/pressOrigin'
 import { mainBox } from './ReportOpen'
 
-const GROW_MS = 380
+const GROW_MS = 350
 const MAX_MS = 4000
 
 function fly(thumb: HTMLElement, date: string): (() => void) | null {
@@ -61,7 +61,7 @@ function fly(thumb: HTMLElement, date: string): (() => void) | null {
     dim.cancel()
     main.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 220 })
     settle = seen
-      ? ghost.animate([{ transform: HOME, opacity: 1 }, { transform: at(s), opacity: 1, offset: 0.6 }, { transform: at(s), opacity: 0 }], { duration: 380, easing: EASE, fill: 'forwards' })
+      ? ghost.animate([{ transform: HOME, opacity: 1 }, { transform: at(s), opacity: 1, offset: 0.6 }, { transform: at(s), opacity: 0 }], { duration: 300, easing: EASE, fill: 'forwards' })
       : ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' })
     settle.finished.then(drop, () => {})
     last = setTimeout(drop, 600)

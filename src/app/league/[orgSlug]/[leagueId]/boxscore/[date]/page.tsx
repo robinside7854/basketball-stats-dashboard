@@ -82,7 +82,7 @@ export default async function BoxscorePage({
           서브탭 바 + 개별 백링크가 함께 있는 기존 패턴이라 중복이 아니라 보완 관계(전체 탐색 vs
           바로 직전 화면 복귀). */}
       <LeagueSubTabs group="games" />
-      {/* 페이지 헤더 — 뒤로가기 · 날짜 · 공유 링크 */}
+      {/* 페이지 헤더 — 뒤로가기 · 날짜 · 공유 링크. ⚠ 자리·글씨 크기를 바꾸면 ReportOpen.tsx 의 커지는 카드 머리도 같이 */}
       <div
         // 폰: 줄바꿈을 허용하면 「링크 복사」 버튼만 아랫줄 왼쪽에 홀로 떨어졌다 → 제목이 두 줄로 접히고 버튼은 오른쪽에 남게
         className="flex flex-nowrap sm:flex-wrap items-center justify-between gap-16px px-16px py-16px lg:px-24px lg:py-24px"

@@ -462,7 +462,9 @@ export default async function LeagueDetailPage({
       {latestRound && (
         <HomeMeProvider leagueId={leagueId} latestDate={latestRound.date} serverMember={isMember} initialDay={isMember ? latestDay : null}>
           <div className="space-y-24px">
-            <LastRoundTimeline round={latestRound} orgSlug={orgSlug} leagueId={leagueId} />
+            <div data-report-card>{/* 박스스코어로 커지는 카드(ReportOpen) */}
+              <LastRoundTimeline round={latestRound} orgSlug={orgSlug} leagueId={leagueId} />
+            </div>
             {/* 「결과 단톡방에 공유」(AdminDayShare)는 2026-11-09 운영진 결정으로 뺐다 — 박스스코어 안 공유로 쓴다 */}
           </div>
         </HomeMeProvider>

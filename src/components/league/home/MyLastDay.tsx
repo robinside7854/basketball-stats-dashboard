@@ -79,7 +79,7 @@ export default function MyLastDay({ base, embedded = false }: { base: string; em
   }
 
   return (
-    <section aria-labelledby="my-last-day-title" className="px-16px pt-16px pb-16px lg:px-24px lg:pt-16px" style={cardStyle}>
+    <section data-report-card aria-labelledby="my-last-day-title" className="px-16px pt-16px pb-16px lg:px-24px lg:pt-16px" style={cardStyle}>
       <div className="flex items-baseline justify-between gap-8px">
         <h2 id="my-last-day-title" className="t-label" style={{ color: 'var(--mm-yellow-strong)' }}>
           {shortDate(day.date)} · 나

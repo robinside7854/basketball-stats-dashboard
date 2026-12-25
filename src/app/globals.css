@@ -759,8 +759,8 @@
        2026-08-10 삭제했다. 스와이프 기능 자체가 커밋 d46d5947 에서 제거됐는데 CSS 만
        6개 클래스가 소비처 0 인 채 남아 있었다. 되살릴 계획이 없으므로 지운다. */
   @keyframes mm-view-enter {
-    from { transform: translateY(8px); opacity: 0; }
-    to   { transform: translateY(0);   opacity: 1; }
+    from { opacity: 0; }
+    to   { opacity: 1; }
   }
   /* 콘텐츠 등장 — 스켈레톤이 실제 내용으로 바뀔 때. 위치 이동 없이 밝기만 든다.
      8px 상승을 같이 주면 스켈레톤이 잡아둔 자리와 어긋나 보여, 예약해 둔 공간의 의미가 없어진다. */

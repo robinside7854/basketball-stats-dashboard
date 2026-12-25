@@ -5,14 +5,14 @@
 //   (스크롤 잠금이 없어 배경이 같이 밀리는 창, 아이폰 홈바에 버튼이 걸리는 창).
 //   모바일에서 가운데 뜨는 창은 엄지가 닿지 않는다 — 손가락이 있는 아래에서 올라온다.
 // 규칙
-//   · 등장 = 누른 단추에서 나온다(2026-12-25, lib/motion/pressOrigin.ts). 누른 자리를 모르면 globals.css 의 .mm-sheet-in
-//     (미디어쿼리로 모바일 슬라이드 / PC 스케일). ✕·배경·Esc = 단추로 들어간 뒤 onClose · 호출부가 스스로 닫으면 바로 닫힌다.
+//   · 등장 = 폰은 화면 아래에서 올라오고 PC 는 살짝 떠오른다, 뒤는 어두워진다(2026-12-25 5차, lib/motion/pressOrigin.ts).
+//     ✕·배경·Esc = 온 길로 돌아간 뒤 onClose · 호출부가 스스로 닫으면 바로 닫힌다.
 //   · 열리면 패널에 포커스를 준다. 단, 안쪽 요소가 이미 autoFocus 로 포커스를 가져갔으면 뺏지 않는다.
 //   · 닫히면 열기 전 포커스 위치로 돌려준다.
 //   · aria-labelledby 는 title 을 주면 자동, 직접 제목을 그리면 labelledBy 로 그 id 를 넘긴다.
 
 import { usePlayerCardOpen } from '@/contexts/PlayerCardContext'
-import { playClose, playOpen, recentPress, type Opening, type SheetOrigin } from '@/lib/motion/pressOrigin'
+import { playSheetClose, playSheetOpen, type Opening } from '@/lib/motion/pressOrigin'
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 
@@ -42,7 +42,6 @@ export default function Sheet({
 }: Props) {
   const panelRef = useRef<HTMLDivElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
-  const originRef = useRef<SheetOrigin | null>(null)
   const openingRef = useRef<Opening | null>(null)
   const closingRef = useRef(false)
   const autoId = useId()
@@ -59,8 +58,7 @@ export default function Sheet({
     const panel = panelRef.current
     if (!open || !panel) return
     closingRef.current = false
-    originRef.current = recentPress()
-    openingRef.current = playOpen(panel, originRef.current)
+    openingRef.current = playSheetOpen(panel)
     return () => { openingRef.current?.stop(); openingRef.current = null }
   }, [open])
 
@@ -69,7 +67,7 @@ export default function Sheet({
     if (closingRef.current) return
     if (!root || !panel) { onCloseRef.current(); return }
     closingRef.current = true
-    void playClose(root, panel, originRef.current, openingRef.current).then(undo => {
+    void playSheetClose(root, panel, openingRef.current).then(undo => {
       // 접히는 사이 호출부가 먼저 닫았으면 두 번 부르지 않는다
       if (!closingRef.current || panelRef.current !== panel) return
       onCloseRef.current()

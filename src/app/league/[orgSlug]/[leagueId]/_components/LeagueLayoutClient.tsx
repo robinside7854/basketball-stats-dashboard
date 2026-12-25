@@ -2,6 +2,7 @@
 import ScrollAssist from '@/components/league/ScrollAssist'
 import ReportOpen from '@/components/league/ReportOpen'
 import FilmOpen from '@/components/league/FilmOpen'
+import TabFade from '@/components/league/TabFade'
 import FloatingChatButton from '@/components/league/analysis/FloatingChatButton'
 import { ClubProvider, useClub } from '@/contexts/ClubContext'
 import type { ClubFeatures, ClubSettings } from '@/lib/club/features'
@@ -170,7 +171,7 @@ function TabNav({ orgSlug, leagueId, leagueName, onOpenLogin, showDraft }: { org
               self-stretch + items-stretch 로 탭을 행 전체 높이로 늘려, 활성 밑줄(하단 3px 바)이
               우측 액션 버튼 높이에 밀려 붕 뜨지 않고 네비 하단 구분선에 정확히 붙게 한다. */}
           <div className="relative flex-1 min-w-0 hidden lg:flex lg:items-stretch self-stretch">
-            <div ref={tabsWrapRef} className="relative flex items-stretch gap-4px overflow-x-auto scrollbar-hide w-full">
+            <div ref={tabsWrapRef} data-mm-tabs className="relative flex items-stretch gap-4px overflow-x-auto scrollbar-hide w-full">
               {/* 탭 아래 노란 밑줄(미끄러지는 인디케이터)은 2026-12-08 운영진 결정으로 뺐다 — 고른 탭은 바탕색·굵기로만 */}
               {tabs.map(tab => {
                 const isActive = tabActive(tab)
@@ -449,11 +450,9 @@ function RecordAwareContainer({
 
   // 화면 진입 모션 — 하단 5탭은 탭 색만 바뀌고 본문은 즉시 교체돼서, 빠르게 오갈 때
   //   무엇이 바뀌었는지 인지가 안 됐다. key 를 경로로 두면 라우트가 바뀔 때마다 다시 마운트되고,
-  //   .mm-view-enter 가 8px 올라오며 페이드인한다.
+  //   .mm-view-enter 가 짧게 밝아진다(위치는 그대로, 2026-12-25).
   //   ⚠ key 는 pathname 만 본다. 쿼리스트링은 경로에 안 들어가므로 같은 화면 안의 필터 변경으로는
   //     리마운트되지 않는다 — 기록 입력 중 상태가 날아가지 않는다.
-  //   ⚠ 애니메이션 중 200ms 동안은 transform 이 걸려 있어, 그 사이 열리는 fixed 요소는
-  //     화면이 아니라 이 컨테이너를 기준으로 잡힌다. fill-mode 를 주지 않아 종료 즉시 해제된다.
   const enter = 'mm-view-enter'
 
   // 경기기록은 더 촘촘하게, 나머지는 전체 너비
@@ -523,6 +522,7 @@ function LeagueLayout({
       <ScrollAssist />
       <ReportOpen />
       <FilmOpen />
+      <TabFade />
       <div className="mm-shell min-h-dvh text-[color:var(--mm-ink-soft)]">
         {/* 키보드 사용자용 — Tab 첫 번째에 나타나 위 메뉴를 건너뛴다 */}
         <a
