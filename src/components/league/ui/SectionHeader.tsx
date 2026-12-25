@@ -25,19 +25,19 @@ export default function SectionHeader({
 }: Props) {
   return (
     <div
-      className={`px-4 py-3 lg:px-6 lg:py-4 flex items-center justify-between gap-x-3 gap-y-2 flex-wrap ${className}`}
+      className={`px-16px py-16px lg:px-24px lg:py-16px flex items-center justify-between gap-x-16px gap-y-8px flex-wrap ${className}`}
       style={divider ? { borderBottom: '1px solid var(--mm-rule)' } : undefined}
     >
       <div className="min-w-0">
-        <Tag id={id} className="flex items-center gap-2 font-black text-lg lg:text-xl break-keep" style={{ color: 'var(--mm-ink)', letterSpacing: '-0.015em', lineHeight: 1.25 }}>
+        <Tag id={id} className="flex items-center gap-8px font-black text-lg lg:text-xl break-keep" style={{ color: 'var(--mm-ink)', letterSpacing: '-0.015em', lineHeight: 1.25 }}>
           {icon && <span aria-hidden className="shrink-0 inline-flex" style={{ color: 'var(--mm-ink-soft)' }}>{icon}</span>}
           {title}
         </Tag>
         {description && (
-          <p className="text-xs lg:text-sm mt-1 break-keep" style={{ color: 'var(--mm-muted)', lineHeight: 1.45 }}>{description}</p>
+          <p className="text-xs lg:text-sm mt-4px break-keep" style={{ color: 'var(--mm-muted)', lineHeight: 1.45 }}>{description}</p>
         )}
       </div>
-      {actions && <div className="flex items-center gap-2 flex-wrap">{actions}</div>}
+      {actions && <div className="flex items-center gap-8px flex-wrap">{actions}</div>}
     </div>
   )
 }

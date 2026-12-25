@@ -159,17 +159,17 @@ function KeyStatSummary({ boxScores, teamTotals, onPlayer, gp, teamGp }: {
     fg_pct: pctOf(teamTotals.fgm, teamTotals.fga), fg3_pct: pctOf(teamTotals.fg3m, teamTotals.fg3a), ft_pct: pctOf(teamTotals.ftm, teamTotals.fta),
   }
   return (
-    <div className="mb-4 hidden md:block">
-      <div className="flex items-center gap-2 mb-1">
+    <div className="mb-16px hidden md:block">
+      <div className="flex items-center gap-8px mb-4px">
         <h4 className="text-sm font-bold text-[var(--mm-ink)] flex-1">주요 기록 요약</h4>
-        <div className="md:hidden"><div className="mm-seg gap-1" role="group" aria-label="보기">
+        <div className="md:hidden"><div className="mm-seg gap-4px" role="group" aria-label="보기">
           {([['vol', '기록'], ['shot', '슈팅']] as const).map(([k, t]) => (
             <button key={k} type="button" onClick={() => setView(k)} aria-pressed={view === k}
               className={`min-h-9 px-3 rounded-lg text-xs font-bold cursor-pointer ${view === k ? 'bg-[var(--mm-ink)] text-[var(--mm-panel)]' : 'border border-[var(--mm-rule)] text-[var(--mm-ink-soft)]'}`}>{t}</button>
           ))}
         </div></div>
       </div>
-      <p className="md:hidden text-[12px] text-[var(--mm-muted)] mb-2 break-keep">
+      <p className="md:hidden text-[12px] text-[var(--mm-muted)] mb-8px break-keep">
         {view === 'vol' ? '기본은 득점·리바·어시·스틸·블록이에요. 숫자를 누르면 슈팅 성공률로 바뀌어요.' : '야투·3점·자유투 성공률이에요. 숫자를 누르면 기록으로 돌아가요.'}
       </p>
       <div className="overflow-x-auto md:overflow-x-auto rounded-xl border border-[var(--mm-rule)] bg-[var(--mm-panel)]">
@@ -218,7 +218,7 @@ function KeyStatSummary({ boxScores, teamTotals, onPlayer, gp, teamGp }: {
           </tbody>
         </table>
       </div>
-      <p className="text-[12px] text-[var(--mm-muted)] mt-1 break-keep">득점순{gp ? ' · 대회 누적' : ''} · 노란 굵은 숫자 = {gp ? '대회' : '이 경기'} 항목별 1위 · 이름 누르면 선수 카드</p>
+      <p className="text-[12px] text-[var(--mm-muted)] mt-4px break-keep">득점순{gp ? ' · 대회 누적' : ''} · 노란 굵은 숫자 = {gp ? '대회' : '이 경기'} 항목별 1위 · 이름 누르면 선수 카드</p>
     </div>
   )
 }
@@ -353,12 +353,12 @@ export default function BoxScoreClient() {
       <SubTabNav tabs={gameSubTabs(isEditMode)} />
 
       {/* 머리 = 제목 · 대회 고르기 · [경기별 | 대회 전체] (2026-12-20 리뉴얼 4단계 — 고르기 상자 없앰) */}
-      <div className="mb-4 space-y-3">
+      <div className="mb-16px space-y-16px">
         <div>
           <h1 className="mm-page-title" style={{ color: 'var(--mm-ink)' }}>박스스코어</h1>
           {selT && (
             <button type="button" onClick={() => setPickOpen(true)}
-              className="mm-press mt-2 flex w-full sm:w-auto items-center gap-2 min-h-11 px-3 py-2 text-left font-bold text-sm break-keep"
+              className="mm-press mt-8px flex w-full sm:w-auto items-center gap-2 min-h-11 px-3 py-2 text-left font-bold text-sm break-keep"
               style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', color: 'var(--mm-ink)' }}
               aria-label="대회 바꾸기">
               <Trophy size={16} aria-hidden className="shrink-0" style={{ color: 'var(--pnd-wing, var(--mm-yellow-strong))' }} />
@@ -378,10 +378,10 @@ export default function BoxScoreClient() {
       </div>
 
       <Sheet open={pickOpen} onClose={() => setPickOpen(false)} title="대회 고르기" width="lg">
-        <div className="space-y-4">
+        <div className="space-y-16px">
           {Array.from(new Set(tournaments.map(t => t.year))).sort((x, y) => y - x).map(y => (
             <div key={y}>
-              <div className="mb-1.5 text-xs font-black" style={{ color: 'var(--mm-muted)' }}>{y}년</div>
+              <div className="mb-8px text-xs font-black" style={{ color: 'var(--mm-muted)' }}>{y}년</div>
               <div className="divide-y overflow-hidden" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', borderColor: 'var(--mm-rule)' }}>
                 {tournaments.filter(t => t.year === y).map(t => {
                   const on = t.id === selectedTId
@@ -418,7 +418,7 @@ export default function BoxScoreClient() {
           return (
             <div id={`game-${g.id}`} className="scroll-mt-20">
               {isExpanded && (
-                <div className="flex items-center gap-2 px-4 py-2.5 font-bold text-sm break-keep"
+                <div className="flex items-center gap-8px px-16px py-8px font-bold text-sm break-keep"
                   style={{ background: 'var(--mm-ink)', color: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-ctl) var(--mm-radius-ctl) 0 0' }}>
                   <span className="flex-1">
                     <span className="whitespace-nowrap">{g.round ?? '친선'}</span>{' · '}
@@ -432,21 +432,21 @@ export default function BoxScoreClient() {
                 </div>
               )}
               {isExpanded && (
-                <div className="border border-[var(--mm-rule)] border-t-0 rounded-b-[var(--mm-radius-ctl)] bg-[var(--mm-panel)] p-3">
+                <div className="border border-[var(--mm-rule)] border-t-0 rounded-b-[var(--mm-radius-ctl)] bg-[var(--mm-panel)] p-16px">
                   {isLoading ? (
-                    <div className="flex items-center justify-center gap-2 py-8 text-sm text-[var(--mm-muted)]">
+                    <div className="flex items-center justify-center gap-8px py-24px text-sm text-[var(--mm-muted)]">
                       <span className="inline-block w-4 h-4 border-2 border-[var(--mm-ink)] border-t-transparent rounded-full animate-spin" />
                       로딩 중...
                     </div>
                   ) : boxScores.length === 0 ? (
-                    <div className="text-center py-8 text-[var(--mm-muted)] text-sm">기록된 데이터가 없습니다</div>
+                    <div className="text-center py-24px text-[var(--mm-muted)] text-sm">기록된 데이터가 없습니다</div>
                   ) : (
                     <>
-                      <div className="flex justify-end mb-2">
+                      <div className="flex justify-end mb-8px">
                         <ShareBoxscoreButton label="이 경기 공유" query={{ t: g.tournament_id, g: g.id }} />
                       </div>
                       <KeyStatSummary boxScores={boxScores} teamTotals={teamTotals} onPlayer={setPlayerModal} />
-                      <h4 className="text-sm font-bold text-[var(--mm-ink)] mb-2">전체 박스스코어</h4>
+                      <h4 className="text-sm font-bold text-[var(--mm-ink)] mb-8px">전체 박스스코어</h4>
 
                       {/* 표 = 홈 경기 팝업과 같은 공용 표(2026-12-22 사용자 — 스탯 탭 기본 지표 · 머리글 정렬) */}
                       <StatBoxTable rows={boxScores} totals={teamTotals} onPlayer={setPlayerModal}
@@ -466,7 +466,7 @@ export default function BoxScoreClient() {
           || (ROUND_PRIORITY[b.round ?? ''] ?? UNKNOWN_ROUND_PRIORITY) - (ROUND_PRIORITY[a.round ?? ''] ?? UNKNOWN_ROUND_PRIORITY))
         const openGames = ordered.filter(g => expandedGIds.has(g.id))
         return (
-          <div className="mb-6 space-y-3">
+          <div className="mb-24px space-y-16px">
             <div className="grid grid-cols-2 sm:grid-cols-3 overflow-hidden"
               style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
               role="group" aria-label="경기별 스코어">
@@ -481,9 +481,9 @@ export default function BoxScoreClient() {
                     <div className="text-xs font-bold" style={{ opacity: 0.75 }}>
                       <span className="whitespace-nowrap">{g.round ?? '친선'}</span>{' · '}<span>vs {g.opponent}</span>
                     </div>
-                    <div className="mt-0.5 text-lg font-black tabular-nums whitespace-nowrap">
+                    <div className="mt-4px text-lg font-black tabular-nums whitespace-nowrap">
                       <span style={on ? undefined : { color: win ? 'var(--mm-ink)' : draw ? 'var(--mm-muted)' : 'var(--mm-negative)' }}>{g.our_score}</span>
-                      <span className="mx-1 text-sm font-bold" style={{ opacity: 0.6 }}>:</span>
+                      <span className="mx-4px text-sm font-bold" style={{ opacity: 0.6 }}>:</span>
                       <span style={{ opacity: on ? 0.8 : 0.6 }}>{g.opponent_score}</span>
                     </div>
                   </button>
@@ -514,14 +514,14 @@ export default function BoxScoreClient() {
 
           {/* 대회 기록 공유는 맨 위(2026-12-02 운영진 — 표 아래라 찾기 어려웠다) */}
           {selectedTId && seasonScores.length > 0 && (
-            <div className="flex justify-end mb-2">
+            <div className="flex justify-end mb-8px">
               <ShareBoxscoreButton label="대회 기록 공유" query={{ t: selectedTId, view: 'season' }} />
             </div>
           )}
 
           {gameSummaries.length > 0 && (
-            <div className="mb-6">
-              <p className="text-xs text-[var(--mm-muted)] mb-2 font-semibold uppercase tracking-wide">상대별 팀 스탯</p>
+            <div className="mb-24px">
+              <p className="text-xs text-[var(--mm-muted)] mb-8px font-semibold uppercase tracking-wide">상대별 팀 스탯</p>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-center border-collapse">
                   <thead>
@@ -595,10 +595,10 @@ export default function BoxScoreClient() {
           {seasonView.length > 0 && (
             <div>
               <KeyStatSummary boxScores={seasonScores} teamTotals={seasonTotals} onPlayer={setPlayerModal} gp teamGp={totalGames} />
-              <h4 className="text-sm font-bold text-[var(--mm-ink)] mb-2">전체 기록</h4>
+              <h4 className="text-sm font-bold text-[var(--mm-ink)] mb-8px">전체 기록</h4>
               {/* 버튼 위치가 모드에 따라 움직이지 않게 — 왼쪽 글자는 모드와 무관하게 고정하고 줄바꿈하지 않는다.
                   (종전엔 평균 모드에서 설명이 붙어 줄이 넘어가면서 버튼이 다음 줄 왼쪽으로 튀었다) */}
-              <div className="flex items-center justify-between gap-3 mb-1">
+              <div className="flex items-center justify-between gap-16px mb-4px">
                 <span className="text-sm text-[var(--mm-muted)] whitespace-nowrap">총 <span className="text-[var(--mm-ink)] font-bold">{totalGames}</span>경기</span>
                 <SegBoard<'sum' | 'avg'>
                   ariaLabel="누적 또는 경기당 평균"
@@ -608,7 +608,7 @@ export default function BoxScoreClient() {
                   items={[{ key: 'sum', label: '누적' }, { key: 'avg', label: '경기당 평균' }]}
                 />
               </div>
-              <p className="text-[11px] text-[var(--mm-muted)] mb-3 h-4">{seasonAvg ? '경기당 평균 = 각 선수가 실제 뛴 경기 수로 나눈 값' : '대회 누적 기록'}</p>
+              <p className="text-[11px] text-[var(--mm-muted)] mb-16px h-4">{seasonAvg ? '경기당 평균 = 각 선수가 실제 뛴 경기 수로 나눈 값' : '대회 누적 기록'}</p>
               <StatBoxTable rows={seasonView} totals={seasonAvg ? undefined : seasonTotals} gp totalGp={totalGames} fmt={fmtN}
                 onPlayer={setPlayerModal} shotsOf={r => seasonRaw.get(r.player_id) ?? {}} totalShots={sumShots(seasonScores)} />
             </div>

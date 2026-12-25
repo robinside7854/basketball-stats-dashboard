@@ -17,7 +17,7 @@ function GuideItemList({ items }: { items: GuideEntry[] }) {
         <p key={item.term} className="text-xs leading-relaxed max-w-prose" style={{ color: 'var(--mm-ink-soft)' }}>
           <span className="font-black" style={{ color: 'var(--mm-ink)' }}>{item.term}</span> {item.text}
           {item.formula && (
-            <span className="block mt-0.5 t-num" style={{ color: 'var(--mm-muted)' }}>계산: {item.formula}</span>
+            <span className="block mt-4px t-num" style={{ color: 'var(--mm-muted)' }}>계산: {item.formula}</span>
           )}
         </p>
       ))}
@@ -40,11 +40,11 @@ export default function StatsGlossarySheet({ className = '' }: { className?: str
         숫자 읽는 법
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="숫자 읽는 법" width="lg">
-        <div className="space-y-5 pb-2">
+        <div className="space-y-24px pb-8px">
           {READING_GUIDE.map(section => (
             <section key={section.title} aria-label={section.title}>
-              <h3 className="text-sm font-black mb-2" style={{ color: 'var(--mm-ink)' }}>{section.title}</h3>
-              <div className="p-3 space-y-2" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }}>
+              <h3 className="text-sm font-black mb-8px" style={{ color: 'var(--mm-ink)' }}>{section.title}</h3>
+              <div className="p-16px space-y-8px" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }}>
                 <GuideItemList items={section.items} />
               </div>
             </section>

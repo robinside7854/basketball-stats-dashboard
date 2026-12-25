@@ -98,7 +98,7 @@ export default function HighlightsFilterBar({
 
   return (
     <div
-      className={open ? "p-3 lg:p-4 space-y-3" : ""}
+      className={open ? "p-16px lg:p-16px space-y-16px" : ""}
       style={open ? { background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: '4px' } : undefined}
       aria-label="하이라이트 필터"
     >
@@ -136,9 +136,9 @@ export default function HighlightsFilterBar({
       {open && (<>
       {/* 팀(또는 상대) 필터 */}
       {teams.length > 0 && (
-        <div className="space-y-1.5">
+        <div className="space-y-8px">
           <div className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>{teamSectionLabel}</div>
-          <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="flex items-center gap-8px flex-wrap">
             <button
               type="button"
               onClick={() => setTeam(null)}
@@ -173,9 +173,9 @@ export default function HighlightsFilterBar({
       )}
 
       {/* 슛 유형 필터 */}
-      <div className="space-y-1.5">
+      <div className="space-y-8px">
         <div className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>슛 유형</div>
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="flex items-center gap-8px flex-wrap">
           <button
             type="button"
             onClick={() => setCategory(null)}
@@ -233,9 +233,9 @@ export default function HighlightsFilterBar({
 
       {/* 쿼터 필터 — 대회 전용 (리그는 game_quarter 미설정 → quarters 가 비어 섹션 자체가 안 보임) */}
       {quarters.length > 0 && (
-        <div className="space-y-1.5">
+        <div className="space-y-8px">
           <div className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>쿼터</div>
-          <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="flex items-center gap-8px flex-wrap">
             <button
               type="button"
               onClick={() => setQuarter(null)}
@@ -271,9 +271,9 @@ export default function HighlightsFilterBar({
 
       {/* 선수 필터 — 칩 (클립 수 많은 순 정렬) */}
       {players.length > 0 && (
-        <div className="space-y-1.5">
+        <div className="space-y-8px">
           <div className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>선수</div>
-          <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="flex items-center gap-8px flex-wrap">
             <button
               type="button"
               onClick={() => setPlayer(null)}

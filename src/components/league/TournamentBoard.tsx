@@ -213,7 +213,7 @@ export default function TournamentBoard({
           size="lg"
         />
         {isEditMode && (
-          <div className="flex justify-center mt-4">
+          <div className="flex justify-center mt-16px">
             <button
               type="button"
               onClick={() => setEditing({ name: '', start_date: null, end_date: null, tournament_type: null, description: null })}
@@ -238,9 +238,9 @@ export default function TournamentBoard({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
+    <div className="space-y-24px">
+      <div className="flex items-start justify-between gap-16px">
+        <div className="flex items-center gap-16px min-w-0">
           <Trophy size={24} className="shrink-0" style={{ color: 'var(--mm-yellow-strong)' }} aria-hidden />
           <div className="min-w-0">
             <h1
@@ -250,7 +250,7 @@ export default function TournamentBoard({
               대회
             </h1>
             {/* break-keep — 안 주면 375px 에서 "최종 성 / 적" 으로 글자 단위로 끊긴다(실측) */}
-            <p className="text-xs lg:text-sm mt-1 font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>
+            <p className="text-xs lg:text-sm mt-4px font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>
               참가한 대회별 전적 · 최종 성적
             </p>
           </div>
@@ -268,7 +268,7 @@ export default function TournamentBoard({
         )}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-16px sm:grid-cols-2 lg:grid-cols-3">
         {cards.map(({ quarter: q, gamesCount, summary }) => {
           const isChampion = summary?.placement.includes('우승') && !summary.placement.includes('준우승')
           const clickable = gamesCount > 0
@@ -280,7 +280,7 @@ export default function TournamentBoard({
 
           const cardInner = (
             <>
-              <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start justify-between gap-8px">
                 <div className="min-w-0">
                   <div
                     className="font-bold text-lg break-keep"
@@ -289,7 +289,7 @@ export default function TournamentBoard({
                     {q.name ?? '이름 없는 대회'}
                   </div>
                   <div
-                    className="mt-1 flex items-center gap-1 text-xs font-bold"
+                    className="mt-4px flex items-center gap-4px text-xs font-bold"
                     style={{ color: 'var(--mm-muted)' }}
                   >
                     <CalendarRange size={14} aria-hidden />
@@ -301,7 +301,7 @@ export default function TournamentBoard({
                 )}
               </div>
 
-              <div className="mt-3 flex items-center gap-2 flex-wrap">
+              <div className="mt-16px flex items-center gap-8px flex-wrap">
                 {summary ? (
                   <>
                     <span
@@ -331,10 +331,10 @@ export default function TournamentBoard({
               </div>
 
               {clickable && (
-                <div className="mt-3">
+                <div className="mt-16px">
                   {/* 줄바꿈 금지 — 3열 그리드에서 카드가 좁아 "경기 목 / 록" 으로 쪼개졌었다 */}
                   <span
-                    className="inline-flex items-center gap-1 text-xs font-bold whitespace-nowrap"
+                    className="inline-flex items-center gap-4px text-xs font-bold whitespace-nowrap"
                     style={{ color: 'var(--mm-yellow-strong)', letterSpacing: '0.06em' }}
                   >
                     경기 목록 <ChevronRight size={14} aria-hidden />
@@ -348,7 +348,7 @@ export default function TournamentBoard({
                 // cardInner 가 Link 안에 들어갈 수 있어 클릭이 그 위로 새면 경기 목록으로
                 // 이동해버린다 — 버튼 클릭은 각자의 패널만 열어야 하므로 아래에서 끊는다.
                 <div
-                  className="mt-3 pt-3 flex items-center gap-1 flex-wrap"
+                  className="mt-16px pt-16px flex items-center gap-4px flex-wrap"
                   style={{ borderTop: '1px dashed var(--mm-rule)' }}
                 >
                   <CardAction
@@ -402,7 +402,7 @@ export default function TournamentBoard({
             )
           }
           return (
-            <div key={q.id} className="block p-4" style={cardStyle}>
+            <div key={q.id} className="block p-16px" style={cardStyle}>
               {cardInner}
             </div>
           )

@@ -51,11 +51,11 @@ export default function PasswordChangeModal({ leagueId, isDefaultPassword, onClo
     }
   }, [saving, cur, nw, confirm, leagueId, onClose, onDone])
 
-  const inputCls = 'w-full min-h-[44px] px-3 py-2 text-sm bg-[color:var(--mm-panel-alt)] border border-[color:var(--mm-rule)] rounded-[var(--mm-radius-ctl)] focus:outline-none focus:ring-2 focus:ring-[color:var(--mm-yellow-strong)]'
+  const inputCls = 'w-full min-h-[44px] px-16px py-8px text-sm bg-[color:var(--mm-panel-alt)] border border-[color:var(--mm-rule)] rounded-[var(--mm-radius-ctl)] focus:outline-none focus:ring-2 focus:ring-[color:var(--mm-yellow-strong)]'
 
   return (
     <div
-      className="fixed inset-0 z-[95] flex items-center justify-center p-3 sm:p-4"
+      className="fixed inset-0 z-[95] flex items-center justify-center p-16px sm:p-16px"
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
       role="dialog"
       aria-modal="true"
@@ -66,8 +66,8 @@ export default function PasswordChangeModal({ leagueId, isDefaultPassword, onClo
         className="relative z-10 w-full max-w-sm bg-[color:var(--mm-panel)] shadow-[var(--mm-shadow-lg)] overflow-hidden flex flex-col"
         style={{ border: '1px solid var(--mm-yellow)', borderRadius: 'var(--mm-radius-card)' }}
       >
-        <div className="flex items-center justify-between gap-3 px-4 py-3 shrink-0" style={{ background: 'var(--mm-yellow)', borderBottom: '1px solid var(--mm-black)' }}>
-          <div className="inline-flex items-center gap-2">
+        <div className="flex items-center justify-between gap-16px px-16px py-16px shrink-0" style={{ background: 'var(--mm-yellow)', borderBottom: '1px solid var(--mm-black)' }}>
+          <div className="inline-flex items-center gap-8px">
             <KeyRound size={16} className="text-[color:var(--mm-black)]" aria-hidden />
             <span className="text-xs font-black text-[color:var(--mm-black)]">비밀번호 변경</span>
           </div>
@@ -77,18 +77,18 @@ export default function PasswordChangeModal({ leagueId, isDefaultPassword, onClo
           </button>
         </div>
 
-        <div className="p-4 space-y-3">
+        <div className="p-16px space-y-16px">
           {isDefaultPassword && (
-            <p className="text-xs leading-relaxed px-3 py-2" style={{ borderRadius: 'var(--mm-radius-ctl)', background: 'var(--mm-yellow-soft)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)' }}>
+            <p className="text-xs leading-relaxed px-16px py-8px" style={{ borderRadius: 'var(--mm-radius-ctl)', background: 'var(--mm-yellow-soft)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)' }}>
               현재 <b>초기 비밀번호</b>를 사용 중이에요. 안전을 위해 나만 아는 비밀번호로 변경하세요.
             </p>
           )}
-          <div className="space-y-1.5">
+          <div className="space-y-8px">
             <label className="text-xs font-medium" style={{ color: 'var(--mm-muted)' }}>현재 비밀번호</label>
             <input type={show ? 'text' : 'password'} value={cur} onChange={e => setCur(e.target.value)}
               autoComplete="current-password" className={inputCls} style={{ color: 'var(--mm-ink)' }} placeholder="현재 비밀번호" />
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-8px">
             <label className="text-xs font-medium" style={{ color: 'var(--mm-muted)' }}>새 비밀번호</label>
             <div className="relative">
               <input type={show ? 'text' : 'password'} value={nw} onChange={e => setNw(e.target.value)}
@@ -99,7 +99,7 @@ export default function PasswordChangeModal({ leagueId, isDefaultPassword, onClo
               </button>
             </div>
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-8px">
             <label className="text-xs font-medium" style={{ color: 'var(--mm-muted)' }}>새 비밀번호 확인</label>
             <input type={show ? 'text' : 'password'} value={confirm} onChange={e => setConfirm(e.target.value)}
               autoComplete="new-password" className={inputCls} style={{ color: 'var(--mm-ink)' }} placeholder="새 비밀번호 다시 입력"
@@ -107,7 +107,7 @@ export default function PasswordChangeModal({ leagueId, isDefaultPassword, onClo
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 px-4 py-3 shrink-0" style={{ borderTop: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
+        <div className="flex items-center justify-end gap-8px px-16px py-16px shrink-0" style={{ borderTop: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
           <button type="button" onClick={onClose}
             className="mm-press min-h-11 px-4 py-2 text-xs font-bold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
             style={{ borderRadius: 'var(--mm-radius-ctl)', background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)' }}>

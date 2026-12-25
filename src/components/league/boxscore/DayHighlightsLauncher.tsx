@@ -147,7 +147,7 @@ export default function DayHighlightsLauncher({
   }, [])
 
   const label = (text: string, n: number | null) => (
-    <span className="inline-flex items-center gap-1">
+    <span className="inline-flex items-center gap-4px">
       {text}
       {n !== null && <span className="tabular-nums" style={{ opacity: 0.75 }}>{n}</span>}
     </span>
@@ -156,7 +156,7 @@ export default function DayHighlightsLauncher({
   const ready = state === 'ready'
 
   return (
-    <div className="shrink-0 px-4 lg:px-6 py-2.5" style={{ background: 'var(--mm-panel)', borderBottom: '1px solid var(--mm-rule)' }}>
+    <div className="shrink-0 px-16px lg:px-24px py-8px" style={{ background: 'var(--mm-panel)', borderBottom: '1px solid var(--mm-rule)' }}>
       <button
         type="button"
         onClick={toggle}
@@ -165,7 +165,7 @@ export default function DayHighlightsLauncher({
         className="mm-press w-full inline-flex items-center justify-between sm:justify-center gap-2 min-h-11 px-3 text-sm font-bold cursor-pointer transition-colors duration-200 hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1"
         style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}
       >
-        <span className="inline-flex items-center gap-2">
+        <span className="inline-flex items-center gap-8px">
           <Clapperboard size={16} aria-hidden style={{ color: 'var(--mm-yellow-strong)' }} />
           하이라이트 보기
         </span>
@@ -174,13 +174,13 @@ export default function DayHighlightsLauncher({
 
       {open && (
         // PC: 범위 탭·재생 버튼이 1000px 로 늘어나지 않게 가운데 폭을 묶는다(토글 글자도 가운데)
-        <div id="day-highlights-panel" className="mt-2.5 space-y-2.5 sm:max-w-lg sm:mx-auto">
+        <div id="day-highlights-panel" className="mt-8px space-y-8px sm:max-w-lg sm:mx-auto">
           {authLoading ? (
-            <div role="status" aria-label="불러오는 중이에요" className="space-y-2.5"><div className="mm-shimmer h-11 w-full" style={{ borderRadius: 'var(--mm-radius-ctl)' }} /><div className="mm-shimmer h-12 w-full" style={{ borderRadius: 'var(--mm-radius-chip)' }} /></div>
+            <div role="status" aria-label="불러오는 중이에요" className="space-y-8px"><div className="mm-shimmer h-11 w-full" style={{ borderRadius: 'var(--mm-radius-ctl)' }} /><div className="mm-shimmer h-12 w-full" style={{ borderRadius: 'var(--mm-radius-chip)' }} /></div>
           ) : !canView || state === 'login' ? (
-            <p className="text-sm px-1" style={{ color: 'var(--mm-muted)' }}>로그인 회원 전용.</p>
+            <p className="text-sm px-4px" style={{ color: 'var(--mm-muted)' }}>로그인 회원 전용.</p>
           ) : state === 'error' ? (
-            <div className="flex items-center gap-2 px-1">
+            <div className="flex items-center gap-8px px-4px">
               <p className="text-sm" style={{ color: 'var(--mm-muted)' }}>하이라이트 불러오기 실패.</p>
               <button
                 type="button"
@@ -192,9 +192,9 @@ export default function DayHighlightsLauncher({
               </button>
             </div>
           ) : !ready ? (
-            <div role="status" aria-label="불러오는 중이에요" className="space-y-2.5"><div className="mm-shimmer h-11 w-full" style={{ borderRadius: 'var(--mm-radius-ctl)' }} /><div className="mm-shimmer h-12 w-full" style={{ borderRadius: 'var(--mm-radius-chip)' }} /></div>
+            <div role="status" aria-label="불러오는 중이에요" className="space-y-8px"><div className="mm-shimmer h-11 w-full" style={{ borderRadius: 'var(--mm-radius-ctl)' }} /><div className="mm-shimmer h-12 w-full" style={{ borderRadius: 'var(--mm-radius-chip)' }} /></div>
           ) : lists.all.length === 0 ? (
-            <p className="text-sm px-1" style={{ color: 'var(--mm-muted)' }}>이날 하이라이트 없음.</p>
+            <p className="text-sm px-4px" style={{ color: 'var(--mm-muted)' }}>이날 하이라이트 없음.</p>
           ) : (
             <>
               <SegmentedTabs
@@ -210,7 +210,7 @@ export default function DayHighlightsLauncher({
                 fullWidth
               />
               {teamHint && (
-                <p className="text-xs px-1" style={{ color: 'var(--mm-muted)' }}>
+                <p className="text-xs px-4px" style={{ color: 'var(--mm-muted)' }}>
                   {!user ? '우리 팀 · 내 기록은 로그인 회원 전용.' : '이날 출전 기록 없음 · 우리 팀 선택 불가.'}
                 </p>
               )}

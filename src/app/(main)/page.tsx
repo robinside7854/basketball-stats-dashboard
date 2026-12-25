@@ -21,11 +21,11 @@ export const metadata = {
 export default function OnBallIntro() {
   return (
     <main
-      className="min-h-screen flex flex-col items-center justify-center px-6 py-20"
+      className="min-h-screen flex flex-col items-center justify-center px-24px py-20"
       style={{ background: 'var(--mm-ground)' }}
     >
       <div className="w-full max-w-lg">
-        <div className="flex items-center gap-2.5 mb-6">
+        <div className="flex items-center gap-8px mb-24px">
           <Basketball size={30} />
           <span
             className="font-bold"
@@ -37,7 +37,7 @@ export default function OnBallIntro() {
 
         {/* 태그라인은 한 화면에 하나만 (브랜드 가이드 4장) */}
         <h1
-          className="font-jersey font-black break-keep mb-5"
+          className="font-jersey font-black break-keep mb-24px"
           style={{ color: 'var(--mm-ink)', fontSize: 'clamp(28px, 7vw, 40px)', lineHeight: 1.25, letterSpacing: '-0.01em' }}
         >
           공이 온 순간은,
@@ -55,7 +55,7 @@ export default function OnBallIntro() {
         </p>
 
         <div
-          className="px-4 py-3.5"
+          className="px-16px py-16px"
           style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)' }}
         >
           <p className="text-sm leading-relaxed break-keep" style={{ color: 'var(--mm-ink-soft)' }}>

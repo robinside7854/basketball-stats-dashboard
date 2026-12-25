@@ -60,7 +60,7 @@ export default function TeamBoard({ teams, games, shots }: { teams: BoardTeam[];
   if (teams.length === 0) return <p className="text-sm text-center py-10" style={{ color: 'var(--mm-muted)' }}>이 기간 팀 기록 없음.</p>
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-24px">
       <Block title="팀 성적">
         <Standings teams={teams} metrics={metrics} games={games} />
         <WinTrend teams={teams} games={games} />
@@ -68,7 +68,7 @@ export default function TeamBoard({ teams, games, shots }: { teams: BoardTeam[];
       </Block>
 
       <SeenMark what="metrics"><Block title="팀 지표" sub="지표마다 팀 순위 · 이 분기 팀끼리">
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="grid gap-16px lg:grid-cols-2">
           {/* 세 칸(2026-12-04 운영진) — 「턴오버 · 볼 보호」는 공격 칸 「더 보기」로 합쳤다 */}
           <Group what="attack" title="공격" keys={['ortg', 'ppg', 'efg', 'astRatio', 'fbpg', 'topg', 'orpg']} teams={teams} metrics={metrics} />
           <Group what="defense" title="수비" keys={['drtg', 'oppg', 'spg', 'bpg', 'drpg']} teams={teams} metrics={metrics} />
@@ -81,8 +81,8 @@ export default function TeamBoard({ teams, games, shots }: { teams: BoardTeam[];
 
 function Block({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
   return (
-    <section className="space-y-3" aria-label={title}>
-      <div className="flex flex-wrap items-baseline gap-x-2 break-keep">
+    <section className="space-y-16px" aria-label={title}>
+      <div className="flex flex-wrap items-baseline gap-x-8px break-keep">
         <h3 className="font-black text-xl" style={{ color: 'var(--mm-ink)' }}>{title}</h3>
         {sub && <span className="text-xs font-semibold" style={{ color: 'var(--mm-muted)' }}>{sub}</span>}
       </div>
@@ -97,14 +97,14 @@ function Standings({ teams, metrics, games }: { teams: BoardTeam[]; metrics: Map
     return new Map(teams.map(t => [t.key, summarizeStreaks(teamMarks(list, t.key))]))
   }, [teams, games])
   return (
-    <ol className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
+    <ol className="grid gap-8px" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
       {teams.map((t, i) => {
         const played = t.w + t.d + t.l
         const s = streaks.get(t.key)
         return (
-          <li key={t.key} className="px-3 py-2.5 break-keep" style={card}>
+          <li key={t.key} className="px-16px py-8px break-keep" style={card}>
             {/* 좁으면(전체 시즌 5팀) 승·패·무가 다음 줄로 내려간다 — 이름 위에 숫자가 겹쳤다(2026-11-14) */}
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <div className="flex flex-wrap items-center gap-x-8px gap-y-4px">
               <span className="font-jersey font-black text-2xl w-6 tabular-nums" style={{ color: i === 0 ? 'var(--mm-ink)' : 'var(--mm-muted)' }}>{i + 1}</span>
               <span className="flex-1 shrink-0">
                 <span className="block font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{t.name}</span>
@@ -113,14 +113,14 @@ function Standings({ teams, metrics, games }: { teams: BoardTeam[]; metrics: Map
                 </span>
               </span>
               {/* 승·패·무가 주인공(2026-11-14 운영진) — 승률은 이름 아래 작게 */}
-              <span className="ml-auto flex items-baseline gap-1.5 tabular-nums whitespace-nowrap">
-                <span className="font-jersey font-black text-2xl" style={{ color: 'var(--mm-positive)' }}>{t.w}<span className="text-xs font-bold ml-0.5">승</span></span>
-                <span className="font-jersey font-black text-2xl" style={{ color: 'var(--mm-negative)' }}>{t.l}<span className="text-xs font-bold ml-0.5">패</span></span>
-                {t.d > 0 && <span className="font-jersey font-black text-2xl" style={{ color: 'var(--mm-muted)' }}>{t.d}<span className="text-xs font-bold ml-0.5">무</span></span>}
+              <span className="ml-auto flex items-baseline gap-8px tabular-nums whitespace-nowrap">
+                <span className="font-jersey font-black text-2xl" style={{ color: 'var(--mm-positive)' }}>{t.w}<span className="text-xs font-bold ml-4px">승</span></span>
+                <span className="font-jersey font-black text-2xl" style={{ color: 'var(--mm-negative)' }}>{t.l}<span className="text-xs font-bold ml-4px">패</span></span>
+                {t.d > 0 && <span className="font-jersey font-black text-2xl" style={{ color: 'var(--mm-muted)' }}>{t.d}<span className="text-xs font-bold ml-4px">무</span></span>}
               </span>
             </div>
             {s && s.marks.length > 0 && (
-              <p className="mt-1.5 text-[12px] font-semibold tabular-nums" style={{ color: 'var(--mm-muted)' }}>
+              <p className="mt-8px text-[12px] font-semibold tabular-nums" style={{ color: 'var(--mm-muted)' }}>
                 최다 {s.longestWin}연승 · 최다 {s.longestLoss}연패
               </p>
             )}
@@ -150,7 +150,7 @@ function Matchups({ teams, games }: { teams: BoardTeam[]; games: BoardGame[] }) 
   }, [teams, games])
   if (rows.length === 0) return null
   return (
-    <div className="p-3 space-y-3" style={card}>
+    <div className="p-16px space-y-16px" style={card}>
       <p className="text-sm font-black" style={{ color: 'var(--mm-ink)' }}>상대 전적</p>
       {rows.map(({ a, b, aw, bw, d }) => {
         const n = aw + bw + d
@@ -158,17 +158,17 @@ function Matchups({ teams, games }: { teams: BoardTeam[]; games: BoardGame[] }) 
         return (
           <div key={`${a.key}|${b.key}`} className="break-keep">
             {/* 양 끝 = 팀 이름 + 승수 한 덩어리, 「OO 우위 · N무」는 막대 아래 가운데(2026-12-15 — 폰 360 에서 세 덩어리가 제각각 두 줄로 꺾였다) */}
-            <div className="flex items-center justify-between gap-2 text-sm">
-              <span className="inline-flex items-center gap-1.5 font-black whitespace-nowrap" style={{ color: lead === a ? 'var(--mm-ink)' : 'var(--mm-muted)' }}><Dot color={a.color} />{a.name} {aw}승</span>
-              <span className="inline-flex items-center gap-1.5 font-black whitespace-nowrap" style={{ color: lead === b ? 'var(--mm-ink)' : 'var(--mm-muted)' }}>{bw}승 {b.name}<Dot color={b.color} /></span>
+            <div className="flex items-center justify-between gap-8px text-sm">
+              <span className="inline-flex items-center gap-8px font-black whitespace-nowrap" style={{ color: lead === a ? 'var(--mm-ink)' : 'var(--mm-muted)' }}><Dot color={a.color} />{a.name} {aw}승</span>
+              <span className="inline-flex items-center gap-8px font-black whitespace-nowrap" style={{ color: lead === b ? 'var(--mm-ink)' : 'var(--mm-muted)' }}>{bw}승 {b.name}<Dot color={b.color} /></span>
             </div>
-            <div className="mt-1.5 flex h-3 rounded-full overflow-hidden" style={{ background: 'var(--mm-panel-alt)' }}>
+            <div className="mt-8px flex h-3 rounded-full overflow-hidden" style={{ background: 'var(--mm-panel-alt)' }}>
               <span style={{ width: `${aw / n * 100}%`, background: a.color, boxShadow: swatchEdge(a.color), opacity: lead === b ? 0.45 : 1 }} />
               {/* 무승부 = 옅은 회색 빗금(2026-11-14 — 비어 있어 다크 모드에서 안 보였다 · 흰 팀과 겹치지 않게 빗금) */}
               <span title={`${d}무`} style={{ width: `${d / n * 100}%`, background: 'repeating-linear-gradient(135deg, var(--mm-rule) 0 3px, var(--mm-muted) 3px 6px)' }} />
               <span style={{ width: `${bw / n * 100}%`, background: b.color, boxShadow: swatchEdge(b.color), opacity: lead === a ? 0.45 : 1 }} />
             </div>
-            <p className="mt-1 text-center text-xs font-bold" style={{ color: 'var(--mm-muted)' }}><span className="whitespace-nowrap">{lead ? `${lead.name} 우위` : '팽팽'}</span>{d ? <>{' '}<span className="whitespace-nowrap">· {d}무</span></> : null}</p>
+            <p className="mt-4px text-center text-xs font-bold" style={{ color: 'var(--mm-muted)' }}><span className="whitespace-nowrap">{lead ? `${lead.name} 우위` : '팽팽'}</span>{d ? <>{' '}<span className="whitespace-nowrap">· {d}무</span></> : null}</p>
           </div>
         )
       })}
@@ -181,7 +181,7 @@ function Group({ what, title, keys, teams, metrics }: { what: string; title: str
   const [open, setOpen] = useState(false)
   const shown = open ? keys : keys.slice(0, 1)
   return (
-    <div className="p-3 space-y-3 self-start" style={card}>
+    <div className="p-16px space-y-16px self-start" style={card}>
       <p className="text-base font-black" style={{ color: 'var(--mm-ink)' }}>{title}</p>
       {shown.map(k => <MetricBars key={k} m={METRIC[k]} teams={teams} metrics={metrics} />)}
       {keys.length > 1 && (
@@ -203,9 +203,9 @@ function MetricBars({ m, teams, metrics }: { m: MetricDef; teams: BoardTeam[]; m
       <p className="text-xs font-bold" style={{ color: 'var(--mm-ink-soft)' }}>
         {m.label} <span className="font-semibold" style={{ color: 'var(--mm-muted)' }}>· {m.hint}</span>
       </p>
-      <ol className="mt-1 space-y-1">
+      <ol className="mt-4px space-y-4px">
         {ranked.map(r => (
-          <li key={r.team.key} className="flex items-center gap-2">
+          <li key={r.team.key} className="flex items-center gap-8px">
             <RankNum rank={r.rank} />
             <span className="w-16 sm:w-20 shrink-0 text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>{r.team.name}</span>
             <span className="flex-1 h-2.5 rounded-full overflow-hidden" style={{ background: 'var(--mm-panel-alt)' }}>
@@ -229,13 +229,13 @@ function ShotGroup({ teams, shots }: { teams: BoardTeam[]; shots: ShotMix | null
     return { team: t, by, total }
   })
   return (
-    <div className="p-3 space-y-3" style={card}>
+    <div className="p-16px space-y-16px" style={card}>
       <p className="text-base font-black" style={{ color: 'var(--mm-ink)' }}>슛 유형</p>
       {shots === null ? <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>불러오는 중</p> : (<>
         {/* 팀마다 원형 차트 하나(2026-11-14 운영진 — 쌓은 막대 대신) */}
         <div>
-          <p className="text-xs font-bold mb-1" style={{ color: 'var(--mm-ink-soft)' }}>시도 비중</p>
-          <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(rows.length, 3)}, minmax(0, 1fr))` }}>
+          <p className="text-xs font-bold mb-4px" style={{ color: 'var(--mm-ink-soft)' }}>시도 비중</p>
+          <div className="grid gap-8px" style={{ gridTemplateColumns: `repeat(${Math.min(rows.length, 3)}, minmax(0, 1fr))` }}>
             {rows.map(({ team, by, total }) => {
               const data = SHOTS.map(sh => ({ name: sh.label, value: by.get(sh.type)!.fga, color: sh.color })).filter(d => d.value > 0)
               return (
@@ -255,25 +255,25 @@ function ShotGroup({ teams, shots }: { teams: BoardTeam[]; shots: ShotMix | null
                         </PieChart>
                     )}
                   </div>
-                  <p className="mt-1 text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>{team.name}</p>
+                  <p className="mt-4px text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>{team.name}</p>
                 </div>
               )
             })}
           </div>
-          <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12px] font-bold" style={{ color: 'var(--mm-muted)' }}>
-            {SHOTS.map(sh => <li key={sh.type} className="inline-flex items-center gap-1"><span aria-hidden className="w-2.5 h-2.5 rounded-sm" style={{ background: sh.color }} />{sh.label}</li>)}
+          <ul className="mt-8px flex flex-wrap gap-x-16px gap-y-4px text-[12px] font-bold" style={{ color: 'var(--mm-muted)' }}>
+            {SHOTS.map(sh => <li key={sh.type} className="inline-flex items-center gap-4px"><span aria-hidden className="w-2.5 h-2.5 rounded-sm" style={{ background: sh.color }} />{sh.label}</li>)}
             <li>· 숫자 = 시도 중 %</li>
           </ul>
         </div>
         <div>
-          <p className="text-xs font-bold mb-1" style={{ color: 'var(--mm-ink-soft)' }}>유형별 성공률 1위</p>
-          <ul className="grid grid-cols-2 gap-1.5">
+          <p className="text-xs font-bold mb-4px" style={{ color: 'var(--mm-ink-soft)' }}>유형별 성공률 1위</p>
+          <ul className="grid grid-cols-2 gap-8px">
             {SHOTS.map(s => {
               const best = rows
                 .map(r => { const c = r.by.get(s.type)!; return { team: r.team, pct: c.fga >= 5 ? c.fgm / c.fga * 100 : null } })
                 .filter(x => x.pct != null).sort((a, b) => b.pct! - a.pct!)[0]
               return (
-                <li key={s.type} className="flex items-center gap-1.5 px-2 py-1.5 text-xs font-bold" style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}>
+                <li key={s.type} className="flex items-center gap-8px px-8px py-8px text-xs font-bold" style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}>
                   <span style={{ color: 'var(--mm-muted)' }}>{s.label}</span>
                   {best ? <><span style={{ color: 'var(--mm-ink)' }}>{best.team.name}</span><span className="ml-auto tabular-nums" style={{ color: 'var(--mm-ink)' }}>{best.pct!.toFixed(0)}%</span></> : <span className="ml-auto">—</span>}
                 </li>
@@ -314,8 +314,8 @@ function WinTrend({ teams, games }: { teams: BoardTeam[]; games: BoardGame[] }) 
   }, [teams, games])
   if (data.length < 2) return null
   return (
-    <div className="p-3" style={card}>
-      <p className="text-sm font-black mb-2 break-keep" style={{ color: 'var(--mm-ink)' }}>승리 흐름 <span className="text-xs font-semibold" style={{ color: 'var(--mm-muted)' }}>· 그날 승수 · ★ 전승</span></p>
+    <div className="p-16px" style={card}>
+      <p className="text-sm font-black mb-8px break-keep" style={{ color: 'var(--mm-ink)' }}>승리 흐름 <span className="text-xs font-semibold" style={{ color: 'var(--mm-muted)' }}>· 그날 승수 · ★ 전승</span></p>
       <div className="h-56">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 6, right: 8, bottom: 0, left: -18 }}>
@@ -329,12 +329,12 @@ function WinTrend({ teams, games }: { teams: BoardTeam[]; games: BoardGame[] }) 
               const seen = new Set<string>()
               const rows = payload.filter(p => { const k = String(p.dataKey); if (seen.has(k) || p.value == null) return false; seen.add(k); return true })
               return (
-                <div className="px-3 py-2 text-[12px]" style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 8, boxShadow: 'var(--mm-shadow-sm)' }}>
-                  <p className="font-bold mb-1" style={{ color: 'var(--mm-muted)' }}>{label}</p>
+                <div className="px-16px py-8px text-[12px]" style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 8, boxShadow: 'var(--mm-shadow-sm)' }}>
+                  <p className="font-bold mb-4px" style={{ color: 'var(--mm-muted)' }}>{label}</p>
                   {rows.map(p => {
                     const t = teams.find(x => x.key === p.dataKey)
                     return (
-                      <p key={String(p.dataKey)} className="flex items-center gap-1.5 font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>
+                      <p key={String(p.dataKey)} className="flex items-center gap-8px font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>
                         <span aria-hidden className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: t?.color ?? 'var(--mm-muted)', boxShadow: swatchEdge(t?.color ?? '#888') }} />
                         {t?.name ?? String(p.dataKey)} <span className="tabular-nums">{String(p.value)}승</span>
                       </p>
@@ -365,7 +365,7 @@ function WinTrend({ teams, games }: { teams: BoardTeam[]; games: BoardGame[] }) 
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs font-bold" style={{ color: 'var(--mm-ink-soft)' }}>
+      <ul className="mt-4px flex flex-wrap gap-x-16px gap-y-4px text-xs font-bold" style={{ color: 'var(--mm-ink-soft)' }}>
         {teams.map(t => (
           <li key={t.key}>
             <button type="button" onClick={() => { if (focus !== t.key) track('teams_click', { what: 'trend_team' }); setFocus(f => f === t.key ? null : t.key) }} aria-pressed={focus === t.key}

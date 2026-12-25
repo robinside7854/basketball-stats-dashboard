@@ -104,7 +104,7 @@ export default function TournamentFormModal({ leagueId, initial, onClose, onSave
 
   return (
     <div
-      className="fixed inset-0 z-[95] flex items-center justify-center p-3 sm:p-4"
+      className="fixed inset-0 z-[95] flex items-center justify-center p-16px sm:p-16px"
       onClick={(e) => { if (e.target === e.currentTarget && !saving) onClose() }}
       role="dialog"
       aria-modal="true"
@@ -123,10 +123,10 @@ export default function TournamentFormModal({ leagueId, initial, onClose, onSave
         }}
       >
         <div
-          className="flex items-center justify-between gap-3 px-4 py-3 shrink-0"
+          className="flex items-center justify-between gap-16px px-16px py-16px shrink-0"
           style={{ background: 'var(--mm-yellow)', borderBottom: '1px solid var(--mm-black)' }}
         >
-          <span className="inline-flex items-center gap-2 min-w-0">
+          <span className="inline-flex items-center gap-8px min-w-0">
             <Trophy size={16} className="shrink-0" style={{ color: 'var(--mm-black)' }} aria-hidden />
             <span className="text-sm font-black truncate" style={{ color: 'var(--mm-black)' }}>
               {isEdit ? '대회 정보 수정' : '대회 등록'}
@@ -141,9 +141,9 @@ export default function TournamentFormModal({ leagueId, initial, onClose, onSave
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+        <div className="flex-1 overflow-y-auto px-16px py-16px space-y-16px">
           <div>
-            <label htmlFor="tf-name" className="block text-xs font-bold mb-1.5" style={{ color: 'var(--mm-ink-soft)' }}>
+            <label htmlFor="tf-name" className="block text-xs font-bold mb-8px" style={{ color: 'var(--mm-ink-soft)' }}>
               대회 이름 <span style={{ color: 'var(--mm-yellow-strong)' }}>*</span>
             </label>
             <input
@@ -155,9 +155,9 @@ export default function TournamentFormModal({ leagueId, initial, onClose, onSave
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-16px">
             <div>
-              <label htmlFor="tf-start" className="block text-xs font-bold mb-1.5" style={{ color: 'var(--mm-ink-soft)' }}>
+              <label htmlFor="tf-start" className="block text-xs font-bold mb-8px" style={{ color: 'var(--mm-ink-soft)' }}>
                 시작일
               </label>
               <input
@@ -168,7 +168,7 @@ export default function TournamentFormModal({ leagueId, initial, onClose, onSave
               />
             </div>
             <div>
-              <label htmlFor="tf-end" className="block text-xs font-bold mb-1.5" style={{ color: 'var(--mm-ink-soft)' }}>
+              <label htmlFor="tf-end" className="block text-xs font-bold mb-8px" style={{ color: 'var(--mm-ink-soft)' }}>
                 종료일
               </label>
               <input
@@ -181,7 +181,7 @@ export default function TournamentFormModal({ leagueId, initial, onClose, onSave
           </div>
 
           <div>
-            <label htmlFor="tf-type" className="block text-xs font-bold mb-1.5" style={{ color: 'var(--mm-ink-soft)' }}>
+            <label htmlFor="tf-type" className="block text-xs font-bold mb-8px" style={{ color: 'var(--mm-ink-soft)' }}>
               대회 성격
             </label>
             <select
@@ -196,7 +196,7 @@ export default function TournamentFormModal({ leagueId, initial, onClose, onSave
           </div>
 
           <div>
-            <label htmlFor="tf-desc" className="block text-xs font-bold mb-1.5" style={{ color: 'var(--mm-ink-soft)' }}>
+            <label htmlFor="tf-desc" className="block text-xs font-bold mb-8px" style={{ color: 'var(--mm-ink-soft)' }}>
               메모
             </label>
             <textarea
@@ -210,7 +210,7 @@ export default function TournamentFormModal({ leagueId, initial, onClose, onSave
         </div>
 
         <div
-          className="flex items-center justify-end gap-2 px-4 py-3 shrink-0"
+          className="flex items-center justify-end gap-8px px-16px py-16px shrink-0"
           style={{ borderTop: '1px solid var(--mm-rule)' }}
         >
           <button

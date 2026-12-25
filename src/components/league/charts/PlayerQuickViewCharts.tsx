@@ -32,10 +32,10 @@ export type MonthPoint = {
 export function MonthlyStatsChart({ data, title = '월별 성장지표' }: { data: MonthPoint[]; title?: string }) {
   const [monthStat, setMonthStat] = useState<MonthStatKey>('ppg')
   return (
-    <div className="px-5 py-4" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-2">
+    <div className="px-16px py-16px" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
+      <div className="flex flex-col gap-8px sm:flex-row sm:items-center sm:justify-between mb-8px">
         <p className="t-label whitespace-nowrap" style={{ color: 'var(--mm-yellow-strong)' }}>{title}</p>
-        <div className="mm-seg gap-1">
+        <div className="mm-seg gap-4px">
           {MONTH_STATS.map(s => (
             <button key={s.key} onClick={() => setMonthStat(s.key)}
               className="px-2.5 min-h-11 whitespace-nowrap text-sm font-bold rounded-[var(--mm-radius-ctl)] border cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2"
@@ -57,7 +57,7 @@ export function MonthlyStatsChart({ data, title = '월별 성장지표' }: { dat
         // 기준 미달 달은 막대를 비워 둔다 — 「0%」로 읽히지 않게 따로 적는다
         const short = data.filter(d => d[monthStat] == null).map(d => d.label)
         return short.length > 0 ? (
-          <p className="text-xs mt-1" style={{ color: 'var(--mm-muted)' }}>
+          <p className="text-xs mt-4px" style={{ color: 'var(--mm-muted)' }}>
             {short.join('·')}은 시도가 적어 성공률을 비워 뒀어요
           </p>
         ) : null
@@ -100,13 +100,13 @@ export function GameTrendChart({ log }: { log: GameLogPoint[] }) {
   const activeMeta = TREND_STATS.find(s => s.key === trendStat)!
 
   return (
-    <div className="px-5 py-4" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-2">
-        <div className="flex items-center gap-2">
+    <div className="px-16px py-16px" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
+      <div className="flex flex-col gap-8px sm:flex-row sm:items-center sm:justify-between mb-8px">
+        <div className="flex items-center gap-8px">
           <p className="t-label whitespace-nowrap" style={{ color: 'var(--mm-yellow-strong)' }}>게임별 트렌드</p>
           <span className="text-xs" style={{ color: 'var(--mm-muted)' }}>{log.length}경기</span>
         </div>
-        <div className="mm-seg gap-1">
+        <div className="mm-seg gap-4px">
           {TREND_STATS.map(s => (
             <button key={s.key} onClick={() => setTrendStat(s.key)}
               className="px-2.5 min-h-11 whitespace-nowrap text-sm font-bold rounded-[var(--mm-radius-ctl)] border cursor-pointer transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2"
@@ -172,7 +172,7 @@ export function PlayerShotDonut({ data }: { data: DonutEntry[] }) {
         color: d.color,
         detail: (
           <>
-            <p className="mt-0.5" style={{ color: 'var(--mm-ink-soft)' }}>{d.m}/{d.a} · FG {d.fg_pct}%</p>
+            <p className="mt-4px" style={{ color: 'var(--mm-ink-soft)' }}>{d.m}/{d.a} · FG {d.fg_pct}%</p>
             <p style={{ color: 'var(--mm-muted)' }}>비중 {d.value}%</p>
           </>
         ),

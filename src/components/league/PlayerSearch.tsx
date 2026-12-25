@@ -158,7 +158,7 @@ export default function PlayerSearch({ leagueId }: { leagueId: string }) {
       {open && typeof document !== 'undefined' && createPortal(
         <div
           ref={trapRef}
-          className="fixed inset-0 z-[70] flex items-start justify-center px-4 pt-[10vh] mm-fade-in"
+          className="fixed inset-0 z-[70] flex items-start justify-center px-16px pt-[10vh] mm-fade-in"
           role="dialog"
           aria-modal="true"
           aria-label="선수 검색"
@@ -169,7 +169,7 @@ export default function PlayerSearch({ leagueId }: { leagueId: string }) {
             className="relative z-10 w-full max-w-md rounded-md overflow-hidden"
             style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', boxShadow: 'var(--mm-shadow-lg)' }}
           >
-            <div className="flex items-center gap-2 px-3" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
+            <div className="flex items-center gap-8px px-16px" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
               <Search size={18} aria-hidden style={{ color: 'var(--mm-muted)' }} />
               <input
                 ref={inputRef}
@@ -202,22 +202,22 @@ export default function PlayerSearch({ leagueId }: { leagueId: string }) {
 
             <div className="max-h-[60vh] overflow-y-auto">
               {loadError ? (
-                <div className="px-4 py-6 text-sm text-center" style={{ color: 'var(--mm-muted)' }}>
+                <div className="px-16px py-24px text-sm text-center" style={{ color: 'var(--mm-muted)' }}>
                   선수 명단을 불러오지 못했어요.{' '}
                   <button type="button" onClick={loadPlayers} className="underline cursor-pointer" style={{ color: 'var(--mm-ink)' }}>다시 시도</button>
                 </div>
               ) : players === null ? (
-                <div className="px-4 py-6 text-sm text-center" style={{ color: 'var(--mm-muted)' }}>불러오는 중…</div>
+                <div className="px-16px py-24px text-sm text-center" style={{ color: 'var(--mm-muted)' }}>불러오는 중…</div>
               ) : !hasQuery ? (
-                <div className="px-4 py-6 text-sm text-center" style={{ color: 'var(--mm-muted)' }}>
+                <div className="px-16px py-24px text-sm text-center" style={{ color: 'var(--mm-muted)' }}>
                   이름을 입력하면 바로 찾아드려요 <span className="opacity-70">(예: 홍길동 · ㅎㄱㄷ · 23)</span>
                 </div>
               ) : results.length === 0 ? (
-                <div className="px-4 py-6 text-sm text-center" style={{ color: 'var(--mm-muted)' }}>
+                <div className="px-16px py-24px text-sm text-center" style={{ color: 'var(--mm-muted)' }}>
                   「{query.trim()}」에 해당하는 선수가 없어요
                 </div>
               ) : (
-                <ul id={listId} role="listbox" aria-label="검색 결과" className="py-1">
+                <ul id={listId} role="listbox" aria-label="검색 결과" className="py-4px">
                   {results.map((p, i) => {
                     const active = i === activeIdx
                     return (
@@ -230,7 +230,7 @@ export default function PlayerSearch({ leagueId }: { leagueId: string }) {
                         // mousedown 에서 막아야 입력창 포커스가 안 빠진다
                         onMouseDown={e => e.preventDefault()}
                         onClick={() => pick(p)}
-                        className="flex items-center gap-3 px-3 min-h-[52px] cursor-pointer"
+                        className="flex items-center gap-16px px-16px min-h-[52px] cursor-pointer"
                         style={{ background: active ? 'var(--mm-panel-alt)' : 'transparent' }}
                       >
                         <span className="w-9 h-9 rounded-full overflow-hidden shrink-0 flex items-center justify-center" style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-muted)' }}>

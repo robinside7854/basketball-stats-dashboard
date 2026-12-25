@@ -52,19 +52,19 @@ export default function MimoImportBox({ leagueId, onDone }: { leagueId: string; 
   const sum = (rs: Row[]) => rs.reduce((a, r) => a + r.balance, 0)
 
   return (
-    <details className="mt-1">
+    <details className="mt-4px">
       <summary className="cursor-pointer font-black text-lg min-h-11 flex items-center" style={{ color: 'var(--mm-ink)' }}>미모바스켓 잔액 옮기기</summary>
-      <div className="mt-2 space-y-3 text-sm" style={{ color: 'var(--mm-ink-soft)' }}>
-        <ol className="list-decimal pl-5 space-y-1">
+      <div className="mt-8px space-y-16px text-sm" style={{ color: 'var(--mm-ink-soft)' }}>
+        <ol className="list-decimal pl-16px space-y-4px">
           <li>미모바스켓 Supabase → SQL 편집기에서 아래 조회를 돌려 결과를 복사해요(읽기만 해요).</li>
           <li>아래 칸에 붙여 넣고 「미리보기」 — 온볼 회원과 이름으로 짝지어요.</li>
           <li>빨간 줄(이름이 다르거나 겹침)은 이름을 온볼 표기로 고쳐 다시 미리보기.</li>
           <li>「옮기기」 — 잔액은 「입금한 돈」으로, 비정규 티켓은 장수대로 들어가요. 두 번 눌러도 한 번만 들어가요.</li>
         </ol>
-        <pre className="p-2 text-xs overflow-x-auto whitespace-pre-wrap" style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}>{EXPORT_SQL}</pre>
+        <pre className="p-8px text-xs overflow-x-auto whitespace-pre-wrap" style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}>{EXPORT_SQL}</pre>
         <textarea value={text} onChange={e => setText(e.target.value)} rows={5} placeholder={'이름, 잔액, 비정규 티켓\n김로빈, 43000, 2'}
           className="w-full p-2 text-sm border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)]" style={{ color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }} />
-        <div className="flex gap-2 flex-wrap">
+        <div className="flex gap-8px flex-wrap">
           <button type="button" disabled={busy || !text.trim()} onClick={() => call('mimo_preview')} className="mm-press min-h-11 px-4 font-black border border-[color:var(--mm-rule)] disabled:opacity-50" style={{ color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}>미리보기</button>
           {ok.length > 0 && (
             <button type="button" disabled={busy}
@@ -83,15 +83,15 @@ export default function MimoImportBox({ leagueId, onDone }: { leagueId: string; 
               {pageSlice(rows, page, 10).map((r, i) => {
                 const diff = r.status === 'already' && r.onball_balance != null ? r.onball_balance - r.balance : null
                 return (
-                  <li key={`${r.name}-${i}`} className="flex items-center justify-between gap-2 py-2 flex-wrap" style={{ borderTop: i ? '1px solid var(--mm-rule)' : undefined }}>
+                  <li key={`${r.name}-${i}`} className="flex items-center justify-between gap-8px py-8px flex-wrap" style={{ borderTop: i ? '1px solid var(--mm-rule)' : undefined }}>
                     <span className="min-w-0">
                       <b style={{ color: 'var(--mm-ink)' }}>{r.name}</b>
-                      <span className="ml-2 text-xs font-bold" style={{ color: LABEL[r.status].c }}>{LABEL[r.status].t}</span>
+                      <span className="ml-8px text-xs font-bold" style={{ color: LABEL[r.status].c }}>{LABEL[r.status].t}</span>
                     </span>
                     <span className="tabular-nums text-right">
                       미모 {r.balance.toLocaleString()}P{r.tickets ? ` · 티켓 ${r.tickets}` : ''}
                       {r.onball_balance != null && <> → 온볼 {r.onball_balance.toLocaleString()}P</>}
-                      {diff != null && diff !== 0 && <span className="ml-1 font-bold" style={{ color: 'var(--mm-live-bg)' }}>(차이 {diff > 0 ? '+' : ''}{diff.toLocaleString()})</span>}
+                      {diff != null && diff !== 0 && <span className="ml-4px font-bold" style={{ color: 'var(--mm-live-bg)' }}>(차이 {diff > 0 ? '+' : ''}{diff.toLocaleString()})</span>}
                     </span>
                   </li>
                 )

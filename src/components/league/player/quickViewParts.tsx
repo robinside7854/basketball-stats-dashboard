@@ -161,14 +161,14 @@ export function CareerBlock({ title, total, rows }: {
 }) {
   return (
     <div
-      className="rounded-sm p-3 mt-2"
+      className="rounded-sm p-16px mt-8px"
       style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}
     >
-      <p className="text-xs uppercase tracking-[0.20em] font-black mb-2" style={{ color: 'var(--mm-yellow-strong)' }}>
+      <p className="text-xs uppercase tracking-[0.20em] font-black mb-8px" style={{ color: 'var(--mm-yellow-strong)' }}>
         {title}
       </p>
       {total && (
-        <div className="grid grid-cols-4 gap-1.5 mb-2.5">
+        <div className="grid grid-cols-4 gap-8px mb-8px">
           {([
             ['출전일', total.gp],
             ['PTS', total.pts],
@@ -177,10 +177,10 @@ export function CareerBlock({ title, total, rows }: {
           ] as const).map(([l, v]) => (
             <div
               key={l}
-              className="rounded-sm p-2 text-center"
+              className="rounded-sm p-8px text-center"
               style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)' }}
             >
-              <p className="text-xs mb-0.5 uppercase tracking-[0.16em] font-bold" style={{ color: 'var(--mm-muted)' }}>{l}</p>
+              <p className="text-xs mb-4px uppercase tracking-[0.16em] font-bold" style={{ color: 'var(--mm-muted)' }}>{l}</p>
               <p className="font-jersey text-base font-black tabular-nums" style={{ color: 'var(--mm-ink)' }}>
                 <CountUp value={v} decimals={0} />
               </p>
@@ -188,15 +188,15 @@ export function CareerBlock({ title, total, rows }: {
           ))}
         </div>
       )}
-      <div className="space-y-1">
+      <div className="space-y-4px">
         {rows.map(c => (
           <div
             key={c.leagueId}
             // 폰: 오른쪽 기록 한 줄(약 150px)이 묶음 이름을 「2026 미…」로 눌렀다 → 모자라면 기록이 아랫줄(오른쪽 정렬)로
-            className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2 gap-y-0.5 text-xs px-2 py-1.5 rounded-sm min-h-[36px]"
+            className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-8px gap-y-4px text-xs px-8px py-8px rounded-sm min-h-[36px]"
             style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)' }}
           >
-            <span className="flex items-center gap-1.5 min-w-0">
+            <span className="flex items-center gap-8px min-w-0">
               <span
                 className="shrink-0 px-1.5 py-0.5 rounded-sm text-xs font-black uppercase"
                 style={c.mode === 'tournament'
@@ -219,12 +219,12 @@ export function CareerBlock({ title, total, rows }: {
 /** 상세를 받는 동안의 자리 — 머리(이름·사진·팀)는 이미 보이고 본문 모양만 미리 잡는다 (2026-10-16) */
 export function DetailSkeleton() {
   return (
-    <div className="px-5 py-4 space-y-4" aria-busy="true" aria-label="선수 기록 불러오는 중">
-      <div className="flex gap-1.5">
+    <div className="px-16px py-16px space-y-16px" aria-busy="true" aria-label="선수 기록 불러오는 중">
+      <div className="flex gap-8px">
         {[0, 1, 2, 3].map(i => <div key={i} className="h-11 w-16 rounded-sm mm-shimmer" />)}
       </div>
       <div className="h-10 w-full rounded-sm mm-shimmer" />
-      <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+      <div className="grid grid-cols-3 sm:grid-cols-6 gap-8px">
         {[0, 1, 2, 3, 4, 5].map(i => <div key={i} className="h-24 rounded-sm mm-shimmer" />)}
       </div>
       <div className="h-40 w-full rounded-sm mm-shimmer" />
@@ -234,7 +234,7 @@ export function DetailSkeleton() {
 
 export function DetailRetry({ onRetry }: { onRetry: () => void }) {
   return (
-    <div className="text-center py-8 space-y-3">
+    <div className="text-center py-24px space-y-16px">
       <p className="text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>기록을 불러오지 못했어요</p>
       <button type="button" onClick={onRetry}
         className="mm-press inline-flex items-center justify-center min-h-11 px-4 text-sm font-bold cursor-pointer"

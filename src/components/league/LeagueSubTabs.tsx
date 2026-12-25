@@ -33,10 +33,10 @@ export default function LeagueSubTabs({ group }: { group: 'games' }) {
 
   return (
     <nav
-      className="mb-4 lg:mb-5 overflow-x-auto scrollbar-hide border-b border-[color:var(--mm-rule)]"
+      className="mb-16px lg:mb-24px overflow-x-auto scrollbar-hide border-b border-[color:var(--mm-rule)]"
       aria-label="경기 서브 메뉴"
     >
-      <div className="flex items-center gap-1 whitespace-nowrap">
+      <div className="flex items-center gap-4px whitespace-nowrap">
         {items.map(t => {
           const href = `${base}/${t.seg}`
           // /boxscore/[date](박스스코어 상세)는 흡수된 목록의 목적지라 '일정·결과' 탭 소속으로

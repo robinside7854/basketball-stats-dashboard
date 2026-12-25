@@ -697,7 +697,7 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
   if (!clip.video_id) {
     return (
       <div
-        className="rounded-xl aspect-video flex flex-col items-center justify-center gap-2 p-6 text-center"
+        className="rounded-xl aspect-video flex flex-col items-center justify-center gap-8px p-24px text-center"
         style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)' }}
       >
         <p className="text-sm" style={{ color: 'var(--mm-muted)' }}>YouTube 영상 ID 를 인식하지 못했습니다</p>
@@ -738,7 +738,7 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
   return (
     <div
       ref={rootRef}
-      className="space-y-2"
+      className="space-y-8px"
       // 몰입 전용: 닫혀 있는 동안 화면 밖(포커스·보조기기에서도 빠짐). 크기는 남겨야 YouTube 가 영상을 준비한다.
       //   열리면 무대가 fixed inset-0 으로 뷰포트를 채우므로 이 자리는 그대로 둬도 된다.
       style={immersiveOnly ? { position: 'fixed', left: '-10000px', top: 0, width: '480px' } : undefined}
@@ -749,7 +749,7 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
           iframe 이 다시 마운트되면 재생이 끊긴다(클래스만 바꾼다). */}
       <div
         ref={stageRef}
-        className={immersive ? 'fixed inset-0 z-[1000] flex flex-col items-center justify-center overflow-hidden landscape:grid landscape:grid-cols-[auto_164px] landscape:gap-x-4 landscape:content-center landscape:justify-center' : undefined}
+        className={immersive ? 'fixed inset-0 z-[1000] flex flex-col items-center justify-center overflow-hidden landscape:grid landscape:grid-cols-[auto_164px] landscape:gap-x-16px landscape:content-center landscape:justify-center' : undefined}
         style={immersive ? { background: '#000', width: '100dvw', height: '100dvh' } : undefined}
         role={immersive ? 'dialog' : undefined}
         aria-modal={immersive ? true : undefined}
@@ -797,7 +797,7 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
               style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: '9999px', boxShadow: 'var(--mm-shadow-lg)' }}
               aria-hidden
             >
-              <Play size={30} fill="currentColor" className="ml-1" />
+              <Play size={30} fill="currentColor" className="ml-4px" />
             </span>
           </button>
         )}
@@ -813,7 +813,7 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
           </button>
         )}
         {activated && !immersive && endedAtClip && (
-          <div className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-center gap-2 p-3 pointer-events-none"
+          <div className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-center gap-8px p-16px pointer-events-none"
             style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.7), rgba(0,0,0,0))' }}>
             <button
               type="button"
@@ -890,7 +890,7 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
 
       {/* 컨트롤 바 */}
       <div
-        className={oneLine ? 'p-2 flex items-center gap-1' : 'p-2 lg:p-3 flex items-center gap-2 flex-wrap'}
+        className={oneLine ? 'p-8px flex items-center gap-4px' : 'p-8px lg:p-16px flex items-center gap-8px flex-wrap'}
         style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: '4px' }}
       >
         <button
@@ -947,7 +947,7 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
         </button>
 
         {/* 진행 표시 */}
-        <div className={oneLine ? 'ml-auto pr-0.5 whitespace-nowrap' : 'flex-1 min-w-[120px] flex items-center gap-2 px-2 flex-wrap'}>
+        <div className={oneLine ? 'ml-auto pr-4px whitespace-nowrap' : 'flex-1 min-w-[120px] flex items-center gap-8px px-8px flex-wrap'}>
           <span className="text-xs font-mono" style={{ color: 'var(--mm-ink)' }}>
             {currentIdx + 1} / {clips.length}
           </span>
@@ -957,7 +957,7 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
                 <span style={{ color: 'var(--mm-ink)', fontWeight: 700 }}>{captionOverride.primary}</span>
                 {captionOverride.secondary && (
                   <>
-                    <span className="mx-1.5" aria-hidden>·</span>
+                    <span className="mx-8px" aria-hidden>·</span>
                     {captionOverride.secondary}
                   </>
                 )}
@@ -966,18 +966,18 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
               <>
                 {clip.player_number ? `#${clip.player_number} ` : ''}
                 <PlayerName id={clip.player_id} name={clip.player_name} hitArea={false} />
-                <span className="mx-1.5" aria-hidden>·</span>
+                <span className="mx-8px" aria-hidden>·</span>
                 {SHOT_TYPE_LABEL[clip.shot_type] ?? clip.shot_type}
                 {/* 어시스트한 선수 — 「내 기록」에 어시스트 클립이 섞여 있어도 왜 내 클립인지 보이게 (2026-10-18) */}
                 {clip.assist_player_name && (
                   <>
-                    <span className="mx-1.5" aria-hidden>·</span>
+                    <span className="mx-8px" aria-hidden>·</span>
                     <PlayerName id={clip.assist_player_id ?? null} name={clip.assist_player_name} hitArea={false} /> 어시스트
                   </>
                 )}
               </>
             )}
-            <span className="mx-1.5" aria-hidden>·</span>
+            <span className="mx-8px" aria-hidden>·</span>
             {formatTimestamp(clip.video_timestamp)}
           </span>}
         </div>
@@ -985,7 +985,7 @@ export default function HighlightsPlayer({ clips, currentIdx, onIndexChange, cap
         {/* 자동재생 토글 제거 (2026-07-15 사용자 요구) — 다음 클립은 SkipForward 로만 이동 */}
       </div>
       {/* 키보드 안내 — 물리 키보드 전제라 데스크톱만 */}
-      <p className="hidden md:block text-sm px-1" style={{ color: 'var(--mm-muted)' }}>
+      <p className="hidden md:block text-sm px-4px" style={{ color: 'var(--mm-muted)' }}>
         ← → 5초 · Space 재생/정지 · 쉼표(,) 마침표(.) 이전/다음 클립
       </p>
     </div>

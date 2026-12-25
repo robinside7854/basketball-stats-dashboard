@@ -74,7 +74,7 @@ export default function HoopsSettingsPage() {
   if (!isInitialized) return <div className="flex justify-center py-12"><BasketballLoader size={24} /></div>
   if (!isEditMode) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[40vh] gap-4 text-center">
+      <div className="flex flex-col items-center justify-center min-h-[40vh] gap-16px text-center">
         <Lock size={24} className="text-[color:var(--mm-muted)]" aria-hidden />
         <div className="font-bold text-xl text-[color:var(--mm-ink)]">어드민만 설정할 수 있습니다</div>
         <button onClick={openLogin} className="mm-press px-6 min-h-11 bg-[color:var(--mm-yellow)] text-[color:var(--mm-black)] text-sm font-bold cursor-pointer">어드민 로그인</button>
@@ -83,11 +83,11 @@ export default function HoopsSettingsPage() {
   }
 
   return (
-    <div className="space-y-4 max-w-lg lg:max-w-2xl lg:mx-auto pb-24">
+    <div className="space-y-16px max-w-lg lg:max-w-2xl lg:mx-auto pb-24">
       <Link href={`/league/${orgSlug}/${leagueId}/settings`} className="inline-flex items-center gap-1 min-h-11 text-sm font-bold text-[color:var(--mm-ink-soft)] hover:text-[color:var(--mm-ink)]">
         <ChevronLeft size={16} aria-hidden />리그 설정
       </Link>
-      <div className="space-y-1">
+      <div className="space-y-4px">
         <h2 className="mm-page-title">후프스 게임 설정</h2>
         <p className="text-sm text-[color:var(--mm-ink-soft)]">선수별 키·스킬·체형·스피드·운동능력·외모.</p>
         <p className="text-sm text-[color:var(--mm-ink-soft)]">「기록대로」 = 경기 기록 계산값.</p>
@@ -100,7 +100,7 @@ export default function HoopsSettingsPage() {
       </label>
 
       {!rows ? <div className="flex justify-center py-12"><BasketballLoader size={24} /></div> : (
-        <ul className="space-y-2">
+        <ul className="space-y-8px">
           {shown.map(p => {
             const d = cur(p), dirty = !same(d, draftOf(p))
             const summary = [d.height && `${d.height}cm`, d.profile.build && PROFILE_OPTIONS.build[d.profile.build], d.profile.hair && PROFILE_OPTIONS.hair[d.profile.hair], d.profile.skill && PROFILE_OPTIONS.skill[d.profile.skill]].filter(Boolean).join(' · ')
@@ -108,21 +108,21 @@ export default function HoopsSettingsPage() {
               <li key={p.id}>
                 <details className="border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)]">
                   <summary className="flex items-center justify-between gap-2 min-h-12 px-4 cursor-pointer">
-                    <span className="font-black text-[color:var(--mm-ink)]">{p.name}{dirty && <span className="ml-2 text-xs font-bold text-[color:var(--mm-yellow-strong)]">바뀜</span>}</span>
+                    <span className="font-black text-[color:var(--mm-ink)]">{p.name}{dirty && <span className="ml-8px text-xs font-bold text-[color:var(--mm-yellow-strong)]">바뀜</span>}</span>
                     <span className="text-sm text-[color:var(--mm-ink-soft)] truncate">{summary || '미설정'}</span>
                   </summary>
-                  <div className="px-4 pb-4 space-y-3">
-                    <label className="block space-y-1">
+                  <div className="px-16px pb-16px space-y-16px">
+                    <label className="block space-y-4px">
                       <span className="text-sm font-bold text-[color:var(--mm-ink-soft)]">키 (cm)</span>
                       <input type="number" inputMode="numeric" min={120} max={230} value={d.height} placeholder="예: 178"
                         onChange={e => set(p, { height: e.target.value })} className={FIELD} />
                     </label>
                     {GROUPS.map(g => (
-                      <fieldset key={g.title} className="space-y-2">
+                      <fieldset key={g.title} className="space-y-8px">
                         <legend className="text-sm font-black text-[color:var(--mm-ink)]">{g.title}</legend>
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-2 gap-8px">
                           {g.keys.map(k => (
-                            <label key={k} className="block space-y-1">
+                            <label key={k} className="block space-y-4px">
                               <span className="text-sm font-bold text-[color:var(--mm-ink-soft)]">{LABEL[k]}</span>
                               <select value={(d.profile[k] as string | undefined) ?? ''} className={FIELD}
                                 onChange={e => set(p, { profile: { ...d.profile, [k]: e.target.value || undefined } })}>
@@ -142,7 +142,7 @@ export default function HoopsSettingsPage() {
         </ul>
       )}
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] p-3">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] p-16px">
         <div className="max-w-lg lg:max-w-2xl mx-auto">
           <button type="button" onClick={save} disabled={saving || changed.length === 0}
             className="mm-press w-full min-h-12 inline-flex items-center justify-center gap-2 font-black bg-[color:var(--mm-yellow)] text-[color:var(--mm-black)] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50">

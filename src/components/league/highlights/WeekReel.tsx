@@ -46,7 +46,7 @@ export default function WeekReel({ leagueId, date, href, thumbVideoId, initialRe
           <img src={`https://i.ytimg.com/vi/${thumbVideoId}/mqdefault.jpg`} alt="" className="absolute inset-0 w-full h-full object-cover opacity-70" />
         )}
       </div>
-      <div className="p-4 flex flex-col justify-center gap-3 flex-1 min-w-0">
+      <div className="p-16px flex flex-col justify-center gap-16px flex-1 min-w-0">
         <div>
           <p className="text-xs font-bold" style={{ color: 'var(--mm-yellow)' }}>지난 경기 하이라이트</p>
           <p className="text-lg font-black break-keep">{formatFeedDate(date, true)}</p>
@@ -54,7 +54,7 @@ export default function WeekReel({ leagueId, date, href, thumbVideoId, initialRe
             {clips ? `골라 둔 장면 ${reel.length}개를 이어서 틀어요.` : '장면을 고르는 중이에요.'}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-8px">
           <button
             type="button"
             disabled={!clips || reel.length === 0}

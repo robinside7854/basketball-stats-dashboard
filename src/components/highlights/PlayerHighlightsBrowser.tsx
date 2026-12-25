@@ -226,7 +226,7 @@ export default function PlayerHighlightsBrowser({
   const offTitle = '현재 선택한 다른 필터와 겹치는 클립이 없습니다'
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-16px">
       {/* 공유 링크 버튼 — 파란날개 화면만. 리그 피드는 재생기 아래 「클립 공유」(2026-12-10) */}
       {!feed && (
       <div className="flex justify-end">
@@ -251,12 +251,12 @@ export default function PlayerHighlightsBrowser({
 
       {/* 필터 바 */}
       <div
-        className="p-3 lg:p-4 space-y-3"
+        className="p-16px lg:p-16px space-y-16px"
         style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: '4px' }}
         aria-label="선수 하이라이트 필터"
       >
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between flex-wrap gap-8px">
+          <div className="flex items-center gap-8px">
             <span
               className="font-bold text-sm"
               style={{ color: 'var(--mm-ink)' }}
@@ -280,9 +280,9 @@ export default function PlayerHighlightsBrowser({
         </div>
 
         {/* 공격유형 */}
-        <div className="space-y-1.5">
+        <div className="space-y-8px">
           <div className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>공격 유형</div>
-          <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="flex items-center gap-8px flex-wrap">
             <button
               type="button"
               onClick={() => setCategory(null)}
@@ -340,9 +340,9 @@ export default function PlayerHighlightsBrowser({
 
         {/* 쿼터 — 대회 전용 (리그는 game_quarter 미설정 → 옵션이 비어 섹션 숨김) */}
         {gameQuarterOptions.length > 0 && (
-          <div className="space-y-1.5">
+          <div className="space-y-8px">
             <div className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>쿼터</div>
-            <div className="flex items-center gap-1.5 flex-wrap">
+            <div className="flex items-center gap-8px flex-wrap">
               <button
                 type="button"
                 onClick={() => setGameQuarter(null)}
@@ -378,9 +378,9 @@ export default function PlayerHighlightsBrowser({
 
         {/* 분기 */}
         {quarters.length > 0 && (
-          <div className="space-y-1.5">
+          <div className="space-y-8px">
             <div className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>{groupLabel}</div>
-            <div className="flex items-center gap-1.5 flex-wrap">
+            <div className="flex items-center gap-8px flex-wrap">
               <button
                 type="button"
                 onClick={() => setQuarterId(null)}
@@ -418,8 +418,8 @@ export default function PlayerHighlightsBrowser({
       {feed && spansDays(clips) && <DateOrderToggle order={order} onChange={changeOrder} />}
 
       {/* 플레이어 + 플레이리스트 */}
-      <div className={`grid gap-3 lg:grid-cols-12 ${feed ? 'lg:items-start' : ''}`}>
-        <div ref={playerColRef} className={feed ? FEED_PLAYER_COL : 'lg:col-span-8 space-y-2'} style={feed ? { background: 'var(--mm-ground)', zIndex: immersiveOpen ? 1000 : undefined } : undefined}>
+      <div className={`grid gap-16px lg:grid-cols-12 ${feed ? 'lg:items-start' : ''}`}>
+        <div ref={playerColRef} className={feed ? FEED_PLAYER_COL : 'lg:col-span-8 space-y-8px'} style={feed ? { background: 'var(--mm-ground)', zIndex: immersiveOpen ? 1000 : undefined } : undefined}>
           <HighlightsPlayer
             ref={feed ? playerHandleRef : undefined}
             clips={filteredClips}
@@ -445,7 +445,7 @@ export default function PlayerHighlightsBrowser({
             </div>
           )}
           {feed && (
-            <div className="grid grid-cols-2 gap-2 [&>*:first-child]:col-span-2 [&>*:nth-child(even):last-child]:col-span-2 sm:flex sm:flex-wrap sm:[&>*:first-child]:flex-1">
+            <div className="grid grid-cols-2 gap-8px [&>*:first-child]:col-span-2 [&>*:nth-child(even):last-child]:col-span-2 sm:flex sm:flex-wrap sm:[&>*:first-child]:flex-1">
               <ImmersivePlayButton playerRef={playerHandleRef} disabled={!filteredClips[currentIdx]?.video_id} />
               <ClipShareButton clip={filteredClips[currentIdx]} source="highlights_player" />
               <CollectionShareButton

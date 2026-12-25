@@ -12,11 +12,11 @@ export default function PercentileBars({ data, scopeLabel }: { data: PercentileB
   return (
     // (2026-10-15) 접어 둔다 — 같은 탭의 순위 칩·6축 레이더와 같은 데이터라 처음부터 펼치면 같은 숫자를 세 번 보게 된다.
     //   레이더가 요약, 이 막대는 「왜 그 축이 그만큼인가」를 보고 싶을 때 여는 세부다.
-    <details className="mt-3 group">
+    <details className="mt-16px group">
       <summary
-        className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 min-h-11 py-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+        className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-4px min-h-11 py-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
       >
-        <span className="inline-flex items-center gap-1.5 text-sm font-black" style={{ color: 'var(--mm-ink)' }}>
+        <span className="inline-flex items-center gap-8px text-sm font-black" style={{ color: 'var(--mm-ink)' }}>
           <ChevronRight size={16} aria-hidden className="transition-transform duration-200 group-open:rotate-90" />
           세부 능력치
         </span>
@@ -25,24 +25,24 @@ export default function PercentileBars({ data, scopeLabel }: { data: PercentileB
         </span>
       </summary>
       {!data.qualified && (
-        <p className="mb-2 text-xs" style={{ color: 'var(--mm-muted)' }}>
+        <p className="mb-8px text-xs" style={{ color: 'var(--mm-muted)' }}>
           출전일이 순위 기준(열린 날의 30%)에 못 미쳐 백분위는 비워 둡니다.
         </p>
       )}
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-8px sm:grid-cols-2">
         {data.groups.map(g => (
-          <div key={g.key} className="rounded-sm px-3 py-2.5" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
+          <div key={g.key} className="rounded-sm px-16px py-8px" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
             <h4 className="flex items-baseline justify-between text-sm font-black tabular-nums" style={{ color: 'var(--mm-ink)' }}>
               {g.label}
               <span className="text-xs font-bold" style={{ color: 'var(--mm-ink-soft)' }} aria-label={g.groupPct === null ? '묶음 백분위 없음' : `묶음 평균 백분위 ${g.groupPct}`}>
                 {g.groupPct === null ? '–' : g.groupPct}
               </span>
             </h4>
-            <ul className="mt-1.5 space-y-1.5 tabular-nums">
+            <ul className="mt-8px space-y-8px tabular-nums">
               {g.rows.map(r => (
                 <li
                   key={r.key}
-                  className="grid grid-cols-[5.5rem_3rem_minmax(1.5rem,1fr)_1.75rem] items-center gap-x-2 text-xs"
+                  className="grid grid-cols-[5.5rem_3rem_minmax(1.5rem,1fr)_1.75rem] items-center gap-x-8px text-xs"
                   aria-label={`${r.label} ${r.valueText}, ${r.pct === null ? '백분위 없음(시도 부족 또는 출전일 부족)' : `백분위 ${r.pct}`}${r.lowerIsBetter ? ' — 낮을수록 좋음' : ''}`}
                 >
                   <span className="whitespace-nowrap font-bold" style={{ color: 'var(--mm-ink-soft)' }} aria-hidden>
@@ -64,9 +64,9 @@ export default function PercentileBars({ data, scopeLabel }: { data: PercentileB
           </div>
         ))}
       </div>
-      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style={{ color: 'var(--mm-muted)' }}>
+      <p className="mt-8px flex flex-wrap items-center gap-x-16px gap-y-4px text-xs" style={{ color: 'var(--mm-muted)' }}>
         {([[-1, '하위'], [0, '중간'], [1, '상위']] as const).map(([t, label]) => (
-          <span key={label} className="inline-flex items-center gap-1">
+          <span key={label} className="inline-flex items-center gap-4px">
             <span aria-hidden className="block h-2 w-5 rounded-sm" style={{ background: divergingFill(t) }} />
             {label}
           </span>

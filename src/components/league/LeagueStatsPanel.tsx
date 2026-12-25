@@ -123,8 +123,8 @@ export default function LeagueStatsPanel({
   function sortIcon(col: SortCol) {
     if (col !== sortCol) return null
     return sortDir === 'desc'
-      ? <ChevronDown size={14} className="inline ml-0.5" />
-      : <ChevronUp size={14} className="inline ml-0.5" />
+      ? <ChevronDown size={14} className="inline ml-4px" />
+      : <ChevronUp size={14} className="inline ml-4px" />
   }
 
   function renderThead() {
@@ -228,19 +228,19 @@ export default function LeagueStatsPanel({
         onClick={() => setQuickViewId(s.player_id)}
         className="w-full text-left bg-[color:var(--mm-panel)] border border-[color:var(--mm-rule)] rounded-[var(--mm-radius-ctl)] px-2.5 py-2 min-h-11 cursor-pointer hover:bg-[color:var(--mm-yellow-soft)] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow)]"
       >
-        <div className="flex items-center gap-2 mb-1.5">
+        <div className="flex items-center gap-8px mb-8px">
           <div className="flex-1 min-w-0">
             <div className="font-semibold text-[color:var(--mm-ink)] text-base truncate">
-              {p ? <>{p.number != null && <span className="t-num text-[color:var(--mm-muted)] mr-1">#{p.number}</span>}{p.name}</> : s.player_id.slice(0, 6)}
+              {p ? <>{p.number != null && <span className="t-num text-[color:var(--mm-muted)] mr-4px">#{p.number}</span>}{p.name}</> : s.player_id.slice(0, 6)}
             </div>
           </div>
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-16px shrink-0">
             <div className="text-right"><div className="t-num text-lg font-black text-[color:var(--mm-ink)] leading-none">{s.pts}</div><div className="t-label font-bold">PTS</div></div>
             <div className="text-right"><div className="t-num text-base font-bold text-[color:var(--mm-ink-soft)] leading-none">{s.reb}</div><div className="t-label font-bold">REB</div></div>
             <div className="text-right"><div className="t-num text-base font-bold text-[color:var(--mm-ink-soft)] leading-none">{s.ast}</div><div className="t-label font-bold">AST</div></div>
           </div>
         </div>
-        <div className="grid grid-cols-3 gap-1 pt-1 border-t border-[color:var(--mm-rule)] text-base text-[color:var(--mm-muted)]">
+        <div className="grid grid-cols-3 gap-4px pt-4px border-t border-[color:var(--mm-rule)] text-base text-[color:var(--mm-muted)]">
           <div className="text-center">FG <span className="t-num font-semibold text-[color:var(--mm-ink)]">{s.fgm}/{s.fga}</span> <span>({pct(s.fgm, s.fga)})</span></div>
           <div className="text-center">3P <span className="t-num font-semibold text-[color:var(--mm-ink)]">{s.fg3m}/{s.fg3a}</span></div>
           <div className="text-center">FT <span className="t-num font-semibold text-[color:var(--mm-ink)]">{s.ftm}/{s.fta}</span></div>
@@ -261,13 +261,13 @@ export default function LeagueStatsPanel({
     return (
       <>
       {/* 모바일 카드뷰 */}
-      <div className="md:hidden space-y-1.5">
+      <div className="md:hidden space-y-8px">
         {sorted.map(s => (
           <MobileCard key={s.player_id} s={s} p={playerMap[s.player_id]} />
         ))}
       </div>
       {/* 데스크탑 테이블 */}
-      <div className="hidden md:block bg-[color:var(--mm-panel)] border border-[color:var(--mm-rule)] rounded-xl p-3">
+      <div className="hidden md:block bg-[color:var(--mm-panel)] border border-[color:var(--mm-rule)] rounded-xl p-16px">
         <table className="mm-fit">
           <thead>{renderThead()}</thead>
           <tbody className="divide-y divide-[color:var(--mm-rule)]">
@@ -327,17 +327,17 @@ export default function LeagueStatsPanel({
   return (
     <>
     {/* 모바일 카드뷰 */}
-    <div className="md:hidden space-y-2">
+    <div className="md:hidden space-y-8px">
       {homePlayers.length > 0 && (
         <>
-          <div className="inline-block px-2 py-0.5 rounded t-label font-bold mb-1"
+          <div className="inline-block px-2 py-0.5 rounded t-label font-bold mb-4px"
             style={{ color: 'var(--mm-ink)', backgroundColor: 'var(--mm-panel-alt)' }}>
             {homeTeam?.name ?? '홈팀'}
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-8px">
             {homeStats.map(s => <MobileCard key={s.player_id} s={s} p={homePlayerMap[s.player_id]} />)}
           </div>
-          <div className="bg-[color:var(--mm-panel-alt)] rounded-lg px-2.5 py-1.5 text-base flex items-center justify-between gap-2 flex-wrap">
+          <div className="bg-[color:var(--mm-panel-alt)] rounded-lg px-8px py-8px text-base flex items-center justify-between gap-8px flex-wrap">
             <span style={{ color: 'var(--mm-ink)' }} className="font-bold">{homeTeam?.name ?? '홈팀'} 합계</span>
             <span className="t-num text-[color:var(--mm-ink-soft)]">PTS <b className="text-[color:var(--mm-ink)]">{homeTotals.pts ?? 0}</b> · REB {homeTotals.reb ?? 0} · AST {homeTotals.ast ?? 0}</span>
           </div>
@@ -345,14 +345,14 @@ export default function LeagueStatsPanel({
       )}
       {awayPlayers.length > 0 && (
         <>
-          <div className="inline-block px-2 py-0.5 rounded t-label font-bold mt-3 mb-1"
+          <div className="inline-block px-2 py-0.5 rounded t-label font-bold mt-16px mb-4px"
             style={{ color: 'var(--mm-ink)', backgroundColor: 'var(--mm-panel-alt)' }}>
             {awayTeam?.name ?? '어웨이팀'}
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-8px">
             {awayStats.map(s => <MobileCard key={s.player_id} s={s} p={awayPlayerMap[s.player_id]} />)}
           </div>
-          <div className="bg-[color:var(--mm-panel-alt)] rounded-lg px-2.5 py-1.5 text-base flex items-center justify-between gap-2 flex-wrap">
+          <div className="bg-[color:var(--mm-panel-alt)] rounded-lg px-8px py-8px text-base flex items-center justify-between gap-8px flex-wrap">
             <span style={{ color: 'var(--mm-ink)' }} className="font-bold">{awayTeam?.name ?? '어웨이팀'} 합계</span>
             <span className="t-num text-[color:var(--mm-ink-soft)]">PTS <b className="text-[color:var(--mm-ink)]">{awayTotals.pts ?? 0}</b> · REB {awayTotals.reb ?? 0} · AST {awayTotals.ast ?? 0}</span>
           </div>
@@ -360,7 +360,7 @@ export default function LeagueStatsPanel({
       )}
     </div>
     {/* 데스크탑 테이블 */}
-    <div className="hidden md:block bg-[color:var(--mm-panel)] border border-[color:var(--mm-rule)] rounded-xl p-3">
+    <div className="hidden md:block bg-[color:var(--mm-panel)] border border-[color:var(--mm-rule)] rounded-xl p-16px">
       <table className="mm-fit">
         <thead>{renderThead()}</thead>
         <tbody className="divide-y divide-[color:var(--mm-rule)]">

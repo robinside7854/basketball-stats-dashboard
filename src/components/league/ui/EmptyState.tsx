@@ -33,7 +33,7 @@ export default function EmptyState({
   return (
     <div
       role="status"
-      className={`flex flex-col items-center text-center px-4 ${compact ? 'py-8 gap-1.5' : 'py-16 gap-2'} ${className}`}
+      className={`flex flex-col items-center text-center px-16px ${compact ? 'py-24px gap-8px' : 'py-16 gap-8px'} ${className}`}
       style={framed ? { border: '1px dashed var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' } : undefined}
     >
       {/* 빈 골대 그림(2026-11-27 운영진 「우드톤」 농구 소품) — 화면마다 고른 아이콘 대신 늘 같은 골대 */}
@@ -46,14 +46,14 @@ export default function EmptyState({
           {description}
         </p>
       )}
-      {action && <div className={compact ? 'mt-2' : 'mt-3'}>{action}</div>}
+      {action && <div className={compact ? 'mt-8px' : 'mt-16px'}>{action}</div>}
     </div>
   )
 }
 
 function Hoop({ size }: { size: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden className="mb-1" fill="none" strokeLinecap="round" strokeLinejoin="round">
+    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden className="mb-4px" fill="none" strokeLinecap="round" strokeLinejoin="round">
       <rect x="8" y="4" width="32" height="20" rx="2" stroke="var(--mm-muted)" strokeWidth="2" />
       <rect x="18" y="12" width="12" height="9" stroke="var(--mm-muted)" strokeWidth="1.6" />
       <path d="M14 25h20" stroke="#F08A24" strokeWidth="2.6" />

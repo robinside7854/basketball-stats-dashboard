@@ -70,14 +70,14 @@ export default function HeadToHeadSection({ leagueId, quarterId, myTeamKey = nul
         title={focusKey ? '상대별 맞대결' : '누적 맞대결'}
         description={focusKey ? '이 팀 맞대결 합계 · 친선전 제외' : '실제 맞대결 합계 · 친선전 제외'}
       />
-      <div className="px-4 py-4 lg:px-6 lg:py-5 space-y-4">
+      <div className="px-16px py-16px lg:px-24px lg:py-24px space-y-16px">
         {pairs === null ? (
           <ShimmerRows rows={4} height={40} />
         ) : !shown || shown.length === 0 || !active ? (
-          <p className="text-sm text-center py-8" style={{ color: 'var(--mm-muted)' }}>이 기간 맞대결 없음.</p>
+          <p className="text-sm text-center py-24px" style={{ color: 'var(--mm-muted)' }}>이 기간 맞대결 없음.</p>
         ) : (
           <>
-            <div className="grid gap-1.5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
+            <div className="grid gap-8px" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
               {shown.map(p => {
                 const on = keyOf(p) === keyOf(active)
                 return (
@@ -100,7 +100,7 @@ export default function HeadToHeadSection({ leagueId, quarterId, myTeamKey = nul
               })}
             </div>
             {/* PC 전폭이면 가운데 항목명과 양끝 숫자가 너무 멀어 폭을 묶는다(2026-10-15) */}
-            <div className="max-w-3xl mx-auto space-y-4">
+            <div className="max-w-3xl mx-auto space-y-16px">
             <HeadToHeadBars
               a={{ name: active.a.name, color: hex(active.a.color, '#C4362B'), sub: `${active.a.wins}승`, totals: active.a.totals }}
               b={{ name: active.b.name, color: hex(active.b.color, '#1B2A4A'), sub: `${active.b.wins}승`, totals: active.b.totals }}

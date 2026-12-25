@@ -41,7 +41,7 @@ function fmtDay(d?: string | null) {
 function Team({ side }: { side: ScoreBugSide }) {
   const bg = side.color || FALLBACK
   return (
-    <div className="min-w-0 lg:min-w-[168px] flex items-center justify-center text-center px-1.5 sm:px-4 lg:px-6"
+    <div className="min-w-0 lg:min-w-[168px] flex items-center justify-center text-center px-8px sm:px-16px lg:px-24px"
       style={{ background: bg, color: textOnBg(bg) }}>
       <span className="font-black text-sm min-[400px]:text-base sm:text-lg leading-tight break-keep">{side.name}</span>
     </div>
@@ -50,7 +50,7 @@ function Team({ side }: { side: ScoreBugSide }) {
 
 function Score({ side, dark, points }: { side: ScoreBugSide; dark: boolean; points?: number | null }) {
   return (
-    <div className="relative shrink-0 w-[60px] min-[400px]:w-16 sm:w-[88px] flex items-center justify-center font-jersey font-black tabular-nums leading-none text-[26px] min-[400px]:text-[28px] sm:text-[36px] pt-1.5 sm:pt-1"
+    <div className="relative shrink-0 w-[60px] min-[400px]:w-16 sm:w-[88px] flex items-center justify-center font-jersey font-black tabular-nums leading-none text-[26px] min-[400px]:text-[28px] sm:text-[36px] pt-8px sm:pt-4px"
       style={{ background: SCORE_BG, color: '#fff', boxShadow: dark ? 'inset -1px 0 0 rgba(255,255,255,0.25)' : undefined }}>
       {side.score}
       {side.scored && points ? (
@@ -77,7 +77,7 @@ export default function ScoreBug(p: ScoreBugProps) {
       </div>
       {(p.label || p.scorer || p.assist || p.clutch || day || p.slot) && (
         // 아랫줄 = 밝은 띠(윗줄과 색으로 나뉜다 — 노란 구분선은 노랑 팀 칸과 섞여 뺐다)
-        <div className={p.oneLine ? 'flex items-center gap-1.5 px-2 h-8 text-xs font-bold whitespace-nowrap' : 'flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 text-xs sm:text-sm font-bold break-keep'} style={{ background: '#eef1f6', color: INK }}>
+        <div className={p.oneLine ? 'flex items-center gap-1.5 px-2 h-8 text-xs font-bold whitespace-nowrap' : 'flex flex-wrap items-center gap-x-8px gap-y-4px px-16px py-8px text-xs sm:text-sm font-bold break-keep'} style={{ background: '#eef1f6', color: INK }}>
           {p.clutch && (
             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-xs" style={{ background: 'var(--mm-live-bg)', color: '#fff' }}>
               <HeartCrack size={12} aria-hidden />{p.oneLine ? <span className="sr-only">클러치</span> : '클러치'}
@@ -87,7 +87,7 @@ export default function ScoreBug(p: ScoreBugProps) {
           {/* 장면 종류 바로 옆 = 득점한 사람, 그 뒤 「← 패스한 사람」(2026-11-11 운영진 — 종류 옆 이름이 득점자로 읽힌다) */}
           {p.scorer && <span>{p.scorer}</span>}
           {p.assist && (
-            <span className="inline-flex items-center gap-1" aria-label={`${p.assist} 어시스트`}>
+            <span className="inline-flex items-center gap-4px" aria-label={`${p.assist} 어시스트`}>
               <ArrowLeft size={14} strokeWidth={2.5} aria-hidden style={{ color: '#5b6577' }} />
               <span style={{ color: '#5b6577' }}>{p.assist}</span>
             </span>

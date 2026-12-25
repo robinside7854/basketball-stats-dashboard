@@ -24,7 +24,7 @@ const hit = (latest: boolean) => { try { track('highlight_day_card', { latest: l
 
 function Thumb({ id, big, ready, clips, Icon }: { id: string | null; big?: boolean; ready: boolean; clips: number; Icon: typeof PlayCircle }) {
   return (
-    <div className={`relative aspect-video overflow-hidden shrink-0 self-center m-2 mr-0 ${big ? 'w-28 sm:w-56' : 'w-28'}`}
+    <div className={`relative aspect-video overflow-hidden shrink-0 self-center m-8px mr-0 ${big ? 'w-28 sm:w-56' : 'w-28'}`}
       style={{ background: 'var(--mm-panel-alt)', opacity: ready ? 1 : 0.6 }}>
       {id && (
         // eslint-disable-next-line @next/next/no-img-element -- YouTube 썸네일(외부 호스트)
@@ -46,7 +46,7 @@ function Thumb({ id, big, ready, clips, Icon }: { id: string | null; big?: boole
 
 function LatestText({ date, clips }: { date: string; clips: number }) {
   return (
-    <div className="p-3 space-y-1 flex-1 min-w-0 self-center">
+    <div className="p-16px space-y-4px flex-1 min-w-0 self-center">
       <div className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>최근 경기</div>
       <div className="font-black text-base sm:text-xl leading-tight whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{formatFeedDate(date, true)}</div>
       <p className="text-xs font-semibold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>
@@ -84,7 +84,7 @@ export default function DayCardList({ hl, rounds, mine = null }: { hl: string; r
   const shown = rest.slice(page * PAGE, page * PAGE + PAGE)
 
   return (
-    <div className="space-y-3 lg:space-y-4">
+    <div className="space-y-24px">
       {latest && !myHere && (
         <Link href={`${hl}?date=${latest.date}`} scroll onClick={() => hit(true)}
           className="group flex items-stretch overflow-hidden mm-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
@@ -92,7 +92,7 @@ export default function DayCardList({ hl, rounds, mine = null }: { hl: string; r
           aria-label={`최근 경기 ${formatFeedDate(latest.date, true)} 하이라이트 (${latest.clips_count}개 클립)`}>
           <Thumb id={latest.thumb_video_id ?? null} big ready clips={latest.clips_count} Icon={PlayCircle} />
           <LatestText date={latest.date} clips={latest.clips_count} />
-          <ChevronRight size={20} aria-hidden className="self-center mr-2 shrink-0" style={{ color: 'var(--mm-muted)' }} />
+          <ChevronRight size={20} aria-hidden className="self-center mr-8px shrink-0" style={{ color: 'var(--mm-muted)' }} />
         </Link>
       )}
       {latest && myHere && (
@@ -101,7 +101,7 @@ export default function DayCardList({ hl, rounds, mine = null }: { hl: string; r
             <Thumb id={latest.thumb_video_id ?? null} big ready clips={latest.clips_count} Icon={PlayCircle} />
             <LatestText date={latest.date} clips={latest.clips_count} />
           </div>
-          <div className="mm-seg-full gap-2 p-2 pt-0">
+          <div className="mm-seg-full gap-8px p-8px pt-0">
             <Link href={`${hl}?date=${latest.date}&player=${encodeURIComponent(myHere.meId)}`} scroll
               onClick={() => { writeSeen(myHere.leagueId, myHere.date); try { track('highlight_day_card', { latest: 1, mine: 1 }) } catch { /* ignore */ } }}
               className="mm-press relative min-h-11 px-2 inline-flex items-center justify-center gap-1 text-sm font-bold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
@@ -122,18 +122,18 @@ export default function DayCardList({ hl, rounds, mine = null }: { hl: string; r
 
       {rest.length > 0 && (
         <div>
-          <div className="flex items-center justify-between gap-2 mb-2">
+          <div className="flex items-center justify-between gap-8px mb-8px">
             <h2 className="text-sm font-black whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>지난 경기</h2>
             {rest.length > 1 && <DateOrderToggle order={order} onChange={o => { setOrder(o); setPage(0) }} />}
           </div>
-          <div className="grid gap-2 sm:gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-8px sm:gap-16px sm:grid-cols-2 lg:grid-cols-3">
             {shown.map(r => {
               const isReady = r.status === 'ready'
               const pendingRecord = r.status === 'pending_record'
               const inner = (
                 <>
                   <Thumb id={r.thumb_video_id ?? null} ready={isReady} clips={r.clips_count} Icon={isReady ? PlayCircle : pendingRecord ? Clock : VideoOff} />
-                  <div className="p-3 space-y-1 flex-1 min-w-0 self-center">
+                  <div className="p-16px space-y-4px flex-1 min-w-0 self-center">
                     <div className="font-black text-base leading-tight whitespace-nowrap" style={{ color: isReady ? 'var(--mm-ink)' : 'var(--mm-ink-soft)' }}>
                       {formatFeedDate(r.date, true)}
                     </div>

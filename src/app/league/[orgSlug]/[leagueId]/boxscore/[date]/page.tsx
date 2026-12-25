@@ -76,7 +76,7 @@ export default async function BoxscorePage({
   const backHref = sp?.me || sp?.hl ? `/league/${orgSlug}/${leagueId}` : `/league/${orgSlug}/${leagueId}/schedule`
 
   return (
-    <div className="mm-brand space-y-4">
+    <div className="mm-brand space-y-16px">
       {/* 경기 우산 서브탭 — /boxscore 인덱스 redirect 도착지에서 서브탭 바가 사라지는 문제 수정
           (Minor 5). ChevronLeft 백링크(일정으로)는 그대로 유지 — record/page.tsx 에도 동일하게
           서브탭 바 + 개별 백링크가 함께 있는 기존 패턴이라 중복이 아니라 보완 관계(전체 탐색 vs
@@ -85,14 +85,14 @@ export default async function BoxscorePage({
       {/* 페이지 헤더 — 뒤로가기 · 날짜 · 공유 링크 */}
       <div
         // 폰: 줄바꿈을 허용하면 「링크 복사」 버튼만 아랫줄 왼쪽에 홀로 떨어졌다 → 제목이 두 줄로 접히고 버튼은 오른쪽에 남게
-        className="flex flex-nowrap sm:flex-wrap items-center justify-between gap-3 px-4 py-4 lg:px-6 lg:py-5"
+        className="flex flex-nowrap sm:flex-wrap items-center justify-between gap-16px px-16px py-16px lg:px-24px lg:py-24px"
         style={{
           background: 'var(--mm-panel)',
           border: '1px solid var(--mm-rule)',
           borderRadius: 'var(--mm-radius-card)', boxShadow: 'var(--mm-edge-light), var(--mm-shadow-sm)',
         }}
       >
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+        <div className="flex items-center gap-8px sm:gap-16px min-w-0 flex-1">
           <Link
             href={backHref}
             aria-label="경기 일정으로 돌아가기"

@@ -218,13 +218,13 @@ export default function YoutubeImportModal({ team, onClose, onSaved }: Props) {
 
   // ── 렌더 ─────────────────────────────────────────────────────────
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center sm:p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center sm:p-16px">
       <div className="absolute inset-0 bg-[var(--mm-ink)]/70 backdrop-blur-sm" onClick={onClose} />
       <div className="relative z-10 w-full max-w-3xl h-[100dvh] sm:h-auto sm:max-h-[90vh] bg-[var(--mm-panel)] border-0 sm:border border-[var(--mm-rule)] rounded-none sm:rounded-2xl flex flex-col shadow-2xl overflow-hidden">
 
         {/* 헤더 */}
-        <div className="flex items-center justify-between px-5 pt-safe-or-4 pb-4 border-b border-[var(--mm-rule)] shrink-0">
-          <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between px-16px pt-safe-or-4 pb-16px border-b border-[var(--mm-rule)] shrink-0">
+          <div className="flex items-center gap-8px">
             <Youtube size={20} className="text-red-500" aria-hidden="true" />
             <span className="font-semibold">YouTube에서 경기 가져오기</span>
             <span className="text-xs text-[var(--mm-muted)]">@{channelHandle} · {teamName}</span>
@@ -235,10 +235,10 @@ export default function YoutubeImportModal({ team, onClose, onSaved }: Props) {
         </div>
 
         {/* 채널 설정 */}
-        <div className="px-5 pt-4 pb-3 border-b border-[var(--mm-rule)] shrink-0">
-          <div className="flex items-end gap-3">
+        <div className="px-16px pt-16px pb-16px border-b border-[var(--mm-rule)] shrink-0">
+          <div className="flex items-end gap-16px">
             <div className="flex-1">
-              <label className="text-xs text-[var(--mm-muted)] mb-1 block">YouTube 채널 핸들</label>
+              <label className="text-xs text-[var(--mm-muted)] mb-4px block">YouTube 채널 핸들</label>
               <Input
                 value={channelHandle}
                 onChange={e => setChannelHandle(e.target.value.replace(/^@/, ''))}
@@ -247,7 +247,7 @@ export default function YoutubeImportModal({ team, onClose, onSaved }: Props) {
               />
             </div>
             <div className="flex-1">
-              <label className="text-xs text-[var(--mm-muted)] mb-1 block">팀명 (영상 제목 검색어)</label>
+              <label className="text-xs text-[var(--mm-muted)] mb-4px block">팀명 (영상 제목 검색어)</label>
               <Input
                 value={teamName}
                 onChange={e => setTeamName(e.target.value)}
@@ -259,10 +259,10 @@ export default function YoutubeImportModal({ team, onClose, onSaved }: Props) {
         </div>
 
         {/* 기간 입력 */}
-        <div className="px-5 py-4 border-b border-[var(--mm-rule)] shrink-0">
-          <div className="flex items-end gap-3">
+        <div className="px-16px py-16px border-b border-[var(--mm-rule)] shrink-0">
+          <div className="flex items-end gap-16px">
             <div className="flex-1">
-              <label className="text-xs text-[var(--mm-muted)] mb-1 block">시작일 *</label>
+              <label className="text-xs text-[var(--mm-muted)] mb-4px block">시작일 *</label>
               <Input
                 type="date"
                 value={after}
@@ -270,9 +270,9 @@ export default function YoutubeImportModal({ team, onClose, onSaved }: Props) {
                 className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)]"
               />
             </div>
-            <span className="text-[var(--mm-muted)] pb-2">~</span>
+            <span className="text-[var(--mm-muted)] pb-8px">~</span>
             <div className="flex-1">
-              <label className="text-xs text-[var(--mm-muted)] mb-1 block">종료일</label>
+              <label className="text-xs text-[var(--mm-muted)] mb-4px block">종료일</label>
               <Input
                 type="date"
                 value={before}
@@ -286,13 +286,13 @@ export default function YoutubeImportModal({ team, onClose, onSaved }: Props) {
               className="bg-red-600 hover:bg-red-700 text-white shrink-0 cursor-pointer"
             >
               {loading
-                ? <><Loader2 size={14} className="mr-1.5 animate-spin" aria-hidden="true" />불러오는 중</>
-                : <><Youtube size={14} className="mr-1.5" aria-hidden="true" />영상 불러오기</>
+                ? <><Loader2 size={14} className="mr-8px animate-spin" aria-hidden="true" />불러오는 중</>
+                : <><Youtube size={14} className="mr-8px" aria-hidden="true" />영상 불러오기</>
               }
             </Button>
           </div>
           {totalFound !== null && (
-            <p className="text-xs text-[var(--mm-muted)] mt-2">
+            <p className="text-xs text-[var(--mm-muted)] mt-8px">
               {totalFound === 0
                 ? '해당 기간에 파란날개 영상이 없습니다'
                 : (() => {
@@ -302,9 +302,9 @@ export default function YoutubeImportModal({ team, onClose, onSaved }: Props) {
                       <span>
                         {totalFound}개 영상 발견 · {groups.length}개 대회 그룹
                         {alreadyCount > 0 && (
-                          <span className="ml-2">
+                          <span className="ml-8px">
                             <span className="text-[var(--mm-positive)]">{alreadyCount}개 이미 등록됨</span>
-                            {newCount > 0 && <span className="text-[var(--mm-ink)] ml-1">· 신규 {newCount}개</span>}
+                            {newCount > 0 && <span className="text-[var(--mm-ink)] ml-4px">· 신규 {newCount}개</span>}
                           </span>
                         )}
                       </span>
@@ -316,12 +316,12 @@ export default function YoutubeImportModal({ team, onClose, onSaved }: Props) {
         </div>
 
         {/* 결과 목록 */}
-        <div className="overflow-y-auto flex-1 px-5 py-4 space-y-4">
+        <div className="overflow-y-auto flex-1 px-16px py-16px space-y-16px">
           {groups.length === 0 && !loading && totalFound !== null && totalFound === 0 && (
             <div className="text-center py-12 text-[var(--mm-muted)]">
-              <Youtube size={24} className="mx-auto mb-3 opacity-30" aria-hidden="true" />
+              <Youtube size={24} className="mx-auto mb-16px opacity-30" aria-hidden="true" />
               <p>해당 기간에 완료된 라이브 스트림이 없습니다</p>
-              <p className="text-xs mt-1 text-[var(--mm-muted)]">날짜 범위를 조정하거나 YouTube 채널을 확인해주세요</p>
+              <p className="text-xs mt-4px text-[var(--mm-muted)]">날짜 범위를 조정하거나 YouTube 채널을 확인해주세요</p>
             </div>
           )}
 
@@ -335,14 +335,14 @@ export default function YoutubeImportModal({ team, onClose, onSaved }: Props) {
             return (
               <div key={group.tournament_name} className="border border-[var(--mm-rule)] rounded-xl overflow-hidden">
                 {/* 대회 헤더 */}
-                <div className="bg-[var(--mm-panel-alt)] px-4 py-3">
-                  <div className="flex items-start justify-between gap-3 mb-3">
+                <div className="bg-[var(--mm-panel-alt)] px-16px py-16px">
+                  <div className="flex items-start justify-between gap-16px mb-16px">
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-[var(--mm-ink)] text-sm leading-snug">{group.tournament_name}</p>
-                      <p className="text-xs text-[var(--mm-muted)] mt-0.5">
+                      <p className="text-xs text-[var(--mm-muted)] mt-4px">
                         {group.year}년 · {group.games.length}경기
                         {group.existing_tournament && (
-                          <span className="ml-2 text-[var(--mm-positive)]">✓ DB에 동일 대회 있음</span>
+                          <span className="ml-8px text-[var(--mm-positive)]">✓ DB에 동일 대회 있음</span>
                         )}
                       </p>
                     </div>
@@ -355,7 +355,7 @@ export default function YoutubeImportModal({ team, onClose, onSaved }: Props) {
                   </div>
 
                   {/* 대회 액션 */}
-                  <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex items-center gap-8px flex-wrap">
                     <div className="flex rounded-lg overflow-hidden border border-[var(--mm-rule)] text-xs">
                       <button
                         onClick={() => updateGroup(group.tournament_name, { action: 'create' })}
@@ -427,7 +427,7 @@ export default function YoutubeImportModal({ team, onClose, onSaved }: Props) {
                 {gs.expanded && (
                   <div>
                     {/* 전체 선택 */}
-                    <div className="flex items-center gap-2 px-4 py-2 border-t border-[var(--mm-rule)] bg-[var(--mm-panel-alt)]/50">
+                    <div className="flex items-center gap-8px px-16px py-8px border-t border-[var(--mm-rule)] bg-[var(--mm-panel-alt)]/50">
                       <button
                         onClick={() => toggleAllInGroup(group.games, !allSelected)}
                         className="flex items-center gap-1.5 text-xs text-[var(--mm-muted)] hover:text-[var(--mm-ink)] transition-colors cursor-pointer"
@@ -442,19 +442,19 @@ export default function YoutubeImportModal({ team, onClose, onSaved }: Props) {
                         const vs = gameStates[game.video_id]
                         if (!vs) return null
                         return (
-                          <div key={game.video_id} className={`px-4 py-3 transition-colors ${vs.selected ? '' : 'opacity-40'}`}>
-                            <div className="flex items-start gap-3">
+                          <div key={game.video_id} className={`px-16px py-16px transition-colors ${vs.selected ? '' : 'opacity-40'}`}>
+                            <div className="flex items-start gap-16px">
                               {/* 선택 체크박스 */}
                               <button
                                 onClick={() => updateGame(game.video_id, { selected: !vs.selected })}
-                                className="mt-0.5 shrink-0 text-[var(--mm-muted)] hover:text-[var(--mm-yellow-strong)] transition-colors cursor-pointer"
+                                className="mt-4px shrink-0 text-[var(--mm-muted)] hover:text-[var(--mm-yellow-strong)] transition-colors cursor-pointer"
                               >
                                 {vs.selected ? <CheckSquare size={16} className="text-[var(--mm-yellow-strong)]" aria-hidden="true" /> : <Square size={16} aria-hidden="true" />}
                               </button>
 
                               <div className="flex-1 min-w-0">
                                 {/* 경기 메타 */}
-                                <div className="flex items-center gap-2 flex-wrap mb-2">
+                                <div className="flex items-center gap-8px flex-wrap mb-8px">
                                   {game.round && (
                                     <span className={`text-xs px-2 py-0.5 rounded border font-medium ${ROUND_BADGE[game.round] ?? ROUND_BADGE_DEFAULT}`}>
                                       {game.round}
@@ -471,7 +471,7 @@ export default function YoutubeImportModal({ team, onClose, onSaved }: Props) {
                                     href={game.url}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-xs text-red-500 hover:text-red-400 flex items-center gap-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow-strong)] rounded"
+                                    className="text-xs text-red-500 hover:text-red-400 flex items-center gap-4px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mm-yellow-strong)] rounded"
                                     onClick={e => e.stopPropagation()}
                                   >
                                     <Youtube size={14} aria-hidden="true" /> 영상
@@ -479,7 +479,7 @@ export default function YoutubeImportModal({ team, onClose, onSaved }: Props) {
                                 </div>
 
                                 {/* 점수 입력 */}
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-8px">
                                   <span className="text-xs text-[var(--mm-muted)] shrink-0">점수</span>
                                   <Input
                                     type="number"
@@ -515,17 +515,17 @@ export default function YoutubeImportModal({ team, onClose, onSaved }: Props) {
 
         {/* 하단 액션 */}
         {groups.length > 0 && (
-          <div className="px-5 py-4 border-t border-[var(--mm-rule)] shrink-0 flex items-center justify-between gap-3">
+          <div className="px-16px py-16px border-t border-[var(--mm-rule)] shrink-0 flex items-center justify-between gap-16px">
             <p className="text-sm text-[var(--mm-muted)]">
               <span className="text-[var(--mm-ink)] font-semibold">{selectedCount}경기</span> 선택됨
-              <span className="text-[var(--mm-muted)] ml-2">· 점수는 나중에 수정 가능</span>
+              <span className="text-[var(--mm-muted)] ml-8px">· 점수는 나중에 수정 가능</span>
               {unresolvedLinkGroups.length > 0 && (
-                <span className="block text-orange-400 mt-1">
+                <span className="block text-orange-400 mt-4px">
                   대회를 고르지 않은 그룹 {unresolvedLinkGroups.length}개: {unresolvedLinkGroups.map(g => g.tournament_name).join(' · ')}
                 </span>
               )}
             </p>
-            <div className="flex gap-2">
+            <div className="flex gap-8px">
               <Button variant="outline" onClick={onClose} className="border-[var(--mm-rule)] text-[var(--mm-ink-soft)] cursor-pointer">
                 취소
               </Button>
@@ -535,7 +535,7 @@ export default function YoutubeImportModal({ team, onClose, onSaved }: Props) {
                 className="bg-[var(--mm-ink)] text-[var(--mm-panel)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
               >
                 {registering
-                  ? <><Loader2 size={14} className="mr-1.5 animate-spin" aria-hidden="true" />등록 중...</>
+                  ? <><Loader2 size={14} className="mr-8px animate-spin" aria-hidden="true" />등록 중...</>
                   : `${selectedCount}경기 등록`
                 }
               </Button>

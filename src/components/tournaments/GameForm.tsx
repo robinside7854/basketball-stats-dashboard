@@ -94,14 +94,14 @@ export default function GameForm({ tournamentId, game, onClose, onSaved }: Props
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="bg-[var(--mm-panel)] border-[var(--mm-rule)] text-[var(--mm-ink)] max-w-lg">
         <DialogHeader><DialogTitle>{game ? '경기 수정' : '경기 추가'}</DialogTitle></DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
+        <form onSubmit={handleSubmit} className="space-y-16px">
+          <div className="grid grid-cols-2 gap-16px">
             <div>
-              <label className="text-sm text-[var(--mm-muted)] mb-1 block">날짜 *</label>
+              <label className="text-sm text-[var(--mm-muted)] mb-4px block">날짜 *</label>
               <Input type="date" value={form.date} onChange={e => setForm(p => ({ ...p, date: e.target.value }))} required className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)]" />
             </div>
             <div>
-              <label className="text-sm text-[var(--mm-muted)] mb-1 block">경기 구분</label>
+              <label className="text-sm text-[var(--mm-muted)] mb-4px block">경기 구분</label>
               <Select value={form.round} onValueChange={v => setForm(p => ({ ...p, round: v ?? '' }))}>
                 <SelectTrigger className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)]">
                   <SelectValue placeholder="선택" />
@@ -113,16 +113,16 @@ export default function GameForm({ tournamentId, game, onClose, onSaved }: Props
             </div>
           </div>
           <div>
-            <label className="text-sm text-[var(--mm-muted)] mb-1 block">상대팀 *</label>
+            <label className="text-sm text-[var(--mm-muted)] mb-4px block">상대팀 *</label>
             <Input value={form.opponent} onChange={e => setForm(p => ({ ...p, opponent: e.target.value }))} required placeholder="OO팀" className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)]" />
           </div>
           <div>
-            <label className="text-sm text-[var(--mm-muted)] mb-1 block">장소</label>
+            <label className="text-sm text-[var(--mm-muted)] mb-4px block">장소</label>
             <Input value={form.venue} onChange={e => setForm(p => ({ ...p, venue: e.target.value }))} className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)]" />
           </div>
           <div>
-            <label className="text-sm text-[var(--mm-muted)] mb-1 block">YouTube URL</label>
-            <div className="flex gap-2">
+            <label className="text-sm text-[var(--mm-muted)] mb-4px block">YouTube URL</label>
+            <div className="flex gap-8px">
               <Input
                 value={form.youtube_url}
                 onChange={e => { setForm(p => ({ ...p, youtube_url: e.target.value })); setYtSuggestions([]) }}
@@ -134,19 +134,19 @@ export default function GameForm({ tournamentId, game, onClose, onSaved }: Props
                 variant="outline"
                 onClick={searchYouTube}
                 disabled={!form.date || !form.opponent || ytSearching}
-                className="border-[var(--mm-rule)] text-[var(--mm-muted)] hover:text-[var(--mm-ink)] shrink-0 px-3 disabled:opacity-40 cursor-pointer"
+                className="border-[var(--mm-rule)] text-[var(--mm-muted)] hover:text-[var(--mm-ink)] shrink-0 px-16px disabled:opacity-40 cursor-pointer"
                 title={!form.date || !form.opponent ? '날짜와 상대팀을 먼저 입력하세요' : 'basket-lab 채널에서 자동 검색'}
               >
                 {ytSearching
                   ? <span className="text-xs whitespace-nowrap">검색 중...</span>
-                  : <><Search size={14} className="mr-1" aria-hidden="true" /><span className="text-xs">자동검색</span></>
+                  : <><Search size={14} className="mr-4px" aria-hidden="true" /><span className="text-xs">자동검색</span></>
                 }
               </Button>
             </div>
             {/* 검색 결과 */}
             {ytSuggestions.length > 0 && (
-              <div className="mt-1.5 border border-[var(--mm-rule)] rounded-lg overflow-hidden bg-[var(--mm-panel)]">
-                <p className="text-xs text-[var(--mm-muted)] px-3 py-1.5 border-b border-[var(--mm-rule)]">basket-lab 채널 검색 결과 — 클릭하면 URL 자동 입력</p>
+              <div className="mt-8px border border-[var(--mm-rule)] rounded-lg overflow-hidden bg-[var(--mm-panel)]">
+                <p className="text-xs text-[var(--mm-muted)] px-16px py-8px border-b border-[var(--mm-rule)]">basket-lab 채널 검색 결과 — 클릭하면 URL 자동 입력</p>
                 {ytSuggestions.slice(0, 4).map(v => (
                   <button
                     key={v.video_id}
@@ -159,9 +159,9 @@ export default function GameForm({ tournamentId, game, onClose, onSaved }: Props
                     )}
                     <div className="min-w-0">
                       <p className="text-[var(--mm-ink-soft)] line-clamp-2 leading-snug">{v.title}</p>
-                      <p className="text-[var(--mm-muted)] mt-0.5">
+                      <p className="text-[var(--mm-muted)] mt-4px">
                         {v.parsed.date ?? ''}{v.parsed.round ? ` · ${v.parsed.round}` : ''}
-                        {v.score >= 10 && <span className="ml-1.5 text-[var(--mm-positive)] font-bold">추천</span>}
+                        {v.score >= 10 && <span className="ml-8px text-[var(--mm-positive)] font-bold">추천</span>}
                       </p>
                     </div>
                   </button>
@@ -169,24 +169,24 @@ export default function GameForm({ tournamentId, game, onClose, onSaved }: Props
               </div>
             )}
             {!form.youtube_url && !ytSearching && ytSuggestions.length === 0 && (
-              <p className="text-xs text-[var(--mm-muted)] mt-1">날짜·상대팀 입력 후 자동검색 버튼으로 basket-lab 영상 연결</p>
+              <p className="text-xs text-[var(--mm-muted)] mt-4px">날짜·상대팀 입력 후 자동검색 버튼으로 basket-lab 영상 연결</p>
             )}
           </div>
           <div>
-            <label className="text-sm text-[var(--mm-muted)] mb-1 block">영상 시작 오프셋 (예: 08:40)</label>
+            <label className="text-sm text-[var(--mm-muted)] mb-4px block">영상 시작 오프셋 (예: 08:40)</label>
             <Input type="text" value={form.youtube_start_offset} onChange={e => setForm(p => ({ ...p, youtube_start_offset: e.target.value }))} placeholder="MM:SS" className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)]" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-16px">
             <div>
-              <label className="text-sm text-[var(--mm-muted)] mb-1 block">우리팀 점수</label>
+              <label className="text-sm text-[var(--mm-muted)] mb-4px block">우리팀 점수</label>
               <Input type="number" value={form.our_score} onChange={e => setForm(p => ({ ...p, our_score: Number(e.target.value) }))} className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)]" />
             </div>
             <div>
-              <label className="text-sm text-[var(--mm-muted)] mb-1 block">상대팀 점수</label>
+              <label className="text-sm text-[var(--mm-muted)] mb-4px block">상대팀 점수</label>
               <Input type="number" value={form.opponent_score} onChange={e => setForm(p => ({ ...p, opponent_score: Number(e.target.value) }))} className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)]" />
             </div>
           </div>
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-8px pt-8px">
             <Button type="button" variant="outline" onClick={onClose} className="border-[var(--mm-rule)] text-[var(--mm-ink-soft)] cursor-pointer">취소</Button>
             <Button type="submit" className="bg-[var(--mm-ink)] text-[var(--mm-panel)] hover:opacity-90 cursor-pointer">저장</Button>
           </div>

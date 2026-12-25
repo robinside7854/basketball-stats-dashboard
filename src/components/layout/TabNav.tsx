@@ -67,12 +67,12 @@ export default function TabNav() {
   return (
     <>
     <nav className="bg-[var(--mm-panel)] border-b border-[var(--mm-rule)] sticky top-0 z-50">
-      <div className="container mx-auto px-4 max-w-[1600px]">
+      <div className="container mx-auto px-16px max-w-[1600px]">
         <div className="flex items-center">
 
           {/* 로고 + 팀 배지 (항상 좌측 고정) */}
-          <div className="flex items-center gap-1 shrink-0">
-            <Link href={prefix || '/'} aria-label="파란날개 홈으로" className="flex items-center gap-2 mr-2 sm:mr-4 py-3 min-h-11">
+          <div className="flex items-center gap-4px shrink-0">
+            <Link href={prefix || '/'} aria-label="파란날개 홈으로" className="flex items-center gap-2 mr-8px sm:mr-16px py-3 min-h-11">
               <Basketball size={22} className="text-[var(--pnd-ball,var(--mm-yellow-strong))]" />
               <span className="text-[var(--mm-ink)] font-black text-[17px] tracking-tight whitespace-nowrap">
                 파란날개
@@ -83,7 +83,7 @@ export default function TabNav() {
               <Link
                 href="/"
                 // 청년부·장년부 = 날개 파랑 알약 하나(2026-12-20 리뉴얼 — 종전 청년 파랑·장년 주황 옅은 칩)
-                className="flex items-center gap-1.5 px-3 min-h-9 rounded-full bg-[var(--pnd-wing,#1D5FD6)] text-[#fff] text-[13px] font-bold whitespace-nowrap mr-1"
+                className="flex items-center gap-1.5 px-3 min-h-9 rounded-full bg-[var(--pnd-wing,#1D5FD6)] text-[#fff] text-[13px] font-bold whitespace-nowrap mr-4px"
                 title="팀 전환"
               >
                 {TEAM_LABELS[team]}
@@ -95,7 +95,7 @@ export default function TabNav() {
           </div>
 
           {/* 가운데 탭 — PC(lg↑)만. 폰·태블릿은 아래 하단 탭바(미라클과 같은 구조, 2026-12-01) */}
-          <div className="hidden lg:flex flex-1 min-w-0 items-center gap-1">
+          <div className="hidden lg:flex flex-1 min-w-0 items-center gap-4px">
             {allTabs.map(t => {
               const { href, label } = t
               const isActive = isActiveTab(t)
@@ -120,7 +120,7 @@ export default function TabNav() {
           <div className="flex-1 min-w-0 lg:hidden" />
 
           {/* 우측: (폰 편집 모드) 대회 바로가기 + 편집 모드 버튼 */}
-          <div className="pl-2 sm:pl-3 py-2 shrink-0 flex items-center gap-1.5">
+          <div className="pl-8px sm:pl-16px py-8px shrink-0 flex items-center gap-8px">
             {isEditMode && prefix && (
               // 폰 하단 탭은 5칸 고정 — 6칸이면 360폭에서 「하이라이트」가 칸을 넘친다. 편집 모드의 대회는 여기로.
               <Link
@@ -210,7 +210,7 @@ export default function TabNav() {
                 aria-current={active ? 'page' : undefined}
                 onClick={() => popTab(href)}
                 className={cn(
-                  'relative min-w-0 flex flex-col items-center justify-center gap-0.5 px-0.5',
+                  'relative min-w-0 flex flex-col items-center justify-center gap-4px px-4px',
                   active ? 'text-[var(--mm-yellow-strong)]' : 'text-[var(--mm-muted)]'
                 )}
               >

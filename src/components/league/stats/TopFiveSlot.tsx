@@ -81,7 +81,7 @@ export default function TopFiveSlot({ metricKey, metricLabel, metricFullLabel, p
         divider={false}
         icon={<Trophy size={18} />}
         title={
-          <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1 min-w-0">
+          <span className="flex flex-wrap items-baseline gap-x-8px gap-y-4px min-w-0">
             <span className="whitespace-nowrap">TOP 3</span>
             {active && (
               <span
@@ -91,7 +91,7 @@ export default function TopFiveSlot({ metricKey, metricLabel, metricFullLabel, p
                 {metricFullLabel ?? metricLabel}
                 {/* 긴 이름과 짧은 이름이 같으면 「득점 (득점)」처럼 두 번 보였다(2026-11-08) — 다를 때만 괄호 */}
                 {metricFullLabel && metricFullLabel !== metricLabel && (
-                  <span className="ml-1.5 whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)', fontWeight: 500 }}>
+                  <span className="ml-8px whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)', fontWeight: 500 }}>
                     ({metricLabel})
                   </span>
                 )}
@@ -101,12 +101,12 @@ export default function TopFiveSlot({ metricKey, metricLabel, metricFullLabel, p
         }
       />
 
-      <div className="px-4 pb-4 lg:px-6 lg:pb-5">
+      <div className="px-16px pb-16px lg:px-24px lg:pb-24px">
       {controls}
 
       {!active ? (
         <div
-          className="flex items-center justify-center py-8 sm:py-10 text-center"
+          className="flex items-center justify-center py-24px sm:py-10 text-center"
           style={{ color: 'var(--mm-muted)' }}
         >
           <p className="t-label">
@@ -118,7 +118,7 @@ export default function TopFiveSlot({ metricKey, metricLabel, metricFullLabel, p
         <div
           key={metricKey}
           // 폰 3칸(5명이 두 줄) · PC 5칸 — 가로 스크롤 없음(2026-11-03 운영진). 종전 폰은 한 줄 가로 밀기.
-          className="grid grid-cols-3 gap-2 sm:gap-3 lg:max-w-2xl"
+          className="grid grid-cols-3 gap-8px sm:gap-16px lg:max-w-2xl"
         >
           {players.slice(0, 3).map((p, i) => {
             const rank = i + 1
@@ -165,7 +165,7 @@ export default function TopFiveSlot({ metricKey, metricLabel, metricFullLabel, p
                   </span>
                 </div>
                 {/* 하단: 이름 + 값 + 지표 라벨 */}
-                <div className="flex flex-col gap-1 px-2 py-1.5 sm:px-2.5 sm:py-2">
+                <div className="flex flex-col gap-4px px-8px py-8px sm:px-8px sm:py-8px">
                   <div
                     className="font-bold break-keep truncate"
                     title={p.name}
@@ -178,7 +178,7 @@ export default function TopFiveSlot({ metricKey, metricLabel, metricFullLabel, p
                   >
                     {p.name}
                   </div>
-                  <div className="flex items-baseline gap-1.5">
+                  <div className="flex items-baseline gap-8px">
                     <span
                       className="font-jersey font-black tabular-nums leading-none"
                       style={{ color: 'var(--mm-ink)', fontSize: 'clamp(20px, 5vw, 30px)', letterSpacing: '-0.015em' }}

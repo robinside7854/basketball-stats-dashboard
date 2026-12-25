@@ -84,7 +84,7 @@ export default function Sheet({
 
   return (
     <div
-      className="fixed inset-0 flex items-end sm:items-center justify-center sm:p-4"
+      className="fixed inset-0 flex items-end sm:items-center justify-center sm:p-16px"
       style={{ zIndex, paddingTop: 'max(1rem, env(safe-area-inset-top))' }}
     >
       <div className="absolute inset-0 bg-black/70 mm-fade-in" onClick={onClose} aria-hidden />
@@ -94,13 +94,13 @@ export default function Sheet({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`relative w-full ${WIDTH[width]} max-h-[90dvh] overflow-y-auto overscroll-contain mm-sheet-in outline-none shadow-2xl rounded-t-[var(--mm-radius-card)] sm:rounded-[var(--mm-radius-card)] ${padded ? 'px-5 pt-3 sm:px-6 sm:pt-6 pb-safe-or-4' : ''} ${className}`}
+        className={`relative w-full ${WIDTH[width]} max-h-[90dvh] overflow-y-auto overscroll-contain mm-sheet-in outline-none shadow-2xl rounded-t-[var(--mm-radius-card)] sm:rounded-[var(--mm-radius-card)] ${padded ? 'px-16px pt-16px sm:px-24px sm:pt-24px pb-safe-or-4' : ''} ${className}`}
         style={{ background: 'var(--mm-panel)', border: `1px solid ${borderColor ?? 'var(--mm-rule)'}` }}
       >
         {/* 모바일 손잡이 — 바텀시트임을 알려 주는 시각 단서(드래그 기능은 없다) */}
-        <div aria-hidden className={`sm:hidden mx-auto mb-3 h-1 w-10 rounded-full ${padded ? '' : 'mt-3'}`} style={{ background: 'var(--mm-rule)' }} />
+        <div aria-hidden className={`sm:hidden mx-auto mb-16px h-1 w-10 rounded-full ${padded ? '' : 'mt-16px'}`} style={{ background: 'var(--mm-rule)' }} />
         {title && (
-          <div className="flex items-start justify-between gap-3 mb-4">
+          <div className="flex items-start justify-between gap-16px mb-16px">
             <h2 id={titleId} className="text-lg sm:text-xl font-black min-w-0 break-keep" style={{ color: 'var(--mm-ink)' }}>
               {title}
             </h2>

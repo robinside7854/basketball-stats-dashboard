@@ -106,11 +106,11 @@ export default function NbaLeaders({ leagueId, minGP, quarterLabel, quarterId, i
 
   return (
     <SectionCard variant="stack" pad="none">
-      <header className="flex items-center justify-between gap-3 px-4 sm:px-6 py-4" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
+      <header className="flex items-center justify-between gap-16px px-16px sm:px-24px py-16px" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
         <h3 className="font-black break-keep" style={{ color: 'var(--mm-ink)', fontSize: 'clamp(22px, 6vw, 28px)', letterSpacing: '-0.005em', lineHeight: 1.1 }}>
           리그 리더
         </h3>
-        <span className="flex items-center gap-1">
+        <span className="flex items-center gap-4px">
           {quarterLabel && <span className="t-label">{quarterLabel}</span>}
           <InfoTip label="리그 리더 기준" text={`숫자는 하루(경기한 날) 평균이에요. ${effectiveMinGP}일 이상 뛴 선수만 순위에 들어가요.`} />
         </span>
@@ -121,7 +121,7 @@ export default function NbaLeaders({ leagueId, minGP, quarterLabel, quarterId, i
       ) : boards.length === 0 ? (
         <EmptyState variant="compact" icon={BarChart3} title="아직 기록된 스탯이 없습니다" />
       ) : (
-        <ul className={`grid grid-cols-2 sm:grid-cols-3 ${narrow ? '' : 'lg:grid-cols-6'} gap-2.5 p-3 sm:p-4`}>
+        <ul className={`grid grid-cols-2 sm:grid-cols-3 ${narrow ? '' : 'lg:grid-cols-6'} gap-8px p-16px sm:p-16px`}>
           {boards.map(({ cat, top3 }) => {
             const [first, ...rest] = top3
             const photo = photoMap[first.player_id]
@@ -139,13 +139,13 @@ export default function NbaLeaders({ leagueId, minGP, quarterLabel, quarterId, i
                   {/* 사진 위 글자 — 아래쪽만 어둡게 깔아 읽히게 */}
                   <span aria-hidden className="absolute inset-x-0 bottom-0 h-2/3" style={{ background: 'linear-gradient(to top, rgba(20,18,15,0.85), transparent)' }} />
                   <span className="absolute left-2.5 top-2.5 text-xs font-black px-2 py-0.5" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 'var(--mm-radius-chip)' }}>{cat.label}</span>
-                  <span className="absolute inset-x-2.5 bottom-2 flex items-end justify-between gap-2">
+                  <span className="absolute inset-x-2.5 bottom-2 flex items-end justify-between gap-8px">
                     <span className="min-w-0 truncate font-black text-sm sm:text-base" style={{ color: '#fff' }}>{first.name}</span>
                     <span className="font-jersey font-black tabular-nums leading-none text-[30px]" style={{ color: '#fff' }}>{cat.format(valueOf(cat, first))}</span>
                   </span>
                 </button>
                 {rest.length > 0 && (
-                  <span className="flex items-center gap-1.5 px-2.5 py-2">
+                  <span className="flex items-center gap-8px px-8px py-8px">
                     {rest.map((p, i) => {
                       const ph = photoMap[p.player_id]
                       return (

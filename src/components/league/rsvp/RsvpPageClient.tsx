@@ -21,7 +21,7 @@ import { countByKind, dateLabel, type RsvpRes } from './rsvpTypes'
 /** 아래 두 칸 공용 머리 — 제목 한 줄 + 오른쪽 작은 상태 글자 */
 function BoxHead({ title, note, tone = 'muted' }: { title: string; note?: string; tone?: 'muted' | 'live' }) {
   return (
-    <div className="flex items-baseline justify-between gap-2 flex-wrap">
+    <div className="flex items-baseline justify-between gap-8px flex-wrap">
       <span className="text-sm font-black" style={{ color: 'var(--mm-ink)' }}>{title}</span>
       {note && <span className="text-xs font-bold" style={{ color: tone === 'live' ? '#047857' : 'var(--mm-muted)' }}>{note}</span>}
     </div>
@@ -75,7 +75,7 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
   if (!data) return <div className="flex justify-center py-12"><Loader2 className="animate-spin text-[color:var(--mm-muted)]" aria-label="불러오는 중" /></div>
   if (!data.enabled) return <EmptyState title="이 리그는 참가신청을 쓰지 않아요" framed />
   // 일정 탭 안(embedded): 그날 신청 기록이 하나도 없으면 아무것도 그리지 않는다
-  if (embedded && (data.entries ?? []).length === 0) return <p className="text-sm py-2" style={{ color: 'var(--mm-muted)' }}>이 날짜에는 참가신청 기록이 없어요.</p>
+  if (embedded && (data.entries ?? []).length === 0) return <p className="text-sm py-8px" style={{ color: 'var(--mm-muted)' }}>이 날짜에는 참가신청 기록이 없어요.</p>
   // 신청 현황 화면 — 회원은 보기만, 어드민만 배치·수정(2026-11-09 운영진). 참/불은 홈 카드에서.
   if (!data.me && !data.isAdmin) return <LoginTeaser />
   // 「회원 화면으로 보기」 중이면 운영진 손잡이를 감춘다(2026-11-24 — 남의 참석을 바꿀 수 있었다)
@@ -108,13 +108,13 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
   const counts = countByKind(yes)
 
   return (
-    <div className={`@container ${embedded ? 'space-y-3' : 'space-y-3 lg:space-y-4'}`}>
-      {!embedded && <div className="flex items-center justify-between gap-2 flex-wrap">
+    <div className={`@container space-y-24px`}>
+      {!embedded && <div className="flex items-center justify-between gap-8px flex-wrap">
         <h2 className="mm-page-title">
           {admin ? '참가신청' : '신청 현황'}{gameDate ? ` · ${dateLabel(gameDate)}` : ''}
         </h2>
         {admin && gameDate && (
-          <div className="inline-flex gap-1">
+          <div className="inline-flex gap-4px">
             <button type="button" onClick={() => { track('rsvp_click', { what: 'week_prev' }); setDate(shift(gameDate, -7)) }} className="mm-press inline-flex items-center min-h-11 px-2 text-sm font-bold border border-[color:var(--mm-rule)]" style={{ color: 'var(--mm-ink)' }}><ChevronLeft size={16} />지난 주</button>
             <button type="button" onClick={() => { track('rsvp_click', { what: 'week_next' }); setDate(shift(gameDate, 7)) }} className="mm-press inline-flex items-center min-h-11 px-2 text-sm font-bold border border-[color:var(--mm-rule)]" style={{ color: 'var(--mm-ink)' }}>다음 주<ChevronRight size={16} /></button>
           </div>
@@ -128,7 +128,7 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
 
           {/* 회원은 「참가 인원」 상자 대신 한 줄(2026-12-05 「핵심만」 — 홈 카드 공 그림과 같은 숫자를 상자로 또 보였다) */}
           {!admin && (
-            <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm tabular-nums" style={{ color: 'var(--mm-ink-soft)' }}>
+            <p className="flex flex-wrap items-baseline gap-x-16px gap-y-4px text-sm tabular-nums" style={{ color: 'var(--mm-ink-soft)' }}>
               <span className="whitespace-nowrap font-black text-base" style={{ color: over ? 'var(--mm-live-bg)' : 'var(--mm-ink)' }}>참 {yes.length} / 정원 {data.capacity}</span>
               <span className="whitespace-nowrap">정규 {counts.regular} · 비정규 {counts.non_regular} · 게스트 {counts.guest}</span>
               <span className="whitespace-nowrap">{closed ? '신청 끝' : waiting ? '정규권 판매 후 오픈' : '신청 중'}</span>
@@ -139,15 +139,15 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
           {admin && (
             <SectionCard variant="standalone">
               <BoxHead title="참가 인원" note={closed ? '신청 끝' : waiting ? '정규권 판매 후 오픈' : '신청 중'} tone={closed ? 'muted' : 'live'} />
-              <div className="mt-2 flex items-baseline gap-1.5 tabular-nums">
+              <div className="mt-8px flex items-baseline gap-8px tabular-nums">
                 <span className="font-black text-3xl leading-none" style={{ color: over ? 'var(--mm-live-bg)' : 'var(--mm-ink)' }}>{yes.length}</span>
                 <span className="text-base font-bold" style={{ color: 'var(--mm-muted)' }}>/ 정원 {data.capacity}명</span>
               </div>
-              <div className="mt-1.5 text-sm tabular-nums" style={{ color: 'var(--mm-ink-soft)' }}>정규 {counts.regular} · 비정규 {counts.non_regular} · 게스트 {counts.guest}</div>
-              {over && <p className="text-xs font-bold mt-1" style={{ color: 'var(--mm-live-bg)' }}>정원 초과 · 팀장·총무 협의.</p>}
-              {locked && <p className="text-xs font-bold mt-1" style={{ color: 'var(--mm-ink-soft)' }}>기록 시작 · 명단 수정 불가.</p>}
+              <div className="mt-8px text-sm tabular-nums" style={{ color: 'var(--mm-ink-soft)' }}>정규 {counts.regular} · 비정규 {counts.non_regular} · 게스트 {counts.guest}</div>
+              {over && <p className="text-xs font-bold mt-4px" style={{ color: 'var(--mm-live-bg)' }}>정원 초과 · 팀장·총무 협의.</p>}
+              {locked && <p className="text-xs font-bold mt-4px" style={{ color: 'var(--mm-ink-soft)' }}>기록 시작 · 명단 수정 불가.</p>}
               {admin && !locked && (
-                <div className="mt-3 space-y-2">
+                <div className="mt-16px space-y-8px">
                   {unplacedRegular > 0 && (
                     <button type="button" disabled={busy === 'bulk'} onClick={() => act({ action: 'place_suggested' }, 'bulk', `정규 ${unplacedRegular}명을 이번 달 팀으로 배치했어요`)}
                       className="mm-press w-full min-h-11 text-sm font-black inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
@@ -175,14 +175,14 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
                   className="w-full min-h-11 flex items-center justify-between gap-2 text-left">
                   <span className="min-w-0 break-keep">
                     <span className="font-black text-base" style={{ color: 'var(--mm-ink)' }}>대신 「참」 넣기</span>
-                    <span className="ml-2 text-xs whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>비정규 · 지난 게스트</span>
+                    <span className="ml-8px text-xs whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>비정규 · 지난 게스트</span>
                   </span>
                   <ChevronDown size={18} aria-hidden className="shrink-0 transition-transform" style={{ transform: proxyOpen ? 'rotate(180deg)' : undefined, color: 'var(--mm-muted)' }} />
                 </button>
                 <Fold open={proxyOpen}>
-                <p className="text-xs mt-1 break-keep" style={{ color: 'var(--mm-muted)' }}>비정규만 · 정규는 팀 카드의 V/X</p>
+                <p className="text-xs mt-4px break-keep" style={{ color: 'var(--mm-muted)' }}>비정규만 · 정규는 팀 카드의 V/X</p>
                 {/* 고르기 상자 대신 이름 칩(2026-12-08 운영진 「드롭다운 지양」) — 고른 뒤 아래 단추 */}
-                <div className="mt-2 space-y-2">
+                <div className="mt-8px space-y-8px">
                   {/* 후보 = 답 안 한 비정규 + 「불」로 바뀐 비정규(운영진 취소·본인 불 — 다시 참으로 되돌릴 수 있게 · 표시는 이름만, 2026-12-16 운영진) */}
                   {(() => { const cands = [
                       ...(data.unanswered ?? []).filter(u => u.kind === 'non_regular').map(u => ({ player_id: u.player_id, name: u.name })),
@@ -197,8 +197,8 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
                 </div>
                 {(data.guest_pool ?? []).length > 0 && (
                   <>
-                    <div className="mt-3 text-sm font-bold" style={{ color: 'var(--mm-ink)' }}>지난 게스트 다시 넣기 <span className="font-normal" style={{ color: 'var(--mm-muted)' }}>한 번 배치된 게스트</span></div>
-                    <div className="mt-2 space-y-2">
+                    <div className="mt-16px text-sm font-bold" style={{ color: 'var(--mm-ink)' }}>지난 게스트 다시 넣기 <span className="font-normal" style={{ color: 'var(--mm-muted)' }}>한 번 배치된 게스트</span></div>
+                    <div className="mt-8px space-y-8px">
                       <NamePicker ariaLabel="다시 넣을 게스트" allowClear value={guestPid} onChange={setGuestPid}
                         items={(data.guest_pool ?? []).map(g => ({ key: g.player_id, label: `${g.name}${g.inviter_label ? ` · ${g.inviter_label.replace(/ 초대$/, '')} 게스트` : ''}` }))} />
                       <button type="button" disabled={!guestPid || busy === 'guest'}
@@ -207,7 +207,7 @@ export default function RsvpPageClient({ leagueId, base, initialDate = null, emb
                     </div>
                   </>
                 )}
-                <p className="text-xs mt-2 break-keep" style={{ color: 'var(--mm-muted)' }}>처음 오는 게스트는 부르는 회원이 홈 카드의 <span className="whitespace-nowrap">「게스트 신청」으로</span> 넣어요.</p>
+                <p className="text-xs mt-8px break-keep" style={{ color: 'var(--mm-muted)' }}>처음 오는 게스트는 부르는 회원이 홈 카드의 <span className="whitespace-nowrap">「게스트 신청」으로</span> 넣어요.</p>
                 </Fold>
               </SectionCard>
             )}

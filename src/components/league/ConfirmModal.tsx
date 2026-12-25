@@ -50,14 +50,14 @@ export default function ConfirmModal({
     >
       <h3
         id={titleId}
-        className={`text-lg sm:text-xl font-black mb-3 flex items-center gap-2 ${danger ? 'text-[var(--mm-negative)]' : 'text-[var(--mm-ink)]'}`}
+        className={`text-lg sm:text-xl font-black mb-16px flex items-center gap-8px ${danger ? 'text-[var(--mm-negative)]' : 'text-[var(--mm-ink)]'}`}
       >
         {danger && <AlertTriangle size={20} className="shrink-0" aria-hidden />}
         <span className="min-w-0 break-keep">{title}</span>
       </h3>
       {children}
       {lines.length > 0 && (
-        <div className="space-y-1.5">
+        <div className="space-y-8px">
           {lines.map((line, i) =>
             line.trim() === ''
               ? <div key={i} className="h-2" aria-hidden />
@@ -65,7 +65,7 @@ export default function ConfirmModal({
           )}
         </div>
       )}
-      <div className="flex gap-3 mt-5">
+      <div className="flex gap-16px mt-24px">
         <Button
           onClick={onCancel}
           variant="outline"

@@ -217,14 +217,14 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
       className="mm-brand"
       style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: '6px', overflow: 'hidden' }}
     >
-      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
+      <header className="flex flex-wrap items-center justify-between gap-x-16px gap-y-4px px-16px py-16px" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-8px">
             <UserPlus size={18} style={{ color: 'var(--mm-yellow-strong)' }} aria-hidden />
             <h3 className="font-black text-lg whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>회원</h3>
           </div>
           {approved.length > 0 && (
-            <p className="text-xs font-bold mt-0.5" style={{ color: 'var(--mm-ink-soft)' }}>
+            <p className="text-xs font-bold mt-4px" style={{ color: 'var(--mm-ink-soft)' }}>
               승인 {approved.length}명 · 최근 7일 접속 <b style={{ color: 'var(--mm-ink)' }}>{activeWeek}명</b>
               {pushOn && (
                 <>
@@ -238,7 +238,7 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
             </p>
           )}
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-4px">
           {/* 회원에게 알림(2026-12-08 운영진) — 알림함 + 폰 알림 */}
           <button type="button" onClick={() => { track('settings_click', { what: 'notice_open' }); setNoticeOpen(true) }}
             className="inline-flex items-center gap-1 px-3 min-h-11 text-xs font-black whitespace-nowrap cursor-pointer"
@@ -265,13 +265,13 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
         </div>
       </header>
       {pushOn && pushOpen && (
-        <div className="px-4 py-3 space-y-2 break-keep" style={{ borderBottom: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
+        <div className="px-16px py-16px space-y-8px break-keep" style={{ borderBottom: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
           {pushOff.length === 0 ? (
             <p className="text-sm font-bold" style={{ color: 'var(--mm-ink)' }}>모든 회원이 폰 알림을 켰어요.</p>
           ) : (
             <>
               <p className="text-sm font-bold" style={{ color: 'var(--mm-ink)' }}>폰 알림 안 켠 회원 {pushOff.length}명</p>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-8px">
                 {pushOff.map(r => (
                   <span key={r.id} className="inline-flex items-center px-2.5 min-h-8 text-sm font-bold whitespace-nowrap"
                     style={{ background: 'var(--mm-panel)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}>{nameOf(r)}</span>
@@ -292,12 +292,12 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
 
       {/* 어드민 지정 — 펼쳤을 때만. 지금 어드민 + 이름으로 찾아 지정 */}
       {adminOpen && (
-        <div className="px-4 py-3 space-y-2" style={{ background: 'var(--mm-panel-alt)', borderBottom: '1px solid var(--mm-rule)' }}>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="t-label mr-1">지금 어드민</span>
+        <div className="px-16px py-16px space-y-8px" style={{ background: 'var(--mm-panel-alt)', borderBottom: '1px solid var(--mm-rule)' }}>
+          <div className="flex flex-wrap items-center gap-8px">
+            <span className="t-label mr-4px">지금 어드민</span>
             {admins.length === 0 && <span className="text-xs" style={{ color: 'var(--mm-muted)' }}>없음</span>}
             {admins.map(r => (
-              <span key={r.id} className="inline-flex items-center gap-1 pl-2 text-xs font-black" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: '3px' }}>
+              <span key={r.id} className="inline-flex items-center gap-4px pl-8px text-xs font-black" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: '3px' }}>
                 {r.player?.name ?? '(이름 없음)'}
                 <button
                   type="button"
@@ -327,7 +327,7 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
           {aq && (adminCandidates.length === 0 ? (
             <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>맞는 승인 회원이 없어요</p>
           ) : (
-            <ul className="flex flex-wrap gap-1.5">
+            <ul className="flex flex-wrap gap-8px">
               {adminCandidates.map(r => (
                 <li key={r.id}>
                   <button
@@ -349,18 +349,18 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
       {/* 가입 신청 — 있을 때만, 맨 위 */}
       {pending.length > 0 && (
         <div style={{ borderBottom: '1px solid var(--mm-rule)' }}>
-          <p className="px-4 pt-3 pb-1 text-xs font-black" style={{ color: 'var(--mm-ink)' }}>
-            가입 신청 <span className="inline-flex items-center px-1.5 py-0.5 ml-1" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: '3px' }}>{pending.length}건</span>
+          <p className="px-16px pt-16px pb-4px text-xs font-black" style={{ color: 'var(--mm-ink)' }}>
+            가입 신청 <span className="inline-flex items-center px-1.5 py-0.5 ml-4px" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: '3px' }}>{pending.length}건</span>
           </p>
           <ul className="divide-y divide-[color:var(--mm-rule)]">
             {pending.map(r => (
-              <li key={r.id} className="flex items-center gap-3 px-4 py-2">
+              <li key={r.id} className="flex items-center gap-16px px-16px py-8px">
                 <Avatar r={r} />
                 <div className="flex-1 min-w-0">
                   <div className="font-bold text-sm" style={{ color: 'var(--mm-ink)' }}>{nameOf(r)}</div>
                   <div className="text-xs" style={{ color: 'var(--mm-muted)' }}>{shortDate(Date.parse(r.requested_at))} 신청</div>
                 </div>
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="flex items-center gap-4px shrink-0">
                   <button
                     type="button"
                     onClick={() => act(r, 'approve')}
@@ -387,7 +387,7 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
       )}
 
       {/* 회원 목록 */}
-      <div className="px-3 pt-3 pb-2">
+      <div className="px-16px pt-16px pb-8px">
         <label className="relative block">
           <span className="sr-only">회원 이름 · 등번호로 찾기</span>
           <Search size={16} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--mm-muted)' }} />
@@ -403,18 +403,18 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
       </div>
 
       {loading ? (
-        <div className="py-8 text-center text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>불러오는 중</div>
+        <div className="py-24px text-center text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>불러오는 중</div>
       ) : shown.length === 0 ? (
-        <div className="py-8 text-center text-sm" style={{ color: 'var(--mm-muted)' }}>{q ? '맞는 회원이 없어요' : '아직 회원이 없어요'}</div>
+        <div className="py-24px text-center text-sm" style={{ color: 'var(--mm-muted)' }}>{q ? '맞는 회원이 없어요' : '아직 회원이 없어요'}</div>
       ) : (
         <ul className="grid sm:grid-cols-2 gap-px" style={{ background: 'var(--mm-rule)', borderTop: '1px solid var(--mm-rule)' }}>
           {shown.map(r => {
             const isApproved = r.status === 'approved'
             return (
-              <li key={r.id} className="flex items-center gap-2.5 pl-3 pr-1 py-1.5" style={{ background: 'var(--mm-panel)', opacity: isApproved ? 1 : 0.7 }}>
+              <li key={r.id} className="flex items-center gap-8px pl-16px pr-4px py-8px" style={{ background: 'var(--mm-panel)', opacity: isApproved ? 1 : 0.7 }}>
                 <Avatar r={r} />
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5 flex-wrap">
+                  <div className="flex items-center gap-8px flex-wrap">
                     <span className="font-bold text-sm" style={{ color: 'var(--mm-ink)' }}>{nameOf(r)}</span>
                     {r.role === 'admin' && isApproved && (
                       <span className="inline-flex items-center gap-0.5 text-[12px] font-black px-1 py-px" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: '2px' }}>
@@ -427,7 +427,7 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
                       </span>
                     )}
                   </div>
-                  <div className="text-xs mt-0.5" style={{ color: 'var(--mm-muted)' }}>
+                  <div className="text-xs mt-4px" style={{ color: 'var(--mm-muted)' }}>
                     {seenLabel(lastSeenOf(r))}
                   </div>
                 </div>
@@ -471,7 +471,7 @@ export default function AccountApprovalPanel({ leagueId, leagueHeaders }: Props)
         </button>
       )}
       {!loading && approved.length > 0 && (
-        <p className="px-4 py-2 text-xs" style={{ color: 'var(--mm-muted)', borderTop: '1px solid var(--mm-rule)' }}>
+        <p className="px-16px py-8px text-xs" style={{ color: 'var(--mm-muted)', borderTop: '1px solid var(--mm-rule)' }}>
           <RotateCcw size={12} className="inline -mt-0.5" aria-hidden /> 비밀번호 초기화(123456) · <Ban size={12} className="inline -mt-0.5" aria-hidden /> 비활성화
         </p>
       )}

@@ -44,9 +44,9 @@ export default function QuarterTable({ rows, total }: { rows: QuarterTableRow[];
     fg_pct: `${total.sums.fgm}/${total.sums.fga}`, fg3_pct: `${total.sums.fg3m}/${total.sums.fg3a}`,
   } : null
   return (
-    <div className="px-3 sm:px-5 py-4">
-      <p className="t-label font-black mb-1" style={{ color: 'var(--mm-yellow-strong)' }}>분기별 기록</p>
-      <p className="text-xs mb-3" style={{ color: 'var(--mm-muted)' }}>
+    <div className="px-16px sm:px-24px py-16px">
+      <p className="t-label font-black mb-4px" style={{ color: 'var(--mm-yellow-strong)' }}>분기별 기록</p>
+      <p className="text-xs mb-16px" style={{ color: 'var(--mm-muted)' }}>
         하루 평균. <b style={{ color: 'var(--mm-ink)' }}>굵은 글씨</b> = 그 분기 리그 최고.
         <br />턴오버는 가장 적은 선수가 최고.
       </p>
@@ -121,7 +121,7 @@ export default function QuarterTable({ rows, total }: { rows: QuarterTableRow[];
         </table>
       </div>
       {/* (2026-12-15 사용자) 두 줄로 꺾이던 긴 설명을 짧은 줄 둘로 */}
-      <div className="text-xs mt-2 space-y-0.5 break-keep" style={{ color: 'var(--mm-muted)' }}>
+      <div className="text-xs mt-8px space-y-4px break-keep" style={{ color: 'var(--mm-muted)' }}>
         {total && <p>「전체」 하루 평균 · 「합계」 누적 · 대회 제외</p>}
         <p>「–」 시도 부족 · 하루 야투 {MIN_ATTEMPTS_PER_DAY.fg}개 · 3점 {MIN_ATTEMPTS_PER_DAY.fg3}개 미만</p>
       </div>

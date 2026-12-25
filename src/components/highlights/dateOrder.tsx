@@ -50,7 +50,7 @@ export function useStoredOrder(sp: { get(k: string): string | null }, apply: (o:
 
 export function DateOrderToggle({ order, onChange, className = '' }: { order: DateOrder; onChange: (o: DateOrder) => void; className?: string }) {
   return (
-    <div className={`flex items-center justify-end gap-2 ${className}`}>
+    <div className={`flex items-center justify-end gap-8px ${className}`}>
       <span className="text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>날짜</span>
       <SegBoard<DateOrder> size="sm" ariaLabel="날짜 순서"
         items={[{ key: 'desc', label: '최신순' }, { key: 'asc', label: '오래된순' }]}

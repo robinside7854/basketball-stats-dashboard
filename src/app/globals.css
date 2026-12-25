@@ -227,6 +227,14 @@
   /* 라벨 tracking 통일 (0.14 · 0.16 · 0.18 혼재 해소) · NbaLeaders.tsx 등에서 소비 중 */
   --track-label: 0.14em;
 
+  /* 여백 규칙 (2026-12-25 운영진) — p-16px · gap-8px · space-y-24px 처럼 쓴다.
+     숫자만 쓰는 p-4 는 글씨 크기(17~18px)를 따라 17~18px 이 된다 → 여백에는 아래 네 값만.
+     4 = 숫자와 바로 밑 설명 · 8 = 같은 묶음 · 16 = 카드 안쪽·덩어리 사이 · 24 = 카드와 카드 */
+  --spacing-4px: 4px;
+  --spacing-8px: 8px;
+  --spacing-16px: 16px;
+  --spacing-24px: 24px;
+
   /* ===== 글자 크기 스케일 (가독성 업그레이드, 2026-09-18) =====
      html 17px 기준 text-xs 가 12.75px 였다. 실측: 홈@390 텍스트의 45.9% 가 12px 이하,
      로스터@390 은 429건이 12px 이하이고 그중 424건이 굵기 700 이상 — 시력 나쁜 사용자가
@@ -1319,4 +1327,10 @@ html:has(.pnd-shell) body {
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
   text-decoration-color: color-mix(in srgb, var(--pnd-wing, #1D5FD6) 70%, transparent);
+}
+
+/* 누르는 높이 48 (2026-12-25 운영진) — 폰은 글씨 크기(17px)를 따라 46.75px 이었다. PC(18px)는 이미 49.5.
+   기록 화면·드래프트·리캡은 한 화면에 맞춘 화면이라 그대로 둔다. */
+@media (max-width: 1023px) {
+  html:not(.mm-rec-focus):not(.mm-draft-focus) :is(.mm-shell, .pnd-shell) .min-h-11:not([data-recap] *) { min-height: 48px; }
 }

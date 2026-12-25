@@ -96,7 +96,7 @@ export default function MilestoneFeed({ leagueId, initialData }: Props) {
   if (loading) {
     return (
       <div
-        className="mm-brand p-6 text-center t-label"
+        className="mm-brand p-24px text-center t-label"
         style={{
           background: 'var(--mm-panel)',
           border: '1px solid var(--mm-rule)',
@@ -115,10 +115,10 @@ export default function MilestoneFeed({ leagueId, initialData }: Props) {
       <SectionCard variant="stack" pad="none">
         {/* 헤더 */}
         <header
-          className="flex items-center gap-3 px-4 sm:px-6 py-4 md:py-5"
+          className="flex items-center gap-16px px-16px sm:px-24px py-16px md:py-24px"
           style={{ borderBottom: '1px solid var(--mm-rule)' }}
         >
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-8px min-w-0">
             <Trophy size={20} aria-hidden style={{ color: 'var(--mm-ink-soft)' }} />
             <h3
               className="font-black break-keep"
@@ -148,14 +148,14 @@ export default function MilestoneFeed({ leagueId, initialData }: Props) {
             description="최근 30일 통산 득점 눈금(100·250·500) 달성자 표시"
           />
         ) : (
-        <div className="p-4 sm:p-5 lg:p-6">
-          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="p-16px sm:p-24px lg:p-24px">
+          <div className="grid gap-8px sm:grid-cols-2 xl:grid-cols-3">
             {recentShown.map(r => {
               const playable = isPlayable(r)
               return (
                 <div
                   key={`${r.player_id}-${r.category}-${r.target}-${r.achieved_at}`}
-                  className="w-full flex items-center gap-2 transition-colors duration-200 group"
+                  className="w-full flex items-center gap-8px transition-colors duration-200 group"
                   style={{
                     background: 'var(--mm-panel-alt)',
                     border: '1px solid var(--mm-rule)',
@@ -194,27 +194,27 @@ export default function MilestoneFeed({ leagueId, initialData }: Props) {
                       >
                         {r.name}
                         {r.number != null && (
-                          <span className="ml-1.5 t-num text-xs font-medium" style={{ color: 'var(--mm-muted)' }}>
+                          <span className="ml-8px t-num text-xs font-medium" style={{ color: 'var(--mm-muted)' }}>
                             #{r.number}
                           </span>
                         )}
                         <span
-                          className="ml-1.5 t-num font-black"
+                          className="ml-8px t-num font-black"
                           style={{ color: 'var(--mm-ink)', fontSize: 'clamp(16px, 4vw, 18px)' }}
                         >
                           {r.target}
                         </span>
                         {/* 서술부는 보조 — 이름·수치와 같은 700 이면 한 줄이 통째로 굵어 위계가 사라진다 */}
-                        <span className="ml-1 text-sm font-medium" style={{ color: 'var(--mm-ink)' }}>
+                        <span className="ml-4px text-sm font-medium" style={{ color: 'var(--mm-ink)' }}>
                           {CATEGORY_LABEL[r.category]} 달성!
                         </span>
                         {/* 날짜는 같은 줄 끝에 — 모바일에서 한 줄 아낀다 */}
-                        <span className="ml-1.5 t-label font-medium whitespace-nowrap">
+                        <span className="ml-8px t-label font-medium whitespace-nowrap">
                           {formatKoreanDate(r.achieved_at)}
                         </span>
                       </p>
                       {r.career_rank_label && (
-                        <p className="t-label font-bold mt-0.5" style={{ color: 'var(--mm-ink-soft)' }}>
+                        <p className="t-label font-bold mt-4px" style={{ color: 'var(--mm-ink-soft)' }}>
                           현재 {r.career_rank_label}
                         </p>
                       )}
@@ -252,7 +252,7 @@ export default function MilestoneFeed({ leagueId, initialData }: Props) {
         {/* 더보기 링크 */}
         {milestonesHref && (
           <div
-            className="px-4 sm:px-6 py-3 flex items-center justify-center"
+            className="px-16px sm:px-24px py-16px flex items-center justify-center"
             style={{ borderTop: '1px solid var(--mm-rule)' }}
           >
             <Link

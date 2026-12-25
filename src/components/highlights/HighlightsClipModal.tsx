@@ -54,7 +54,7 @@ export default function HighlightsClipModal({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-16px"
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
       role="dialog"
       aria-modal="true"
@@ -68,9 +68,9 @@ export default function HighlightsClipModal({
         {/* 헤더 2줄 — 제목·번호는 윗줄, 지금 재생 중인 클립 정보는 아랫줄.
             한 줄에 몰아넣고 truncate 하면 뒤에 붙는 어시스트가 먼저 잘린다.
             (2026-08-14 · "어시스트 선수가 잘려보인다" 피드백) */}
-        <div className="flex items-start justify-between gap-2 px-4 py-2.5" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
+        <div className="flex items-start justify-between gap-8px px-16px py-8px" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-8px min-w-0">
               {icon}
               <span className="text-xs font-black truncate" style={{ color: 'var(--mm-ink)' }}>
                 {title}
@@ -81,7 +81,7 @@ export default function HighlightsClipModal({
             </div>
             {current && (
               // 잘라내지 않고 줄바꿈시킨다 — 모바일에서 이름이 길어도 끝까지 읽혀야 한다.
-              <p className="text-xs mt-0.5 break-keep leading-snug" style={{ color: 'var(--mm-ink-soft)' }}>
+              <p className="text-xs mt-4px break-keep leading-snug" style={{ color: 'var(--mm-ink-soft)' }}>
                 <PlayerName id={current.player_id} name={current.player_name} hitArea={false} className="font-bold" />
                 {' · '}{SHOT_TYPE_LABEL[current.shot_type] ?? current.shot_type}
                 {/* 앤드원은 별도 클립이 아니라 이 슛에 흡수돼 있다 — 같은 장면이 두 번 재생되지 않게. */}
@@ -118,7 +118,7 @@ export default function HighlightsClipModal({
           />
         </div>
         {onFooter && current && (
-          <div className="px-4 py-2.5" style={{ borderTop: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
+          <div className="px-16px py-8px" style={{ borderTop: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
             {onFooter(current, currentIdx)}
           </div>
         )}

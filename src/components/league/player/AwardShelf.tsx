@@ -96,7 +96,7 @@ function Pills({ list, zone, label }: { list: Bundle[]; zone?: boolean; label: s
   const shown = all ? list : list.slice(0, LIMIT)
   const rest = list.length - LIMIT
   return (
-    <ul className="flex flex-wrap items-center gap-x-1.5" aria-label={label}>
+    <ul className="flex flex-wrap items-center gap-x-8px" aria-label={label}>
       {shown.map(b => <Badge key={b.key} b={b} zone={zone} />)}
       {rest > 0 && (
         <li>

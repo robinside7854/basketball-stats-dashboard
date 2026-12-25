@@ -227,14 +227,14 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
       ) : (
       <SectionCard variant="standalone" emphasized>
         <h3 className="font-black text-lg break-keep" style={{ color: 'var(--mm-ink)' }}>충전·환불 확인 · {data.pending.length}건</h3>
-        <p className="text-xs mb-3 break-keep" style={{ color: 'var(--mm-muted)' }}>충전은 입금 확인 · 환불은 송금 뒤 「송금했어요」</p>
+        <p className="text-xs mb-16px break-keep" style={{ color: 'var(--mm-muted)' }}>충전은 입금 확인 · 환불은 송금 뒤 「송금했어요」</p>
         {(
           <ul>
             {data.pending.map(r => (
-              <li key={r.id} className="py-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
+              <li key={r.id} className="py-16px flex flex-wrap items-center justify-between gap-x-16px gap-y-8px" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
                 <div className="min-w-0 flex-1 basis-56">
                   <div className="font-black" style={{ color: 'var(--mm-ink)' }}>
-                    <span className="inline-flex items-center px-1.5 mr-1.5 text-xs" style={{ background: r.kind === 'refund' ? 'var(--mm-live-bg)' : 'var(--mm-yellow)', color: r.kind === 'refund' ? '#fff' : 'var(--mm-black)', borderRadius: 'var(--mm-radius-chip)' }}>{r.kind === 'refund' ? '환불' : '충전'}</span>
+                    <span className="inline-flex items-center px-8px mr-8px text-xs" style={{ background: r.kind === 'refund' ? 'var(--mm-live-bg)' : 'var(--mm-yellow)', color: r.kind === 'refund' ? '#fff' : 'var(--mm-black)', borderRadius: 'var(--mm-radius-chip)' }}>{r.kind === 'refund' ? '환불' : '충전'}</span>
                     {r.name} <span className="tabular-nums whitespace-nowrap">{r.amount.toLocaleString()}원</span>
                   </div>
                   <div className="text-xs" style={{ color: 'var(--mm-muted)' }}>
@@ -243,13 +243,13 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
                   {r.kind === 'refund' && accountDigits(r.refund_account) && (
                     // 계좌번호만 복사(은행 이름·예금주 빼고) — 송금 앱에 바로 붙여 넣게(2026-11-09 운영진)
                     <button type="button" onClick={() => copyAccount(r.refund_account)}
-                      className="mm-press mt-1 inline-flex items-center gap-1 min-h-11 px-2 text-xs font-bold border border-[color:var(--mm-rule)]"
+                      className="mm-press mt-4px inline-flex items-center gap-1 min-h-11 px-2 text-xs font-bold border border-[color:var(--mm-rule)]"
                       style={{ color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' }}>
                       <Copy size={13} aria-hidden />계좌번호 복사 <span className="tabular-nums" style={{ color: 'var(--mm-muted)' }}>{accountDigits(r.refund_account)}</span>
                     </button>
                   )}
                 </div>
-                <div className="flex gap-1.5 shrink-0 ml-auto">
+                <div className="flex gap-8px shrink-0 ml-auto">
                   <button
                     type="button" disabled={busyId === r.id} onClick={() => review(r, 'approve')}
                     className="mm-press inline-flex items-center gap-1 min-h-11 px-2.5 text-sm font-black whitespace-nowrap disabled:opacity-50"
@@ -276,9 +276,9 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
       {/* 처리 내역 — 달별(2026-11-10 운영진). 처리한 날(KST) 기준 · 그 달 합계를 위에 */}
       <SectionCard variant="standalone">
         <h3 className="font-black text-lg" style={{ color: 'var(--mm-ink)' }}>처리 내역</h3>
-        <div className="mt-2 mb-2 flex flex-wrap items-center gap-1.5">
+        <div className="mt-8px mb-8px flex flex-wrap items-center gap-8px">
           <MonthSelect value={histMonth} months={walletMonths()} onChange={setHistMonth} />
-          <div className="mm-seg gap-1.5">
+          <div className="mm-seg gap-8px">
           {(['all', 'charge', 'refund'] as const).map(k => (
             <button key={k} type="button" onClick={() => setHistKind(k)}
               className="mm-press min-h-11 px-3 text-sm font-bold border whitespace-nowrap"
@@ -290,7 +290,7 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
           ))}
           </div>
         </div>
-        {history === null ? <p className="text-sm py-2" style={{ color: 'var(--mm-muted)' }}>불러오는 중</p> : (() => {
+        {history === null ? <p className="text-sm py-8px" style={{ color: 'var(--mm-muted)' }}>불러오는 중</p> : (() => {
           const ok = (r: RequestItem) => r.status === 'approved'
           const charges = history.filter(r => r.kind === 'charge' && ok(r))
           const refunds = history.filter(r => r.kind === 'refund' && ok(r))
@@ -298,12 +298,12 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
           const shown = history.filter(r => histKind === 'all' || r.kind === histKind)
           return (
             <>
-              <div className="grid grid-cols-2 gap-1.5 mb-2">
-                <div className="px-3 py-2" style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}>
+              <div className="grid grid-cols-2 gap-8px mb-8px">
+                <div className="px-16px py-8px" style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}>
                   <div className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>충전 완료 {charges.length}건</div>
                   <div className="font-black tabular-nums" style={{ color: 'var(--mm-ink)' }}>{sum(charges).toLocaleString()}원</div>
                 </div>
-                <div className="px-3 py-2" style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}>
+                <div className="px-16px py-8px" style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}>
                   <div className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>환불 송금 {refunds.length}건</div>
                   <div className="font-black tabular-nums" style={{ color: 'var(--mm-ink)' }}>{sum(refunds).toLocaleString()}원</div>
                 </div>
@@ -325,14 +325,14 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
       </SectionCard>}
 
       <Sheet open={!!openPlayer} onClose={() => setOpenPlayer(null)} title={openPlayer ? `${openPlayer.name} · ${fmtP(openPlayer.balance)}` : ''}>
-        <div className="space-y-4">
+        <div className="space-y-16px">
           {openSale && openPlayer && (() => {
             const mon = `${Number(openSale.month.slice(5, 7))}월`
             const has = tickets.some(t => t.kind === 'regular_pass' && t.month === openSale.month && t.status !== 'returned')
             const full = openSale.sold >= openSale.capacity
             const owing = openPlayer.balance < 0
             return (
-              <div className="space-y-2 p-3 break-keep" style={{ background: 'var(--mm-panel-alt)' }}>
+              <div className="space-y-8px p-16px break-keep" style={{ background: 'var(--mm-panel-alt)' }}>
                 <div className="font-bold text-sm" style={{ color: 'var(--mm-ink)' }}>{mon} 정규권 대신 사기</div>
                 <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>회원 포인트로 구매 · 남은 티켓 자동 할인.</p>
                 <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>모자라면 외상 · 입금 때 자동 상환.</p>
@@ -345,9 +345,9 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
               </div>
             )
           })()}
-          <div className="space-y-2 p-3" style={{ background: 'var(--mm-panel-alt)' }}>
+          <div className="space-y-8px p-16px" style={{ background: 'var(--mm-panel-alt)' }}>
             <div className="font-bold text-sm" style={{ color: 'var(--mm-ink)' }}>보정 (잘못 들어간 것 바로잡기)</div>
-            <div className="flex gap-2">
+            <div className="flex gap-8px">
               {([1, -1] as const).map(s => (
                 <button
                   key={s} type="button" onClick={() => setAdjSign(s)}
@@ -379,7 +379,7 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
           <p className="text-sm" style={{ color: 'var(--mm-ink-soft)' }}>
             비정규 티켓 남은 {tickets.filter(t => t.kind === 'non_regular' && t.status === 'active').length}장 · 환불 가능 {refundable.toLocaleString()}원
           </p>
-          <div className="flex gap-2">
+          <div className="flex gap-8px">
             {(['tickets', 'ledger'] as const).map(k => (
               <button
                 key={k} type="button" onClick={() => setSheetTab(k)}
@@ -393,7 +393,7 @@ export default function WalletAdminPanel({ leagueId, onChanged }: { leagueId: st
             ))}
           </div>
           {!ledger ? <p className="text-sm" style={{ color: 'var(--mm-muted)' }}>불러오는 중</p> : sheetTab === 'ledger' ? <LedgerList rows={ledger} monthFilter /> : (
-            <div className="space-y-2">
+            <div className="space-y-8px">
               {tickets.some(t => t.kind === 'non_regular' && t.status === 'active') && (
                 <button
                   type="button" disabled={busyId === 'use'} onClick={useTicket}
@@ -440,11 +440,11 @@ function MemberBalances({ data, query, setQuery, onlyShort, setOnlyShort, showEm
   const match = (m: Member) => m.name.normalize('NFC').replace(/\s/g, '').includes(q)
   const shown = q ? data.members.filter(match) : onlyShort ? short : active
 
-  const tile = 'flex flex-col gap-0.5 p-2.5 sm:p-3 text-left border'
+  const tile = 'flex flex-col gap-4px p-8px sm:p-16px text-left border'
   return (
     <div className="break-keep">
       <h3 className="font-black text-lg" style={{ color: 'var(--mm-ink)' }}>회원별 잔액</h3>
-      <div className="grid grid-cols-[1.5fr_1fr_1fr] gap-2 mt-2">
+      <div className="grid grid-cols-[1.5fr_1fr_1fr] gap-8px mt-8px">
         <div className={tile} style={{ borderColor: 'var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
           <span className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>총 잔액</span>
           <span className="font-black text-[15px] sm:text-xl tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{fmtP(data.total)}</span>
@@ -467,22 +467,22 @@ function MemberBalances({ data, query, setQuery, onlyShort, setOnlyShort, showEm
         </button>
       </div>
 
-      <label className="relative block mt-2">
+      <label className="relative block mt-8px">
         <Search size={16} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--mm-muted)' }} />
         <input value={query} onChange={e => setQuery(e.target.value)} placeholder="이름 찾기" aria-label="회원 이름 찾기"
           className="w-full min-h-11 pl-9 pr-3 border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-base" />
       </label>
       {onlyShort && !q && (
-        <p className="text-xs mt-2" style={{ color: 'var(--mm-ink-soft)' }}>
+        <p className="text-xs mt-8px" style={{ color: 'var(--mm-ink-soft)' }}>
           남은 티켓이 없고 잔액이 {price != null ? fmtP(price) : '비정규 한 번 값'}보다 적은 회원이에요. 「부족」 칸을 다시 누르면 전체로 돌아가요.
         </p>
       )}
 
       {shown.length === 0 ? (
-        <p className="text-sm py-3" style={{ color: 'var(--mm-ink-soft)' }}>{q ? '찾는 이름이 없어요' : onlyShort ? '부족한 회원이 없어요' : '잔액이 있는 회원이 없어요'}</p>
+        <p className="text-sm py-16px" style={{ color: 'var(--mm-ink-soft)' }}>{q ? '찾는 이름이 없어요' : onlyShort ? '부족한 회원이 없어요' : '잔액이 있는 회원이 없어요'}</p>
       ) : (
         // 세로 길이 줄이기(2026-11-11 운영진 「여전히 길다」) — 폰 2칸 · 태블릿 3칸 · PC 4칸, 줄 높이 낮게
-        <ul className="mt-2 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-3 sm:gap-x-5">
+        <ul className="mt-8px grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-16px sm:gap-x-24px">
           {shown.map(m => {
             const sh = isShort(m)
             return (
@@ -491,16 +491,16 @@ function MemberBalances({ data, query, setQuery, onlyShort, setOnlyShort, showEm
                   className="mm-press w-full flex flex-wrap items-center gap-x-1 min-h-11 px-1 py-1 text-left hover:bg-[color:var(--mm-panel-alt)]">
                   <span className="font-bold text-sm whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{m.name}</span>
                   {/* 정규권 = 검정 표 + 금색 테(왕관은 팀장 표시라 쓰지 않는다 — 2026-11-12 운영진) · 비정규 = 노란 표 */}
-                  {m.pass && <span title="이번 달 정규권" aria-label="이번 달 정규권" className="inline-flex items-center justify-center px-0.5 h-4 shrink-0" style={{ background: '#111', color: '#D4AF37', boxShadow: 'inset 0 0 0 1px #D4AF37', borderRadius: 'var(--mm-radius-chip)' }}><Ticket size={11} strokeWidth={2.5} aria-hidden /></span>}
+                  {m.pass && <span title="이번 달 정규권" aria-label="이번 달 정규권" className="inline-flex items-center justify-center px-4px h-4 shrink-0" style={{ background: '#111', color: '#D4AF37', boxShadow: 'inset 0 0 0 1px #D4AF37', borderRadius: 'var(--mm-radius-chip)' }}><Ticket size={11} strokeWidth={2.5} aria-hidden /></span>}
                   {(m.tickets ?? 0) > 0 && (
-                    <span title={`남은 비정규 티켓 ${m.tickets}장`} className="inline-flex items-center gap-0.5 px-0.5 text-[12px] font-black whitespace-nowrap shrink-0"
+                    <span title={`남은 비정규 티켓 ${m.tickets}장`} className="inline-flex items-center gap-4px px-4px text-[12px] font-black whitespace-nowrap shrink-0"
                       style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 'var(--mm-radius-chip)' }}>
                       <Ticket size={10} aria-hidden />{m.tickets}
                     </span>
                   )}
                   <span className="ml-auto font-black text-sm tabular-nums whitespace-nowrap shrink-0"
                     style={{ color: m.balance < 0 ? 'var(--mm-live-bg)' : m.balance > 0 ? (sh ? 'var(--mm-live-bg)' : 'var(--mm-ink)') : 'var(--mm-muted)' }}>
-                    {m.balance < 0 && <span className="text-[12px] font-bold mr-0.5">미납</span>}{m.balance.toLocaleString()}<span className="text-[12px] font-bold">P</span>
+                    {m.balance < 0 && <span className="text-[12px] font-bold mr-4px">미납</span>}{m.balance.toLocaleString()}<span className="text-[12px] font-bold">P</span>
                   </span>
                 </button>
               </li>
@@ -510,14 +510,14 @@ function MemberBalances({ data, query, setQuery, onlyShort, setOnlyShort, showEm
       )}
 
       {!q && !onlyShort && empty.length > 0 && (
-        <div className="mt-3">
+        <div className="mt-16px">
           <button type="button" onClick={() => setShowEmpty(!showEmpty)} aria-expanded={showEmpty}
             className="mm-press inline-flex items-center gap-1 min-h-11 text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>
             잔액 없음 {empty.length}명
             <ChevronDown size={16} aria-hidden style={{ transform: showEmpty ? 'rotate(180deg)' : undefined, transition: 'transform .15s' }} />
           </button>
           {showEmpty && (
-            <div className="flex flex-wrap gap-1.5 mt-1">
+            <div className="flex flex-wrap gap-8px mt-4px">
               {empty.map(m => (
                 <button key={m.player_id} type="button" onClick={() => onOpen(m)}
                   className="mm-press min-h-11 px-2.5 text-sm border whitespace-nowrap"
@@ -527,7 +527,7 @@ function MemberBalances({ data, query, setQuery, onlyShort, setOnlyShort, showEm
           )}
         </div>
       )}
-      <p className="text-xs mt-2" style={{ color: 'var(--mm-muted)' }}>이름을 누르면 그 회원의 내역과 보정 칸이 열려요.</p>
+      <p className="text-xs mt-8px" style={{ color: 'var(--mm-muted)' }}>이름을 누르면 그 회원의 내역과 보정 칸이 열려요.</p>
     </div>
   )
 }

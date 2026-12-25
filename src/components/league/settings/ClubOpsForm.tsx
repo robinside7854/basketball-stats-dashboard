@@ -19,7 +19,7 @@ export default function ClubOpsForm({ leagueId, headers, showWallet }: { leagueI
       .then(r => r.json()).then(j => { if (j.settings) { setS(j.settings); setWords((j.settings.bank_reserved_words ?? []).join(', ')) } })
       .catch(() => toast.error('운영 방식을 불러오지 못했어요'))
   }, [leagueId, headers])
-  if (!s) return <div className="flex justify-center py-4"><Loader2 className="animate-spin text-[color:var(--mm-muted)]" /></div>
+  if (!s) return <div className="flex justify-center py-16px"><Loader2 className="animate-spin text-[color:var(--mm-muted)]" /></div>
 
   async function save() {
     if (!s) return
@@ -33,37 +33,37 @@ export default function ClubOpsForm({ leagueId, headers, showWallet }: { leagueI
   }
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-1.5">
+    <div className="space-y-16px">
+      <div className="space-y-8px">
         <p className="t-label">참가신청 경기 요일</p>
-        <div className="grid grid-cols-7 gap-1">
+        <div className="grid grid-cols-7 gap-4px">
           {DAYS.map((d, i) => <button key={d} type="button" aria-pressed={s.game_weekday === i} onClick={() => setS({ ...s, game_weekday: i })} className={seg(s.game_weekday === i)}>{d}</button>)}
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <label className="space-y-1.5 block"><span className="t-label">참가 정원</span>
+      <div className="grid grid-cols-2 gap-16px">
+        <label className="space-y-8px block"><span className="t-label">참가 정원</span>
           <input className={FIELD} inputMode="numeric" placeholder="안내 안 함" value={s.capacity ?? ''} onChange={e => setS({ ...s, capacity: e.target.value ? Number(e.target.value) : null })} /></label>
-        <label className="space-y-1.5 block"><span className="t-label">하루 팀 수</span>
+        <label className="space-y-8px block"><span className="t-label">하루 팀 수</span>
           <input className={FIELD} inputMode="numeric" value={s.team_count} onChange={e => setS({ ...s, team_count: Number(e.target.value) || 0 })} /></label>
       </div>
-      <div className="space-y-1.5">
+      <div className="space-y-8px">
         <p className="t-label">대진 자동 배정</p>
-        <div className="grid grid-cols-2 gap-1">
+        <div className="grid grid-cols-2 gap-4px">
           <button type="button" aria-pressed={s.rotation === 'winner_stays'} onClick={() => setS({ ...s, rotation: 'winner_stays' })} className={seg(s.rotation === 'winner_stays')}>승자 잔류</button>
           <button type="button" aria-pressed={s.rotation === 'none'} onClick={() => setS({ ...s, rotation: 'none' })} className={seg(s.rotation === 'none')}>직접 정함</button>
         </div>
       </div>
-      <div className="space-y-1.5">
+      <div className="space-y-8px">
         <p className="t-label">파울 기록</p>
-        <div className="grid grid-cols-2 gap-1">
+        <div className="grid grid-cols-2 gap-4px">
           <button type="button" aria-pressed={s.record_fouls} onClick={() => setS({ ...s, record_fouls: true })} className={seg(s.record_fouls)}>기록함</button>
           <button type="button" aria-pressed={!s.record_fouls} onClick={() => setS({ ...s, record_fouls: false })} className={seg(!s.record_fouls)}>안 함</button>
         </div>
       </div>
-      <label className="space-y-1.5 block"><span className="t-label">인스타그램 주소</span>
+      <label className="space-y-8px block"><span className="t-label">인스타그램 주소</span>
         <input className={FIELD} inputMode="url" placeholder="https://www.instagram.com/아이디/" value={s.instagram_url ?? ''} onChange={e => setS({ ...s, instagram_url: e.target.value })} /></label>
       {showWallet && (
-        <label className="space-y-1.5 block"><span className="t-label">입금자명 금지어 (쉼표로)</span>
+        <label className="space-y-8px block"><span className="t-label">입금자명 금지어 (쉼표로)</span>
           <input className={FIELD} value={words} onChange={e => setWords(e.target.value)} /></label>
       )}
       <button type="button" onClick={save} disabled={saving} className="w-full min-h-11 bg-[color:var(--mm-yellow)] text-[color:var(--mm-black)] font-bold disabled:opacity-50">

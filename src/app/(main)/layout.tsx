@@ -10,7 +10,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
       <div className="pnd-shell min-h-screen">
       <TabNav />
       {/* 폰·태블릿 하단 탭바(64px + 가운데 홈 단추 + 아이폰 아래 여백) 만큼 아래 여백 — TabNav 참고 */}
-      <main className="container mx-auto px-4 py-4 max-w-[1600px] pb-[calc(96px+env(safe-area-inset-bottom,0px))] lg:pb-4">
+      <main className="container mx-auto px-16px py-16px max-w-[1600px] pb-[calc(96px+env(safe-area-inset-bottom,0px))] lg:pb-16px">
         {children}
       </main>
       {/* 누를 때 진동(안드로이드) · 빈 곳 더블클릭 맨 위/아래 · 「맨 위로」 — 미라클과 같은 도우미(2026-12-20 사용자) */}

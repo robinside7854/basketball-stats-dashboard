@@ -10,7 +10,7 @@ export type LeagueGroupTab = { href: string; label: string; active: boolean }
 //   리더보드 고르기와 같은 「붙은 판」 — 크림 칸이 맞붙고, 고른 칸은 남색 바탕 + 크림 글자.
 export default function LeagueGroupTabs({ tabs }: { tabs: LeagueGroupTab[] }) {
   return (
-    <nav className="mb-4 lg:mb-5" aria-label="섹션 서브 메뉴">
+    <nav className="mb-16px lg:mb-24px" aria-label="섹션 서브 메뉴">
       <div className="inline-grid grid-flow-col auto-cols-fr gap-px overflow-hidden mm-joined w-full sm:w-auto"
         style={{ background: 'var(--mm-rule)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
         {tabs.map(t => (

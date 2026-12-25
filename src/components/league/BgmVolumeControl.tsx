@@ -64,19 +64,19 @@ export default function BgmVolumeControl({ dark = false }: { dark?: boolean }) {
         {silent ? <VolumeX size={20} aria-hidden /> : <Volume2 size={20} aria-hidden />}
       </button>
       {open && (
-        <div ref={popRef} style={pos ? { top: pos.top, left: pos.left } : undefined} className="fixed z-[300] w-60 max-w-[calc(100vw-16px)] rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel)] p-3 shadow-[var(--mm-shadow-md)]">
+        <div ref={popRef} style={pos ? { top: pos.top, left: pos.left } : undefined} className="fixed z-[300] w-60 max-w-[calc(100vw-16px)] rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel)] p-16px shadow-[var(--mm-shadow-md)]">
           <button type="button" onClick={toggleMute} aria-pressed={muted}
             className={`w-full min-h-11 rounded-[var(--mm-radius-ctl)] border text-sm font-bold cursor-pointer inline-flex items-center justify-center gap-2 ${muted ? 'border-[var(--mm-yellow-strong)] bg-[var(--mm-yellow)] text-[var(--mm-black)]' : 'border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] text-[var(--mm-ink)]'}`}>
             {muted ? <><Volume2 size={16} aria-hidden /> 소리 다시 켜기</> : <><VolumeX size={16} aria-hidden /> 이 기기 소리 끄기</>}
           </button>
-          <div className={`mt-3 flex items-center justify-between gap-2 ${muted ? 'opacity-40' : ''}`}>
+          <div className={`mt-16px flex items-center justify-between gap-8px ${muted ? 'opacity-40' : ''}`}>
             <p className="text-sm font-bold text-[var(--mm-ink)] whitespace-nowrap">배경음악</p>
             <p className="text-sm font-bold tabular-nums text-[var(--mm-ink)] whitespace-nowrap">{vol === 0 ? '끔' : `${vol}`}</p>
           </div>
           <input type="range" min={0} max={100} step={5} value={vol} aria-label="배경음악 크기" disabled={muted}
             onChange={e => { const v = Number(e.target.value); setVol(v); setBgmUserVolume(v / 100) }}
-            className="mt-2 w-full accent-[var(--mm-yellow-strong)] cursor-pointer disabled:cursor-not-allowed disabled:opacity-40" />
-          <p className="mt-2 text-xs text-[var(--mm-muted)] break-keep">빔·스피커 한 대에서만 켜기.</p>
+            className="mt-8px w-full accent-[var(--mm-yellow-strong)] cursor-pointer disabled:cursor-not-allowed disabled:opacity-40" />
+          <p className="mt-8px text-xs text-[var(--mm-muted)] break-keep">빔·스피커 한 대에서만 켜기.</p>
         </div>
       )}
     </div>

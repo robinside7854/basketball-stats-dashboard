@@ -15,7 +15,7 @@ export default function SubTabNav({ tabs }: Props) {
 
   return (
     // mm-brand: LeagueSubTabs.tsx 와 동일 규칙 (44px 터치 타겟 + focus-visible 링) — 두 트리 탭 바 룩을 통일
-    <div className="flex items-center gap-1 border-b border-[color:var(--mm-rule)] mb-6">
+    <div className="flex items-center gap-4px border-b border-[color:var(--mm-rule)] mb-24px">
       {tabs.map(({ path, label }) => {
         const href = `/${org}/${team}${path}`
         const isActive = pathname === href || pathname.startsWith(href + '/')

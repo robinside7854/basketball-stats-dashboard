@@ -10,8 +10,8 @@ export default function LastPlayedLine({
 }: { lastPlayed: LastPlayedData | null | undefined; className?: string }) {
   const { text, missedText, warn } = formatLastPlayed(lastPlayed)
   return (
-    <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0 ${className}`}>
-      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[color:var(--mm-ink-soft)] tabular-nums">
+    <div className={`flex flex-wrap items-center gap-x-8px gap-y-4px min-w-0 ${className}`}>
+      <span className="inline-flex items-center gap-4px text-xs font-semibold text-[color:var(--mm-ink-soft)] tabular-nums">
         <CalendarClock size={12} aria-hidden className="shrink-0" />
         {text}
       </span>

@@ -63,7 +63,7 @@ export default function ClassicBoxscoreModal({ leagueId, game, onClose }: Props)
   return (
     <div
       ref={trapRef}
-      className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center sm:p-4"
+      className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center sm:p-16px"
       role="dialog"
       aria-modal="true"
       aria-label={`${game.homeName} 대 ${game.awayName} 박스스코어`}
@@ -80,13 +80,13 @@ export default function ClassicBoxscoreModal({ leagueId, game, onClose }: Props)
         }}
       >
         {/* 헤더 — 스코어 */}
-        <div className="flex items-center justify-between gap-2 px-4 py-3" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
+        <div className="flex items-center justify-between gap-8px px-16px py-16px" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
           <div className="min-w-0">
             <p className="text-xs font-black uppercase tracking-[0.14em]" style={{ color: 'var(--mm-muted)' }}>
               박스스코어
             </p>
             {/* 점수는 절대 잘리지 않게 — 팀명만 말줄임 */}
-            <p className="font-bold text-base flex items-baseline gap-1 min-w-0" style={{ color: 'var(--mm-ink)' }}>
+            <p className="font-bold text-base flex items-baseline gap-4px min-w-0" style={{ color: 'var(--mm-ink)' }}>
               <span className="truncate min-w-0" title={game.homeName}>{game.homeName}</span>
               <span className="shrink-0 tabular-nums whitespace-nowrap">{game.homeScore} : {game.awayScore}</span>
               <span className="truncate min-w-0" title={game.awayName}>{game.awayName}</span>
@@ -105,7 +105,7 @@ export default function ClassicBoxscoreModal({ leagueId, game, onClose }: Props)
 
         {/* 이 경기의 주인공 */}
         {hero && (
-          <div className="flex items-center gap-3 px-4 py-3" style={{ background: 'var(--mm-yellow-soft)', borderBottom: '1px solid var(--mm-rule)' }}>
+          <div className="flex items-center gap-16px px-16px py-16px" style={{ background: 'var(--mm-yellow-soft)', borderBottom: '1px solid var(--mm-rule)' }}>
             <div
               className="shrink-0 w-14 h-14 rounded-full overflow-hidden flex items-center justify-center"
               style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}
@@ -130,11 +130,11 @@ export default function ClassicBoxscoreModal({ leagueId, game, onClose }: Props)
         {/* 표 */}
         <div className="overflow-y-auto">
           {error ? (
-            <p className="px-4 py-6 text-center text-sm" style={{ color: 'var(--mm-muted)' }} role="status">{error}</p>
+            <p className="px-16px py-24px text-center text-sm" style={{ color: 'var(--mm-muted)' }} role="status">{error}</p>
           ) : !rows ? (
-            <div className="flex justify-center py-8"><Loader2 size={20} className="animate-spin" style={{ color: 'var(--mm-muted)' }} /></div>
+            <div className="flex justify-center py-24px"><Loader2 size={20} className="animate-spin" style={{ color: 'var(--mm-muted)' }} /></div>
           ) : rows.length === 0 ? (
-            <p className="px-4 py-6 text-center text-sm" style={{ color: 'var(--mm-muted)' }}>기록된 스탯이 없습니다</p>
+            <p className="px-16px py-24px text-center text-sm" style={{ color: 'var(--mm-muted)' }}>기록된 스탯이 없습니다</p>
           ) : (
             <table className="w-full">
               {/* 셀 크기·굵기는 globals.css 의 t-th / t-td / t-td-key 가 정본 (가독성 업그레이드 2026-09-18) */}

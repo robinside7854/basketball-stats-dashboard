@@ -53,12 +53,12 @@ export default function ChampionRings({ leagueId, history, className = '' }: { l
   })
   // 2026-12-03 운영진: 「분기 우승반지」 · 한 줄 · 위 분기 아래 반지(승률 없음) · 없으면 「없음」
   return (
-    <div className={`rounded-sm px-2.5 py-2 ${className}`} style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
+    <div className={`rounded-sm px-8px py-8px ${className}`} style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
       <p className="text-xs font-black break-keep" style={{ color: 'var(--mm-yellow-strong)' }}>
         분기 우승반지 <span className="tabular-nums whitespace-nowrap" style={rings.length ? undefined : { color: 'var(--mm-muted)' }}>{rings.length ? `${rings.length}개` : '없음'}</span>
       </p>
       {rings.length > 0 && (
-        <ul className="flex flex-nowrap gap-3 mt-1.5" aria-label="분기 우승반지">
+        <ul className="flex flex-nowrap gap-16px mt-8px" aria-label="분기 우승반지">
           {rings.map(r => (
             <li key={r.label} className="flex flex-col items-center" title={`${r.label} ${r.team} 우승 · ${r.rec}`}>
               <span className="text-xs font-black tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{r.label}</span>

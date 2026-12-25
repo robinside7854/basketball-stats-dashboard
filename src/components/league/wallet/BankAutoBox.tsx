@@ -85,15 +85,15 @@ export default function BankAutoBox({ leagueId, members = [], onCharged }: { lea
   const btn = 'mm-press inline-flex items-center gap-1 min-h-10 px-3 text-sm font-bold'
 
   return (
-    <details id="bank" className="mt-1 scroll-mt-20 break-keep" open={open} onToggle={e => setOpen((e.target as HTMLDetailsElement).open)}>
+    <details id="bank" className="mt-4px scroll-mt-20 break-keep" open={open} onToggle={e => setOpen((e.target as HTMLDetailsElement).open)}>
       <summary className="cursor-pointer font-black text-lg min-h-11 flex flex-wrap items-center gap-2" style={{ color: 'var(--mm-ink)' }}>
         카카오뱅크 입금 자동 승인
-        <span className="text-xs font-bold px-1.5 whitespace-nowrap" style={{ color: st.connected ? '#047857' : 'var(--mm-muted)', border: '1px solid currentColor', borderRadius: 'var(--mm-radius-chip)' }}>
+        <span className="text-xs font-bold px-8px whitespace-nowrap" style={{ color: st.connected ? '#047857' : 'var(--mm-muted)', border: '1px solid currentColor', borderRadius: 'var(--mm-radius-chip)' }}>
           {st.connected ? '켜짐' : '꺼짐'}
         </span>
-        {unresolved.length > 0 && <span className="text-xs font-black px-1.5 whitespace-nowrap" style={{ background: 'var(--mm-live-bg)', color: '#fff', borderRadius: 'var(--mm-radius-chip)' }}>매칭 불가 {unresolved.length}</span>}
+        {unresolved.length > 0 && <span className="text-xs font-black px-8px whitespace-nowrap" style={{ background: 'var(--mm-live-bg)', color: '#fff', borderRadius: 'var(--mm-radius-chip)' }}>매칭 불가 {unresolved.length}</span>}
       </summary>
-      <div className="mt-2 space-y-3 text-sm" style={{ color: 'var(--mm-ink-soft)' }}>
+      <div className="mt-8px space-y-16px text-sm" style={{ color: 'var(--mm-ink-soft)' }}>
         <p>
           모임통장 입금 알림을 온볼이 받아 저절로 처리해요(보너스 포함). 순서: ① 이름·금액이 딱 맞는 충전 요청 승인 →
           ② 통장으로 낼 게스트비를 기다리는 게스트(게스트 본인 이름이나 부른 회원 이름으로 보낸 돈)면 「게스트비 입금 확인」 →
@@ -107,18 +107,18 @@ export default function BankAutoBox({ leagueId, members = [], onCharged }: { lea
         )}
 
         {issued && (
-          <div className="p-3 space-y-2" style={{ border: '2px solid var(--mm-yellow)', borderRadius: 'var(--mm-radius-card)', background: 'var(--mm-yellow-soft)' }}>
+          <div className="p-16px space-y-8px" style={{ border: '2px solid var(--mm-yellow)', borderRadius: 'var(--mm-radius-card)', background: 'var(--mm-yellow-soft)' }}>
             <b className="block" style={{ color: 'var(--mm-ink)' }}>폰의 자동화 앱에 넣을 값 — 이 화면을 닫으면 비밀번호는 다시 볼 수 없어요</b>
             <div>
               <div className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>받는 주소 (URL)</div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-8px">
                 <code className="break-all" style={{ color: 'var(--mm-ink)' }}>{issued.url}</code>
                 <button type="button" className={btn} onClick={() => copy(issued.url, '주소')} style={{ color: 'var(--mm-ink)' }}><Copy size={14} aria-hidden />복사</button>
               </div>
             </div>
             <div>
               <div className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>머리글 이름 x-bank-token 의 값 (비밀번호)</div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-8px">
                 <code className="break-all" style={{ color: 'var(--mm-ink)' }}>{issued.token}</code>
                 <button type="button" className={btn} onClick={() => copy(issued.token, '비밀번호')} style={{ color: 'var(--mm-ink)' }}><Copy size={14} aria-hidden />복사</button>
               </div>
@@ -126,7 +126,7 @@ export default function BankAutoBox({ leagueId, members = [], onCharged }: { lea
           </div>
         )}
 
-        <div className="mm-seg gap-2">
+        <div className="mm-seg gap-8px">
           <button type="button" disabled={busy} onClick={() => post('bank_token')} className={`${btn} disabled:opacity-50`}
             style={{ background: 'var(--mm-ink)', color: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-ctl)' }}>
             {st.connected ? '비밀번호 새로 만들기' : '연결 비밀번호 만들기'}
@@ -140,14 +140,14 @@ export default function BankAutoBox({ leagueId, members = [], onCharged }: { lea
         </div>
 
         {unresolved.length > 0 && (
-          <div className="p-3 space-y-2" style={{ border: '2px solid var(--mm-live-bg)', borderRadius: 'var(--mm-radius-card)' }}>
+          <div className="p-16px space-y-8px" style={{ border: '2px solid var(--mm-live-bg)', borderRadius: 'var(--mm-radius-card)' }}>
             <b className="block" style={{ color: 'var(--mm-ink)' }}>입금 매칭 불가 {unresolved.length}건 — 누구 돈인지 골라 주세요</b>
-            <ul className="space-y-2">
+            <ul className="space-y-8px">
               {unresolved.map(e => (
-                <li key={e.id} className="pt-2 first:pt-0 break-keep" style={{ borderTop: '1px solid var(--mm-rule)' }}>
+                <li key={e.id} className="pt-8px first:pt-0 break-keep" style={{ borderTop: '1px solid var(--mm-rule)' }}>
                   <div style={{ color: 'var(--mm-ink)' }}><b className="tabular-nums">{(e.amount ?? 0).toLocaleString()}원</b> · <span className="[overflow-wrap:anywhere]">{e.raw_text}</span></div>
                   <div className="text-xs" style={{ color: 'var(--mm-muted)' }}>{fmtWhen(e.created_at)}</div>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                  <div className="mt-8px flex flex-wrap items-center gap-8px">
                     {/* 고르기 상자 대신 이름 칩(2026-12-08 운영진 「드롭다운 지양」) */}
                     <NamePicker ariaLabel="충전할 회원" className="basis-full" value={pick[e.id] ?? ''}
                       onChange={k => setPick(p => ({ ...p, [e.id]: k }))}
@@ -165,10 +165,10 @@ export default function BankAutoBox({ leagueId, members = [], onCharged }: { lea
 
         {(st.events?.length ?? 0) > 0 && (
           <div>
-            <b className="block mb-1" style={{ color: 'var(--mm-ink)' }}>최근 받은 알림</b>
+            <b className="block mb-4px" style={{ color: 'var(--mm-ink)' }}>최근 받은 알림</b>
             <ul>
               {st.events!.map(e => (
-                <li key={e.id} className="py-2 flex items-start justify-between gap-3" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
+                <li key={e.id} className="py-8px flex items-start justify-between gap-16px" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
                   <div className="min-w-0 break-keep [overflow-wrap:anywhere]">
                     <div style={{ color: 'var(--mm-ink)' }}>{e.raw_text}</div>
                     <div className="text-xs" style={{ color: 'var(--mm-muted)' }}>{fmtWhen(e.created_at)}{e.note ? ` · ${e.note}` : e.name ? ` · ${e.name} 님 충전 승인` : ''}</div>

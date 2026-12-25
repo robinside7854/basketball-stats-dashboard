@@ -25,8 +25,8 @@ function dateSpan(a: string | null, b: string | null): string {
 
 function Empty({ text }: { text: string }) {
   return (
-    <div className="p-8 text-center" style={{ background: 'var(--mm-panel)', border: '1px dashed var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
-      <Film size={24} className="mx-auto mb-2" style={{ color: 'var(--mm-muted)' }} aria-hidden />
+    <div className="p-24px text-center" style={{ background: 'var(--mm-panel)', border: '1px dashed var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
+      <Film size={24} className="mx-auto mb-8px" style={{ color: 'var(--mm-muted)' }} aria-hidden />
       <p className="text-sm font-bold break-keep" style={{ color: 'var(--mm-ink-soft)' }}>{text}</p>
     </div>
   )
@@ -37,21 +37,21 @@ function LatestCard({ t, href }: { t: TeamTournamentHighlight; href: string }) {
     <Link href={href} className="mm-press block overflow-hidden"
       style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
       aria-label={`${t.name} 하이라이트 재생`}>
-      <div className="px-4 py-2 text-xs font-black tracking-[0.16em]" style={{ background: 'var(--pnd-wing, var(--mm-ink))', color: '#fff' }}>
+      <div className="px-16px py-8px text-xs font-black tracking-[0.16em]" style={{ background: 'var(--pnd-wing, var(--mm-ink))', color: '#fff' }}>
         LATEST TOURNAMENT
       </div>
-      <div className="flex items-center gap-4 p-4 lg:p-5">
+      <div className="flex items-center gap-16px p-16px lg:p-24px">
         <div className="min-w-0 flex-1">
           <div className="text-xs font-black" style={{ color: 'var(--pnd-wing, var(--mm-ink))' }}>{tournamentShortParts(t.name, t.year).year}</div>
           <div className="font-black text-lg sm:text-xl lg:text-2xl whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{tournamentShortParts(t.name, t.year).title}</div>
-          <div className="mt-1 text-sm font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>
+          <div className="mt-4px text-sm font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>
             <span className="whitespace-nowrap">{dateSpan(t.first_date, t.last_date) || `${t.year}년`}</span>
             {' · '}<span className="whitespace-nowrap">클립 {t.clips_count}개</span>
           </div>
         </div>
         <span className="shrink-0 inline-flex items-center justify-center w-14 h-14 rounded-full"
           style={{ background: 'var(--pnd-wing, var(--mm-ink))', color: '#fff' }} aria-hidden>
-          <Play size={26} fill="currentColor" className="ml-0.5" />
+          <Play size={26} fill="currentColor" className="ml-4px" />
         </span>
       </div>
     </Link>
@@ -65,7 +65,7 @@ function Row({ t, href }: { t: TeamTournamentHighlight; href: string | null }) {
     <>
       <div className="min-w-0 flex-1">
         <div className="font-bold text-sm sm:text-base break-keep" style={{ color: ready ? 'var(--mm-ink)' : 'var(--mm-ink-soft)' }}><span className="whitespace-nowrap">{tournamentShortName(t.name, t.year)}</span></div>
-        <div className="mt-0.5 text-xs font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>
+        <div className="mt-4px text-xs font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>
           {t.first_date && <span className="whitespace-nowrap">{dateSpan(t.first_date, t.last_date)}</span>}
           {t.first_date && ' · '}
           <span className="whitespace-nowrap">{status}</span>
@@ -83,7 +83,7 @@ function Row({ t, href }: { t: TeamTournamentHighlight; href: string | null }) {
 function List({ title, items, hrefOf }: { title?: string; items: TeamTournamentHighlight[]; hrefOf: (t: TeamTournamentHighlight) => string | null }) {
   return (
     <section>
-      {title && <h2 className="mb-2 text-sm font-black" style={{ color: 'var(--mm-ink)' }}>{title}</h2>}
+      {title && <h2 className="mb-8px text-sm font-black" style={{ color: 'var(--mm-ink)' }}>{title}</h2>}
       <div className="divide-y overflow-hidden"
         style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', borderColor: 'var(--mm-rule)' }}>
         {items.map(t => <Row key={t.id} t={t} href={hrefOf(t)} />)}
@@ -104,7 +104,7 @@ export default function TeamHighlightsLanding({ org, team, tournaments }: {
   const years = Array.from(new Set(tournaments.map(t => t.year))).sort((a, b) => b - a)
 
   return (
-    <div className="space-y-3 lg:space-y-4">
+    <div className="space-y-24px">
       <SegBoard<View>
         ariaLabel="하이라이트 보기"
         full

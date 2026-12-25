@@ -26,21 +26,21 @@ export default function RecapShare({ path, title, onClose }: { path: string; tit
   const btn = 'mm-press w-full inline-flex items-center justify-center gap-2 min-h-12 text-sm font-bold cursor-pointer whitespace-nowrap'
   return (
     <div role="dialog" aria-modal="true" data-recap-leave aria-labelledby="rc-share-title" onClick={e => { if (e.target === e.currentTarget) onClose() }}
-      className="absolute inset-0 z-50 flex items-center justify-center px-5" style={{ background: 'rgba(0,0,0,0.55)' }}>
-      <div className="mm-sheet-in w-full max-w-sm p-5 pt-3 space-y-4" style={{ background: '#fff', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-card)' }}>
-        <div className="flex items-center justify-between gap-2">
+      className="absolute inset-0 z-50 flex items-center justify-center px-16px" style={{ background: 'rgba(0,0,0,0.55)' }}>
+      <div className="mm-sheet-in w-full max-w-sm p-16px pt-16px space-y-16px" style={{ background: '#fff', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-card)' }}>
+        <div className="flex items-center justify-between gap-8px">
           <p id="rc-share-title" className="text-xl font-black whitespace-nowrap">누구나 볼 수 있는 링크</p>
           <button type="button" onClick={onClose} aria-label="공유 창 닫기" className="inline-flex items-center justify-center w-11 h-11 -mr-3 cursor-pointer"><X size={22} aria-hidden /></button>
         </div>
-        <ul className="space-y-2.5 text-sm font-bold">
+        <ul className="space-y-8px text-sm font-bold">
           {NOTES.map(({ Icon, text }) => (
-            <li key={text} className="flex items-center gap-2.5">
+            <li key={text} className="flex items-center gap-8px">
               <span className="inline-flex items-center justify-center w-9 h-9 shrink-0 rounded-full" style={{ background: 'var(--mm-yellow)' }}><Icon size={18} aria-hidden /></span>
               {text}
             </li>
           ))}
         </ul>
-        <div className="space-y-2">
+        <div className="space-y-8px">
           <button type="button" autoFocus onClick={copy} className={btn} style={{ background: 'var(--mm-yellow)', borderRadius: 'var(--mm-radius-ctl)' }}>
             {state === 'copied' ? <><Check size={18} aria-hidden />복사했어요</> : <><Copy size={16} aria-hidden />확인했어요 · 링크 복사</>}
           </button>
@@ -52,7 +52,7 @@ export default function RecapShare({ path, title, onClose }: { path: string; tit
           <p role="status" className="sr-only">{state === 'copied' ? '링크를 복사했어요' : ''}</p>
         </div>
         {state === 'failed' && (
-          <div className="space-y-1">
+          <div className="space-y-4px">
             <p className="text-sm font-bold">아래 주소를 길게 눌러 복사해 주세요</p>
             <p className="text-xs select-text" style={{ overflowWrap: 'anywhere', color: 'var(--mm-muted)' }}>{url}</p>
           </div>

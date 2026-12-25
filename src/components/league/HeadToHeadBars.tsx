@@ -52,7 +52,7 @@ export default function HeadToHeadBars({ a, b, centerSub, expanded = false }: { 
     <>
     {/* 팀명 헤더 + 맞대결 경기 수 */}
     <div
-      className="flex items-center justify-center gap-4 sm:gap-6 py-2"
+      className="flex items-center justify-center gap-16px sm:gap-24px py-8px"
       style={{ borderBottom: '1px solid var(--mm-rule)' }}
     >
       <div className="text-right min-w-0">
@@ -61,7 +61,7 @@ export default function HeadToHeadBars({ a, b, centerSub, expanded = false }: { 
       </div>
       <div className="flex flex-col items-center shrink-0">
         <span className="font-jersey font-black text-sm" style={{ color: 'var(--mm-muted)' }}>VS</span>
-        <span className="text-xs mt-0.5 whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{centerSub}</span>
+        <span className="text-xs mt-4px whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{centerSub}</span>
       </div>
       <div className="text-left min-w-0">
         <div className="text-base sm:text-lg font-bold truncate" title={b.name} style={{ color: 'var(--mm-ink)', letterSpacing: '-0.005em' }}>{b.name}</div>
@@ -70,7 +70,7 @@ export default function HeadToHeadBars({ a, b, centerSub, expanded = false }: { 
     </div>
 
     {/* 비교 막대 */}
-    <div className="space-y-1.5">
+    <div className="space-y-8px">
       {shown.map(item => {
         const max = Math.max(item.a, item.b, 1)
         const aWin = item.a > item.b
@@ -86,9 +86,9 @@ export default function HeadToHeadBars({ a, b, centerSub, expanded = false }: { 
         const labelA = valueLabel(item.a, item.fraction?.[0], item.fraction?.[1], 'end')
         const labelB = valueLabel(item.b, item.fraction?.[2], item.fraction?.[3], 'start')
         return (
-          <div key={item.label} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+          <div key={item.label} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-8px">
             {/* 좌측 (홈) — 막대 오른쪽 정렬, 라벨은 막대 왼쪽 */}
-            <div className="flex items-center justify-end gap-2 min-h-[28px]">
+            <div className="flex items-center justify-end gap-8px min-h-[28px]">
               <span
                 className="text-sm tabular-nums font-jersey font-black whitespace-nowrap"
                 style={aWin ? { color: 'var(--mm-ink)' } : { color: 'var(--mm-muted)' }}
@@ -106,7 +106,7 @@ export default function HeadToHeadBars({ a, b, centerSub, expanded = false }: { 
             </div>
 
             {/* 중앙 라벨 */}
-            <div className="text-center px-2">
+            <div className="text-center px-8px">
               <span
                 className="text-xs font-bold whitespace-pre-line leading-tight block"
                 style={{ color: 'var(--mm-muted)', wordBreak: 'keep-all' }}
@@ -116,7 +116,7 @@ export default function HeadToHeadBars({ a, b, centerSub, expanded = false }: { 
             </div>
 
             {/* 우측 (어웨이) */}
-            <div className="flex items-center justify-start gap-2 min-h-[28px]">
+            <div className="flex items-center justify-start gap-8px min-h-[28px]">
               <div className="h-5" style={{
                 width: `${(item.b / max) * 100}%`,
                 backgroundColor: colorB,
@@ -138,7 +138,7 @@ export default function HeadToHeadBars({ a, b, centerSub, expanded = false }: { 
     </div>
     {!showAll && items.length > shown.length && (
       <button type="button" onClick={() => setShowAll(true)}
-        className="mm-press mt-2 w-full min-h-11 text-sm font-bold cursor-pointer"
+        className="mm-press mt-8px w-full min-h-11 text-sm font-bold cursor-pointer"
         style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', color: 'var(--mm-ink-soft)' }}>
         {items.length - shown.length}개 항목 더 보기
       </button>

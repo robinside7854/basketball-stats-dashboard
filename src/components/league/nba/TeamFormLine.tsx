@@ -27,7 +27,7 @@ export default function TeamFormLine({ form, onDark = false }: Props) {
     ? { label: `${form.streakCount}${form.streakKind === 'W' ? '연승' : '연패'}`, color: form.streakKind === 'W' ? 'var(--mm-positive)' : 'var(--mm-negative)' }
     : null
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums" style={{ color: muted }}>
+    <div className="flex flex-wrap items-center gap-x-16px gap-y-4px text-xs tabular-nums" style={{ color: muted }}>
       <span className="whitespace-nowrap">
         <span className="font-bold">현재</span>{' '}
         {streak

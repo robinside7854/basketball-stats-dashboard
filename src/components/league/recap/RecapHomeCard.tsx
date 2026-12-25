@@ -17,7 +17,7 @@ export default function RecapHomeCard({ base, isMember, gate }: { base: string; 
   if (!isEditMode && !(open && isMember)) return null
   return (
     <Link href={`${base}/recap`} prefetch={false} onClick={() => track('recap_click', { what: 'open' })}
-      className="mm-press flex items-center gap-3 px-4 py-3.5"
+      className="mm-press flex items-center gap-16px px-16px py-16px"
       style={{ background: 'var(--mm-ink)', color: '#fff', borderRadius: 'var(--mm-radius-card)' }}>
       <span className="text-3xl font-black tabular-nums leading-none whitespace-nowrap" style={{ color: 'var(--mm-yellow)' }}>{RECAP_YEAR}</span>
       <span className="min-w-0 flex-1 break-keep">

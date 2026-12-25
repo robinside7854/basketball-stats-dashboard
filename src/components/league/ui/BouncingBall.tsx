@@ -1,7 +1,7 @@
 // 불러오는 중 — 튀는 농구공(2026-11-27 운영진 「우드톤」 농구 소품). 움직임 줄이기 설정이면 멈춘다(globals.css).
 export default function BouncingBall({ label = '불러오는 중' }: { label?: string }) {
   return (
-    <div className="flex flex-col items-center gap-1 py-2" role="status" aria-label={label}>
+    <div className="flex flex-col items-center gap-4px py-8px" role="status" aria-label={label}>
       <svg viewBox="0 0 24 24" className="mm-bounce-ball w-8 h-8" aria-hidden>
         <circle cx="12" cy="12" r="10.5" fill="#F08A24" stroke="#7A3B0C" strokeWidth="1.2" />
         <g fill="none" stroke="#7A3B0C" strokeWidth="1.2">

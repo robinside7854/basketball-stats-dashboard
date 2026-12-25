@@ -48,7 +48,7 @@ function Tooltip({ x, width, children }: { x: number; width: number; children: R
   const w = 140
   return (
     <div
-      className="absolute top-0 pointer-events-none px-2.5 py-1.5 text-xs tabular-nums whitespace-nowrap z-10"
+      className="absolute top-0 pointer-events-none px-8px py-8px text-xs tabular-nums whitespace-nowrap z-10"
       style={{ ...TOOLTIP_STYLE, left: Math.min(Math.max(x - w / 2, 0), Math.max(0, width - w)), minWidth: 0 }}
     >
       {children}
@@ -185,7 +185,7 @@ export function RadarChart({
         <Tooltip x={cx} width={width}>
           <p className="font-black" style={{ color: 'var(--mm-ink)' }}>{axes[active]}</p>
           {series.map(s => (
-            <p key={s.name} className="flex items-center gap-1.5" style={{ color: 'var(--mm-ink-soft)' }}>
+            <p key={s.name} className="flex items-center gap-8px" style={{ color: 'var(--mm-ink-soft)' }}>
               <span aria-hidden className="inline-block w-2 h-2 rounded-full" style={{ background: s.stroke }} />
               {series.length > 1 ? `${s.name} ` : ''}<b>{fv(s.values[active] ?? 0, series.indexOf(s), active)}</b>
             </p>
@@ -193,9 +193,9 @@ export function RadarChart({
         </Tooltip>
       )}
       {showLegend && (
-        <div className="flex items-center justify-center gap-4 text-sm" style={{ height: legendH, color: 'var(--mm-muted)' }}>
+        <div className="flex items-center justify-center gap-16px text-sm" style={{ height: legendH, color: 'var(--mm-muted)' }}>
           {series.map(s => (
-            <span key={s.name} className="inline-flex items-center gap-1.5 min-w-0">
+            <span key={s.name} className="inline-flex items-center gap-8px min-w-0">
               <span aria-hidden className="inline-block w-3 h-3 shrink-0" style={{ background: s.stroke, borderRadius: 2 }} />
               <span className="truncate">{s.name}</span>
             </span>
@@ -445,7 +445,7 @@ export function DonutChart({
       )}
       {act && active != null && segments[active] && (
         <div
-          className="absolute pointer-events-none rounded-sm px-2.5 py-1.5 text-xs whitespace-nowrap z-10"
+          className="absolute pointer-events-none rounded-sm px-8px py-8px text-xs whitespace-nowrap z-10"
           style={{
             ...TOOLTIP_STYLE,
             left: Math.min(Math.max(cx + Math.cos(act.mid - Math.PI / 2) * ro - 60, 0), Math.max(0, width - 120)),
@@ -453,7 +453,7 @@ export function DonutChart({
           }}
         >
           <p className="font-black" style={{ color: 'var(--mm-ink)' }}>
-            <span aria-hidden className="inline-block w-2 h-2 rounded-full mr-1.5 align-middle" style={{ background: segments[active].color, boxShadow: swatchEdge(segments[active].color) }} />
+            <span aria-hidden className="inline-block w-2 h-2 rounded-full mr-8px align-middle" style={{ background: segments[active].color, boxShadow: swatchEdge(segments[active].color) }} />
             {segments[active].name}
           </p>
           {segments[active].detail}

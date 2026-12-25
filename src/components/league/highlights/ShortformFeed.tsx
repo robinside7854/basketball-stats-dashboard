@@ -62,10 +62,10 @@ export default function ShortformFeed({ leagueId }: { leagueId: string }) {
   const clips = sel === 'all' ? data.clips : data.clips.filter(c => (c.game_day ?? '') === sel)
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-16px">
       <div>
         <h2 className="font-black text-lg lg:text-xl break-keep leading-snug" style={{ color: 'var(--mm-ink)' }}>숏폼 모음</h2>
-        <p className="text-xs font-semibold mt-0.5 break-keep" style={{ color: 'var(--mm-muted)' }}>
+        <p className="text-xs font-semibold mt-4px break-keep" style={{ color: 'var(--mm-muted)' }}>
           <span className="whitespace-nowrap">담은 장면 {data.clips.length}개</span>
           <span aria-hidden> · </span>
           <span className="whitespace-nowrap">경기일 {days.length}일</span>
@@ -73,12 +73,12 @@ export default function ShortformFeed({ leagueId }: { leagueId: string }) {
           <span className="whitespace-nowrap">운영진만 보여요</span>
         </p>
         {data.missing > 0 && (
-          <p className="text-xs font-semibold mt-0.5 break-keep" style={{ color: 'var(--mm-muted)' }}>
+          <p className="text-xs font-semibold mt-4px break-keep" style={{ color: 'var(--mm-muted)' }}>
             영상이 없어 재생 못 하는 장면 {data.missing}개는 뺐어요.
           </p>
         )}
       </div>
-      <div className="flex flex-wrap gap-2" role="toolbar" aria-label="경기일 고르기">
+      <div className="flex flex-wrap gap-8px" role="toolbar" aria-label="경기일 고르기">
         {days.map(d => (
           <Chip key={d.date} as="button" size="xs" selected={sel === d.date} onClick={() => setDay(d.date)}
             ariaLabel={`${formatFeedDate(d.date, true)} 담은 장면 ${d.n}개`}>

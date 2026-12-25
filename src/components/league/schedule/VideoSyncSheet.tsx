@@ -119,9 +119,9 @@ export default function VideoSyncSheet({
 
   return (
     <Sheet open onClose={onClose} title={<>영상 연동 · <span className="whitespace-nowrap">{date.slice(5).replace('-', '.')}</span></>} width="md">
-      <div className="space-y-3 break-keep">
+      <div className="space-y-16px break-keep">
         {!channel ? (
-          <div className="space-y-2">
+          <div className="space-y-8px">
             <p className="text-sm" style={{ color: 'var(--mm-ink-soft)' }}>유튜브 채널 미지정.</p>
             <Link
               href={`${base}/settings`}
@@ -150,9 +150,9 @@ export default function VideoSyncSheet({
         )}
 
         {slots === null ? (
-          <div className="flex justify-center py-6"><Loader2 size={18} className="animate-spin" style={{ color: 'var(--mm-muted)' }} /></div>
+          <div className="flex justify-center py-24px"><Loader2 size={18} className="animate-spin" style={{ color: 'var(--mm-muted)' }} /></div>
         ) : shown.length === 0 ? (
-          <p className="text-sm py-2" style={{ color: 'var(--mm-muted)' }}>아직 붙은 영상 없음.</p>
+          <p className="text-sm py-8px" style={{ color: 'var(--mm-muted)' }}>아직 붙은 영상 없음.</p>
         ) : (
           <ul className="divide-y" style={{ borderColor: 'var(--mm-rule)', borderTop: '1px solid var(--mm-rule)' }}>
             {shown.map(s => (
@@ -164,7 +164,7 @@ export default function VideoSyncSheet({
                     : <span style={{ color: 'var(--mm-muted)' }}>팀 미정</span>}
                 </span>
                 {s.youtube_url
-                  ? <span className="shrink-0 inline-flex items-center gap-1 whitespace-nowrap text-xs font-bold" style={{ color: '#047857' }}><CheckCircle2 size={14} aria-hidden />영상</span>
+                  ? <span className="shrink-0 inline-flex items-center gap-4px whitespace-nowrap text-xs font-bold" style={{ color: '#047857' }}><CheckCircle2 size={14} aria-hidden />영상</span>
                   : <span className="shrink-0 whitespace-nowrap text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>영상 없음</span>}
               </li>
             ))}

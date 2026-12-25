@@ -12,12 +12,12 @@ export function PlayStyleTags({ style }: { style: PlayStyle }) {
   if (items.length === 0) return null
   return (
     <div>
-      <p className="font-jersey text-xs font-bold mb-2" style={{ color: 'var(--mm-yellow-strong)' }}>한눈에 보는 플레이스타일</p>
-      <ul className="flex flex-nowrap gap-1" aria-label="플레이스타일 요약">
+      <p className="font-jersey text-xs font-bold mb-8px" style={{ color: 'var(--mm-yellow-strong)' }}>한눈에 보는 플레이스타일</p>
+      <ul className="flex flex-nowrap gap-4px" aria-label="플레이스타일 요약">
         {items.map(t => (  // 세 칸 한 줄(2026-12-03 운영진) — 주 공격 · 리바운드 · 수비
           <li key={t.key} className="flex-1 min-w-0 inline-flex flex-col items-center justify-center text-center rounded-sm px-1 py-1.5 text-[12px] leading-tight font-black break-keep"
             style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink)' }}>
-            <span className="text-[12px] font-bold leading-none mb-0.5" style={{ color: 'var(--mm-muted)' }}>{SIDE_LABEL[t.side]}</span>
+            <span className="text-[12px] font-bold leading-none mb-4px" style={{ color: 'var(--mm-muted)' }}>{SIDE_LABEL[t.side]}</span>
             {t.label}
           </li>
         ))}
@@ -31,10 +31,10 @@ export function PlayStyleTags({ style }: { style: PlayStyle }) {
 //   옛 동그라미 아이콘 · 리바운드 고리 · 반코트 그림(림 프로텍팅 상자)은 지웠다 — 막은 위치는 수비 상자의 막대로.
 function Box({ title, headline, children }: { title: string; headline: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-sm px-3 py-2.5" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
+    <div className="rounded-sm px-16px py-8px" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
       <p className="text-xs font-black" style={{ color: 'var(--mm-muted)' }}>{title}</p>
-      <p className="font-bold mt-0.5 break-keep" style={{ color: 'var(--mm-ink)', fontSize: '17px', letterSpacing: '-0.005em' }}>{headline}</p>
-      <div className="mt-2.5 space-y-2.5">{children}</div>
+      <p className="font-bold mt-4px break-keep" style={{ color: 'var(--mm-ink)', fontSize: '17px', letterSpacing: '-0.005em' }}>{headline}</p>
+      <div className="mt-8px space-y-8px">{children}</div>
     </div>
   )
 }
@@ -45,21 +45,21 @@ function StatTile({ label, value, rank, style }: { label: string; value: number;
   const champ = ranked && rank === 1
   const sub = champ ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)'
   return (
-    <div className="rounded-sm px-2 py-2 text-center min-w-0"
+    <div className="rounded-sm px-8px py-8px text-center min-w-0"
       style={champ
         ? { background: 'var(--mm-yellow)', border: '1px solid var(--mm-black)', color: 'var(--mm-black)' }
         : { background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)' }}>
-      <p className="text-xs font-bold mb-1" style={{ color: sub }}>{label}</p>
+      <p className="text-xs font-bold mb-4px" style={{ color: sub }}>{label}</p>
       <p className="font-jersey text-xl font-black leading-none tabular-nums" style={{ color: champ ? 'var(--mm-black)' : 'var(--mm-ink)' }}>{value.toFixed(1)}</p>
       {ranked ? (
-        <p className="text-xs font-black mt-1 flex items-center justify-center gap-1 tabular-nums" style={{ whiteSpace: 'nowrap', color: champ ? 'var(--mm-black)' : rank <= 3 ? 'var(--mm-yellow-strong)' : 'var(--mm-muted)' }}>
+        <p className="text-xs font-black mt-4px flex items-center justify-center gap-4px tabular-nums" style={{ whiteSpace: 'nowrap', color: champ ? 'var(--mm-black)' : rank <= 3 ? 'var(--mm-yellow-strong)' : 'var(--mm-muted)' }}>
           {champ && <Crown size={14} aria-hidden strokeWidth={2.5} />}
           {(rank === 2 || rank === 3) && <Medal size={14} aria-hidden strokeWidth={2.5} />}
           {rank}위<span className="opacity-60">· {style.pool_size}명</span>
         </p>
       ) : (
         // 순위 자격(출전일)이 모자라면 이유를 그대로(2026-12-01 운영진)
-        <p className="text-xs font-bold mt-1" style={{ color: 'var(--mm-muted)', whiteSpace: 'nowrap' }}>{style.ranked ? '순위 없음' : '출전 기준 미달'}</p>
+        <p className="text-xs font-bold mt-4px" style={{ color: 'var(--mm-muted)', whiteSpace: 'nowrap' }}>{style.ranked ? '순위 없음' : '출전 기준 미달'}</p>
       )}
     </div>
   )
@@ -73,22 +73,22 @@ function ShareBar({ caption, segs, unit, tick }: { caption: string; segs: Seg[];
   const sum = segs.reduce((a, s) => a + s.n, 0) || 1
   return (
     <div>
-      <p className="text-xs font-bold mb-1.5" style={{ color: 'var(--mm-muted)' }}>{caption}</p>
+      <p className="text-xs font-bold mb-8px" style={{ color: 'var(--mm-muted)' }}>{caption}</p>
       <div className="relative">
         <div className="flex h-3 w-full overflow-hidden rounded-sm" style={{ background: TONE.low }} aria-hidden>
           {segs.map(s => s.n > 0 && <span key={s.label} style={{ width: `${(s.n / sum) * 100}%`, background: s.color }} />)}
         </div>
         {tick && <span aria-hidden className="absolute -top-1.5 -bottom-1.5 w-[3px] rounded-full" style={{ left: `calc(${tick.pct}% - 1.5px)`, background: 'var(--mm-ink)', boxShadow: '0 0 0 1.5px var(--mm-panel)' }} />}
       </div>
-      <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs font-bold tabular-nums" style={{ color: 'var(--mm-ink)' }}>
+      <ul className="mt-8px flex flex-wrap gap-x-16px gap-y-4px text-xs font-bold tabular-nums" style={{ color: 'var(--mm-ink)' }}>
         {segs.map(s => (
-          <li key={s.label} className="inline-flex items-center gap-1" style={{ whiteSpace: 'nowrap' }}>
+          <li key={s.label} className="inline-flex items-center gap-4px" style={{ whiteSpace: 'nowrap' }}>
             <span aria-hidden className="w-2.5 h-2.5 rounded-[2px]" style={{ background: s.color, boxShadow: 'inset 0 0 0 1px var(--mm-rule)' }} />
             {s.label} {s.n}{unit}
           </li>
         ))}
         {tick && (
-          <li className="inline-flex items-center gap-1" style={{ whiteSpace: 'nowrap', color: 'var(--mm-muted)' }}>
+          <li className="inline-flex items-center gap-4px" style={{ whiteSpace: 'nowrap', color: 'var(--mm-muted)' }}>
             <span aria-hidden className="w-0.5 h-3 rounded-full" style={{ background: 'var(--mm-ink)' }} />{tick.label}
           </li>
         )}
@@ -113,13 +113,13 @@ export function PlayStyleDefense({ style }: { style: PlayStyle }) {
   const z = d.blocked.zones
   return (
     <section aria-labelledby="ps-def-title">
-      <div className="flex items-center gap-1 mb-2">
+      <div className="flex items-center gap-4px mb-8px">
         <p id="ps-def-title" className="font-jersey text-xs font-bold" style={{ color: 'var(--mm-yellow-strong)' }}>수비 · 리바운드</p>
         <InfoTip label="수비·리바운드 보는 법" lines={['하루 평균 · 순위', '막은 위치 = 블록된 슛 위치', '눈금 = 리그 평균']} />
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-8px">
         <Box title="수비" headline={DEF_HEAD[d.lean]}>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-8px">
             <StatTile label="블록" value={d.blk_per_day} rank={d.blk_rank} style={style} />
             <StatTile label="스틸" value={d.stl_per_day} rank={d.stl_rank} style={style} />
           </div>
@@ -134,7 +134,7 @@ export function PlayStyleDefense({ style }: { style: PlayStyle }) {
           )}
         </Box>
         <Box title="리바운드" headline={r.lean ? REB_HEAD[r.lean] : '리바운드 표본이 적어요'}>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-8px">
             <StatTile label="공격 리바" value={r.oreb_per_day} rank={r.oreb_rank} style={style} />
             <StatTile label="수비 리바" value={r.dreb_per_day} rank={r.dreb_rank} style={style} />
           </div>
@@ -160,12 +160,12 @@ export function PlayStyleScoring({ style }: { style: PlayStyle }) {
   if (!sc) return null
   return (
     <section aria-labelledby="ps-score-title">
-      <div className="flex items-center gap-1 mb-2">
+      <div className="flex items-center gap-4px mb-8px">
         <p id="ps-score-title" className="font-jersey text-xs font-bold" style={{ color: 'var(--mm-yellow-strong)' }}>득점 방식</p>
         <InfoTip label="득점 방식 보는 법" lines={['하루 평균 · 순위', '세컨드 찬스 = 공격 리바 뒤 득점', '속공 = 수비 전환 10초 안 득점', '혼자 득점 = 어시스트 없는 야투', '눈금 = 리그 평균']} />
       </div>
       <Box title="득점" headline={sc.lean ? SCORE_HEAD[sc.lean] : '야투 표본이 적어요'}>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-8px">
           <StatTile label="세컨드 찬스" value={sc.sc_per_day} rank={sc.sc_rank} style={style} />
           <StatTile label="속공 득점" value={sc.fb_per_day} rank={sc.fb_rank} style={style} />
           <StatTile label="혼자 득점" value={sc.self_per_day} rank={sc.self_rank} style={style} />

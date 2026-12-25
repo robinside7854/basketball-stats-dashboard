@@ -53,7 +53,7 @@ export default function NbaTeamStandings({ standings, quarterLabel, gamesCount, 
   return (
     <SectionCard variant="stack" pad="none">
       <header
-        className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1.5 px-4 sm:px-6 py-4 md:py-5"
+        className="flex flex-wrap items-baseline justify-between gap-x-16px gap-y-8px px-16px sm:px-24px py-16px md:py-24px"
         style={{ borderBottom: '1px solid var(--mm-rule)' }}
       >
         <h3
@@ -62,7 +62,7 @@ export default function NbaTeamStandings({ standings, quarterLabel, gamesCount, 
         >
           팀 승률
         </h3>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-16px">
           {/* 한글 메타라 uppercase·자간 벌림이 무의미 → t-label 로 통일 */}
           <span className="t-label break-keep">
             {quarterLabel} · {gamesCount}경기
@@ -95,7 +95,7 @@ export default function NbaTeamStandings({ standings, quarterLabel, gamesCount, 
           return (
             <div
               key={t.key}
-              className="px-4 sm:px-6 py-3 sm:py-3.5"
+              className="px-16px sm:px-24px py-16px sm:py-16px"
               style={{
                 background: isTop ? 'var(--mm-yellow-soft)' : 'transparent',
                 borderLeft: isTop ? '3px solid var(--mm-yellow-strong)' : '3px solid transparent',
@@ -108,8 +108,8 @@ export default function NbaTeamStandings({ standings, quarterLabel, gamesCount, 
                   숫자 칩 3개 + 득점/실점/마진 표 → 막대 하나 + 마진 숫자 하나.
                   · PC(lg): [순위·팀명] [승패 막대 ────] [마진] [승률] 한 줄
                   · 모바일: 1줄 [순위·팀명 … 승률], 2줄 [승패 막대 … 마진] */}
-              <div className={`flex flex-wrap ${wide('lg:flex-nowrap')} items-center gap-x-3 gap-y-2`}>
-                <div className={`flex items-center gap-2 sm:gap-3 min-w-0 flex-1 ${wide('lg:flex-none lg:w-[230px]')}`}>
+              <div className={`flex flex-wrap ${wide('lg:flex-nowrap')} items-center gap-x-16px gap-y-8px`}>
+                <div className={`flex items-center gap-8px sm:gap-16px min-w-0 flex-1 ${wide('lg:flex-none lg:w-[230px]')}`}>
                   <span
                     className="font-jersey font-black tabular-nums text-right leading-none shrink-0 w-6 sm:w-8"
                     style={{
@@ -136,11 +136,11 @@ export default function NbaTeamStandings({ standings, quarterLabel, gamesCount, 
                   )}
                 </div>
 
-                <div className={`order-last basis-full ${wide('lg:order-none lg:basis-auto lg:flex-1 lg:pl-0')} min-w-0 pl-8 sm:pl-11`}>
+                <div className={`order-last basis-full ${wide('lg:order-none lg:basis-auto lg:flex-1 lg:pl-0')} min-w-0 pl-24px sm:pl-11`}>
                   <RecordBar wins={t.wins} losses={t.losses} draws={t.draws} />
                 </div>
 
-                <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+                <div className="flex items-center gap-16px sm:gap-16px shrink-0">
                   <MarginFigure ptsFor={t.ptsFor} ptsAgainst={t.ptsAgainst} />
                   <span
                     className="font-jersey font-black tabular-nums leading-none text-right"
@@ -153,13 +153,13 @@ export default function NbaTeamStandings({ standings, quarterLabel, gamesCount, 
                     aria-label={`승률 ${t.winRate.toFixed(1)} 퍼센트`}
                   >
                     {t.winRate.toFixed(1)}
-                    <span className="text-sm font-bold ml-0.5 align-baseline" style={{ color: 'var(--mm-muted)' }}>%</span>
+                    <span className="text-sm font-bold ml-4px align-baseline" style={{ color: 'var(--mm-muted)' }}>%</span>
                   </span>
                 </div>
               </div>
 
               {t.form && (
-                <div className={`mt-2 pl-8 sm:pl-11 ${wide('lg:pl-[242px]')}`}>
+                <div className={`mt-8px pl-24px sm:pl-11 ${wide('lg:pl-[242px]')}`}>
                   <TeamFormLine form={t.form} gamesBehind={t.gamesBehind} />
                 </div>
               )}

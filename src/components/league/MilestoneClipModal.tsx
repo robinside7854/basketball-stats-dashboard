@@ -88,7 +88,7 @@ export default function MilestoneClipModal({ clip, onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 md:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center p-16px md:p-24px"
       style={{ background: 'rgba(0,0,0,0.72)' }}
       role="dialog"
       aria-modal="true"
@@ -102,10 +102,10 @@ export default function MilestoneClipModal({ clip, onClose }: Props) {
       >
         {/* 헤더 */}
         <div
-          className="flex items-start justify-between gap-3 px-4 md:px-5 py-3 md:py-4"
+          className="flex items-start justify-between gap-16px px-16px md:px-24px py-16px md:py-16px"
           style={{ borderBottom: '1px solid var(--mm-rule)' }}
         >
-          <div className="min-w-0 flex items-center gap-2 flex-wrap">
+          <div className="min-w-0 flex items-center gap-8px flex-wrap">
             <span
               className="t-label tabular-nums shrink-0"
               style={{
@@ -127,11 +127,11 @@ export default function MilestoneClipModal({ clip, onClose }: Props) {
             >
               <PlayerName id={clip.player_id} name={clip.player_name} hitArea={false} />
               {clip.player_number != null && (
-                <span className="ml-1.5 text-sm" style={{ color: 'var(--mm-muted)' }}>
+                <span className="ml-8px text-sm" style={{ color: 'var(--mm-muted)' }}>
                   #{clip.player_number}
                 </span>
               )}
-              <span className="ml-2 t-num font-bold" style={{ color: 'var(--mm-yellow-strong)' }}>
+              <span className="ml-8px t-num font-bold" style={{ color: 'var(--mm-yellow-strong)' }}>
                 {clip.target}
               </span>
             </h3>
@@ -153,14 +153,14 @@ export default function MilestoneClipModal({ clip, onClose }: Props) {
         </div>
 
         {/* 본문: 플레이어 */}
-        <div className="p-3 md:p-5">
+        <div className="p-16px md:p-24px">
           <HighlightsPlayer
             clips={[highlightClip]}
             currentIdx={0}
             onIndexChange={() => { /* 단일 클립 · 무시 */ }}
           />
           <p
-            className="mt-3 text-xs font-bold"
+            className="mt-16px text-xs font-bold"
             style={{ color: 'var(--mm-muted)' }}
           >
             {formatKoreanDate(clip.achieved_at)}

@@ -15,7 +15,7 @@ export default function SortSelect<K extends string>({
   const n = options.length
   const cols = n <= 2 ? 'grid-cols-2' : n === 3 ? 'grid-cols-3' : n === 4 ? 'grid-cols-4' : n <= 6 ? 'grid-cols-3 sm:grid-cols-6' : 'grid-cols-4 sm:grid-cols-8'
   return (
-    <div className={`flex items-center gap-2 w-full ${className}`}>
+    <div className={`flex items-center gap-8px w-full ${className}`}>
       <span className="shrink-0 whitespace-nowrap text-xs font-bold text-[color:var(--mm-muted)]">{label}</span>
       <SegBoard ariaLabel={label} value={value} onChange={onChange} wrap cols={cols} size="sm" className="min-w-0 flex-1"
         items={options.map(o => ({ key: o.key, label: o.label }))} />

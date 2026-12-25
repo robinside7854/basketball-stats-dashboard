@@ -277,8 +277,8 @@ export default function StatsPage() {
     const stick = 'sticky left-0 z-[1]'
     const cellMin = (label: string, k: string) => (pair(k) || pct(k) ? 'min-w-[3.8rem]' : label.length > 3 ? 'min-w-[3.6rem]' : 'min-w-[2.8rem]')
     return (
-      <div className="px-2.5 pt-2.5 pb-2.5 space-y-1.5">
-        <p className="flex items-center gap-1 text-xs font-semibold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
+      <div className="px-8px pt-8px pb-8px space-y-8px">
+        <p className="flex items-center gap-4px text-xs font-semibold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
           <ChevronsRight size={14} aria-hidden className="shrink-0" />
           <span>옆으로 밀기 · 지표명 누르면 정렬</span>
         </p>
@@ -353,7 +353,7 @@ export default function StatsPage() {
                       {shotOpen && (
                         <tr>
                           <td colSpan={COLS.length + 1} className="p-0" style={{ borderBottom: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
-                            <div className="sticky left-0 px-2 py-2" style={{ width: phoneW || undefined }}>{shotBox(p)}</div>
+                            <div className="sticky left-0 px-8px py-8px" style={{ width: phoneW || undefined }}>{shotBox(p)}</div>
                           </td>
                         </tr>
                       )}
@@ -382,7 +382,7 @@ export default function StatsPage() {
               style={{ color: rt.color, background: rt.bg, border: rt.border }}>{rank ?? '–'}</span>
           </td>
           <th scope="row" className="px-2 py-2 text-left font-normal" style={MID}>
-            <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex items-center gap-8px min-w-0">
               <button type="button" onClick={() => setPlayerModal(p.player_id)} aria-label={`${p.name} 선수 상세 보기`} className="shrink-0 rounded-full cursor-pointer">
                 <Avatar src={p.photo_url} name={p.name} size={48} decorative />
               </button>
@@ -392,7 +392,7 @@ export default function StatsPage() {
                   style={{ color: 'var(--mm-ink)', fontSize: '16px', lineHeight: 1.2 }}>
                   {p.name}
                 </button>
-                {posLine(p) && <div className="text-[13px] font-medium mt-0.5 whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{posLine(p)}</div>}
+                {posLine(p) && <div className="text-[13px] font-medium mt-4px whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{posLine(p)}</div>}
               </div>
             </div>
           </th>
@@ -469,8 +469,8 @@ export default function StatsPage() {
   ]
 
   return (
-    <div className="space-y-3 lg:space-y-4 break-keep">
-      <SectionCard variant="standalone" className="space-y-3">
+    <div className="space-y-24px break-keep">
+      <SectionCard variant="standalone" className="space-y-16px">
         <h1 className="mm-page-title">시즌 스탯</h1>
         {/* 필터 = 평소 접힘(리그 리더보드와 같다) — 접힌 줄에 지금 고른 것을 보인다. 기본 = 득점순 */}
         <button type="button" onClick={() => setFilterOpen(o => !o)} aria-expanded={filterOpen}
@@ -483,14 +483,14 @@ export default function StatsPage() {
           </span>
           <ChevronDown size={18} aria-hidden className={`shrink-0 transition-transform duration-200 motion-reduce:transition-none ${filterOpen ? 'rotate-180' : ''}`} />
         </button>
-        <Fold open={filterOpen} className="space-y-3">
-          <div className="space-y-1.5">
+        <Fold open={filterOpen} className="space-y-16px">
+          <div className="space-y-8px">
             <p className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>대회</p>
             <NamePicker ariaLabel="대회" value={selectedTId}
               items={[{ key: 'all', label: '전체 경기' }, ...tourSorted.map(t => ({ key: t.id, label: tourLabel(t) }))]}
               onChange={k => setSelectedTId(k || 'all')} />
           </div>
-          <div className={`grid gap-2 ${hasPositions ? 'sm:grid-cols-[2fr_3fr]' : ''} lg:max-w-2xl`}>
+          <div className={`grid gap-8px ${hasPositions ? 'sm:grid-cols-[2fr_3fr]' : ''} lg:max-w-2xl`}>
             <div role="group" aria-label="경기당 평균 또는 누적" className="mm-seg-full gap-px overflow-hidden mm-slide" style={panelWrap}>
               <SlideMark />
               {(['avg', 'total'] as ViewMode[]).map(m => (
@@ -559,7 +559,7 @@ export default function StatsPage() {
               />
             </div>
             {pctKey && (
-              <div className="px-4 py-2 lg:px-6" style={{ borderBottom: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
+              <div className="px-16px py-8px lg:px-24px" style={{ borderBottom: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
                 <p className="text-xs font-medium break-keep" style={{ color: 'var(--mm-muted)' }}>{attemptCaption(pctKey)}</p>
               </div>
             )}
@@ -581,7 +581,7 @@ export default function StatsPage() {
                           <button type="button" onClick={() => handleSort(key)}
                             className="inline-flex flex-wrap items-center justify-center w-full min-h-6 text-center break-keep cursor-pointer select-none bg-transparent border-0 p-0 [font:inherit] text-inherit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]">
                             <span className="break-keep">{label}</span>
-                            {on && (sortDir === 'desc' ? <ChevronDown size={14} className="ml-0.5 shrink-0" aria-hidden /> : <ChevronUp size={14} className="ml-0.5 shrink-0" aria-hidden />)}
+                            {on && (sortDir === 'desc' ? <ChevronDown size={14} className="ml-4px shrink-0" aria-hidden /> : <ChevronUp size={14} className="ml-4px shrink-0" aria-hidden />)}
                           </button>
                         </th>
                       )
@@ -595,7 +595,7 @@ export default function StatsPage() {
                       <td className="py-3 pl-2 pr-1"></td>
                       <td className="px-2 py-3" style={{ whiteSpace: 'nowrap' }}>
                         <span className="font-semibold text-base" style={{ color: 'var(--mm-ink)' }}>{viewMode === 'avg' ? '팀 평균' : '팀 총합'}</span>
-                        <div className="text-sm font-medium mt-0.5" style={{ color: 'var(--mm-muted)' }}>자격자 {eligible.length}명</div>
+                        <div className="text-sm font-medium mt-4px" style={{ color: 'var(--mm-muted)' }}>자격자 {eligible.length}명</div>
                       </td>
                       {COLS.map(({ key }) => (
                         <td key={key} className="t-td-key tabular-nums" style={{ whiteSpace: 'nowrap' }}>{footCell(key)}</td>
@@ -607,7 +607,7 @@ export default function StatsPage() {
             </div>
 
             {hiddenCount > 0 && (
-              <div className="flex justify-center px-4 py-3" style={{ borderTop: '1px solid var(--mm-rule)' }}>
+              <div className="flex justify-center px-16px py-16px" style={{ borderTop: '1px solid var(--mm-rule)' }}>
                 <button type="button" onClick={() => setVisibleCount(c => c + REVEAL_STEP)}
                   className="mm-press inline-flex items-center justify-center gap-1.5 text-xs font-bold px-5 min-h-11 cursor-pointer rounded-[var(--mm-radius-ctl)]"
                   style={{ border: '1px solid var(--mm-rule)', color: 'var(--mm-muted)' }}>
@@ -617,7 +617,7 @@ export default function StatsPage() {
               </div>
             )}
             {(showAll || ineligible.length > 0) && (
-              <div className="flex justify-center px-4 py-2" style={{ borderTop: '1px solid var(--mm-rule)' }}>
+              <div className="flex justify-center px-16px py-8px" style={{ borderTop: '1px solid var(--mm-rule)' }}>
                 <button type="button" onClick={() => setShowAll(v => !v)} aria-pressed={showAll}
                   className="inline-flex items-center min-h-11 px-2 text-xs font-bold underline underline-offset-4 cursor-pointer break-keep"
                   style={{ color: 'var(--mm-ink-soft)' }}>
@@ -631,18 +631,18 @@ export default function StatsPage() {
 
       {/* 합작 듀오 TOP 5 — 어시스트 최다 연결 (두 선수 프로필 크게 겹쳐 표시) */}
       {assistData && assistData.topPairs.length > 0 && (
-        <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-4 sm:p-5">
-          <div className="flex items-baseline justify-between mb-4">
+        <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-16px sm:p-24px">
+          <div className="flex items-baseline justify-between mb-16px">
             <h2 className="text-lg font-semibold text-[var(--mm-ink)]">합작 듀오 TOP 5</h2>
             <span className="text-xs text-[var(--mm-muted)]">어시스트 → 득점 최다 연결</span>
           </div>
 
           {/* 모바일 2열 → 태블릿 3열 → 데스크톱 5열 (가로 스크롤 없음) */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-8px sm:gap-16px">
             {assistData.topPairs.slice(0, 5).map((pair, i) => (
               <div
                 key={`${pair.assister.id}-${pair.scorer.id}`}
-                className="relative bg-[var(--mm-panel-alt)]/40 border border-[var(--mm-rule)] rounded-xl p-3 pt-4 flex flex-col items-center text-center"
+                className="relative bg-[var(--mm-panel-alt)]/40 border border-[var(--mm-rule)] rounded-xl p-8px pt-16px flex flex-col items-center text-center"
               >
                 {/* 순위 칩 */}
                 <div
@@ -654,7 +654,7 @@ export default function StatsPage() {
                 </div>
 
                 {/* 듀오 사진 — 겹쳐 배치 */}
-                <div className="flex items-end justify-center mt-1 mb-3">
+                <div className="flex items-end justify-center mt-4px mb-16px">
                   <DuoPhoto url={pair.assister.photo_url} name={pair.assister.name} number={pair.assister.number} />
                   <DuoPhoto url={pair.scorer.photo_url} name={pair.scorer.name} number={pair.scorer.number} overlap />
                 </div>
@@ -664,16 +664,16 @@ export default function StatsPage() {
                   <div className="text-xs sm:text-sm font-bold text-[var(--mm-ink)] truncate">
                     <span className="text-[var(--mm-ink)]">#{pair.assister.number}</span> {pair.assister.name}
                   </div>
-                  <div className="text-[var(--mm-muted)] text-[11px] leading-tight my-0.5" aria-hidden>↓</div>
+                  <div className="text-[var(--mm-muted)] text-[11px] leading-tight my-4px" aria-hidden>↓</div>
                   <div className="text-xs sm:text-sm font-bold text-[var(--mm-ink)] truncate">
                     <span className="text-green-400">#{pair.scorer.number}</span> {pair.scorer.name}
                   </div>
                 </div>
 
                 {/* 합작 횟수 */}
-                <div className="mt-3 pt-2.5 border-t border-[var(--mm-rule)]/50 w-full">
+                <div className="mt-16px pt-8px border-t border-[var(--mm-rule)]/50 w-full">
                   <span className="text-2xl font-black font-mono text-amber-400 tabular-nums">{pair.count}</span>
-                  <span className="text-xs text-[var(--mm-muted)] ml-1">회</span>
+                  <span className="text-xs text-[var(--mm-muted)] ml-4px">회</span>
                 </div>
               </div>
             ))}
@@ -702,7 +702,7 @@ function DuoFullList({ pairs, onPlayer }: { pairs: AssistData['topPairs']; onPla
   // 공동 순위 — 같은 횟수면 같은 순위(1·2·2·4)
   const rankOf = (i: number) => pairs.findIndex(p => p.count === pairs[i].count) + 1
   return (
-    <div className="mt-3 pt-3 border-t border-[var(--mm-rule)]">
+    <div className="mt-16px pt-16px border-t border-[var(--mm-rule)]">
       <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
         className="mm-press flex w-full items-center justify-center gap-1 min-h-11 text-sm font-bold cursor-pointer"
         style={{ color: 'var(--mm-ink)' }}>
@@ -711,26 +711,26 @@ function DuoFullList({ pairs, onPlayer }: { pairs: AssistData['topPairs']; onPla
       </button>
       {open && (
         <>
-          <ol className="mt-2 divide-y" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', borderColor: 'var(--mm-rule)' }}>
+          <ol className="mt-8px divide-y" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)', borderColor: 'var(--mm-rule)' }}>
             {rest.slice(page * SIZE, page * SIZE + SIZE).map((p, j) => {
               const i = 5 + page * SIZE + j
               return (
                 <li key={`${p.assister.id}-${p.scorer.id}`} className="flex items-center gap-2 px-3 min-h-11 py-1.5 text-sm" style={{ borderColor: 'var(--mm-rule)' }}>
                   <span className="w-7 shrink-0 text-center text-xs font-black tabular-nums" style={{ color: 'var(--mm-muted)' }}>{rankOf(i)}</span>
-                  <span className="flex-1 min-w-0 flex flex-wrap items-center gap-x-1 break-keep">
+                  <span className="flex-1 min-w-0 flex flex-wrap items-center gap-x-4px break-keep">
                     <button type="button" onClick={() => onPlayer(p.assister.id)} className="pnd-name font-bold whitespace-nowrap cursor-pointer" style={{ color: 'var(--mm-ink)' }}>{p.assister.name}</button>
                     <span aria-label="에서" className="text-xs" style={{ color: 'var(--mm-muted)' }}>→</span>
                     <button type="button" onClick={() => onPlayer(p.scorer.id)} className="pnd-name font-bold whitespace-nowrap cursor-pointer" style={{ color: 'var(--mm-ink)' }}>{p.scorer.name}</button>
                   </span>
                   <span className="shrink-0 whitespace-nowrap font-black tabular-nums" style={{ color: 'var(--mm-ink)' }}>
-                    {p.count}<span className="ml-0.5 text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>회</span>
+                    {p.count}<span className="ml-4px text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>회</span>
                   </span>
                 </li>
               )
             })}
           </ol>
           <Pager page={page} total={rest.length} size={SIZE} onChange={setPage} />
-          <p className="mt-1 text-[12px] text-center break-keep" style={{ color: 'var(--mm-muted)' }}>패스한 선수 → 득점한 선수</p>
+          <p className="mt-4px text-[12px] text-center break-keep" style={{ color: 'var(--mm-muted)' }}>패스한 선수 → 득점한 선수</p>
         </>
       )}
     </div>

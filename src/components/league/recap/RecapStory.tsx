@@ -255,16 +255,16 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
       )}
 
       {/* 위 — 진행 막대 · 닫기 */}
-      <div className="relative z-30 shrink-0 w-full max-w-xl mx-auto px-4 pt-[calc(8px+env(safe-area-inset-top,0px))]">
+      <div className="relative z-30 shrink-0 w-full max-w-xl mx-auto px-16px pt-[calc(8px+env(safe-area-inset-top,0px))]">
         {!picking && !asking && slides.length > 0 && (
-          <div className="flex gap-1" aria-hidden>
+          <div className="flex gap-4px" aria-hidden>
             {slides.map((s, i) => (
               <span key={s.key} className="h-1 flex-1 rounded-full transition-colors duration-300" style={{ background: i <= idx ? theme.fg : theme.line }} />
             ))}
           </div>
         )}
-        <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center justify-between gap-8px">
+          <span className="flex items-center gap-8px min-w-0">
             {/* eslint-disable-next-line @next/next/no-img-element -- 작은 로고(같은 사이트 파일) */}
             {logo && <img src={logo} alt="" className="w-8 h-8 shrink-0" />}
             <span className="leading-tight">
@@ -296,10 +296,10 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
 
       {/* 첫 장에서만 — 옆으로 밀거나 눌러서 넘긴다는 안내(누르는 것은 뒤 화면이 받는다) */}
       {!picking && !asking && idx === 0 && last > 0 && intro === 'done' && (
-        <div aria-hidden className="absolute right-0 z-10 flex flex-col items-center justify-center gap-2 pointer-events-none overflow-hidden px-3"
+        <div aria-hidden className="absolute right-0 z-10 flex flex-col items-center justify-center gap-8px pointer-events-none overflow-hidden px-16px"
           style={{ top: 'calc(72px + env(safe-area-inset-top,0px))', bottom: '56%' }}>
           <span className="rc-hand inline-flex items-center justify-center w-12 h-12 rounded-full" style={{ background: 'var(--rc-accent)', color: 'var(--mm-ink)' }}><Pointer size={24} /></span>
-          <span className="px-2 py-1 text-xs font-black text-center leading-snug whitespace-nowrap" style={{ background: '#1D2532', borderRadius: 8 }}>옆으로 밀거나<br />눌러서 넘겨요</span>
+          <span className="px-8px py-4px text-xs font-black text-center leading-snug whitespace-nowrap" style={{ background: '#1D2532', borderRadius: 8 }}>옆으로 밀거나<br />눌러서 넘겨요</span>
         </div>
       )}
 
@@ -349,9 +349,9 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
             data?.player.photo_url ? <img src={data.player.photo_url} alt="" hidden /> : null
           ) : slide ? (
             // 표지에는 rc-in 을 걸지 않는다 — 여는 장면이 끝나는 순간 표지 전체가 다시 나타나며 어두워졌다
-            <div key={slide.key} ref={slideRef} className={`${enter > 0 ? 'rc-from-r' : enter < 0 ? 'rc-from-l' : slide.key === 'cover' ? '' : 'rc-in'} flex flex-col gap-4 short:gap-2.5 tiny:gap-2`} aria-live="polite"><IntroCtx.Provider value={intro}>{slide.body()}</IntroCtx.Provider></div>
+            <div key={slide.key} ref={slideRef} className={`${enter > 0 ? 'rc-from-r' : enter < 0 ? 'rc-from-l' : slide.key === 'cover' ? '' : 'rc-in'} flex flex-col gap-16px short:gap-2.5 tiny:gap-2`} aria-live="polite"><IntroCtx.Provider value={intro}>{slide.body()}</IntroCtx.Provider></div>
           ) : (
-            <div className="text-center space-y-2">
+            <div className="text-center space-y-8px">
               <p className="text-2xl font-black">올해 뛴 기록이 없어요</p>
               <p className="text-sm" style={{ color: theme.sub }}>내년 코트에서 만나요</p>
             </div>
@@ -361,10 +361,10 @@ export default function RecapStory({ data, year, base, club, logo = null, roster
 
       {/* 아래 — 이전 · 다음 */}
       {!picking && !asking && slides.length > 0 && (
-        <div className="relative shrink-0 w-full max-w-xl mx-auto px-4 pt-2 tiny:pt-1 pb-[calc(12px+env(safe-area-inset-bottom,0px))] short:pb-[calc(8px+env(safe-area-inset-bottom,0px))] flex gap-2">
+        <div className="relative shrink-0 w-full max-w-xl mx-auto px-16px pt-8px tiny:pt-1 pb-[calc(12px+env(safe-area-inset-bottom,0px))] short:pb-[calc(8px+env(safe-area-inset-bottom,0px))] flex gap-8px">
           {more && (
             <button type="button" onClick={() => boxRef.current?.scrollTo({ top: boxRef.current.scrollHeight, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}
-              className="absolute left-1/2 -translate-x-1/2 bottom-full mb-1 inline-flex items-center gap-1 min-h-11 px-3 text-xs font-black whitespace-nowrap cursor-pointer"
+              className="absolute left-1/2 -translate-x-1/2 bottom-full mb-4px inline-flex items-center gap-1 min-h-11 px-3 text-xs font-black whitespace-nowrap cursor-pointer"
               style={{ background: theme.btn, color: theme.btnFg, borderRadius: 999, border: `2px solid ${theme.bg}` }}>
               아래에 더 있어요<ChevronDown size={16} aria-hidden />
             </button>
@@ -423,10 +423,10 @@ function LeaveAsk({ onStay, onLeave }: { onStay: () => void; onLeave: () => void
   const btn = 'mm-press flex-1 inline-flex items-center justify-center min-h-12 text-base font-black cursor-pointer whitespace-nowrap'
   return (
     // 「나가기」는 안전장치를 다시 걸지 않게 누르기를 위로 보내지 않는다
-    <div role="dialog" aria-modal="true" data-recap-leave aria-labelledby="rc-leave-title" className="absolute inset-0 z-50 flex items-center justify-center px-6" style={{ background: 'rgba(0,0,0,0.55)' }}>
-      <div className="mm-sheet-in w-full max-w-xs p-5 text-center space-y-4" style={{ background: '#fff', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-card)' }}>
+    <div role="dialog" aria-modal="true" data-recap-leave aria-labelledby="rc-leave-title" className="absolute inset-0 z-50 flex items-center justify-center px-24px" style={{ background: 'rgba(0,0,0,0.55)' }}>
+      <div className="mm-sheet-in w-full max-w-xs p-16px text-center space-y-16px" style={{ background: '#fff', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-card)' }}>
         <p id="rc-leave-title" className="text-xl font-black">리캡을 그만 볼까요?</p>
-        <div className="flex gap-2">
+        <div className="flex gap-8px">
           <button type="button" onPointerUp={e => e.stopPropagation()} onKeyUp={e => e.stopPropagation()} onClick={onLeave} className={btn} style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>나가기</button>
           <button type="button" autoFocus onClick={onStay} className={btn} style={{ background: 'var(--mm-yellow)', borderRadius: 'var(--mm-radius-ctl)' }}>계속 보기</button>
         </div>
@@ -439,13 +439,13 @@ function LeaveAsk({ onStay, onLeave }: { onStay: () => void; onLeave: () => void
 function SoundAsk({ onPick }: { onPick: (on: boolean) => void }) {
   const btn = 'mm-press w-full inline-flex items-center justify-center gap-2 min-h-12 text-base font-black cursor-pointer whitespace-nowrap'
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="rc-sound-title" className="absolute inset-0 z-20 flex items-center justify-center px-6">
-      <div className="mm-sheet-in w-full max-w-xs p-5 text-center space-y-4" style={{ background: '#fff', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-card)' }}>
-        <div className="space-y-1">
+    <div role="dialog" aria-modal="true" aria-labelledby="rc-sound-title" className="absolute inset-0 z-20 flex items-center justify-center px-24px">
+      <div className="mm-sheet-in w-full max-w-xs p-16px text-center space-y-16px" style={{ background: '#fff', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-card)' }}>
+        <div className="space-y-4px">
           <p id="rc-sound-title" className="text-xl font-black">음악이 나오는 리캡이에요</p>
           <p className="text-sm whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>보는 중에도 바꿀 수 있어요</p>
         </div>
-        <div className="space-y-2">
+        <div className="space-y-8px">
           <button type="button" autoFocus onClick={() => onPick(true)} className={btn}
             style={{ background: 'var(--mm-yellow)', borderRadius: 'var(--mm-radius-ctl)' }}><Volume2 size={20} aria-hidden />소리 켜고 보기</button>
           <button type="button" onClick={() => onPick(false)} className={btn}
@@ -459,12 +459,12 @@ function SoundAsk({ onPick }: { onPick: (on: boolean) => void }) {
 /** 운영진 미리보기 — 회원에게 열리기 전에 다른 선수 화면을 확인한다 */
 function Picker({ data, year, roster, onPick }: { data: RecapData | null; year: number; roster: Person[]; onPick: (id: string) => void }) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-16px">
       <div>
         <p className="text-xl font-black">누구의 {year}년을 볼까요?</p>
         <p className="text-sm" style={{ color: 'var(--rc-sub)' }}>{data ? '운영진에게만 보이는 미리보기' : '올해 기록이 있는 선수를 골라 주세요'}</p>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-8px">
         {roster.map(p => {
           const on = p.id === data?.player.id
           return (

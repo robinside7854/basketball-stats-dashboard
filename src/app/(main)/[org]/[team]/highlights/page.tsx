@@ -43,10 +43,10 @@ export default async function TeamHighlightsLandingPage({
   const clips = tournaments.reduce((a, t) => a + t.clips_count, 0)
 
   return (
-    <div className="space-y-3 lg:space-y-4 mm-brand">
+    <div className="space-y-24px mm-brand">
       <div>
         <h1 className="mm-page-title" style={{ color: 'var(--mm-ink)' }}>하이라이트</h1>
-        <p className="mt-1 text-sm font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>
+        <p className="mt-4px text-sm font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>
           <span className="whitespace-nowrap">{meta.label}</span>
           {' · '}<span className="whitespace-nowrap">대회 {tournaments.length}개</span>
           {' · '}<span className="whitespace-nowrap">클립 {clips}개</span>

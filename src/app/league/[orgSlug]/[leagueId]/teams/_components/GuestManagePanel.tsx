@@ -76,38 +76,38 @@ export default function GuestManagePanel({ leagueId, guests, quarters, headers, 
   }
 
   return (
-    <div className="space-y-2 break-keep">
+    <div className="space-y-8px break-keep">
       <p className="text-xs font-bold text-[var(--mm-muted)] whitespace-nowrap">이름 있는 게스트 · 통산 기록</p>
       {guests.length === 0 ? (
         <p className="text-sm text-[var(--mm-muted)]">이름 있는 게스트 없음</p>
       ) : (
-        <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-8px sm:grid-cols-2 xl:grid-cols-3">
           {guests.map(p => {
             const s = stats[p.id]
             const line = profileLine(p)
             return (
-              <li key={p.id} className="rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] p-3 space-y-2">
-                <div className="flex items-start justify-between gap-2">
+              <li key={p.id} className="rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] p-16px space-y-8px">
+                <div className="flex items-start justify-between gap-8px">
                   <button type="button" onClick={() => onOpen(p)} className="min-w-0 text-left min-h-11">
                     <span className="block text-base font-black text-[var(--mm-ink)] whitespace-nowrap">{p.name}</span>
                     {line && <span className="block text-xs font-bold text-[var(--mm-muted)] whitespace-nowrap">{line}</span>}
                   </button>
                   <span className="shrink-0 text-sm font-bold text-[var(--mm-ink-soft)] whitespace-nowrap t-num">출전 {s?.gp ?? 0}일</span>
                 </div>
-                <div className="grid grid-cols-4 gap-1 text-center">
+                <div className="grid grid-cols-4 gap-4px text-center">
                   {[
                     ['득점', one(s?.ppg)], ['리바', one(s?.rpg)], ['어시', one(s?.apg)], ['야투율', s ? pct(s.fgm, s.fga) : '—'],
                   ].map(([k, v]) => (
-                    <div key={k} className="rounded-[var(--mm-radius-ctl)] bg-[var(--mm-panel)] py-1">
+                    <div key={k} className="rounded-[var(--mm-radius-ctl)] bg-[var(--mm-panel)] py-4px">
                       <div className="text-xs font-bold text-[var(--mm-muted)] whitespace-nowrap">{k}</div>
                       <div className="text-sm font-black text-[var(--mm-ink)] t-num whitespace-nowrap">{v}</div>
                     </div>
                   ))}
                 </div>
                 {asking === p.id ? (
-                  <div className="space-y-1.5">
+                  <div className="space-y-8px">
                     <p className="text-sm font-bold text-[var(--mm-ink)]">팀원(비정규)으로 등록할까요?</p>
-                    <div className="mm-seg mm-seg-full gap-2">
+                    <div className="mm-seg mm-seg-full gap-8px">
                       <button type="button" disabled={busy} onClick={() => promote(p)}
                         className="mm-press min-h-11 text-sm font-black rounded-[var(--mm-radius-ctl)] bg-[var(--mm-yellow)] text-[var(--mm-black)] border border-[var(--mm-black)] disabled:opacity-60">
                         {busy ? '등록 중' : '등록'}

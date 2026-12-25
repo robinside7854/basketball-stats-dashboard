@@ -35,7 +35,7 @@ export function RecordBar({
       {segs.map((x, i) => (
         <div
           key={x.label}
-          className="flex items-center justify-center text-xs sm:text-sm font-black tabular-nums whitespace-nowrap px-1"
+          className="flex items-center justify-center text-xs sm:text-sm font-black tabular-nums whitespace-nowrap px-4px"
           style={{
             flexGrow: x.n, flexBasis: 0, minWidth: showLabels ? '2.25rem' : 6,
             background: x.bg, color: x.fg,
@@ -55,7 +55,7 @@ export function ResultDots({ results, size = 10 }: { results: Array<'W' | 'L' | 
   if (results.length === 0) return null
   const label = results.map(r => (r === 'W' ? '승' : r === 'L' ? '패' : '무')).join(' ')
   return (
-    <span className="inline-flex items-center gap-1" role="img" aria-label={`경기 결과 ${label}`}>
+    <span className="inline-flex items-center gap-4px" role="img" aria-label={`경기 결과 ${label}`}>
       {results.map((r, i) => (
         <span
           key={i}
@@ -163,7 +163,7 @@ export function MarginFigure({
       >
         {diff > 0 ? `+${diff}` : diff}
       </span>
-      <span className="text-[12px] tabular-nums mt-1" style={{ color: 'var(--mm-muted)' }} title="득점-실점">
+      <span className="text-[12px] tabular-nums mt-4px" style={{ color: 'var(--mm-muted)' }} title="득점-실점">
         {ptsFor}-{ptsAgainst}
       </span>
     </div>

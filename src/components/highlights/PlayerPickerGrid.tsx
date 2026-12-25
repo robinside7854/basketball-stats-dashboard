@@ -108,7 +108,7 @@ export default function PlayerPickerGrid({ endpoint, hrefBase }: Props) {
 
   return (
     <section
-      className="p-3 lg:p-4"
+      className="p-16px lg:p-16px"
       style={{
         background: 'var(--mm-panel)',
         border: '1px solid var(--mm-rule)',
@@ -116,7 +116,7 @@ export default function PlayerPickerGrid({ endpoint, hrefBase }: Props) {
       }}
       aria-labelledby={`${searchId}-title`}
     >
-      <div className="flex items-center gap-2 flex-wrap">
+      <div className="flex items-center gap-8px flex-wrap">
         <Users size={16} style={{ color: 'var(--mm-yellow-strong)' }} aria-hidden="true" />
         <h2 id={`${searchId}-title`} className="font-bold text-sm" style={{ color: 'var(--mm-ink)' }}>
           선수별 보기
@@ -129,12 +129,12 @@ export default function PlayerPickerGrid({ endpoint, hrefBase }: Props) {
       </div>
 
       {showSearch && (
-        <div className="mt-3">
+        <div className="mt-16px">
           <label htmlFor={searchId} className="sr-only">
             선수 이름 또는 등번호 검색
           </label>
           <div
-            className="flex items-center gap-2 px-3"
+            className="flex items-center gap-8px px-16px"
             style={{
               background: 'var(--mm-panel)',
               border: '1px solid var(--mm-rule)',
@@ -171,17 +171,17 @@ export default function PlayerPickerGrid({ endpoint, hrefBase }: Props) {
         <>
           <span className="sr-only">선수 목록을 불러오는 중입니다</span>
           <ul
-            className="mt-3 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2"
+            className="mt-16px grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-8px"
             aria-hidden="true"
           >
             {Array.from({ length: SKELETON_COUNT }).map((_, i) => (
-              <li key={i} className="p-1.5">
+              <li key={i} className="p-8px">
                 <div
                   className="w-full aspect-square animate-pulse"
                   style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}
                 />
                 <div
-                  className="mt-1.5 h-3 w-3/4 mx-auto animate-pulse"
+                  className="mt-8px h-3 w-3/4 mx-auto animate-pulse"
                   style={{ background: 'var(--mm-panel-alt)', borderRadius: '4px' }}
                 />
               </li>
@@ -189,20 +189,20 @@ export default function PlayerPickerGrid({ endpoint, hrefBase }: Props) {
           </ul>
         </>
       ) : players.length === 0 ? (
-        <p className="mt-3 text-sm" style={{ color: 'var(--mm-muted)' }}>
+        <p className="mt-16px text-sm" style={{ color: 'var(--mm-muted)' }}>
           등록된 선수가 없습니다.
         </p>
       ) : filtered.length === 0 ? (
-        <p className="mt-3 text-sm" style={{ color: 'var(--mm-muted)' }}>
+        <p className="mt-16px text-sm" style={{ color: 'var(--mm-muted)' }}>
           &lsquo;{query}&rsquo; 와 일치하는 선수가 없습니다.
         </p>
       ) : (
-        <ul className="mt-3 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2">
+        <ul className="mt-16px grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-8px">
           {filtered.map(p => (
             <li key={p.id}>
               <Link
                 href={`${hrefBase}/${p.id}`}
-                className="block p-1.5 cursor-pointer hover:-translate-y-0.5 hover:bg-[var(--mm-panel-alt)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mm-yellow-strong)]"
+                className="block p-8px cursor-pointer hover:-translate-y-0.5 hover:bg-[var(--mm-panel-alt)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mm-yellow-strong)]"
                 style={{
                   borderRadius: 'var(--mm-radius-card)',
                   transition:
@@ -237,7 +237,7 @@ export default function PlayerPickerGrid({ endpoint, hrefBase }: Props) {
                   )}
                   {p.number != null && (
                     <span
-                      className="absolute left-1 top-1 px-1.5 font-jersey font-bold text-xs tabular-nums"
+                      className="absolute left-1 top-1 px-8px font-jersey font-bold text-xs tabular-nums"
                       style={{
                         background: 'var(--mm-ink)',
                         color: 'var(--mm-ground)',
@@ -249,7 +249,7 @@ export default function PlayerPickerGrid({ endpoint, hrefBase }: Props) {
                   )}
                 </div>
                 <span
-                  className="block mt-1.5 text-[13px] font-bold text-center leading-tight truncate"
+                  className="block mt-8px text-[13px] font-bold text-center leading-tight truncate"
                   title={p.name}
                   style={{ color: 'var(--mm-ink)' }}
                 >

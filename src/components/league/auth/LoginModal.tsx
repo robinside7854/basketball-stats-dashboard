@@ -37,7 +37,7 @@ export default function LoginModal({ leagueId, onClose, initialStep = 'intro' }:
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center p-4"
+      className="fixed inset-0 z-[80] flex items-center justify-center p-16px"
       onClick={e => { if (e.target === e.currentTarget) onClose() }}
       role="dialog"
       aria-modal="true"
@@ -49,7 +49,7 @@ export default function LoginModal({ leagueId, onClose, initialStep = 'intro' }:
         style={{ border: '1px solid var(--mm-yellow)', boxShadow: 'var(--mm-shadow-lg)' }}
       >
         {/* 헤더 */}
-        <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
+        <div className="flex items-center justify-between px-16px py-16px" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
           <h2 className="font-black text-lg" style={{ color: 'var(--mm-ink)', letterSpacing: '-0.005em' }}>
             {step === 'intro' ? '로그인 안내' : step === 'login' ? '로그인' : '가입 요청'}
           </h2>
@@ -58,7 +58,7 @@ export default function LoginModal({ leagueId, onClose, initialStep = 'intro' }:
           </button>
         </div>
 
-        <div className="p-5">
+        <div className="p-16px">
           {step === 'intro' && <IntroStep onProceed={() => setStep('login')} />}
           {step === 'login' && (
             <LoginForm
@@ -86,19 +86,19 @@ export default function LoginModal({ leagueId, onClose, initialStep = 'intro' }:
 // ─────── Step 1 · 안내 ───────
 function IntroStep({ onProceed }: { onProceed: () => void }) {
   return (
-    <div className="space-y-4">
-      <div className="flex gap-2.5" style={{ background: 'var(--mm-yellow-soft)', border: '1px solid var(--mm-yellow)', padding: '12px 14px', borderRadius: '4px' }}>
-        <Info size={16} className="shrink-0 mt-0.5" style={{ color: 'var(--mm-yellow-strong)' }} />
+    <div className="space-y-16px">
+      <div className="flex gap-8px" style={{ background: 'var(--mm-yellow-soft)', border: '1px solid var(--mm-yellow)', padding: '12px 14px', borderRadius: '4px' }}>
+        <Info size={16} className="shrink-0 mt-4px" style={{ color: 'var(--mm-yellow-strong)' }} />
         <div className="text-sm leading-relaxed" style={{ color: 'var(--mm-ink)' }}>
           {/* 멀티테넌트 전환(온볼): LoginModal 은 leagueName prop 없이 leagueId 만 받으므로 특정 클럽명 대신 중립 문구 사용 */}
-          <p className="font-bold mb-1">지금도 우리 팀 스탯 서비스를 이용할 수 있어요.</p>
+          <p className="font-bold mb-4px">지금도 우리 팀 스탯 서비스를 이용할 수 있어요.</p>
           <p style={{ color: 'var(--mm-ink-soft)' }}>
             가입하면 <b>개인화 대시보드</b> · <b>내 하이라이트</b> 등 더 많은 기능이 열립니다.
           </p>
         </div>
       </div>
 
-      <div className="text-xs space-y-2 pt-1" style={{ color: 'var(--mm-muted)' }}>
+      <div className="text-xs space-y-8px pt-4px" style={{ color: 'var(--mm-muted)' }}>
         <p>· 가입은 <b>아이디 · 실명 · 생년월일 6자리</b>만 넣으면 돼요.</p>
         <p>· 명단에 있는 실명이면 바로 시작해요.</p>
         <p>· 처음 비밀번호는 <b>생년월일 6자리</b>예요.</p>
@@ -140,7 +140,7 @@ function LoginForm({ leagueId, onSuccess, onSwitchSignup }: { leagueId: string; 
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form onSubmit={submit} className="space-y-16px">
       <FieldLabel>아이디</FieldLabel>
       <input
         type="text"
@@ -170,7 +170,7 @@ function LoginForm({ leagueId, onSuccess, onSwitchSignup }: { leagueId: string; 
         <LogIn size={16} />
         {busy ? '로그인 중…' : '로그인'}
       </button>
-      <div className="text-center pt-2">
+      <div className="text-center pt-8px">
         <button
           type="button"
           onClick={onSwitchSignup}
@@ -180,7 +180,7 @@ function LoginForm({ leagueId, onSuccess, onSwitchSignup }: { leagueId: string; 
           아직 계정이 없나요? 가입 요청
         </button>
       </div>
-      <p className="text-xs text-center pt-2" style={{ color: 'var(--mm-muted)' }}>
+      <p className="text-xs text-center pt-8px" style={{ color: 'var(--mm-muted)' }}>
         비밀번호를 잊었다면 운영진에게 초기화를 요청하세요 (초기화 시 <b>123456</b>)
       </p>
     </form>
@@ -251,7 +251,7 @@ function SignupForm({ leagueId, onDone, onSwitchLogin }: { leagueId: string; onD
 
   if (done) {
     return (
-      <div className="space-y-4 text-center py-4">
+      <div className="space-y-16px text-center py-16px">
         <div className="text-4xl">✅</div>
         <p className="text-sm font-bold" style={{ color: 'var(--mm-ink)' }}>가입 요청이 접수되었습니다</p>
         <p className="text-sm leading-relaxed" style={{ color: 'var(--mm-muted)' }}>
@@ -270,7 +270,7 @@ function SignupForm({ leagueId, onDone, onSwitchLogin }: { leagueId: string; onD
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form onSubmit={submit} className="space-y-16px">
       <FieldLabel>아이디</FieldLabel>
       <input
         type="text"
@@ -322,7 +322,7 @@ function SignupForm({ leagueId, onDone, onSwitchLogin }: { leagueId: string; onD
         <UserPlus size={16} />
         {busy ? '접수 중…' : '가입 요청'}
       </button>
-      <div className="text-center pt-2">
+      <div className="text-center pt-8px">
         <button
           type="button"
           onClick={onSwitchLogin}
@@ -338,7 +338,7 @@ function SignupForm({ leagueId, onDone, onSwitchLogin }: { leagueId: string; onD
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
   return (
-    <label className="block text-xs font-black mt-3 mb-1" style={{ color: 'var(--mm-muted)' }}>
+    <label className="block text-xs font-black mt-16px mb-4px" style={{ color: 'var(--mm-muted)' }}>
       {children}
     </label>
   )

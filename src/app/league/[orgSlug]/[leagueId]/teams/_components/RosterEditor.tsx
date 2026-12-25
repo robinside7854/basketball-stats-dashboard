@@ -127,7 +127,7 @@ export default function RosterEditor({ leagueId, teams: initialTeams, quarters: 
   const placeholderGuests = guestPlayers.filter(p => isPlaceholderGuestName(p.name))
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-8px">
       {/* 달별 정규 멤버 — 분기 소속 위에 「이 달만」 덮어쓰기(120) */}
       {isEditMode && clubFeatures.monthly_roster && (
         <MonthlyRosterPanel
@@ -147,15 +147,15 @@ export default function RosterEditor({ leagueId, teams: initialTeams, quarters: 
       {isEditMode && guestPlayers.length > 0 && (
         <RosterFoldRow title="게스트 관리" open={guestOpen} onToggle={() => { if (!guestOpen) track('roster_click', { what: 'guest_open' }); setGuestOpen(v => !v) }}
           sub={`이름 있는 게스트 ${namedGuests.length}명 · 기록용 ${placeholderGuests.length}명`}>
-          <div className="space-y-3">
+          <div className="space-y-16px">
             {namedGuests.length > 0 && (
               <GuestManagePanel leagueId={leagueId} guests={namedGuests} quarters={quarters} headers={leagueHeaders}
                 onOpen={setSelectedPlayer} onChanged={() => load()} />
             )}
             {placeholderGuests.length > 0 && (
-              <div className="space-y-2">
+              <div className="space-y-8px">
                 <p className="text-xs font-bold text-[var(--mm-muted)] whitespace-nowrap">기록용 게스트 · 눌러서 고치기·삭제</p>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-8px">
                   {placeholderGuests.map(p => (
                     <button key={p.id} type="button" onClick={() => setSelectedPlayer(p)}
                       className="inline-flex items-center px-3 min-h-11 rounded-[var(--mm-radius-chip)] text-sm font-bold whitespace-nowrap border border-[var(--mm-rule)] bg-[var(--mm-panel-alt)] text-[var(--mm-ink)] cursor-pointer">

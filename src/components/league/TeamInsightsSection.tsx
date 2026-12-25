@@ -62,7 +62,7 @@ export default function TeamInsightView({ data, teamKey, view, scopeText }: {
   if (data === null) return <ShimmerRows rows={4} height={48} />
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-8px">
       <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>
         {scopeText} 누적 · 친선전 제외
       </p>

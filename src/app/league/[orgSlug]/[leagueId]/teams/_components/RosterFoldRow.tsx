@@ -23,7 +23,7 @@ export default function RosterFoldRow({ title, sub, open, onToggle, children }: 
         <span className="shrink-0 text-xs font-bold text-[var(--mm-ink-soft)] whitespace-nowrap">{open ? '접기' : '펼치기'}</span>
         <ChevronDown size={18} aria-hidden className={`shrink-0 text-[var(--mm-ink-soft)] transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
       </button>
-      <Fold open={open}><div className="px-3 pb-3 sm:px-4 sm:pb-4">{children}</div></Fold>
+      <Fold open={open}><div className="px-16px pb-16px sm:px-16px sm:pb-16px">{children}</div></Fold>
     </section>
   )
 }

@@ -78,9 +78,9 @@ export function HoopShot({ still }: { still: boolean }) {
 /** 두 얼굴 사이로 공이 오가는 그림 — 가운데 아래에 글(children). 멈춘 그림에서는 공이 길 한가운데 떠 있다 */
 export function PassPlay({ still, left, right, children }: { still: boolean; left: ReactNode; right: ReactNode; children: ReactNode }) {
   return (
-    <div className="relative flex items-end justify-between pt-8 tiny:pt-6 max-w-[340px] mx-auto">
+    <div className="relative flex items-end justify-between pt-24px tiny:pt-6 max-w-[340px] mx-auto">
       <span className={`flex rounded-full p-0.5 ${still ? '' : 'fx-catch-l'}`} style={{ background: 'var(--mm-ink)' }}>{left}</span>
-      <div className="pb-0.5 text-center whitespace-nowrap">{children}</div>
+      <div className="pb-4px text-center whitespace-nowrap">{children}</div>
       <span className={`flex rounded-full p-0.5 ${still ? '' : 'fx-catch-r'}`} style={{ background: 'var(--mm-yellow)' }}>{right}</span>
       <span aria-hidden className="absolute pointer-events-none left-[60px] right-[60px] top-[40px] tiny:top-[32px] h-0">
         <svg viewBox="0 0 100 34" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 w-full h-[34px] overflow-visible"><path d="M0 34Q50 -34 100 34" fill="none" stroke="var(--rc-line)" strokeWidth="2.5" strokeDasharray="2 7" strokeLinecap="round" vectorEffect="non-scaling-stroke" /></svg>
@@ -111,7 +111,7 @@ export function FivePlayers({ still, me, mates }: { still: boolean; me: { id: st
           <li key={p.id} className={`relative min-w-0 text-center ${still ? '' : 'fx-hop'}`} style={{ flex: mine ? '1.3 1 0' : '1 1 0', zIndex: mine ? 2 : 1, animationDelay: `${0.3 + (mine ? 0.5 : i * 0.1)}s` }}>
             {/* eslint-disable-next-line @next/next/no-img-element -- 그림 저장이 원본 주소를 다시 읽는다 */}
             <img src={`/recap/crew/${p.id}${mine ? '-me' : ''}.png?v=2`} width={72} height={120} alt="" onError={mine ? () => setBad(true) : undefined} className="block h-auto" style={{ width: mine ? '112%' : '118%', marginLeft: mine ? '-6%' : '-9%', maxWidth: 'none', imageRendering: 'pixelated' }} />
-            <span className={`mt-1 inline-block text-xs whitespace-nowrap ${mine ? 'px-2 py-0.5 font-black' : 'font-bold'}`} style={mine ? { background: 'var(--mm-yellow)', color: 'var(--mm-ink)', borderRadius: 999 } : { color: 'var(--rc-sub)' }}>{p.name}</span>
+            <span className={`mt-4px inline-block text-xs whitespace-nowrap ${mine ? 'px-2 py-0.5 font-black' : 'font-bold'}`} style={mine ? { background: 'var(--mm-yellow)', color: 'var(--mm-ink)', borderRadius: 999 } : { color: 'var(--rc-sub)' }}>{p.name}</span>
           </li>
         )
       })}

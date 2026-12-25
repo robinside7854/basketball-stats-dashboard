@@ -3,15 +3,15 @@ import BouncingBall from '@/components/league/ui/BouncingBall'
 // (2026-10-26) 실제 홈 순서와 맞췄다: 「지난 토요일 나」 → 경기일 카드 → 이번 분기(순위 · 리더).
 export default function LeagueHomeLoading() {
   const box = 'rounded-md mm-shimmer'
-  const card = 'p-4 space-y-3 border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)]'
+  const card = 'p-16px space-y-16px border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)]'
   const radius = { borderRadius: 'var(--mm-radius-card)' }
   return (
-    <div className="space-y-4 lg:space-y-5" aria-hidden>
+    <div className="space-y-24px" aria-hidden>
       <BouncingBall />
       {/* 지난 토요일 나 */}
       <div className={card} style={radius}>
         <div className={`${box} h-4 w-28`} />
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-8px">
           <div className={`${box} h-10`} />
           <div className={`${box} h-10`} />
           <div className={`${box} h-10`} />
@@ -29,7 +29,7 @@ export default function LeagueHomeLoading() {
 
       {/* 이번 분기 — 순위 · 리더 */}
       <div className={`${box} h-7 w-32`} />
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-24px">
         <div className={`${box} h-40`} />
         <div className={`${box} h-40`} />
       </div>

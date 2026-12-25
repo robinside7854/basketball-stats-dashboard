@@ -48,7 +48,7 @@ export default function HighlightsPlaylist({ clips, currentIdx, onSelect, scroll
   if (clips.length === 0) {
     return (
       <div
-        className="p-6 text-center text-sm rounded"
+        className="p-24px text-center text-sm rounded"
         style={{ background: 'var(--mm-panel)', border: '1px dashed var(--mm-rule)', color: 'var(--mm-muted)' }}
       >
         조건에 맞는 하이라이트가 없습니다
@@ -60,7 +60,7 @@ export default function HighlightsPlaylist({ clips, currentIdx, onSelect, scroll
     <div>
     <div
       ref={listRef}
-      className={`space-y-1.5 ${scrollClassName ?? 'max-h-[55dvh] overflow-y-auto pr-1 lg:max-h-[70dvh]'}`}
+      className={`space-y-8px ${scrollClassName ?? 'max-h-[55dvh] overflow-y-auto pr-4px lg:max-h-[70dvh]'}`}
       role="listbox"
       aria-label="하이라이트 플레이리스트"
     >
@@ -75,7 +75,7 @@ export default function HighlightsPlaylist({ clips, currentIdx, onSelect, scroll
             role="option"
             aria-selected={active}
             aria-label={c.is_clutch ? '클러치 슛' : undefined}
-            className="group flex items-stretch gap-2 p-1.5 cursor-pointer transition-colors relative overflow-hidden mm-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+            className="group flex items-stretch gap-8px p-8px cursor-pointer transition-colors relative overflow-hidden mm-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
             style={{
               background: active ? 'var(--mm-yellow-soft)' : 'var(--mm-panel)',
               border: `1px solid ${active ? 'var(--mm-yellow)' : (c.is_clutch ? 'var(--mm-live)' : 'var(--mm-rule)')}`,
@@ -131,7 +131,7 @@ export default function HighlightsPlaylist({ clips, currentIdx, onSelect, scroll
 
             {/* 정보 */}
             <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
-              <div className="flex items-center gap-1.5 flex-wrap">
+              <div className="flex items-center gap-8px flex-wrap">
                 <span className="text-xs font-bold" style={{ color: 'var(--mm-ink)' }}>
                   {c.player_number ? `#${c.player_number} ` : ''}{c.player_name}
                 </span>
@@ -169,10 +169,10 @@ export default function HighlightsPlaylist({ clips, currentIdx, onSelect, scroll
                   </span>
                 </div>
               )}
-              <div className="flex items-center justify-between gap-1.5">
+              <div className="flex items-center justify-between gap-8px">
                 <span className="text-xs" style={{ color: 'var(--mm-muted)' }}>
                   {formatTimestamp(c.video_timestamp)}
-                  <span className="mx-1" aria-hidden>·</span>
+                  <span className="mx-4px" aria-hidden>·</span>
                   {/* 팀 이름이 「굿모/닝」처럼 글자 중간에서 꺾였다(2026-11-08) — 이름째로 넘긴다 */}
                   <span className="opacity-75" style={{ wordBreak: 'keep-all' }}>{c.home_team_name} vs {c.away_team_name}</span>
                 </span>

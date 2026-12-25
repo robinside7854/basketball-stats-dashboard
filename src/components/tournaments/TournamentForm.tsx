@@ -70,9 +70,9 @@ export default function TournamentForm({ tournament, teamType, org, onClose, onS
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="bg-[var(--mm-panel)] border-[var(--mm-rule)] text-[var(--mm-ink)] max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader><DialogTitle>{tournament ? '대회 수정' : '대회 추가'}</DialogTitle></DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-16px">
           <div>
-            <label className="text-sm text-[var(--mm-muted)] mb-1 block">대회명 *</label>
+            <label className="text-sm text-[var(--mm-muted)] mb-4px block">대회명 *</label>
             <Input
               value={form.name}
               onChange={e => {
@@ -88,15 +88,15 @@ export default function TournamentForm({ tournament, teamType, org, onClose, onS
               className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)]"
               placeholder="제 9회 광명평화동굴배 전국농구대회 2026"
             />
-            <p className="text-xs text-[var(--mm-muted)] mt-1">이름에 연도(예: 2026) 포함 시 연도 자동 입력</p>
+            <p className="text-xs text-[var(--mm-muted)] mt-4px">이름에 연도(예: 2026) 포함 시 연도 자동 입력</p>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-16px">
             <div>
-              <label className="text-sm text-[var(--mm-muted)] mb-1 block">연도 *</label>
+              <label className="text-sm text-[var(--mm-muted)] mb-4px block">연도 *</label>
               <Input type="number" value={form.year} onChange={e => setForm(p => ({ ...p, year: Number(e.target.value) }))} required className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)]" />
             </div>
             <div>
-              <label className="text-sm text-[var(--mm-muted)] mb-1 block">대회 유형</label>
+              <label className="text-sm text-[var(--mm-muted)] mb-4px block">대회 유형</label>
               <Select value={form.type} onValueChange={v => setForm(p => ({ ...p, type: v as typeof form.type }))}>
                 <SelectTrigger className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)]"><SelectValue /></SelectTrigger>
                 <SelectContent className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)]">
@@ -107,17 +107,17 @@ export default function TournamentForm({ tournament, teamType, org, onClose, onS
             </div>
           </div>
           <div>
-            <label className="text-sm text-[var(--mm-muted)] mb-1 block">설명</label>
+            <label className="text-sm text-[var(--mm-muted)] mb-4px block">설명</label>
             <Input value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)]" />
           </div>
 
           {/* 참석 선수 선택 */}
           {allPlayers.length > 0 && (
             <div>
-              <label className="text-sm text-[var(--mm-muted)] mb-2 block">
+              <label className="text-sm text-[var(--mm-muted)] mb-8px block">
                 참석 선수 <span className="text-[var(--mm-yellow-strong)]">({selectedPlayerIds.length}명 선택)</span>
               </label>
-              <div className="grid grid-cols-3 gap-1.5 max-h-48 overflow-y-auto pr-1">
+              <div className="grid grid-cols-3 gap-8px max-h-48 overflow-y-auto pr-4px">
                 {allPlayers.map(p => (
                   <button
                     key={p.id}
@@ -133,11 +133,11 @@ export default function TournamentForm({ tournament, teamType, org, onClose, onS
                   </button>
                 ))}
               </div>
-              <p className="text-xs text-[var(--mm-muted)] mt-1">선택하지 않으면 전체 선수가 경기 기록에 표시됩니다</p>
+              <p className="text-xs text-[var(--mm-muted)] mt-4px">선택하지 않으면 전체 선수가 경기 기록에 표시됩니다</p>
             </div>
           )}
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-8px pt-8px">
             <Button type="button" variant="outline" onClick={onClose} className="border-[var(--mm-rule)] text-[var(--mm-ink-soft)] cursor-pointer">취소</Button>
             <Button type="submit" className="bg-[var(--mm-ink)] text-[var(--mm-panel)] hover:opacity-90 cursor-pointer">저장</Button>
           </div>

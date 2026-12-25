@@ -62,7 +62,7 @@ export default function CompetitionSwitcher({
 
   return (
     <div className="border-b border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)]">
-      <div className="max-w-7xl mx-auto px-4 lg:px-6 py-2">
+      <div className="max-w-7xl mx-auto px-16px lg:px-24px py-8px">
         <div ref={rootRef} className="relative inline-block">
           <button
             type="button"
@@ -82,7 +82,7 @@ export default function CompetitionSwitcher({
             <div
               role="listbox"
               aria-label="경기묶음 선택"
-              className="absolute left-0 top-[calc(100%+4px)] z-20 min-w-[220px] rounded-md border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] shadow-lg py-1"
+              className="absolute left-0 top-[calc(100%+4px)] z-20 min-w-[220px] rounded-md border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] shadow-lg py-4px"
             >
               {competitions.map(c => (
                 <Link

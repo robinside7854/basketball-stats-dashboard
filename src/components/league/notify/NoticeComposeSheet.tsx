@@ -44,24 +44,24 @@ export default function NoticeComposeSheet({ leagueId, open, onClose, members }:
     } finally { setBusy(false) }
   }
 
-  const input = 'w-full mt-1 px-3 min-h-11 text-sm border rounded-[var(--mm-radius-ctl)]'
+  const input = 'w-full mt-4px px-3 min-h-11 text-sm border rounded-[var(--mm-radius-ctl)]'
   const seg = (on: boolean) => ({
     background: on ? 'var(--mm-ink)' : 'var(--mm-panel)', color: on ? 'var(--mm-panel)' : 'var(--mm-ink)',
     border: `1px solid ${on ? 'var(--mm-ink)' : 'var(--mm-rule)'}`,
   })
   return (
     <Sheet open={open} onClose={onClose} title="회원에게 알림" width="md">
-      <div className="space-y-3 break-keep">
+      <div className="space-y-16px break-keep">
         <div>
-          <div className="text-xs font-bold mb-1" style={{ color: 'var(--mm-muted)' }}>받는 사람</div>
-          <div className="mm-seg mm-seg-full gap-2">
+          <div className="text-xs font-bold mb-4px" style={{ color: 'var(--mm-muted)' }}>받는 사람</div>
+          <div className="mm-seg mm-seg-full gap-8px">
             <button type="button" onClick={() => setAll(true)} className="mm-press min-h-11 px-3 text-sm font-bold rounded-[var(--mm-radius-ctl)]" style={seg(all)}>전체 {members.length}명</button>
             <button type="button" onClick={() => setAll(false)} className="mm-press min-h-11 px-3 text-sm font-bold rounded-[var(--mm-radius-ctl)]" style={seg(!all)}>골라서{!all && picked.size > 0 ? ` ${picked.size}명` : ''}</button>
           </div>
           {!all && (
-            <div className="mt-2">
+            <div className="mt-8px">
               <input value={q} onChange={e => setQ(e.target.value)} placeholder="이름 찾기" aria-label="이름 찾기" className={input} style={{ borderColor: 'var(--mm-rule)', color: 'var(--mm-ink)', background: 'var(--mm-panel)' }} />
-              <div className="flex flex-wrap gap-1.5 mt-2 max-h-48 overflow-y-auto">
+              <div className="flex flex-wrap gap-8px mt-8px max-h-48 overflow-y-auto">
                 {shown.map(m => {
                   const on = picked.has(m.id)
                   return (

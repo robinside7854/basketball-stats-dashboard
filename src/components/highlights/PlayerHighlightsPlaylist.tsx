@@ -71,7 +71,7 @@ export default function PlayerHighlightsPlaylist({ clips, currentIdx, onSelect, 
   if (clips.length === 0) {
     return (
       <div
-        className="p-6 text-center text-sm rounded"
+        className="p-24px text-center text-sm rounded"
         style={{ background: 'var(--mm-panel)', border: '1px dashed var(--mm-rule)', color: 'var(--mm-muted)' }}
       >
         조건에 맞는 하이라이트가 없습니다
@@ -83,14 +83,14 @@ export default function PlayerHighlightsPlaylist({ clips, currentIdx, onSelect, 
     <div>
     <div
       ref={listRef}
-      className={`${scrollClassName ?? 'max-h-[55dvh] overflow-y-auto pr-1 lg:max-h-[70dvh]'}`}
+      className={`${scrollClassName ?? 'max-h-[55dvh] overflow-y-auto pr-4px lg:max-h-[70dvh]'}`}
       role="listbox"
       aria-label="선수 하이라이트 플레이리스트"
     >
       {groups.filter(g => g.startIdx < hi && g.startIdx + g.items.length > lo).map((group) => (
-        <div key={`${group.date}-${group.startIdx}`} className="mb-3 last:mb-0">
+        <div key={`${group.date}-${group.startIdx}`} className="mb-16px last:mb-0">
           <div
-            className="sticky top-0 z-10 px-2 py-1.5 flex items-center justify-between gap-2"
+            className="sticky top-0 z-10 px-8px py-8px flex items-center justify-between gap-8px"
             style={{
               // 불투명 단색 — 스크롤 중 뒤 클립이 비쳐 날짜가 안 읽히던 문제도 같이 사라진다
               background: 'var(--mm-panel-alt)',
@@ -108,7 +108,7 @@ export default function PlayerHighlightsPlaylist({ clips, currentIdx, onSelect, 
             </span>
           </div>
 
-          <div className="space-y-1.5 pt-1.5">
+          <div className="space-y-8px pt-8px">
             {group.items.filter(({ idx }) => idx >= lo && idx < hi).map(({ clip: c, idx }) => {
               const active = idx === currentIdx
               const thumb = `https://i.ytimg.com/vi/${c.video_id}/mqdefault.jpg`
@@ -123,7 +123,7 @@ export default function PlayerHighlightsPlaylist({ clips, currentIdx, onSelect, 
                   role="option"
                   aria-selected={active}
                   aria-label={c.is_clutch ? '클러치 슛' : undefined}
-                  className="flex items-stretch gap-2 p-1.5 cursor-pointer transition-colors relative overflow-hidden mm-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+                  className="flex items-stretch gap-8px p-8px cursor-pointer transition-colors relative overflow-hidden mm-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
                   style={{
                     background: active ? 'var(--mm-yellow-soft)' : 'var(--mm-panel)',
                     border: `1px solid ${active ? 'var(--mm-yellow)' : (c.is_clutch ? 'var(--mm-live)' : 'var(--mm-rule)')}`,
@@ -167,7 +167,7 @@ export default function PlayerHighlightsPlaylist({ clips, currentIdx, onSelect, 
                   </div>
 
                   <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
-                    <div className="flex items-center gap-1.5 flex-wrap">
+                    <div className="flex items-center gap-8px flex-wrap">
                       <span
                         className="text-xs font-bold px-1.5 py-0.5"
                         style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: '3px' }}
@@ -205,7 +205,7 @@ export default function PlayerHighlightsPlaylist({ clips, currentIdx, onSelect, 
                         </span>
                             </div>
                     )}
-                    <div className="flex items-center justify-between gap-1.5">
+                    <div className="flex items-center justify-between gap-8px">
                       {/* 상대 이름(대회)만 있으면 「vs 상대」, 리그는 「홈 vs 원정」 그대로 — 앞에 vs 를 또 붙이면 「vs A vs B」가 됐다(2026-11-08) */}
                       <span className="text-xs" style={{ color: 'var(--mm-muted)', wordBreak: 'keep-all' }}>
                         {opponent ? <>{c.opponent_name ? 'vs ' : ''}<span style={{ color: 'var(--mm-ink-soft)' }}>{opponent}</span></> : ''}

@@ -141,7 +141,7 @@ function TabNav({ orgSlug, leagueId, leagueName, onOpenLogin, showDraft }: { org
 
   return (
     <div data-mm-topbar className="mm-rec-hide sticky top-0 z-10 mm-glass border-b border-[color:var(--mm-rule)]">
-      <div className="max-w-[1280px] mx-auto px-4 lg:px-6">
+      <div className="max-w-[1280px] mx-auto px-16px lg:px-24px">
         <div className="flex items-center">
           {/* 좌측: 리그/팀 이름 — 홈 링크. 모바일에서 예전 '현재 페이지 제목' 자리를 대체하고,
               데스크톱에서도 탭 바 왼쪽 고정 위치에 둔다(Task 4-B, CompetitionSwitcher 병합은 별도 이월). */}
@@ -156,7 +156,7 @@ function TabNav({ orgSlug, leagueId, leagueName, onOpenLogin, showDraft }: { org
                 하므로 220px 상한을 유지. 헤더 높이·탭 동작은 그대로. */}
             {/* 2026-10-12 사용자 요청: 좌측 상단은 리그 이름 대신 온볼 로고 + 브랜드명.
                 리그 이름은 홈 상단 카드(「목동 미라클모닝농구단」)가 맡는다. */}
-            <span className="flex items-center gap-1.5 shrink-0">
+            <span className="flex items-center gap-8px shrink-0">
               <Basketball size={22} />
               <span className="font-bold text-base sm:text-lg" style={{ color: 'var(--mm-ink)' }}>
                 OnBall
@@ -168,7 +168,7 @@ function TabNav({ orgSlug, leagueId, leagueName, onOpenLogin, showDraft }: { org
               self-stretch + items-stretch 로 탭을 행 전체 높이로 늘려, 활성 밑줄(하단 3px 바)이
               우측 액션 버튼 높이에 밀려 붕 뜨지 않고 네비 하단 구분선에 정확히 붙게 한다. */}
           <div className="relative flex-1 min-w-0 hidden lg:flex lg:items-stretch self-stretch">
-            <div ref={tabsWrapRef} className="relative flex items-stretch gap-1 overflow-x-auto scrollbar-hide w-full">
+            <div ref={tabsWrapRef} className="relative flex items-stretch gap-4px overflow-x-auto scrollbar-hide w-full">
               {/* 탭 아래 노란 밑줄(미끄러지는 인디케이터)은 2026-12-08 운영진 결정으로 뺐다 — 고른 탭은 바탕색·굵기로만 */}
               {tabs.map(tab => {
                 const isActive = tabActive(tab)
@@ -185,7 +185,7 @@ function TabNav({ orgSlug, leagueId, leagueName, onOpenLogin, showDraft }: { org
                         : 'text-[color:var(--mm-muted)] font-bold hover:text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-panel-alt)]'
                     }`}
                   >
-                    {tab.Icon && <tab.Icon size={18} strokeWidth={isActive ? 2.5 : 2} className="mr-1.5 shrink-0" aria-hidden />}
+                    {tab.Icon && <tab.Icon size={18} strokeWidth={isActive ? 2.5 : 2} className="mr-8px shrink-0" aria-hidden />}
                     <span className="whitespace-nowrap">{tab.label}</span>
                   </Link>
                 )
@@ -201,7 +201,7 @@ function TabNav({ orgSlug, leagueId, leagueName, onOpenLogin, showDraft }: { org
               개인 화면까지 들어가야 했고 상단 탭의 사람 이름은 눌러야 할 자리로 안 보였다.
               2026-08-15 에 '어디서든 필요한 것'만 다시 올렸다 — 화면 모드와 프로필.
               로그아웃·접속현황은 그대로 /me 에 둔다(자주 쓰지 않는다). */}
-          <div className="flex items-center gap-1.5 pl-2 sm:pl-3 py-2 shrink-0">
+          <div className="flex items-center gap-8px pl-8px sm:pl-16px py-8px shrink-0">
             {/* 선수 검색 — 헤더는 모든 화면에 뜨므로 어디서든 닿는다 (2026-10-10). 게스트 제외. */}
             <PlayerSearch leagueId={leagueId} />
             {/* 알림함 · 폰 알림(2026-12-08 운영진) — 로그인한 회원에게만 */}
@@ -238,7 +238,7 @@ function TabNav({ orgSlug, leagueId, leagueName, onOpenLogin, showDraft }: { org
                     색만으로 알리지 않도록 aria-label 에도 건수를 넣었다. */}
                 {pendingCount > 0 && (
                   <span
-                    className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center text-xs font-black tabular-nums"
+                    className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-4px inline-flex items-center justify-center text-xs font-black tabular-nums"
                     style={{
                       background: 'var(--mm-live-bg)',
                       color: '#FFFFFF',
@@ -383,7 +383,7 @@ function BottomNav({ orgSlug, leagueId }: { orgSlug: string; leagueId: string })
               }}
             >
               {/* 아이콘 + 글자를 함께 감싸는 칸 — 아이콘만 감싸면 글자가 밖으로 삐져나와 보였다(운영진 2026-10-19) */}
-              <span className="block mt-1 h-12 rounded-2xl" style={{ width: 'min(60px, calc(100% - 6px))', background: 'var(--mm-yellow-soft)', boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--mm-yellow-strong) 22%, transparent)' }} />
+              <span className="block mt-4px h-12 rounded-2xl" style={{ width: 'min(60px, calc(100% - 6px))', background: 'var(--mm-yellow-soft)', boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--mm-yellow-strong) 22%, transparent)' }} />
             </span>
           )}
           {mainTabs.map(({ href, label, Icon, ariaLabel }) => {
@@ -428,7 +428,7 @@ function BottomNav({ orgSlug, leagueId }: { orgSlug: string; leagueId: string })
                 </span>
                 {/* 긴 이름이 5분할 탭(375px÷5=75px)을 깨뜨리지 않도록 내 기록 탭 라벨만 truncate.
                     나머지 탭은 고정 짧은 한글 라벨이라 그대로 둔다. */}
-                <span className={`text-[12px] sm:text-xs leading-tight max-w-full whitespace-nowrap ${isMeTab ? 'truncate px-0.5' : ''} ${active ? 'font-bold' : 'font-medium'}`}>{label}</span>
+                <span className={`text-[12px] sm:text-xs leading-tight max-w-full whitespace-nowrap ${isMeTab ? 'truncate px-4px' : ''} ${active ? 'font-bold' : 'font-medium'}`}>{label}</span>
               </Link>
             )
           })}
@@ -456,10 +456,10 @@ function RecordAwareContainer({
 
   // 경기기록은 더 촘촘하게, 나머지는 전체 너비
   if (isRecord) {
-    return <main id="mm-main" tabIndex={-1} key={pathname} className={`mm-rec-main px-3 py-3 outline-none ${enter}`}>{children}</main>
+    return <main id="mm-main" tabIndex={-1} key={pathname} className={`mm-rec-main px-16px py-16px outline-none ${enter}`}>{children}</main>
   }
   // PC 아래 여백 = 오른쪽 아래 떠 있는 「맨 위로」 단추가 맨 끝 줄을 덮지 않을 만큼(2026-12-08 — 박스스코어 「팀 비교」가 안 눌렸다)
-  return <main id="mm-main" tabIndex={-1} key={pathname} className={`max-w-[1280px] mx-auto px-4 lg:px-6 pt-6 pb-20 lg:pb-24 outline-none ${enter}`}>{children}</main>
+  return <main id="mm-main" tabIndex={-1} key={pathname} className={`max-w-[1280px] mx-auto px-16px lg:px-24px pt-24px pb-20 lg:pb-24 outline-none ${enter}`}>{children}</main>
 }
 
 /** 진행 중 드래프트 여부를 레이아웃 state 로 올려 준다 — 어드민(편집 모드)일 때만 조회(useActiveDraft) */
@@ -523,7 +523,7 @@ function LeagueLayout({
         {/* 키보드 사용자용 — Tab 첫 번째에 나타나 위 메뉴를 건너뛴다 */}
         <a
           href="#mm-main"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2.5 focus:text-sm focus:font-black"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-16px focus:py-8px focus:text-sm focus:font-black"
           style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}
         >
           본문 바로가기

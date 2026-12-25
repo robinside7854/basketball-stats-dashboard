@@ -63,7 +63,7 @@ export default function PlayerBestShotBanner({ leagueId, playerName, pinnedEvent
         {loading ? (
           <BasketballLoader size={14} className="text-[color:var(--mm-black)]" />
         ) : (
-          <span className="inline-flex items-center gap-0.5" aria-hidden>
+          <span className="inline-flex items-center gap-4px" aria-hidden>
             <NumberedBasketball size={14} number={pinnedEventIds.length} filled={false} className="text-[color:var(--mm-black)]" />
           </span>
         )}

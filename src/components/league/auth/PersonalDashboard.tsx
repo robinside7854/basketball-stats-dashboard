@@ -160,16 +160,16 @@ export default function PersonalDashboard({ leagueId, orgSlug, base, side, top, 
 
   return (
     <>
-      <div className="grid gap-3 lg:gap-4 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:items-start">
+      <div className="grid gap-24px lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:items-start">
         {/* ── 왼쪽: 나 + (PC) 월렛·바로가기·계정 ──
             2026-11-09 운영진: PC 에서 월렛·계정이 맨 아래라 스크롤해야 보였다 → 왼쪽 칸 프로필 아래로 올렸다(side).
             폰은 그대로 맨 아래(MePageClient 가 lg:hidden 으로 한 번 더 그린다).
             칸이 길어져 화면보다 커질 수 있어 따라오기(sticky)는 뺐다 — 아래쪽이 영영 안 보일 수 있다. */}
-        <div className="min-w-0 space-y-3 lg:space-y-4">
+        <div className="min-w-0 space-y-24px">
           {top}
           <SectionCard variant="standalone" emphasized pad="none">
             {/* 헤더 · 유저 프로필 */}
-            <header className="flex items-center gap-3 md:gap-4 px-4 md:px-5 py-3 md:py-4" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
+            <header className="flex items-center gap-16px md:gap-16px px-16px md:px-24px py-16px md:py-16px" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
               <Avatar src={user.photo_url} name={myName} size={56} decorative priority />
               <div className="flex-1 min-w-0">
                 <PlayerName
@@ -181,7 +181,7 @@ export default function PersonalDashboard({ leagueId, orgSlug, base, side, top, 
                 />
                 {/* 「나의 기록」은 페이지 제목(내 기록)과 겹쳐 뺐다 — 등번호만 남긴다 */}
                 {user.number != null && (
-                  <div className="text-xs md:text-sm font-medium mt-0.5 tabular-nums" style={{ color: 'var(--mm-muted)' }}>
+                  <div className="text-xs md:text-sm font-medium mt-4px tabular-nums" style={{ color: 'var(--mm-muted)' }}>
                     #{user.number}
                   </div>
                 )}
@@ -192,7 +192,7 @@ export default function PersonalDashboard({ leagueId, orgSlug, base, side, top, 
             {/* 내가 마지막으로 뛴 날 (2026-10-26 점검 MVP 1) — 「내 기록」 첫 화면에 숫자가 하나도 없었다.
                 홈과 같은 카드(MyLastDay) · 같은 계산(그날 박스스코어 한 번). */}
             {ready && data.last_played?.date && (
-              <div className="px-3 sm:px-4 pt-3">
+              <div className="px-16px sm:px-16px pt-16px">
                 <HomeMeProvider leagueId={leagueId} latestDate={data.last_played.date} serverMember>
                   <MyLastDay base={leagueBase} />
                 </HomeMeProvider>
@@ -202,11 +202,11 @@ export default function PersonalDashboard({ leagueId, orgSlug, base, side, top, 
             {/* 마지막 출전 + 그 뒤 결장 경기일 (2026-10-14) — 친선일 포함 · 출석 지표.
                 (2026-10-16) 최근 28일 안에 출전이 없을 때만 보인다 — 선수 카드와 같은 기준(shouldShowLastPlayed). */}
             {ready && shouldShowLastPlayed(data.last_played) && (
-              <LastPlayedLine lastPlayed={data.last_played} className="px-4 sm:px-5 pt-3" />
+              <LastPlayedLine lastPlayed={data.last_played} className="px-16px sm:px-24px pt-16px" />
             )}
 
             {/* 내 숫자는 전부 선수 카드에 — 하루 평균·순위·야투율·트렌드·연속 기록(스탯 탭과 같은 한 벌) */}
-            <div className="px-4 sm:px-5 py-3 sm:py-4">
+            <div className="px-16px sm:px-24px py-16px sm:py-16px">
               <button
                 type="button"
                 onClick={() => { track('profile_click', { what: 'player_card' }); openMyCard() }}
@@ -220,7 +220,7 @@ export default function PersonalDashboard({ leagueId, orgSlug, base, side, top, 
             </div>
 
           </SectionCard>
-          {side && <div className="hidden lg:block space-y-3 lg:space-y-4">{side}</div>}
+          {side && <div className="hidden lg:block space-y-24px">{side}</div>}
         </div>
 
         {/* ── 오른쪽: 나에게만 있는 것 ── */}
@@ -246,7 +246,7 @@ export default function PersonalDashboard({ leagueId, orgSlug, base, side, top, 
         ) : !ready ? (
           <DashboardCardsSkeleton />
         ) : (
-          <div className="min-w-0 space-y-3 lg:space-y-4">
+          <div className="min-w-0 space-y-24px">
             {/* 출석률 카드는 2026-11-10 운영진 결정으로 뺐다 — 베스트샷이 오른쪽 칸 맨 위 */}
             <BestShotsCard
               clips={data.pinned_clips ?? []}
@@ -266,7 +266,7 @@ export default function PersonalDashboard({ leagueId, orgSlug, base, side, top, 
 //   페이지 맨 아래 두 곳으로 갈라져 있었다). 비로그인이면 앱 설치만 남는다.
 //   「초기 비번」 칩이 경고 신호다 — 버튼까지 노랗게 칠하면 「내 선수 카드 열기」와 노랑이 겹쳐 둘 다 약해진다.
 const NEUTRAL_BTN =
-  'mm-press inline-flex items-center gap-1.5 min-h-[44px] px-3.5 border text-sm font-bold cursor-pointer transition-colors hover:border-[color:var(--mm-ink-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]'
+  'mm-press inline-flex items-center gap-8px min-h-[44px] px-16px border text-sm font-bold cursor-pointer transition-colors hover:border-[color:var(--mm-ink-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]'
 
 export function AccountCard({ leagueId, className = '' }: { leagueId: string; className?: string }) {
   const { user, refresh, logout } = useCurrentUser()
@@ -276,9 +276,9 @@ export function AccountCard({ leagueId, className = '' }: { leagueId: string; cl
   return (
     <SectionCard variant="standalone" pad="none" className={className}>
       {user && (
-        <div className="px-4 md:px-5 pt-4">
+        <div className="px-16px md:px-24px pt-16px">
           <CardTitle icon={UserIcon} title="계정" />
-          <div className="flex items-center gap-2 min-w-0 text-sm" style={{ color: 'var(--mm-muted)' }}>
+          <div className="flex items-center gap-8px min-w-0 text-sm" style={{ color: 'var(--mm-muted)' }}>
             <span className="truncate">아이디 <b style={{ color: 'var(--mm-ink-soft)' }}>{user.login_id}</b></span>
             {user.is_default_password && (
               <span
@@ -290,13 +290,13 @@ export function AccountCard({ leagueId, className = '' }: { leagueId: string; cl
             )}
           </div>
           {user.is_default_password && (
-            <p className="text-xs font-medium mt-1 break-keep" style={{ color: 'var(--mm-ink-soft)' }}>
+            <p className="text-xs font-medium mt-4px break-keep" style={{ color: 'var(--mm-ink-soft)' }}>
               처음 받은 비밀번호 그대로예요. 바꿔 두면 안전해요.
             </p>
           )}
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-2 px-4 md:px-5 py-4">
+      <div className="flex flex-wrap items-center gap-8px px-16px md:px-24px py-16px">
         {user && (
           <button
             type="button"
@@ -328,7 +328,7 @@ export function AccountCard({ leagueId, className = '' }: { leagueId: string; cl
             style={{ borderColor: 'var(--mm-rule)', borderRadius: 999 }}>
             {(['회원', '운영진'] as const).map(l => {
               const on = (l === '회원') === memberPreview
-              return <span key={l} className="px-3 py-1.5" style={{ borderRadius: 999, background: on ? 'var(--mm-black)' : 'transparent', color: on ? '#fff' : 'var(--mm-muted)' }}>{l}</span>
+              return <span key={l} className="px-16px py-8px" style={{ borderRadius: 999, background: on ? 'var(--mm-black)' : 'transparent', color: on ? '#fff' : 'var(--mm-muted)' }}>{l}</span>
             })}
           </button>
         )}
@@ -365,10 +365,10 @@ function CardTitle({ icon: Icon, title, sub, right }: {
   icon: LucideIcon; title: string; sub?: string; right?: ReactNode
 }) {
   return (
-    <div className="flex items-center gap-1.5 flex-wrap mb-3">
+    <div className="flex items-center gap-8px flex-wrap mb-16px">
       <Icon size={16} aria-hidden style={{ color: 'var(--mm-ink-soft)' }} />
       <h3 className="font-black text-base md:text-lg" style={{ color: 'var(--mm-ink)', letterSpacing: '-0.005em' }}>{title}</h3>
-      {sub && <span className="text-xs font-medium ml-1 break-keep" style={{ color: 'var(--mm-muted)' }}>{sub}</span>}
+      {sub && <span className="text-xs font-medium ml-4px break-keep" style={{ color: 'var(--mm-muted)' }}>{sub}</span>}
       {right && <span className="ml-auto">{right}</span>}
     </div>
   )
@@ -413,13 +413,13 @@ function AttendanceCard({ attendance }: {
         <>
           {/* 기간 고르기 — 전체 + 분기마다(줄바꿈, 가로 스크롤 없음) */}
           {quarters.length > 0 && (
-            <div className="mm-seg gap-1.5 mb-3" role="group" aria-label="출석률 기간">
+            <div className="mm-seg gap-8px mb-16px" role="group" aria-label="출석률 기간">
               {[{ id: 'all', label: '전체' }, ...quarters.map(x => ({ id: x.id, label: x.label }))].map(o => (
                 <Chip key={o.id} as="button" size="sm" selected={key === o.id} onClick={() => setPicked(o.id)}>{o.label}</Chip>
               ))}
             </div>
           )}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-16px">
             <Ring
               ratio={denom(cur) > 0 ? cur.attended / denom(cur) : 0}
               size={76}
@@ -428,7 +428,7 @@ function AttendanceCard({ attendance }: {
             >
               <span className="text-sm">{pct(cur.attended, denom(cur))}%</span>
             </Ring>
-            <div className="min-w-0 flex-1 space-y-1">
+            <div className="min-w-0 flex-1 space-y-4px">
               <div className="text-sm md:text-base font-bold tabular-nums break-keep" style={{ color: 'var(--mm-ink)' }}>
                 {periodName} {denom(cur)}일 중 <b className="font-black">{cur.attended}</b>일
               </div>
@@ -443,7 +443,7 @@ function AttendanceCard({ attendance }: {
                 </div>
               )}
               {(attendance.current_streak >= 2 || attendance.longest_streak >= 2) && (
-                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                <div className="flex flex-wrap gap-8px pt-4px">
                   {attendance.current_streak >= 2 && (
                     <Chip tone="accent" icon={Flame}>{attendance.current_streak}일 연속 출석</Chip>
                   )}
@@ -455,8 +455,8 @@ function AttendanceCard({ attendance }: {
             </div>
           </div>
           {days.length > 0 && (
-            <div className="mt-4">
-              <ul className="flex flex-wrap gap-1.5" aria-label={`${periodName} 경기일별 출전${joinedMid ? ' (내 첫 기록일부터)' : ''}`}>
+            <div className="mt-16px">
+              <ul className="flex flex-wrap gap-8px" aria-label={`${periodName} 경기일별 출전${joinedMid ? ' (내 첫 기록일부터)' : ''}`}>
                 {days.map(d => (
                   <li
                     key={d.date}
@@ -471,11 +471,11 @@ function AttendanceCard({ attendance }: {
                   />
                 ))}
               </ul>
-              <div className="flex items-center gap-3 mt-2 text-[12px] font-medium" style={{ color: 'var(--mm-muted)' }}>
-                <span className="inline-flex items-center gap-1">
+              <div className="flex items-center gap-16px mt-8px text-[12px] font-medium" style={{ color: 'var(--mm-muted)' }}>
+                <span className="inline-flex items-center gap-4px">
                   <span aria-hidden className="inline-block w-2.5 h-2.5" style={{ borderRadius: 2, background: 'var(--mm-yellow-strong)' }} />출전
                 </span>
-                <span className="inline-flex items-center gap-1">
+                <span className="inline-flex items-center gap-4px">
                   <span aria-hidden className="inline-block w-2.5 h-2.5" style={{ borderRadius: 2, border: '1.5px solid var(--mm-rule)' }} />결장
                 </span>
                 <span className="ml-auto break-keep text-right">{joinedMid ? '첫 기록 날부터 → 최근' : '오래된 날 → 최근'}</span>
@@ -513,7 +513,7 @@ function BestShotsCard({ clips, playerName, allHref }: {
   }
   return (
     <SectionCard variant="standalone" pad="none">
-      <div className="px-4 pt-4 lg:px-6 lg:pt-5">
+      <div className="px-16px pt-16px lg:px-24px lg:pt-24px">
         <CardTitle
           icon={Pin}
           title="내 베스트샷"
@@ -522,7 +522,7 @@ function BestShotsCard({ clips, playerName, allHref }: {
             <Link
               href={allHref}
               onClick={() => track('profile_click', { what: 'all_highlights' })}
-              className="mm-press inline-flex items-center gap-0.5 min-h-[36px] text-xs font-bold cursor-pointer hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+              className="mm-press inline-flex items-center gap-4px min-h-[36px] text-xs font-bold cursor-pointer hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
               style={{ color: 'var(--mm-ink-soft)', borderRadius: 'var(--mm-radius-ctl)' }}
             >
               전체 하이라이트 <ChevronRight size={14} aria-hidden />
@@ -530,9 +530,9 @@ function BestShotsCard({ clips, playerName, allHref }: {
           }
         />
       </div>
-      <div className="px-4 pb-4 lg:px-6 lg:pb-5">
+      <div className="px-16px pb-16px lg:px-24px lg:pb-24px">
         {(
-          <ul className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
+          <ul className="grid grid-cols-2 sm:grid-cols-3 gap-8px sm:gap-16px">
             {clips.map((c, i) => (
               <li key={c.event_id} className="min-w-0">
                 <button
@@ -559,14 +559,14 @@ function BestShotsCard({ clips, playerName, allHref }: {
                       </span>
                     </span>
                     <span
-                      className="absolute top-1 left-1 text-[12px] font-black tabular-nums px-1.5 leading-[18px]"
+                      className="absolute top-1 left-1 text-[12px] font-black tabular-nums px-8px leading-[18px]"
                       style={{ background: 'var(--mm-black)', color: 'var(--mm-yellow)', borderRadius: 3 }}
                       aria-hidden
                     >
                       {i + 1}
                     </span>
                   </span>
-                  <span className="block mt-1.5 text-xs sm:text-sm font-bold truncate" style={{ color: 'var(--mm-ink)' }}>
+                  <span className="block mt-8px text-xs sm:text-sm font-bold truncate" style={{ color: 'var(--mm-ink)' }}>
                     {SHOT_TYPE_LABEL[c.shot_type] ?? c.shot_type}{c.points ? ` · ${c.points}점` : ''}
                   </span>
                   {c.game_date && (
@@ -600,18 +600,18 @@ function BestShotsCard({ clips, playerName, allHref }: {
 export function LoginTeaser({ onDismiss }: { onDismiss?: () => void }) {
   return (
     <SectionCard variant="standalone" emphasized pad="none">
-      <div className="relative flex items-center gap-4 px-4 md:px-5 py-4 md:py-5">
+      <div className="relative flex items-center gap-16px px-16px md:px-24px py-16px md:py-24px">
         <div className="flex-1 min-w-0">
           <div className="font-bold text-lg md:text-xl" style={{ color: 'var(--mm-ink)', letterSpacing: '-0.005em' }}>내 기록, 여기 다 있어요</div>
           {/* 폰에서 「출석/률」처럼 단어 중간에서 꺾였고, 두 문장이 「확인하세요.아직」으로 붙었다(2026-11-08) */}
-          <p className="text-sm mt-1 leading-relaxed" style={{ color: 'var(--mm-muted)', wordBreak: 'keep-all' }}>
+          <p className="text-sm mt-4px leading-relaxed" style={{ color: 'var(--mm-muted)', wordBreak: 'keep-all' }}>
             우리 팀 선수라면 로그인하고 <b style={{ color: 'var(--mm-ink-soft)' }}>내 선수 카드</b>과 <b style={{ color: 'var(--mm-ink-soft)' }}>베스트샷</b>을 확인하세요.
             {' '}<br className="hidden sm:block" />회원이 아니면 가입 신청 먼저.
           </p>
           <button
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent('mm-open-login'))}
-            className="mm-press mt-3 inline-flex items-center gap-1.5 px-4 py-2 font-bold text-sm cursor-pointer hover:brightness-95 min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+            className="mm-press mt-16px inline-flex items-center gap-1.5 px-4 py-2 font-bold text-sm cursor-pointer hover:brightness-95 min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
             style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}
           >
             로그인 · 가입 신청 <ChevronRight size={16} />

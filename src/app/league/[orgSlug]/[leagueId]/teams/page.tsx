@@ -220,7 +220,7 @@ function LeagueTeamsPageInner() {
 
   // 분기가 하나도 없으면 순위를 그릴 수 없다. 분기 추가는 명단 편집의 「분기 관리」에서 한다(옛 /roster 링크 대체).
   if (quarters.length === 0) return (
-    <div className="mm-brand space-y-4">
+    <div className="mm-brand space-y-16px">
       <SectionCard variant="standalone">
         <div className="text-center py-12">
           <p className="text-sm" style={{ color: 'var(--mm-muted)' }}>아직 분기가 없어요</p>
@@ -230,12 +230,12 @@ function LeagueTeamsPageInner() {
   )
 
   return (
-    <div className="mm-brand space-y-3 lg:space-y-4">
+    <div className="mm-brand space-y-24px">
       {/* 스탯 우산 서브탭 — 리더보드 · 팀 (2026-09-28 4→2, 어워즈·명단 흡수) */}
       <StatsGroupTabs base={base} active="teams" />
       {/* ── 분기 버튼 탭 ── */}
       <SectionCard variant="standalone">
-        <h2 className="mm-page-title mb-3">팀</h2>
+        <h2 className="mm-page-title mb-16px">팀</h2>
         <QuarterChips
           quarters={startedQuarters(quarters, selectedQId).map(q => ({ id: q.id, label: `${String(q.year).slice(2)}.${q.quarter}Q`, isCurrent: q.is_current }))}
           value={selectedQId}
@@ -246,7 +246,7 @@ function LeagueTeamsPageInner() {
       {status === 'login' ? (
         // 401 — 선수 기록은 승인 회원만(리그 비공개 유지). 빈 화면 대신 한 줄 안내
         <SectionCard variant="standalone">
-          <div className="text-center py-10 space-y-3">
+          <div className="text-center py-10 space-y-16px">
             <p className="text-sm font-bold" style={{ color: 'var(--mm-ink)' }}>팀 기록은 로그인 회원 전용</p>
             <button type="button" onClick={openLogin}
               className="mm-press inline-flex items-center justify-center min-h-11 px-4 text-sm font-bold cursor-pointer"
@@ -275,8 +275,8 @@ function LeagueTeamsPageInner() {
         {!data?.locked && standings.length > 0 && (
           <SectionCard variant="standalone" ariaLabel="팀 선수 기록">
             <p className="text-base font-black break-keep" style={{ color: 'var(--mm-ink)' }}>팀 선수 기록</p>
-            <p className="mt-0.5 text-xs font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>리더보드에서 그 팀 선수만 보여요</p>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <p className="mt-4px text-xs font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>리더보드에서 그 팀 선수만 보여요</p>
+            <div className="mt-16px grid gap-8px sm:grid-cols-2 lg:grid-cols-3">
               {standings.map(o => (
                 <Link key={o.identityKey} href={`${base}/stats?team=${encodeURIComponent(o.displayName)}`}
                   onClick={() => track('teams_click', { what: 'team_records' })}

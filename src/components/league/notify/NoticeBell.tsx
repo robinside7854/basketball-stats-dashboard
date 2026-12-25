@@ -139,7 +139,7 @@ export default function NoticeBell({ leagueId }: { leagueId: string }) {
         className="relative flex items-center justify-center w-11 h-11 rounded-[var(--mm-radius-ctl)] text-[color:var(--mm-muted)] hover:text-[color:var(--mm-ink)] hover:bg-[color:var(--mm-panel-alt)] transition-colors">
         <Bell size={20} />
         {unread > 0 && (
-          <span aria-hidden className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center text-xs font-black tabular-nums"
+          <span aria-hidden className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-4px inline-flex items-center justify-center text-xs font-black tabular-nums"
             style={{ background: 'var(--mm-live-bg)', color: '#FFFFFF', borderRadius: 'var(--mm-radius-chip)', boxShadow: '0 0 0 2px var(--mm-panel)' }}>
             {unread > 9 ? '9+' : unread}
           </span>
@@ -149,12 +149,12 @@ export default function NoticeBell({ leagueId }: { leagueId: string }) {
       {/* 알림함도 머리 줄 밖(body)에서 그린다 — 안에서 그리면 머리 줄에 갇혀 위에 붙고 어두운 바탕이 안 깔렸다 */}
       {open && typeof document !== 'undefined' && createPortal(
       <Sheet open={open} onClose={() => setOpen(false)} title="알림" width="md">
-        <div className="space-y-3 break-keep">
+        <div className="space-y-16px break-keep">
           <PushRow state={push} busy={busy} onOn={turnOn} onOff={turnOff} />
           {data.items.length === 0 ? (
-            <p className="text-sm py-6 text-center" style={{ color: 'var(--mm-muted)' }}>받은 알림 없음.</p>
+            <p className="text-sm py-24px text-center" style={{ color: 'var(--mm-muted)' }}>받은 알림 없음.</p>
           ) : (
-            <ul className="space-y-2">
+            <ul className="space-y-8px">
               {data.items.map(n => <NoticeItem key={n.id} n={n} onGo={() => setOpen(false)} />)}
             </ul>
           )}
@@ -166,16 +166,16 @@ export default function NoticeBell({ leagueId }: { leagueId: string }) {
       {/* 머리 줄(흐림 효과)이 fixed 의 기준 상자가 돼 화면 위로 붙었다 — body 로 빼서 그린다 */}
       {prompt && push === 'ask' && !onDraftScreen && typeof document !== 'undefined' && createPortal(
         <div role="dialog" aria-label="폰 알림 켜기"
-          className="fixed z-[70] left-2 right-2 bottom-[calc(76px+env(safe-area-inset-bottom))] lg:bottom-4 lg:left-auto lg:right-4 lg:w-[360px] max-w-[calc(100vw-16px)] p-3 break-keep"
+          className="fixed z-[70] left-2 right-2 bottom-[calc(76px+env(safe-area-inset-bottom))] lg:bottom-4 lg:left-auto lg:right-4 lg:w-[360px] max-w-[calc(100vw-16px)] p-16px break-keep"
           style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)', boxShadow: 'var(--mm-shadow-lg)' }}>
-          <div className="flex items-start gap-2">
-            <Bell size={18} aria-hidden className="mt-0.5 shrink-0" style={{ color: 'var(--mm-yellow-strong)' }} />
+          <div className="flex items-start gap-8px">
+            <Bell size={18} aria-hidden className="mt-4px shrink-0" style={{ color: 'var(--mm-yellow-strong)' }} />
             <div className="flex-1 min-w-0">
               <div className="font-black text-sm" style={{ color: 'var(--mm-ink)' }}>폰 알림 켜기</div>
               <div className="text-sm" style={{ color: 'var(--mm-ink-soft)' }}>운영진 안내를 폰으로 받기.</div>
             </div>
           </div>
-          <div className="mm-seg gap-2 mt-2">
+          <div className="mm-seg gap-8px mt-8px">
             <button type="button" onClick={() => { try { localStorage.setItem(PROMPT_KEY, '1') } catch { /* */ } setPrompt(false); track('notice_click', { what: 'prompt_later' }) }}
               className="mm-press min-h-11 px-3 text-sm font-bold rounded-[var(--mm-radius-ctl)] border" style={{ borderColor: 'var(--mm-rule)', color: 'var(--mm-ink-soft)', background: 'var(--mm-panel)' }}>나중에</button>
             <button type="button" disabled={busy} onClick={turnOn}
@@ -190,35 +190,35 @@ export default function NoticeBell({ leagueId }: { leagueId: string }) {
 
 function PushRow({ state, busy, onOn, onOff }: { state: PushState; busy: boolean; onOn: () => void; onOff: () => void }) {
   if (state === 'loading') return null
-  const box = 'flex items-center justify-between gap-2 pl-3 pr-1 py-1 text-sm'
+  const box = 'flex items-center justify-between gap-8px pl-16px pr-4px py-4px text-sm'
   const style = { background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)', color: 'var(--mm-ink)' }
   const btn = 'mm-press shrink-0 min-h-11 px-3 text-sm font-bold whitespace-nowrap'
   if (state === 'on') return (
-    <div className={box} style={style}><span className="inline-flex items-center gap-1.5 font-bold"><Bell size={16} aria-hidden />폰 알림 켜짐</span>
+    <div className={box} style={style}><span className="inline-flex items-center gap-8px font-bold"><Bell size={16} aria-hidden />폰 알림 켜짐</span>
       <button type="button" disabled={busy} onClick={onOff} className={`${btn} underline underline-offset-2`} style={{ color: 'var(--mm-ink-soft)' }}>끄기</button></div>
   )
   if (state === 'off' || state === 'ask') return (
-    <div className={box} style={style}><span className="inline-flex items-center gap-1.5 font-bold"><BellOff size={16} aria-hidden />폰 알림 꺼짐</span>
+    <div className={box} style={style}><span className="inline-flex items-center gap-8px font-bold"><BellOff size={16} aria-hidden />폰 알림 꺼짐</span>
       <button type="button" disabled={busy} onClick={onOn} className={`${btn} rounded-[var(--mm-radius-ctl)]`} style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)' }}>켜기</button></div>
   )
   const msg = state === 'denied' ? '알림 막힘 · 브라우저 설정에서 허용'
     : state === 'ios_install' ? '공유 → 홈 화면에 추가 후 알림 가능'
       : <>이 브라우저는 폰 알림 미지원.</>
-  return <div className="px-3 py-2 text-sm" style={style}>{msg}</div>
+  return <div className="px-16px py-8px text-sm" style={style}>{msg}</div>
 }
 
 function NoticeItem({ n, onGo }: { n: Notice; onGo: () => void }) {
   const bank = n.kind === 'charge' ? n.body?.match(/[\d-]{8,}/)?.[0] ?? null : null
   return (
-    <li className="p-3" style={{ background: n.read_at ? 'var(--mm-panel)' : 'var(--mm-yellow-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
-      <div className="flex items-baseline justify-between gap-2">
+    <li className="p-16px" style={{ background: n.read_at ? 'var(--mm-panel)' : 'var(--mm-yellow-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
+      <div className="flex items-baseline justify-between gap-8px">
         <span className="font-black text-sm" style={{ color: 'var(--mm-ink)' }}>{n.title}</span>
         <span className="text-xs whitespace-nowrap shrink-0" style={{ color: 'var(--mm-muted)' }}>{when(n.created_at)}</span>
       </div>
-      {n.body && <p className="text-sm mt-1 whitespace-pre-line" style={{ color: 'var(--mm-ink-soft)' }}>{n.body}</p>}
-      <div className="flex items-center justify-between gap-2 mt-1 flex-wrap">
+      {n.body && <p className="text-sm mt-4px whitespace-pre-line" style={{ color: 'var(--mm-ink-soft)' }}>{n.body}</p>}
+      <div className="flex items-center justify-between gap-8px mt-4px flex-wrap">
         {n.sent_by_label ? <span className="text-xs" style={{ color: 'var(--mm-muted)' }}>{n.sent_by_label}</span> : <span />}
-        <span className="inline-flex items-center gap-1">
+        <span className="inline-flex items-center gap-4px">
           {bank && (
             <button type="button" onClick={() => navigator.clipboard?.writeText(bank).then(() => toast.success('계좌번호 복사'), () => {})}
               className="mm-press inline-flex items-center gap-1 min-h-11 px-2 text-sm font-bold" style={{ color: 'var(--mm-ink)' }}>

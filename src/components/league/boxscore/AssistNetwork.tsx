@@ -98,14 +98,14 @@ export default function AssistNetwork({ links, games, players, emptyTitle = '이
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-24px">
       <p className="text-xs max-w-prose text-pretty" style={{ color: 'var(--mm-muted)' }}>
         누가 누구의 득점을 도왔는지 보여 줘요. 화살표는 패스한 선수에서 득점한 선수로 가고, 선이 굵을수록 자주 이어졌어요.
       </p>
 
       {/* 범위 — 전체 / 경기별 */}
       {games.length > 1 && (
-        <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap pb-1" role="group" aria-label="어시스트를 볼 경기">
+        <div className="flex gap-8px overflow-x-auto -mx-16px px-16px sm:mx-0 sm:px-0 sm:flex-wrap pb-4px" role="group" aria-label="어시스트를 볼 경기">
           <button
             type="button"
             onClick={() => setScope('all')}
@@ -138,13 +138,13 @@ export default function AssistNetwork({ links, games, players, emptyTitle = '이
         <>
           {/* 베스트 콤비 */}
           <section aria-labelledby="assist-best-title">
-            <p id="assist-best-title" className="text-sm font-black mb-2" style={{ color: 'var(--mm-ink)' }}>베스트 어시스트 콤비</p>
+            <p id="assist-best-title" className="text-sm font-black mb-8px" style={{ color: 'var(--mm-ink)' }}>베스트 어시스트 콤비</p>
             {/* sm+: 두 칸 — 전폭 한 줄이면 이름과 「×N」이 카드 양 끝으로 벌어졌다 */}
-            <ol className="space-y-1.5 sm:space-y-0 sm:grid sm:grid-cols-2 sm:gap-1.5">
+            <ol className="space-y-8px sm:space-y-0 sm:grid sm:grid-cols-2 sm:gap-8px">
               {best.map((e, i) => (
                 <li
                   key={`${e.team.key}-${e.from}-${e.to}`}
-                  className="flex items-center gap-2 px-3 py-2 min-w-0"
+                  className="flex items-center gap-8px px-16px py-8px min-w-0"
                   style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
                 >
                   <span className="t-num text-sm font-black w-5 shrink-0" style={{ color: 'var(--mm-muted)' }}>{i + 1}</span>
@@ -164,7 +164,7 @@ export default function AssistNetwork({ links, games, players, emptyTitle = '이
 
           {/* 팀별 네트워크 */}
           {/* 한 팀만 있으면(팀 탭에서 팀을 고른 경우) 반폭으로 남지 않게 한 칸으로 */}
-          <div className={`grid grid-cols-1 gap-4 ${teams.length > 1 ? 'lg:grid-cols-2' : ''}`}>
+          <div className={`grid grid-cols-1 gap-16px ${teams.length > 1 ? 'lg:grid-cols-2' : ''}`}>
             {teams.map(t => (
               <TeamNetwork key={t.key} team={t} players={players} />
             ))}
@@ -206,13 +206,13 @@ function TeamNetwork({ team, players }: { team: TeamNet; players: Map<string, As
 
   return (
     <section
-      className="p-3"
+      className="p-16px"
       style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
       aria-label={`${team.name} 어시스트 네트워크`}
     >
-      <div className="flex items-center gap-2 mb-1 min-w-0">
+      <div className="flex items-center gap-8px mb-4px min-w-0">
         <span className="font-jersey font-bold text-sm truncate min-w-0" title={team.name ?? undefined} style={{ color: 'var(--mm-ink)' }}>{team.name}</span>
-        <span className="ml-1 text-xs font-bold tabular-nums shrink-0" style={{ color: 'var(--mm-muted)' }}>어시스트 {team.total}개</span>
+        <span className="ml-4px text-xs font-bold tabular-nums shrink-0" style={{ color: 'var(--mm-muted)' }}>어시스트 {team.total}개</span>
       </div>
 
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto block mx-auto" style={{ maxWidth: 420 }} role="img" aria-label={summary}>
@@ -304,17 +304,17 @@ function TeamNetwork({ team, players }: { team: TeamNet; players: Map<string, As
       </svg>
 
       {hidden > 0 && (
-        <p className="text-xs mt-1" style={{ color: 'var(--mm-muted)' }}>그림에는 많이 관여한 {MAX_NODES}명만 그렸어요. 나머지 {hidden}명은 아래 목록에 있어요.</p>
+        <p className="text-xs mt-4px" style={{ color: 'var(--mm-muted)' }}>그림에는 많이 관여한 {MAX_NODES}명만 그렸어요. 나머지 {hidden}명은 아래 목록에 있어요.</p>
       )}
 
       {/* 글 목록 — 그림과 같은 내용. 그림이 읽히지 않을 때의 대안이기도 하다. */}
-      <details className="mt-2">
+      <details className="mt-8px">
         <summary className="text-xs font-bold cursor-pointer min-h-11 flex items-center" style={{ color: 'var(--mm-ink-soft)' }}>
           연결 목록 보기 ({team.edges.length})
         </summary>
-        <ul className="mt-1 space-y-1">
+        <ul className="mt-4px space-y-4px">
           {team.edges.map(e => (
-            <li key={`${e.from}>${e.to}`} className="flex items-center gap-2 text-sm" style={{ color: 'var(--mm-ink)' }}>
+            <li key={`${e.from}>${e.to}`} className="flex items-center gap-8px text-sm" style={{ color: 'var(--mm-ink)' }}>
               <span className="truncate min-w-0" title={`${nameOf(e.from)} → ${nameOf(e.to)}`}><PlayerName id={e.from} name={nameOf(e.from)} hitArea={false} /> <span style={{ color: 'var(--mm-muted)' }}>→</span> <PlayerName id={e.to} name={nameOf(e.to)} hitArea={false} /></span>
               <span className="ml-auto t-num font-black shrink-0" style={{ color: 'var(--mm-ink-soft)' }}>×{e.count}</span>
             </li>

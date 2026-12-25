@@ -19,7 +19,7 @@ const VS_ICON = { up: ArrowUp, same: Minus, down: ArrowDown } as const
 
 function Dots({ n }: { n: number }) {
   return (
-    <span aria-hidden className="inline-flex gap-0.5">
+    <span aria-hidden className="inline-flex gap-4px">
       {[0, 1, 2].map(i => (
         <span key={i} className="w-1.5 h-1.5 rounded-full" style={{ background: i < n ? 'var(--mm-yellow-strong)' : 'var(--mm-rule)' }} />
       ))}
@@ -51,22 +51,22 @@ export function PlayerLastDayCard({ form, record, extra }: {
   return (
     <section
       aria-label="지난 경기일 기록"
-      className="px-3 py-2.5"
+      className="px-16px py-8px"
       style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }}
     >
-      <p className="flex flex-wrap items-baseline gap-x-2 text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>
+      <p className="flex flex-wrap items-baseline gap-x-8px text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>
         <span style={{ color: 'var(--mm-ink)' }}>지난 경기일 · {dayLabel(last.date)}</span>
         {rec && <span className="tabular-nums">{rec}</span>}
         <span className="ml-auto whitespace-nowrap" style={{ color: 'var(--mm-yellow-strong)' }}>박스스코어 ›</span>
       </p>
-      <div className={`grid ${extra ? 'grid-cols-5' : 'grid-cols-3'} gap-2 mt-1.5`}>
+      <div className={`grid ${extra ? 'grid-cols-5' : 'grid-cols-3'} gap-8px mt-8px`}>
         {[...FORM_STATS.map(s => ({ key: s.key as string, label: s.label, unit: s.unit, v: last.values[s.key] })),
           ...(extra ? [{ key: 'stl', label: '스틸', unit: '개', v: extra.stl }, { key: 'blk', label: '블록', unit: '개', v: extra.blk }] : [])].map(s => {
           return (
             <div key={s.key} className="min-w-0">
               <p className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>{s.label}</p>
-              <p className="font-jersey font-black text-2xl leading-none tabular-nums mt-0.5" style={{ color: 'var(--mm-ink)' }}>
-                {s.v}<span className="text-sm font-bold ml-0.5" style={{ color: 'var(--mm-ink-soft)' }}>{s.unit}</span>
+              <p className="font-jersey font-black text-2xl leading-none tabular-nums mt-4px" style={{ color: 'var(--mm-ink)' }}>
+                {s.v}<span className="text-sm font-bold ml-4px" style={{ color: 'var(--mm-ink-soft)' }}>{s.unit}</span>
               </p>
             </div>
           )
@@ -82,11 +82,11 @@ export function PlayerFormHeadline({ form }: { form: PlayerForm }) {
   if (!head) return null
   return (
     <div>
-      <p className="text-xs font-black mb-1" style={{ color: 'var(--mm-yellow-strong)' }}>요즘 흐름</p>
+      <p className="text-xs font-black mb-4px" style={{ color: 'var(--mm-yellow-strong)' }}>요즘 흐름</p>
       <p className="text-base font-black leading-snug break-keep" style={{ color: 'var(--mm-ink)' }}>
         {head.lead}<span style={{ color: 'var(--mm-yellow-strong)' }}>{head.diff}</span>{head.tail}
       </p>
-      <p className="text-xs mt-1" style={{ color: 'var(--mm-muted)' }}>
+      <p className="text-xs mt-4px" style={{ color: 'var(--mm-muted)' }}>
         {form.compare!.curLabel} 하루 평균 {form.compare!.cur.pts}점 · {form.compare!.prevLabel} {form.compare!.prev.pts}점
       </p>
     </div>
@@ -97,17 +97,17 @@ export function PlayerFormHeadline({ form }: { form: PlayerForm }) {
 export function PlayerFormRanges({ form }: { form: PlayerForm }) {
   return (
     <div>
-      <p className="text-xs mb-1.5" style={{ color: 'var(--mm-muted)' }}>최근 {form.days}일 기준 · 평소 = 가운데 절반의 날</p>
+      <p className="text-xs mb-8px" style={{ color: 'var(--mm-muted)' }}>최근 {form.days}일 기준 · 평소 = 가운데 절반의 날</p>
       <ul className="divide-y" style={{ borderTop: '1px solid var(--mm-rule)', borderBottom: '1px solid var(--mm-rule)', borderColor: 'var(--mm-rule)' }}>
         {form.stats.map(s => {
           const meta = FORM_STATS.find(f => f.key === s.key)!
           const tone = s.consistency ? TONE[s.consistency] : null
           return (
-            <li key={s.key} className="flex items-center gap-3 py-2.5" style={{ borderColor: 'var(--mm-rule)' }}>
+            <li key={s.key} className="flex items-center gap-16px py-8px" style={{ borderColor: 'var(--mm-rule)' }}>
               <span className="w-9 shrink-0 text-sm font-bold" style={{ color: 'var(--mm-ink)' }}>{meta.label}</span>
               <span className="flex-1 min-w-0 text-sm tabular-nums" style={{ color: 'var(--mm-ink-soft)' }}>
                 평소 <b style={{ color: 'var(--mm-ink)' }}>{s.low}~{s.high}{meta.unit}</b>
-                <span className="text-xs ml-1.5" style={{ color: 'var(--mm-muted)' }}>최고 {s.max}</span>
+                <span className="text-xs ml-8px" style={{ color: 'var(--mm-muted)' }}>최고 {s.max}</span>
               </span>
               {tone ? (
                 <span className="shrink-0 inline-flex items-center gap-1.5 px-2 py-1 text-xs font-bold" style={{ background: tone.bg, color: tone.fg, borderRadius: 'var(--mm-radius-chip)' }}
@@ -121,7 +121,7 @@ export function PlayerFormRanges({ form }: { form: PlayerForm }) {
           )
         })}
       </ul>
-      <p className="text-xs mt-1.5 break-keep" style={{ color: 'var(--mm-muted)' }}>
+      <p className="text-xs mt-8px break-keep" style={{ color: 'var(--mm-muted)' }}>
         평소 범위는 하루 기록, 꾸준함만 그날 뛴 경기 수로 나눈 <b>경기 하나</b> 기준이에요. {MIN_DAYS}일 미만이거나 평균이 작으면 판정하지 않아요.
       </p>
     </div>

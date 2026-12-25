@@ -80,9 +80,9 @@ export default function SignupRateCard({ leagueId, isEditMode }: Props) {
         overflow: 'hidden',
       }}
     >
-      <div className="p-3.5 lg:p-4">
-        <div className="flex items-start justify-between gap-3 mb-3">
-          <div className="flex items-center gap-2 min-w-0">
+      <div className="p-16px lg:p-16px">
+        <div className="flex items-start justify-between gap-16px mb-16px">
+          <div className="flex items-center gap-8px min-w-0">
             <ShieldCheck size={16} aria-hidden className="shrink-0" style={{ color: 'var(--mm-yellow-strong)' }} />
             <h3
               className="font-black text-[17px] lg:text-[19px] truncate"
@@ -105,7 +105,7 @@ export default function SignupRateCard({ leagueId, isEditMode }: Props) {
         </div>
 
         {/* 큰 수치 + 분자/분모 */}
-        <div className="flex items-baseline gap-2.5 flex-wrap mb-2.5">
+        <div className="flex items-baseline gap-8px flex-wrap mb-8px">
           <span
             className="font-jersey font-black tabular-nums leading-none text-[36px] lg:text-[44px]"
             style={{ color: 'var(--mm-ink)', letterSpacing: '-0.02em' }}
@@ -134,7 +134,7 @@ export default function SignupRateCard({ leagueId, isEditMode }: Props) {
         </div>
 
         {/* 세부 카운트 */}
-        <div className="flex items-center gap-x-4 gap-y-1 flex-wrap mt-2.5">
+        <div className="flex items-center gap-x-16px gap-y-4px flex-wrap mt-8px">
           <Legend swatch="var(--mm-yellow)" label="가입 완료" value={data.approved} />
           <Legend swatch="var(--mm-yellow-strong)" swatchOpacity={0.45} label="승인 대기" value={data.pending} />
           <Legend swatch="var(--mm-rule)" label="미가입" value={data.notSignedUp} />
@@ -152,7 +152,7 @@ export default function SignupRateCard({ leagueId, isEditMode }: Props) {
 
         {/* 미가입 명단 — 편집 모드(PIN)에서만 API 가 내려줌 */}
         {hasNames && data.names && (
-          <div className="mt-3 pt-3" style={{ borderTop: '1px solid var(--mm-rule)' }}>
+          <div className="mt-16px pt-16px" style={{ borderTop: '1px solid var(--mm-rule)' }}>
             <button
               onClick={() => setShowNames(v => !v)}
               aria-expanded={showNames}
@@ -167,7 +167,7 @@ export default function SignupRateCard({ leagueId, isEditMode }: Props) {
               미가입 · 대기 명단 보기
             </button>
             {showNames && (
-              <div className="mt-2.5 space-y-2">
+              <div className="mt-8px space-y-8px">
                 {data.names.notSignedUp.length > 0 && (
                   <NameList title="미가입" names={data.names.notSignedUp} />
                 )}
@@ -196,7 +196,7 @@ function Legend({ swatch, swatchOpacity, label, value }: {
   value: number
 }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium t-num whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
+    <span className="inline-flex items-center gap-8px text-xs font-medium t-num whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
       <span
         aria-hidden
         className="inline-block w-2.5 h-2.5 shrink-0"
@@ -211,10 +211,10 @@ function Legend({ swatch, swatchOpacity, label, value }: {
 function NameList({ title, names }: { title: string; names: string[] }) {
   return (
     <div>
-      <p className="t-label font-black mb-1">
+      <p className="t-label font-black mb-4px">
         {title} ({names.length})
       </p>
-      <div className="flex flex-wrap gap-1">
+      <div className="flex flex-wrap gap-4px">
         {names.map(n => (
           <span
             key={n}

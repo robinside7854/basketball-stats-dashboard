@@ -204,14 +204,14 @@ export default function PlayerCompareModal({ leagueId, candidates: givenCandidat
   return (
     <Sheet open onClose={onClose} title={q ? '선수 비교 · 고른 분기' : '선수 비교 · 전체 기간'} width="lg">
       {/* 두 칸 — 누르면 아래 목록에서 고른다 */}
-      <div className="flex items-stretch gap-2">
+      <div className="flex items-stretch gap-8px">
         {slotButton(0)}
         <span className="self-center shrink-0 text-xs font-black" style={{ color: 'var(--mm-muted)' }} aria-hidden>VS</span>
         {slotButton(1)}
       </div>
 
       {picking !== null ? (
-        <div className="mt-4">
+        <div className="mt-16px">
           <label className="flex items-center gap-2 px-3 min-h-11" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)', background: 'var(--mm-panel)' }}>
             <Search size={16} aria-hidden style={{ color: 'var(--mm-muted)' }} />
             <span className="sr-only">선수 이름 검색</span>
@@ -224,7 +224,7 @@ export default function PlayerCompareModal({ leagueId, candidates: givenCandidat
               style={{ color: 'var(--mm-ink)' }}
             />
           </label>
-          <p className="text-xs font-bold mt-2 mb-1" style={{ color: 'var(--mm-muted)' }}>
+          <p className="text-xs font-bold mt-8px mb-4px" style={{ color: 'var(--mm-muted)' }}>
             {picking === 0 ? '첫' : '두'} 번째 선수 · {filtered.length}명
           </p>
           <ul className="divide-y" style={{ borderColor: 'var(--mm-rule)' }}>
@@ -243,7 +243,7 @@ export default function PlayerCompareModal({ leagueId, candidates: givenCandidat
                     <span className="flex-1 min-w-0">
                       <span className="block font-bold text-sm truncate" title={c.name} style={{ color: 'var(--mm-ink)' }}>{c.name}</span>
                       {c.team_name && (
-                        <span className="flex items-center gap-1 text-xs font-bold truncate" title={c.team_name} style={{ color: 'var(--mm-muted)' }}>
+                        <span className="flex items-center gap-4px text-xs font-bold truncate" title={c.team_name} style={{ color: 'var(--mm-muted)' }}>
                           <span aria-hidden className="inline-block rounded-full shrink-0" style={{ width: 8, height: 8, background: c.team_color ?? 'var(--mm-rule)', border: '1px solid var(--mm-rule)' }} />
                           {c.team_name}
                         </span>
@@ -255,14 +255,14 @@ export default function PlayerCompareModal({ leagueId, candidates: givenCandidat
               )
             })}
             {filtered.length === 0 && (
-              <li className="py-6 text-center text-sm" style={{ color: 'var(--mm-muted)' }}>찾는 선수가 없어요</li>
+              <li className="py-24px text-center text-sm" style={{ color: 'var(--mm-muted)' }}>찾는 선수가 없어요</li>
             )}
           </ul>
         </div>
       ) : !ready ? null : loading ? (
         <div className="flex justify-center py-16"><Loader2 size={24} className="animate-spin" style={{ color: 'var(--mm-muted)' }} /></div>
       ) : (
-        <div className="mt-4 space-y-4">
+        <div className="mt-16px space-y-16px">
           {/* 스탯 비교 — 숫자 + 양쪽 막대 */}
           <div className="rounded-[var(--mm-radius-card)] overflow-hidden" style={{ border: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
             {ROWS.map(({ key, term, label, isPct }) => {
@@ -272,8 +272,8 @@ export default function PlayerCompareModal({ leagueId, candidates: givenCandidat
               const v2Better = v2 > v1
               const fmt = (v: number) => isPct ? `${v.toFixed(1)}%` : (key === 'gp' ? String(v) : v.toFixed(1))
               return (
-                <div key={key} className="px-4 py-2.5" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
-                  <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                <div key={key} className="px-16px py-8px" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
+                  <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-8px">
                     <p className={`t-num text-base text-left ${v1Better ? 'font-black' : 'font-semibold'}`} style={{ color: v1Better ? 'var(--mm-ink)' : 'var(--mm-muted)' }}>
                       {fmt(v1)}
                     </p>
@@ -284,7 +284,7 @@ export default function PlayerCompareModal({ leagueId, candidates: givenCandidat
                       {fmt(v2)}
                     </p>
                   </div>
-                  <div className="mt-1.5">
+                  <div className="mt-8px">
                     <VersusBar a={v1} b={v2} aColor={COLOR1} bColor={COLOR2} height={8} aLabel={name1} bLabel={name2} />
                   </div>
                 </div>
@@ -299,7 +299,7 @@ export default function PlayerCompareModal({ leagueId, candidates: givenCandidat
 
           {/* 레이더 — 6축 리그 백분위 */}
           {d1?.hex_radar && d2?.hex_radar && (
-            <div className="rounded-[var(--mm-radius-card)] p-3" style={{ border: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
+            <div className="rounded-[var(--mm-radius-card)] p-16px" style={{ border: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
               <PlayerCompareRadarChart
                 data1={d1.hex_radar}
                 data2={d2.hex_radar}
@@ -346,16 +346,16 @@ function HeadToHeadCard({ data, name1, name2, id1, id2 }: { data: PlayerHeadToHe
   return (
     <section
       aria-labelledby="h2h-title"
-      className="rounded-[var(--mm-radius-card)] px-4 py-3"
+      className="rounded-[var(--mm-radius-card)] px-16px py-16px"
       style={{ border: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}
     >
       <h3 id="h2h-title" className="text-sm font-black" style={{ color: 'var(--mm-ink)' }}>맞대결</h3>
       {o.games === 0 ? (
-        <p className="mt-1 text-sm" style={{ color: 'var(--mm-muted)' }}>상대편으로 만난 경기가 아직 없어요.</p>
+        <p className="mt-4px text-sm" style={{ color: 'var(--mm-muted)' }}>상대편으로 만난 경기가 아직 없어요.</p>
       ) : (
         <>
-          <p className="mt-1 text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>상대편으로 {o.games}경기 · 마감된 정규전</p>
-          <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+          <p className="mt-4px text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>상대편으로 {o.games}경기 · 마감된 정규전</p>
+          <div className="mt-8px grid grid-cols-[1fr_auto_1fr] items-center gap-8px">
             <p className="min-w-0 text-left">
               <PlayerName id={id1} name={name1} title={name1 ?? undefined} hitArea={false} className="block w-full truncate text-xs font-bold" style={{ color: COLOR1 }} />
               <span className={`t-num text-2xl ${o.a_wins > o.b_wins ? 'font-black' : 'font-semibold'}`} style={{ color: 'var(--mm-ink)' }}>{o.a_wins}승</span>
@@ -368,22 +368,22 @@ function HeadToHeadCard({ data, name1, name2, id1, id2 }: { data: PlayerHeadToHe
               <span className={`t-num text-2xl ${o.b_wins > o.a_wins ? 'font-black' : 'font-semibold'}`} style={{ color: 'var(--mm-ink)' }}>{o.b_wins}승</span>
             </p>
           </div>
-          <div className="mt-2" style={{ borderTop: '1px solid var(--mm-rule)' }}>
+          <div className="mt-8px" style={{ borderTop: '1px solid var(--mm-rule)' }}>
             {rows.map(r => (
-              <div key={r.label} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-1.5" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
+              <div key={r.label} className="grid grid-cols-[1fr_auto_1fr] items-center gap-8px py-8px" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
                 <span className={`t-num text-sm text-left ${r.n1 > r.n2 ? 'font-black' : 'font-semibold'}`} style={{ color: r.n1 > r.n2 ? 'var(--mm-ink)' : 'var(--mm-muted)' }}>{r.v1}</span>
                 <span className="text-xs font-bold text-center" style={{ color: 'var(--mm-ink-soft)' }}>{r.label}</span>
                 <span className={`t-num text-sm text-right ${r.n2 > r.n1 ? 'font-black' : 'font-semibold'}`} style={{ color: r.n2 > r.n1 ? 'var(--mm-ink)' : 'var(--mm-muted)' }}>{r.v2}</span>
               </div>
             ))}
           </div>
-          <p className="mt-1.5 text-xs" style={{ color: 'var(--mm-muted)' }}>
+          <p className="mt-8px text-xs" style={{ color: 'var(--mm-muted)' }}>
             맞대결한 {o.days}일 하루 평균 — 그날의 맞대결 경기 기록만
           </p>
         </>
       )}
       {t.games > 0 && (
-        <p className="mt-2 text-xs font-bold" style={{ color: 'var(--mm-ink-soft)' }}>
+        <p className="mt-8px text-xs font-bold" style={{ color: 'var(--mm-ink-soft)' }}>
           같은 팀으로 {t.games}경기 {t.wins}승 {t.losses}패{t.draws > 0 ? ` ${t.draws}무` : ''}
         </p>
       )}

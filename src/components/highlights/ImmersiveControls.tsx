@@ -83,11 +83,11 @@ export default function ImmersiveControls({
       }}
     >
       {/* 제목 · 순번 · 닫기 */}
-      <div className="flex items-start gap-2 landscape:flex-col landscape:items-center landscape:text-center">
+      <div className="flex items-start gap-8px landscape:flex-col landscape:items-center landscape:text-center">
         <div className="min-w-0 flex-1 landscape:order-2">
           <div className="text-sm sm:text-base font-bold break-keep">{title}</div>
           {subtitle && <div className="text-xs break-keep" style={{ color: 'rgba(255,255,255,0.7)' }}>{subtitle}</div>}
-          <div className="mt-1 text-xs font-bold tabular-nums landscape:mt-0" style={{ color: 'rgba(255,255,255,0.7)' }} aria-label={`${total}개 중 ${index + 1}번째 클립`}>
+          <div className="mt-4px text-xs font-bold tabular-nums landscape:mt-0" style={{ color: 'rgba(255,255,255,0.7)' }} aria-label={`${total}개 중 ${index + 1}번째 클립`}>
             {index + 1} / {total}
           </div>
         </div>
@@ -97,18 +97,18 @@ export default function ImmersiveControls({
       </div>
 
       {/* 이전 · 재생/정지 · 다음 */}
-      <div className="flex items-center justify-center gap-6 landscape:gap-1">
+      <div className="flex items-center justify-center gap-24px landscape:gap-4px">
         <TapButton onClick={onPrev} disabled={index === 0} label="이전 클립" className={`${ROUND} w-14 h-14 landscape:w-10 landscape:h-10`} style={{ background: 'rgba(255,255,255,0.14)' }}>
           <SkipBack size={24} fill="currentColor" aria-hidden />
         </TapButton>
         {finished ? (
-          <TapButton onClick={onRestart} label="처음 클립부터 다시 재생" className={`${ROUND} h-16 px-5 gap-2 text-sm font-bold`} style={{ background: '#fff', color: 'var(--mm-ink)' }}>
+          <TapButton onClick={onRestart} label="처음 클립부터 다시 재생" className={`${ROUND} h-16 px-16px gap-8px text-sm font-bold`} style={{ background: '#fff', color: 'var(--mm-ink)' }}>
             <RotateCcw size={20} aria-hidden />
             처음부터
           </TapButton>
         ) : (
           <TapButton onClick={onTogglePlay} label={playing ? '일시정지' : '재생'} className={`${ROUND} w-16 h-16 landscape:w-12 landscape:h-12`} style={{ background: '#fff', color: 'var(--mm-ink)' }}>
-            {playing ? <Pause size={28} fill="currentColor" aria-hidden /> : <Play size={28} fill="currentColor" className="ml-0.5" aria-hidden />}
+            {playing ? <Pause size={28} fill="currentColor" aria-hidden /> : <Play size={28} fill="currentColor" className="ml-4px" aria-hidden />}
           </TapButton>
         )}
         <TapButton onClick={onNext} disabled={index + 1 >= total} label="다음 클립" className={`${ROUND} w-14 h-14 landscape:w-10 landscape:h-10`} style={{ background: 'rgba(255,255,255,0.14)' }}>
@@ -117,7 +117,7 @@ export default function ImmersiveControls({
       </div>
 
       {(onRate || onReplay || shortformOn !== undefined) && (
-        <div className="flex justify-center gap-2 landscape:gap-1.5">
+        <div className="flex justify-center gap-8px landscape:gap-8px">
           {onReplay && (
             <TapButton onClick={onReplay} label="이 장면 한 번 더" className={`${ROUND} h-10 landscape:h-9 px-3 gap-1 text-sm font-bold`} style={{ background: 'rgba(255,255,255,0.14)' }}>
               <RotateCcw size={15} aria-hidden />

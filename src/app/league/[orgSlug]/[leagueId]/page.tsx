@@ -406,7 +406,7 @@ export default async function LeagueDetailPage({
   const curQ = await loadCurrentQuarter(createClient(), leagueId).catch(() => null)
 
   return (
-    <div className="mm-gym space-y-4 lg:space-y-5">
+    <div className="mm-gym space-y-24px">
       {/* 체육관 스킨 시즌 띠(2026-11-27 운영진 — G1+ 시안) · 색은 globals.css 「홈 체육관 스킨」 */}
       <div className="mm-gym-strip">
         <span className="whitespace-nowrap">{seasonYear} SEASON</span>
@@ -417,7 +417,7 @@ export default async function LeagueDetailPage({
       {/* 동호회 로고 + 이름 한 줄(2026-11-08 운영진 — 미라클 로고). 10/26 에 뺀 큰 헤더 카드와 달리 한 줄(약 56px)만 쓴다.
           로고가 없는 리그는 종전처럼 제목을 화면 읽기용으로만 둔다. */}
       {/* 이용 가이드는 홈 오른쪽 위에서 바로(2026-11-14 운영진) */}
-      <div className="flex items-center gap-1.5 sm:gap-3 px-1">
+      <div className="flex items-center gap-8px sm:gap-16px px-4px">
         {logo ? (
           <>
             <Image src={logo} alt="" width={56} height={56} priority className="shrink-0 w-10 h-10 sm:w-12 sm:h-12 lg:w-14 lg:h-14" />
@@ -461,7 +461,7 @@ export default async function LeagueDetailPage({
           이 페이지의 나머지는 unstable_cache(사용자 공용)라 개인 값이 거기 섞이면 안 된다. */}
       {latestRound && (
         <HomeMeProvider leagueId={leagueId} latestDate={latestRound.date} serverMember={isMember} initialDay={isMember ? latestDay : null}>
-          <div className="space-y-4 lg:space-y-5">
+          <div className="space-y-24px">
             <LastRoundTimeline round={latestRound} orgSlug={orgSlug} leagueId={leagueId} />
             {/* 「결과 단톡방에 공유」(AdminDayShare)는 2026-11-09 운영진 결정으로 뺐다 — 박스스코어 안 공유로 쓴다 */}
           </div>

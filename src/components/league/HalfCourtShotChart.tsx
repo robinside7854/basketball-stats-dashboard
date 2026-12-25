@@ -258,10 +258,10 @@ export default function HalfCourtShotChart({ zones, size = 400, baseline = LEAGU
       </div>
 
       {/* 범례 한 줄 — 「핫·콜드」는 많이 던진 곳으로 읽혀 바꿨다(2026-12-23)(2026-12-03 운영진 — 마우스 올리기 상세는 뺐다) */}
-      <p className="mt-2.5 flex items-center justify-center gap-x-2 gap-y-1 flex-wrap text-xs text-[color:var(--mm-muted)] break-keep">
+      <p className="mt-8px flex items-center justify-center gap-x-8px gap-y-4px flex-wrap text-xs text-[color:var(--mm-muted)] break-keep">
         <span className="whitespace-nowrap">성공률이 평균보다</span>
         {(['high', 'mid', 'low'] as const).map(k => (
-          <span key={k} className="inline-flex items-center gap-1 whitespace-nowrap">
+          <span key={k} className="inline-flex items-center gap-4px whitespace-nowrap">
             <span className="w-2.5 h-2.5 rounded-sm" style={{ background: TIER_COLORS[k].fill }} />
             <span className="font-semibold text-[color:var(--mm-ink-soft)]">{TIER_COLORS[k].label}</span>
           </span>

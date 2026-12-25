@@ -138,10 +138,10 @@ export default function PlayerMilestoneChart({ players }: Props) {
   const [hoverPid, setHoverPid] = useState<string | null>(null)
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-16px">
       {/* 선수 찾기 · 지정한 선수는 5개 나무 모두 상시 강조 + 그 위치에 가이드 라인 */}
       <div
-        className="flex flex-wrap items-center gap-2 sm:gap-3 pb-3"
+        className="flex flex-wrap items-center gap-8px sm:gap-16px pb-16px"
         style={{ borderBottom: '1px solid var(--mm-rule)' }}
       >
         <label
@@ -200,7 +200,7 @@ export default function PlayerMilestoneChart({ players }: Props) {
       </div>
 
       {/* 5개 나무 · 데스크탑 grid-5 · 태블릿 grid-3 · 모바일 grid-2 */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-16px">
         {METRICS.map(m => (
           <MetricTree
             key={m.key}
@@ -219,7 +219,7 @@ export default function PlayerMilestoneChart({ players }: Props) {
 
       {/* 각주 */}
       <div
-        className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs pt-3"
+        className="flex flex-wrap gap-x-16px gap-y-8px text-xs pt-16px"
         style={{ borderTop: '1px solid var(--mm-rule)', color: 'var(--mm-muted)' }}
       >
         <span className="font-medium">
@@ -345,7 +345,7 @@ function MetricTree({
       }}
     >
       {/* 헤더 · 지표 라벨 + 리그 리더 값 */}
-      <div className="text-center mb-2">
+      <div className="text-center mb-8px">
         <div
           className="font-bold text-base"
           style={{ color }}
@@ -354,7 +354,7 @@ function MetricTree({
         </div>
         {leader && (
           <div
-            className="text-xs font-bold mt-0.5 truncate"
+            className="text-xs font-bold mt-4px truncate"
             style={{ color: 'var(--mm-muted)' }}
             title={`리그 1위 · ${leader.name} · ${leader[metricKey]}`}
           >
@@ -406,7 +406,7 @@ function MetricTree({
             >
               {/* 눈금 라벨 (좌측) */}
               <span
-                className="text-xs font-bold tabular-nums pr-1 text-right"
+                className="text-xs font-bold tabular-nums pr-4px text-right"
                 style={{
                   color: isTop ? color : 'var(--mm-muted)',
                   width: 26,
@@ -594,7 +594,7 @@ function PlayerMilestonePopover({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-4"
+      className="fixed inset-0 z-50 flex items-center justify-center px-16px"
       role="dialog"
       aria-modal="true"
       aria-label={`${player.name} 마일스톤 요약`}
@@ -626,9 +626,9 @@ function PlayerMilestonePopover({
         </button>
 
         {/* 프로필 확대 */}
-        <div className="flex flex-col items-center pt-6 pb-3 px-4">
+        <div className="flex flex-col items-center pt-24px pb-16px px-16px">
           <div
-            className="relative w-24 h-24 rounded-full overflow-hidden flex items-center justify-center mb-3"
+            className="relative w-24 h-24 rounded-full overflow-hidden flex items-center justify-center mb-16px"
             style={{
               background: 'var(--mm-panel-alt)',
               border: `3px solid var(--mm-yellow)`,
@@ -667,7 +667,7 @@ function PlayerMilestonePopover({
             </button>
           </div>
           {positionLabelOf(player.position) && (
-            <div className="text-xs font-bold mt-1" style={{ color: 'var(--mm-muted)' }}>
+            <div className="text-xs font-bold mt-4px" style={{ color: 'var(--mm-muted)' }}>
               {positionLabelOf(player.position)}
             </div>
           )}
@@ -681,7 +681,7 @@ function PlayerMilestonePopover({
           {METRICS.map((m, i) => (
             <div
               key={m.key}
-              className="text-center py-3"
+              className="text-center py-8px"
               style={{
                 borderRight: i < METRICS.length - 1 ? '1px solid var(--mm-rule)' : undefined,
               }}
@@ -693,7 +693,7 @@ function PlayerMilestonePopover({
                 {m.label}
               </div>
               <div
-                className="t-num font-bold text-lg mt-1"
+                className="t-num font-bold text-lg mt-4px"
                 style={{ color: 'var(--mm-ink)', letterSpacing: '-0.01em' }}
               >
                 {player[m.key]}

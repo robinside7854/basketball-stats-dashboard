@@ -36,7 +36,7 @@ function DdChip({ r }: { r: PlayerBoxScore }) {
   if (!r.triple_double && !r.double_double) return null
   const td = r.triple_double
   return (
-    <span className="whitespace-nowrap text-[12px] font-bold px-1.5 rounded"
+    <span className="whitespace-nowrap text-[12px] font-bold px-8px rounded"
       style={td ? { background: 'var(--mm-yellow)', color: 'var(--mm-black)' } : { background: 'var(--mm-ink)', color: 'var(--mm-panel)' }}>
       {td ? '트리플더블' : '더블더블'}
     </span>
@@ -114,7 +114,7 @@ export default function StatBoxTable({ rows, totals, totalLabel = '팀 합계', 
     const body = (
       <span className="inline-flex flex-col items-center leading-tight">
         <span className={`t-num ${on ? 'font-black' : 'font-semibold'}`} style={{ color: 'var(--mm-ink)' }}>{fmt(v)}/<wbr />{fmt(a)}</span>
-        <span className="t-num whitespace-nowrap text-[12px] font-semibold inline-flex items-center gap-0.5" style={{ color: 'var(--mm-muted)' }}>
+        <span className="t-num whitespace-nowrap text-[12px] font-semibold inline-flex items-center gap-4px" style={{ color: 'var(--mm-muted)' }}>
           {shotPctText(v, a)}
           {k === 'fgm' && shotsOf && <ChevronDown size={12} aria-hidden className={shotOpen ? 'rotate-180' : ''} />}
         </span>
@@ -133,8 +133,8 @@ export default function StatBoxTable({ rows, totals, totalLabel = '팀 합계', 
   }
 
   const arrow = (on: boolean, size: number) => on && (sortDir === 'desc'
-    ? <ChevronDown size={size} className="ml-0.5 shrink-0" aria-hidden />
-    : <ChevronUp size={size} className="ml-0.5 shrink-0" aria-hidden />)
+    ? <ChevronDown size={size} className="ml-4px shrink-0" aria-hidden />
+    : <ChevronUp size={size} className="ml-4px shrink-0" aria-hidden />)
   const ariaSort = (on: boolean) => (on ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none') as 'ascending' | 'descending' | 'none'
   const nameBtn = (r: Row) => (
     <button type="button" onClick={() => onPlayer(r.player_id)} aria-label={`${r.player_name} 선수 상세 보기`}
@@ -147,8 +147,8 @@ export default function StatBoxTable({ rows, totals, totalLabel = '팀 합계', 
   return (
     <>
       {/* 폰 — 스탯 탭 폰 표와 같은 모양 */}
-      <div className={`${qCols.length ? 'lg:hidden' : 'md:hidden'} space-y-1.5`}>
-        <p className="flex items-center gap-1 text-xs font-semibold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
+      <div className={`${qCols.length ? 'lg:hidden' : 'md:hidden'} space-y-8px`}>
+        <p className="flex items-center gap-4px text-xs font-semibold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
           <ChevronsRight size={14} aria-hidden className="shrink-0" />
           <span>옆으로 밀기 · 지표명 누르면 정렬</span>
         </p>
@@ -182,11 +182,11 @@ export default function StatBoxTable({ rows, totals, totalLabel = '팀 합계', 
                       <th scope="row" className="sticky left-0 z-[1] text-left pl-2 pr-2 py-1 font-normal"
                         style={{ background: 'var(--mm-panel)', borderBottom: '1px solid var(--mm-rule)' }}>
                         <span className="flex flex-col justify-center min-h-11 leading-tight text-sm">
-                          <span className="flex items-center gap-1.5">
+                          <span className="flex items-center gap-8px">
                             <span className="t-num text-[12px] font-bold" style={{ color: 'var(--mm-muted)' }}>#{r.player_number}</span>
                             {nameBtn(r)}
                           </span>
-                          {!gp && <span className="mt-0.5"><DdChip r={r} /></span>}
+                          {!gp && <span className="mt-4px"><DdChip r={r} /></span>}
                         </span>
                       </th>
                       {cols.map(c => {
@@ -247,7 +247,7 @@ export default function StatBoxTable({ rows, totals, totalLabel = '팀 합계', 
                 <tr className="transition-colors hover:bg-[color:var(--mm-panel-alt)]" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
                   <td className="py-2 pr-1 text-right t-num font-bold" style={{ color: 'var(--mm-muted)' }}>{r.player_number}</td>
                   <th scope="row" className="px-2 py-2 text-left font-normal">
-                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">{nameBtn(r)}{!gp && <DdChip r={r} />}</div>
+                    <div className="flex flex-wrap items-center gap-x-8px gap-y-4px">{nameBtn(r)}{!gp && <DdChip r={r} />}</div>
                   </th>
                   {cols.map(({ key }) => (
                     <td key={key} className="py-2" style={{ background: sortKey === key ? 'var(--mm-yellow-soft)' : undefined }}>
@@ -282,8 +282,8 @@ function PhoneShotRow({ span, w, label, children }: { span: number; w: number; l
   return (
     <tr style={{ background: 'var(--mm-panel)' }}>
       <td colSpan={span} className="p-0" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
-        <div className="sticky left-0 px-2 pb-2 pt-1 text-left" style={{ width: w || undefined }}>
-          <p className="text-[12px] font-bold mb-1" style={{ color: 'var(--mm-muted)' }}>{label} · 슛 종류</p>
+        <div className="sticky left-0 px-8px pb-8px pt-4px text-left" style={{ width: w || undefined }}>
+          <p className="text-[12px] font-bold mb-4px" style={{ color: 'var(--mm-muted)' }}>{label} · 슛 종류</p>
           {children}
         </div>
       </td>
@@ -296,7 +296,7 @@ function PcShotRow({ span, label, children }: { span: number; label: string; chi
     <tr style={{ borderBottom: '1px solid var(--mm-rule)' }}>
       <td colSpan={span} className="px-2 pb-2 pt-1 text-left">
         <div className="max-w-md">
-          <p className="text-xs font-bold mb-1" style={{ color: 'var(--mm-muted)' }}>{label} · 슛 종류</p>
+          <p className="text-xs font-bold mb-4px" style={{ color: 'var(--mm-muted)' }}>{label} · 슛 종류</p>
           {children}
         </div>
       </td>

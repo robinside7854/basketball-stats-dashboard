@@ -138,19 +138,19 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
   const members = (data?.players ?? []).filter(p => p.has_account).length
 
   return (
-    <div className="mm-brand space-y-3 lg:space-y-4">
+    <div className="mm-brand space-y-24px">
       {/* 「기록」 탭 서브탭 — 리더보드 · 선수 · 팀 (2026-11 운영진) */}
       <StatsGroupTabs base={`/league/${orgSlug}/${leagueId}`} active="players" />
       <SectionCard pad="none">
-        <div className="px-4 py-4 lg:px-6 lg:py-5 space-y-3">
-          <div className="flex items-end justify-between gap-3 flex-wrap">
+        <div className="px-16px py-16px lg:px-24px lg:py-24px space-y-16px">
+          <div className="flex items-end justify-between gap-16px flex-wrap">
             <div className="min-w-0">
               <h1 className="mm-page-title">명단</h1>
-              <p className="text-sm mt-1 tabular-nums" style={{ color: 'var(--mm-muted)' }}>
+              <p className="text-sm mt-4px tabular-nums" style={{ color: 'var(--mm-muted)' }}>
                 {data ? <>선수 {total}명{isEditMode && <> · 가입 {members}명</>}</> : ' '}
               </p>
             </div>
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-8px flex-wrap">
               {isEditMode && (
                 <button
                   type="button"
@@ -189,7 +189,7 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
               posSel.size ? COURT_GROUPS.filter(g => posSel.has(g.code)).map(g => g.label).join('·') : '모든 포지션',
             ]
             return (
-              <div className="space-y-2">
+              <div className="space-y-8px">
                 <button type="button" onClick={() => setFilterOpen(o => !o)} aria-expanded={filterOpen}
                   className="mm-press w-full min-h-11 px-3 flex items-center gap-2 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
                   style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
@@ -200,8 +200,8 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
                   </span>
                   <ChevronDown size={18} aria-hidden className={`shrink-0 transition-transform duration-200 motion-reduce:transition-none ${filterOpen ? 'rotate-180' : ''}`} />
                 </button>
-                <Fold open={filterOpen} className="space-y-2">
-                  <div className="flex items-center gap-2">
+                <Fold open={filterOpen} className="space-y-8px">
+                  <div className="flex items-center gap-8px">
                     <span className={ROW_LABEL} aria-hidden>정렬</span>
                     <div role="group" aria-label="정렬" className="mm-seg w-full sm:w-auto gap-px overflow-hidden mm-slide" style={panelWrap}>
                       <SlideMark />
@@ -216,13 +216,13 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
                     </div>
                   </div>
                   {teamOpts.length > 0 && (
-                    <div role="group" aria-label="팀" className="flex flex-nowrap items-center gap-1">
+                    <div role="group" aria-label="팀" className="flex flex-nowrap items-center gap-4px">
                       <span className={ROW_LABEL} aria-hidden>팀</span>
                       {teamOpts.map(t => pill(t.id, t.label, teamSel.has(t.id),
                         () => { track('roster_click', { what: 'filter_team' }); setTeamSel(prev => toggleIn(prev, t.id)) }, t.id === IRREGULAR))}
                     </div>
                   )}
-                  <div role="group" aria-label="포지션" className="flex flex-nowrap items-center gap-1">
+                  <div role="group" aria-label="포지션" className="flex flex-nowrap items-center gap-4px">
                     <span className={ROW_LABEL} aria-hidden>포지션</span>
                     {COURT_GROUPS.map(g => pill(g.code, g.label, posSel.has(g.code),
                       () => { track('roster_click', { what: 'filter_pos' }); setPosSel(prev => toggleIn(prev, g.code)) }))}
@@ -262,7 +262,7 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
         </SectionCard>
       ) : isPhone ? (
         // 폰: 작은 사진 카드 3칸(넓은 폰 4칸) — 세로 목록은 길었다(2026-12-07 운영진)
-        <ol className="grid grid-cols-3 min-[480px]:grid-cols-4 gap-2" data-testid="roster-phone-grid">
+        <ol className="grid grid-cols-3 min-[480px]:grid-cols-4 gap-8px" data-testid="roster-phone-grid">
           {list.map((p, i) => {
             const rank = order === 'attendance' ? (rankOf.get(p.id) ?? null) : null
             const a = attOf(p)
@@ -355,13 +355,13 @@ function PhoneTile({ p, rank, att, priority, onOpen }: {
             style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 'var(--mm-radius-chip)' }}>+1</span>
         )}
       </span>
-      <span className="flex flex-col gap-0.5 px-1.5 py-1.5 min-w-0 flex-1">
+      <span className="flex flex-col gap-4px px-8px py-8px min-w-0 flex-1">
         <span className="font-black text-sm leading-tight break-keep" style={{ color: 'var(--mm-ink)' }}>{p.name}</span>
         <span className="text-[12px] font-bold leading-tight break-keep" style={{ color: p.team ? 'var(--mm-ink-soft)' : 'var(--mm-muted)' }}>
           <span className="whitespace-nowrap">{p.team ? teamChipName(p.team.name) : '비정규'}</span>
           {group && <> · <span className="whitespace-nowrap">{positionGroupLabel(group)}</span></>}
         </span>
-        <span className="mt-auto pt-0.5 text-[12px] tabular-nums leading-tight" style={{ color: 'var(--mm-muted)', opacity: rank == null && att ? 0.7 : 1 }}>
+        <span className="mt-auto pt-4px text-[12px] tabular-nums leading-tight" style={{ color: 'var(--mm-muted)', opacity: rank == null && att ? 0.7 : 1 }}>
           {att ? <>출석 <span className="font-bold" style={{ color: 'var(--mm-ink)' }}>{att.pct}%</span></> : '출석 –'}
           {showJoin && !p.has_account && <span className="block">미가입</span>}
         </span>
@@ -375,12 +375,12 @@ function TeamBadge({ p }: { p: RosterCard }) {
   const h = 'h-6 text-[12px]'
   return (
     <>
-      <span className={`inline-flex items-center gap-1 px-1.5 font-bold whitespace-nowrap ${h}`}
+      <span className={`inline-flex items-center gap-4px px-8px font-bold whitespace-nowrap ${h}`}
         style={{ background: 'var(--mm-panel-alt)', color: p.team ? 'var(--mm-ink)' : 'var(--mm-muted)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}>
         {p.team ? p.team.name : '비정규'}
       </span>
       {p.plus_one && (
-        <span className={`inline-flex items-center px-1.5 font-black tabular-nums ${h}`}
+        <span className={`inline-flex items-center px-8px font-black tabular-nums ${h}`}
           title="플러스원 — 야투 성공마다 1점 더"
           style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 'var(--mm-radius-chip)' }}>
           +1
@@ -391,7 +391,7 @@ function TeamBadge({ p }: { p: RosterCard }) {
 }
 
 function CardGrid({ children }: { children: React.ReactNode }) {
-  return <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 lg:gap-3">{children}</div>
+  return <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-8px lg:gap-16px">{children}</div>
 }
 
 function PlayerCardTile({ p, gp, rate, total, totalRounds, priority, onOpen, stat }: {
@@ -447,7 +447,7 @@ function PlayerCardTile({ p, gp, rate, total, totalRounds, priority, onOpen, sta
         )}
       </div>
 
-      <div className="flex flex-col gap-1.5 p-2.5 lg:p-3 min-w-0 flex-1">
+      <div className="flex flex-col gap-8px p-8px lg:p-16px min-w-0 flex-1">
         <p className="font-black text-[15px] lg:text-base leading-tight truncate" style={{ color: 'var(--mm-ink)' }}>{p.name}</p>
         <div className="flex flex-wrap gap-1 min-h-6">
           {groupOfCard(p) && (
@@ -466,11 +466,11 @@ function PlayerCardTile({ p, gp, rate, total, totalRounds, priority, onOpen, sta
         {stat ? (
           // 고른 지표 숫자 하나를 크게 + 성공률은 성공/시도 — 순위 밖(출전일·시도 부족)이면 흐리게
           <div className="mt-auto" style={{ opacity: stat.rank == null ? 0.5 : 1 }}>
-            <p className="flex items-baseline gap-1">
+            <p className="flex items-baseline gap-4px">
               <span className="font-jersey font-black tabular-nums leading-none text-[26px]" style={{ color: 'var(--mm-ink)' }}>{stat.main}</span>
               <span className="text-xs font-bold truncate" style={{ color: 'var(--mm-muted)' }}>{stat.label}</span>
             </p>
-            {stat.sub && <p className="text-xs tabular-nums mt-0.5" style={{ color: 'var(--mm-muted)' }}>{stat.sub}</p>}
+            {stat.sub && <p className="text-xs tabular-nums mt-4px" style={{ color: 'var(--mm-muted)' }}>{stat.sub}</p>}
           </div>
         ) : (
           <p className="mt-auto text-xs tabular-nums" style={{ color: 'var(--mm-muted)' }}>
@@ -618,7 +618,7 @@ function AddPlayerSheet({ open, onClose, leagueId, headers, quarterIds, onAdded 
 
   return (
     <Sheet open={open} onClose={close} title="선수 등록" width="sm">
-      <form onSubmit={submit} className="space-y-4">
+      <form onSubmit={submit} className="space-y-16px">
         <label className="block">
           <span className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>이름 (필수)</span>
           <input
@@ -627,13 +627,13 @@ function AddPlayerSheet({ open, onClose, leagueId, headers, quarterIds, onAdded 
             onChange={e => setName(e.target.value)}
             maxLength={30}
             placeholder="예: 홍길동"
-            className="mt-1 w-full min-h-11 px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+            className="mt-4px w-full min-h-11 px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
             style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' }}
           />
         </label>
         <fieldset>
-          <legend className="text-xs font-bold mb-1.5" style={{ color: 'var(--mm-muted)' }}>포지션 (선택)</legend>
-          <div className="mm-seg gap-1.5">
+          <legend className="text-xs font-bold mb-8px" style={{ color: 'var(--mm-muted)' }}>포지션 (선택)</legend>
+          <div className="mm-seg gap-8px">
             {POSITION_GROUPS.map(({ code, label }) => {
               const on = picked === code
               return (
@@ -654,7 +654,7 @@ function AddPlayerSheet({ open, onClose, leagueId, headers, quarterIds, onAdded 
           </div>
         </fieldset>
         <p className="text-xs break-keep" style={{ color: 'var(--mm-muted)' }}>팀 배정은 「편집」의 달별 정규 멤버에서.</p>
-        <div className="flex gap-2 pt-1">
+        <div className="flex gap-8px pt-4px">
           <button
             type="button"
             onClick={close}
@@ -673,7 +673,7 @@ function AddPlayerSheet({ open, onClose, leagueId, headers, quarterIds, onAdded 
           </button>
         </div>
       </form>
-      <div className="mt-4 pt-3 space-y-2" style={{ borderTop: '1px solid var(--mm-rule)' }}>
+      <div className="mt-16px pt-16px space-y-8px" style={{ borderTop: '1px solid var(--mm-rule)' }}>
         <p className="text-sm font-bold break-keep" style={{ color: 'var(--mm-ink)' }}>여러 명 한 번에</p>
         <p className="text-xs break-keep" style={{ color: 'var(--mm-muted)' }}>한 줄에 한 명. 「이름 — 등번호」 그대로 붙여 넣기.</p>
         <textarea
@@ -686,9 +686,9 @@ function AddPlayerSheet({ open, onClose, leagueId, headers, quarterIds, onAdded 
           style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' }}
         />
         {pasted.rows.length > 0 && (
-          <ul className="flex flex-wrap gap-1.5" aria-label="읽은 선수">
+          <ul className="flex flex-wrap gap-8px" aria-label="읽은 선수">
             {pasted.rows.map(r => (
-              <li key={r.name} className="px-2 py-1 text-xs font-bold whitespace-nowrap" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' }}>
+              <li key={r.name} className="px-8px py-4px text-xs font-bold whitespace-nowrap" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' }}>
                 {r.number !== null && <span className="tabular-nums" style={{ color: 'var(--mm-muted)' }}>{r.number} </span>}{r.name}
               </li>
             ))}
@@ -706,8 +706,8 @@ function AddPlayerSheet({ open, onClose, leagueId, headers, quarterIds, onAdded 
         >
           {bulkUploading && <Loader2 size={14} className="animate-spin" aria-hidden />}{pasted.rows.length > 0 ? `${pasted.rows.length}명 등록` : '여러 명 등록'}
         </button>
-        <p className="pt-2 text-xs font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>엑셀로도 돼요.</p>
-        <div className="mm-seg mm-seg-full gap-2">
+        <p className="pt-8px text-xs font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>엑셀로도 돼요.</p>
+        <div className="mm-seg mm-seg-full gap-8px">
           <button
             type="button"
             onClick={downloadTemplate}

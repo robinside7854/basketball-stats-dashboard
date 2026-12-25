@@ -206,21 +206,21 @@ export default function TournamentSchedule({ leagueId, base }: { leagueId: strin
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-16px">
       {/* 헤더 */}
       <div
-        className="flex flex-wrap items-center justify-between gap-3 px-5 sm:px-6 py-5"
+        className="flex flex-wrap items-center justify-between gap-16px px-16px sm:px-24px py-24px"
         style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)' }}
       >
         <div className="min-w-0">
           <h2 className="font-black" style={{ color: 'var(--mm-ink)', fontSize: 28, letterSpacing: '-0.005em' }}>
             대회 관리
           </h2>
-          <p className="text-xs mt-1 font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>
+          <p className="text-xs mt-4px font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>
             대회 {tournaments.length}개 · 경기 {games.filter(g => g.quarter_id).length}건
           </p>
         </div>
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-8px flex-wrap">
           <button
             type="button"
             onClick={() => setSortDesc(v => !v)}
@@ -265,7 +265,7 @@ export default function TournamentSchedule({ leagueId, base }: { leagueId: strin
           size="lg"
         />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-16px">
           {tournaments.map(q => {
             const qGames = games
               .filter(g => g.quarter_id === q.id)
@@ -283,7 +283,7 @@ export default function TournamentSchedule({ leagueId, base }: { leagueId: strin
                 style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 4 }}
               >
                 {/* 대회 헤더 */}
-                <div className="flex items-start justify-between gap-2 p-4 flex-wrap">
+                <div className="flex items-start justify-between gap-8px p-16px flex-wrap">
                   <button
                     type="button"
                     onClick={() => setExpanded(open ? null : q.id)}
@@ -292,17 +292,17 @@ export default function TournamentSchedule({ leagueId, base }: { leagueId: strin
                     className="flex items-start gap-3 text-left cursor-pointer min-w-0 flex-1 min-h-11"
                   >
                     {open
-                      ? <ChevronUp size={20} className="shrink-0 mt-0.5" style={{ color: 'var(--mm-muted)' }} aria-hidden />
-                      : <ChevronDown size={20} className="shrink-0 mt-0.5" style={{ color: 'var(--mm-muted)' }} aria-hidden />}
+                      ? <ChevronUp size={20} className="shrink-0 mt-4px" style={{ color: 'var(--mm-muted)' }} aria-hidden />
+                      : <ChevronDown size={20} className="shrink-0 mt-4px" style={{ color: 'var(--mm-muted)' }} aria-hidden />}
                     <span className="min-w-0">
-                      <span className="flex items-center gap-2 flex-wrap">
+                      <span className="flex items-center gap-8px flex-wrap">
                         <span className="font-bold text-lg break-keep" style={{ color: 'var(--mm-ink)', lineHeight: 1.25 }}>
                           {q.name ?? '이름 없는 대회'}
                         </span>
                         {champion && <Trophy size={16} className="shrink-0" style={{ color: 'var(--mm-yellow-strong)' }} aria-hidden />}
                       </span>
-                      <span className="mt-1 flex items-center gap-2 flex-wrap text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>
-                        <span className="inline-flex items-center gap-1">
+                      <span className="mt-4px flex items-center gap-8px flex-wrap text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>
+                        <span className="inline-flex items-center gap-4px">
                           <CalendarRange size={14} aria-hidden />
                           {fmtPeriod(q.start_date, q.end_date)}
                         </span>
@@ -313,7 +313,7 @@ export default function TournamentSchedule({ leagueId, base }: { leagueId: strin
                             <span style={{ color: 'var(--mm-ink-soft)' }}>· {summary.record}</span>
                             {summary.placement && (
                               <span
-                                className="px-1.5 py-px rounded-sm"
+                                className="px-8px py-px rounded-sm"
                                 style={{
                                   background: champion ? 'var(--mm-yellow)' : 'var(--mm-panel-alt)',
                                   color: champion ? 'var(--mm-black)' : 'var(--mm-ink-soft)',
@@ -330,7 +330,7 @@ export default function TournamentSchedule({ leagueId, base }: { leagueId: strin
                   </button>
 
                   {isEditMode && (
-                    <div className="flex items-center gap-1 flex-wrap shrink-0">
+                    <div className="flex items-center gap-4px flex-wrap shrink-0">
                       <Action Icon={Plus} label="경기 추가" ariaLabel={`${q.name ?? '대회'} 경기 추가`}
                         primary onClick={() => setGameFor({ q })} />
                       <Action Icon={UserCheck} label="참가 등록" ariaLabel={`${q.name ?? '대회'} 참가 인원 등록`}
@@ -350,7 +350,7 @@ export default function TournamentSchedule({ leagueId, base }: { leagueId: strin
                 {open && (
                   <div style={{ borderTop: '1px solid var(--mm-rule)' }}>
                     {qGames.length === 0 ? (
-                      <p className="text-center py-6 text-sm" style={{ color: 'var(--mm-muted)' }}>
+                      <p className="text-center py-24px text-sm" style={{ color: 'var(--mm-muted)' }}>
                         등록된 경기가 없습니다{isEditMode ? ' — 위 “경기 추가” 로 상대팀과 날짜를 넣으세요' : ''}
                       </p>
                     ) : (
@@ -362,10 +362,10 @@ export default function TournamentSchedule({ leagueId, base }: { leagueId: strin
                           return (
                             <li
                               key={g.id}
-                              className="flex items-start justify-between gap-2 px-4 sm:px-5 py-3 flex-wrap"
+                              className="flex items-start justify-between gap-8px px-16px sm:px-24px py-16px flex-wrap"
                               style={{ borderTop: '1px solid var(--mm-rule)' }}
                             >
-                              <div className="flex items-center gap-2 flex-wrap min-w-0">
+                              <div className="flex items-center gap-8px flex-wrap min-w-0">
                                 {g.round_label && (
                                   <span
                                     className="text-xs font-bold px-1.5 py-0.5 rounded-sm shrink-0"
@@ -392,7 +392,7 @@ export default function TournamentSchedule({ leagueId, base }: { leagueId: strin
                                 )}
                                 {/* 쿼터 영상 진행도 — 대회는 촬영본이 쿼터로 쪼개져 올라온다 */}
                                 <span
-                                  className="inline-flex items-center gap-1 text-xs font-bold shrink-0"
+                                  className="inline-flex items-center gap-4px text-xs font-bold shrink-0"
                                   style={{ color: vq.length > 0 ? 'var(--mm-ink-soft)' : 'var(--mm-muted)' }}
                                   title={vq.length > 0 ? `연결된 쿼터: ${vq.join('·')}쿼터` : '연결된 영상 없음'}
                                 >
@@ -401,7 +401,7 @@ export default function TournamentSchedule({ leagueId, base }: { leagueId: strin
                                 </span>
                               </div>
 
-                              <div className="flex items-center gap-1 shrink-0 flex-wrap justify-end">
+                              <div className="flex items-center gap-4px shrink-0 flex-wrap justify-end">
                                 {/* 박스스코어 — 리그에서는 '일정·결과'의 날짜 카드가 진입점이었는데,
                                     대회는 이 화면이 그 자리를 대신하므로 여기에 둔다.
                                     안 두면 기록을 해도 결과를 볼 길이 없다(2026-08-31 사용자 지적). */}

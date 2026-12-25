@@ -58,11 +58,11 @@ export default function HexRadar({
         tooltip={false}
         formatValue={formatValue}
       />
-      <p className="text-xs text-center mt-0.5 font-bold tabular-nums" style={{ color: 'var(--mm-muted)' }}>
+      <p className="text-xs text-center mt-4px font-bold tabular-nums" style={{ color: 'var(--mm-muted)' }}>
         리그 백분위 · 하루 평균 · 비교 {sample}명
       </p>
       {allEmpty && (
-        <p className="mt-1 text-xs text-center" style={{ color: 'var(--mm-muted)' }}>
+        <p className="mt-4px text-xs text-center" style={{ color: 'var(--mm-muted)' }}>
           {anyUnqualified ? '출전일 부족(열린 날의 30% 미만) · 백분위 없음' : '비교할 선수 부족 · 백분위 없음'}
         </p>
       )}
@@ -70,11 +70,11 @@ export default function HexRadar({
       {/* 축 고르기 — 그림을 누르기 어려운 경우·키보드 사용자를 위한 같은 동작.
           (2026-12-06 운영진) 눌러야 세부 지표가 나온다는 걸 몰라 작은 안내 한 줄 — 하나를 고르면 숨긴다 */}
       {sel === null && !allEmpty && (
-        <p className="mt-2 text-xs text-center font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>
+        <p className="mt-8px text-xs text-center font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>
           아래 항목을 누르면 세부 지표가 보여요
         </p>
       )}
-      <div role="group" aria-label="축 고르기" className="mt-2 grid grid-cols-3 gap-1 sm:grid-cols-6">
+      <div role="group" aria-label="축 고르기" className="mt-8px grid grid-cols-3 gap-4px sm:grid-cols-6">
         {first.axes.map((a, i) => {
           const on = sel === i
           return (
@@ -89,7 +89,7 @@ export default function HexRadar({
                 : { background: 'var(--mm-panel-alt)', borderColor: 'var(--mm-rule)', color: 'var(--mm-ink-soft)' }}
             >
               {a.label}
-              <span className="ml-1 font-black" style={{ color: on ? 'var(--mm-black)' : 'var(--mm-ink)' }}>
+              <span className="ml-4px font-black" style={{ color: on ? 'var(--mm-black)' : 'var(--mm-ink)' }}>
                 {entries.map(e => e.data.axes[i]?.value ?? '–').join(' · ')}
               </span>
             </button>
@@ -98,28 +98,28 @@ export default function HexRadar({
       </div>
 
       {sel !== null && (
-        <div className="mt-2 rounded-sm px-3 py-2.5" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
+        <div className="mt-8px rounded-sm px-16px py-8px" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
           <p className="text-sm font-black" style={{ color: 'var(--mm-ink)' }}>
             {axes[sel]} <span className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>구성 요소 · 값 (백분위)</span>
           </p>
           {multi && (
-            <div className="mt-1 grid grid-cols-[minmax(0,1fr)_minmax(0,6rem)_minmax(0,6rem)] gap-x-2 text-xs font-bold">
+            <div className="mt-4px grid grid-cols-[minmax(0,1fr)_minmax(0,6rem)_minmax(0,6rem)] gap-x-8px text-xs font-bold">
               <span />
               {entries.map(e => (
-                <span key={e.name} className="inline-flex items-center justify-end gap-1 min-w-0" style={{ color: 'var(--mm-ink-soft)' }}>
+                <span key={e.name} className="inline-flex items-center justify-end gap-4px min-w-0" style={{ color: 'var(--mm-ink-soft)' }}>
                   <span aria-hidden className="inline-block w-2 h-2 shrink-0 rounded-full" style={{ background: e.color, boxShadow: swatchEdge(e.color) }} />
                   <span className="truncate">{e.name}</span>
                 </span>
               ))}
             </div>
           )}
-          <ul className="mt-1 space-y-1 tabular-nums">
+          <ul className="mt-4px space-y-4px tabular-nums">
             {first.axes[sel].components.map((c, ci) => (
               <li
                 key={c.label}
                 className={multi
-                  ? 'grid grid-cols-[minmax(0,1fr)_minmax(0,6rem)_minmax(0,6rem)] gap-x-2 text-xs'
-                  : 'grid grid-cols-[minmax(0,1fr)_auto_2rem] gap-x-2 text-xs'}
+                  ? 'grid grid-cols-[minmax(0,1fr)_minmax(0,6rem)_minmax(0,6rem)] gap-x-8px text-xs'
+                  : 'grid grid-cols-[minmax(0,1fr)_auto_2rem] gap-x-8px text-xs'}
               >
                 <span className="font-bold" style={{ color: 'var(--mm-ink-soft)' }}>
                   {c.label}{c.lowerIsBetter && <span style={{ color: 'var(--mm-muted)' }}> (낮을수록 좋음)</span>}
@@ -146,7 +146,7 @@ export default function HexRadar({
       )}
 
       {/* 쉬운 말 두 줄(2026-11-15 운영진 — 영어 약어·어려운 설명 뺌) */}
-      <p className="mt-2 text-xs break-keep" style={{ color: 'var(--mm-muted)' }}>
+      <p className="mt-8px text-xs break-keep" style={{ color: 'var(--mm-muted)' }}>
         숫자가 클수록 리그에서 잘하는 편이에요(100 = 1위).
         <br />슛을 너무 적게 던졌으면 그 칸은 빠져요.
       </p>

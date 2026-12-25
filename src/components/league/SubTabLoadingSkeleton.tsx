@@ -6,9 +6,9 @@
 
 export default function SubTabLoadingSkeleton() {
   return (
-    <div className="space-y-4 lg:space-y-5">
+    <div className="space-y-24px">
       {/* 서브탭 바 자리 */}
-      <div className="flex items-center gap-1 mb-4 border-b border-[color:var(--mm-rule)]">
+      <div className="flex items-center gap-4px mb-16px border-b border-[color:var(--mm-rule)]">
         <div className="h-9 w-24 rounded-t mm-shimmer" />
         <div className="h-9 w-20 rounded-t mm-shimmer" />
       </div>
@@ -16,22 +16,22 @@ export default function SubTabLoadingSkeleton() {
       {/* 헤더 자리 (제목 + 부제) */}
       <div className="flex items-center justify-between">
         <div>
-          <div className="h-8 w-40 mm-shimmer rounded mb-2" />
+          <div className="h-8 w-40 mm-shimmer rounded mb-8px" />
           <div className="h-4 w-24 mm-shimmer rounded" />
         </div>
         <div className="h-9 w-24 mm-shimmer rounded-lg" />
       </div>
 
       {/* 컨텐츠 카드 자리 (그리드) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-2.5 lg:gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-8px lg:gap-16px">
         {[0, 1, 2, 3, 4, 5].map(i => (
-          <div key={i} className="bg-[color:var(--mm-panel)] border border-[color:var(--mm-rule)] rounded-2xl p-3">
-            <div className="flex gap-3">
+          <div key={i} className="bg-[color:var(--mm-panel)] border border-[color:var(--mm-rule)] rounded-2xl p-16px">
+            <div className="flex gap-16px">
               <div className="w-32 h-40 mm-shimmer rounded-lg shrink-0" />
-              <div className="flex-1 space-y-2">
+              <div className="flex-1 space-y-8px">
                 <div className="h-6 w-24 mm-shimmer rounded" />
                 <div className="h-4 w-16 mm-shimmer rounded" />
-                <div className="h-3 w-full mm-shimmer rounded mt-3" />
+                <div className="h-3 w-full mm-shimmer rounded mt-16px" />
                 <div className="h-3 w-2/3 mm-shimmer rounded" />
               </div>
             </div>

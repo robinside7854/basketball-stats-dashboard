@@ -26,12 +26,12 @@ export function VsTeamsStrip({ vs = [] }: { vs?: VsTeamRow[] }) {
   const avg = (v: number, n: number) => (n > 0 ? (v / n).toFixed(1) : '0.0')
   if (list.length === 0) return null
   return (
-    <section className="mt-4" aria-label="상대팀별 전적">
-      <div className="flex items-baseline justify-between gap-2 mb-2">
+    <section className="mt-16px" aria-label="상대팀별 전적">
+      <div className="flex items-baseline justify-between gap-8px mb-8px">
         <p className="t-label font-black" style={{ color: 'var(--mm-yellow-strong)' }}>상대팀별 전적</p>
         <p className="text-[12px] font-semibold break-keep" style={{ color: 'var(--mm-muted)' }}>기록은 하루 평균{list.length > 1 ? ' · 옆으로 넘겨 보기' : ''}</p>
       </div>
-      <div className="-mx-4 sm:-mx-5 px-4 sm:px-5 flex gap-2 overflow-x-auto snap-x snap-mandatory scroll-px-4 sm:scroll-px-5 pb-2" tabIndex={0} role="region" aria-label="상대팀 카드 — 옆으로 넘겨 보기">
+      <div className="-mx-16px sm:-mx-24px px-16px sm:px-24px flex gap-8px overflow-x-auto snap-x snap-mandatory scroll-px-4 sm:scroll-px-5 pb-8px" tabIndex={0} role="region" aria-label="상대팀 카드 — 옆으로 넘겨 보기">
         {list.map(t => {
           const rate = t.wins + t.losses > 0 ? `${Math.round(t.wins / (t.wins + t.losses) * 100)}%` : '—'
           const cells: [string, string][] = [
@@ -40,16 +40,16 @@ export function VsTeamsStrip({ vs = [] }: { vs?: VsTeamRow[] }) {
             ['야투율', t.fga > 0 ? `${Math.round(t.fgm / t.fga * 100)}%` : '—'],
           ]
           return (
-            <div key={`${t.id}::${t.name}`} className="snap-start shrink-0 w-[19rem] max-w-[calc(100vw-4rem)] flex flex-col gap-2 px-3 py-2.5 rounded-[var(--mm-radius-ctl)]"
+            <div key={`${t.id}::${t.name}`} className="snap-start shrink-0 w-[19rem] max-w-[calc(100vw-4rem)] flex flex-col gap-8px px-16px py-8px rounded-[var(--mm-radius-ctl)]"
               style={{ background: 'var(--mm-panel-alt)', boxShadow: 'inset 0 0 0 1px var(--mm-rule)' }}>
-              <span className="flex items-center gap-2">
+              <span className="flex items-center gap-8px">
                 <span className="font-bold text-sm whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>vs {t.name}</span>
                 <span className="ml-auto text-xs font-semibold tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{t.days}일 · {t.games}경기</span>
               </span>
               <span className="text-xs font-bold tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
                 {t.wins}승 {t.losses}패 {t.draws}무 · 승률 {rate}
               </span>
-              <span className="grid grid-cols-7 gap-0.5 pt-2" style={{ borderTop: '1px solid var(--mm-rule)' }}>
+              <span className="grid grid-cols-7 gap-4px pt-8px" style={{ borderTop: '1px solid var(--mm-rule)' }}>
                 {cells.map(([label, v]) => (
                   <span key={label} className="flex flex-col items-center">
                     <span className="text-[12px] font-semibold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{label}</span>
@@ -83,11 +83,11 @@ export default function DailyLogTable({ rows, hrefOf, onNavigate, showTeam = fal
   const navBtn = 'inline-flex items-center justify-center min-h-11 min-w-11 cursor-pointer disabled:opacity-30 disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]'
 
   return (
-    <div className="px-5 py-4">
-      <div className="flex items-center justify-between mb-2">
+    <div className="px-16px py-16px">
+      <div className="flex items-center justify-between mb-8px">
         <p className="t-label font-black" style={{ color: 'var(--mm-yellow-strong)' }}>일별 기록</p>
         {pages > 1 && (
-          <div className="flex items-center gap-1" role="group" aria-label="일별 기록 쪽 넘기기">
+          <div className="flex items-center gap-4px" role="group" aria-label="일별 기록 쪽 넘기기">
             <button type="button" className={navBtn} onClick={() => setPage(cur - 1)} disabled={cur === 0} aria-label="더 최근 기록">
               <ChevronLeft size={18} aria-hidden />
             </button>

@@ -64,7 +64,7 @@ export default function InfoTip({ text, lines, label = '설명 보기', children
         <span
           ref={tipRef}
           role="tooltip"
-          className="fixed p-2.5 rounded-md text-xs leading-relaxed font-normal normal-case tracking-normal text-left break-keep"
+          className="fixed p-8px rounded-md text-xs leading-relaxed font-normal normal-case tracking-normal text-left break-keep"
           style={{
             zIndex: 2147483000,
             left: pos?.left ?? -9999, top: pos?.top ?? 0,

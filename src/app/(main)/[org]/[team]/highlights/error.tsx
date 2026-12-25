@@ -8,7 +8,7 @@ import { RotateCcw } from 'lucide-react'
 export default function HighlightsError({ reset }: { error: Error; reset: () => void }) {
   const router = useRouter()
   return (
-    <div className="flex flex-col items-center gap-3 py-16 text-center">
+    <div className="flex flex-col items-center gap-16px py-16 text-center">
       <p className="text-base font-bold break-keep" style={{ color: 'var(--mm-ink)' }}>
         하이라이트를 불러오지 못했어요
       </p>

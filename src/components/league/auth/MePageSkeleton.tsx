@@ -33,10 +33,10 @@ function Block({ className = '', round = 'ctl' }: { className?: string; round?: 
 /** 오른쪽 칼럼 카드(베스트샷) — 마일스톤 2026-11-02 · 출석률 2026-11-10 뺐다 */
 export function DashboardCardsSkeleton() {
   return (
-    <div className="min-w-0 space-y-4 lg:space-y-5" role="status" aria-label="불러오는 중…">
-      <Card className="p-4 lg:px-6 lg:py-5">
-        <Block className="h-5 w-28 mb-4" />
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+    <div className="min-w-0 space-y-24px" role="status" aria-label="불러오는 중…">
+      <Card className="p-16px lg:px-24px lg:py-24px">
+        <Block className="h-5 w-28 mb-16px" />
+        <div className="grid grid-cols-3 gap-8px sm:gap-16px">
           <Block className="aspect-video" />
           <Block className="aspect-video" />
           <Block className="aspect-video" />
@@ -51,14 +51,14 @@ export function DashboardCardsSkeleton() {
 export function ProfileCardSkeleton() {
   return (
     <Card>
-      <div className="flex items-center gap-3 md:gap-4 px-4 md:px-5 py-3 md:py-4" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
+      <div className="flex items-center gap-16px md:gap-16px px-16px md:px-24px py-16px md:py-16px" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
         <Block className="w-14 h-14 shrink-0" round="chip" />
-        <div className="flex-1 space-y-2">
+        <div className="flex-1 space-y-8px">
           <Block className="h-5 w-32" />
           <Block className="h-3 w-12" />
         </div>
       </div>
-      <div className="px-4 sm:px-5 py-3 sm:py-4 space-y-2">
+      <div className="px-16px sm:px-24px py-16px sm:py-16px space-y-8px">
         <Block className="h-[52px] w-full" round="chip" />
         <Block className="h-3 w-2/3 mx-auto" />
       </div>
@@ -69,7 +69,7 @@ export function ProfileCardSkeleton() {
 /** 페이지 전체(인증 확인 중 · 라우트 로딩) */
 export default function MePageSkeleton() {
   return (
-    <div className="grid gap-4 lg:gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:items-start">
+    <div className="grid gap-24px lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:items-start">
       <div className="min-w-0">
         <ProfileCardSkeleton />
       </div>

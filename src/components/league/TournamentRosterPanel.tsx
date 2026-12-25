@@ -123,7 +123,7 @@ export default function TournamentRosterPanel({ leagueId, quarterId, quarterName
 
   return (
     <div
-      className="fixed inset-0 z-[95] flex items-center justify-center p-3 sm:p-4"
+      className="fixed inset-0 z-[95] flex items-center justify-center p-16px sm:p-16px"
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
       role="dialog"
       aria-modal="true"
@@ -134,8 +134,8 @@ export default function TournamentRosterPanel({ leagueId, quarterId, quarterName
         className="relative z-10 w-full max-w-md bg-[color:var(--mm-panel)] shadow-[0_24px_60px_-16px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col"
         style={{ border: '1px solid var(--mm-yellow)', borderRadius: 8, maxHeight: '85vh' }}
       >
-        <div className="flex items-center justify-between gap-3 px-4 py-3 shrink-0" style={{ background: 'var(--mm-yellow)', borderBottom: '1px solid var(--mm-black)' }}>
-          <div className="inline-flex items-center gap-2 min-w-0">
+        <div className="flex items-center justify-between gap-16px px-16px py-16px shrink-0" style={{ background: 'var(--mm-yellow)', borderBottom: '1px solid var(--mm-black)' }}>
+          <div className="inline-flex items-center gap-8px min-w-0">
             <UserCheck size={16} className="text-[color:var(--mm-black)] shrink-0" aria-hidden />
             <span className="text-xs font-black text-[color:var(--mm-black)] truncate">
               {quarterName} · 참가 인원
@@ -149,22 +149,22 @@ export default function TournamentRosterPanel({ leagueId, quarterId, quarterName
           </button>
         </div>
 
-        <p className="px-4 pt-3 text-xs leading-relaxed" style={{ color: 'var(--mm-ink-soft)' }}>
+        <p className="px-16px pt-16px text-xs leading-relaxed" style={{ color: 'var(--mm-ink-soft)' }}>
           체크한 선수만 이 대회 경기 기록 화면(로스터)에 뜹니다. 이미 기록이 있는 선수는 체크를 풀 수 없어요.
         </p>
 
-        <div className="px-4 pt-2 pb-1 text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>
+        <div className="px-16px pt-8px pb-4px text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>
           {players ? `등록 ${registeredCount}명 / 전체 ${players.length}명` : ' '}
         </div>
 
-        <div className="flex-1 overflow-y-auto px-2 pb-3">
+        <div className="flex-1 overflow-y-auto px-8px pb-16px">
           {loadError ? (
-            <div className="flex flex-col items-center gap-2 py-10 px-4 text-center">
+            <div className="flex flex-col items-center gap-8px py-10 px-16px text-center">
               <ShieldAlert size={24} style={{ color: 'var(--mm-muted)' }} aria-hidden />
               <p className="text-xs font-bold" style={{ color: 'var(--mm-ink-soft)' }}>{loadError}</p>
               <button
                 type="button" onClick={load}
-                className="mt-1 min-h-11 px-4 text-xs font-bold rounded-[var(--mm-radius-ctl)] cursor-pointer"
+                className="mt-4px min-h-11 px-4 text-xs font-bold rounded-[var(--mm-radius-ctl)] cursor-pointer"
                 style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)' }}
               >
                 다시 시도
@@ -179,7 +179,7 @@ export default function TournamentRosterPanel({ leagueId, quarterId, quarterName
               팀 명단에 등록된 선수가 없어요. 먼저 명단에 선수를 추가하세요.
             </p>
           ) : (
-            <ul className="space-y-1">
+            <ul className="space-y-4px">
               {players.map(p => {
                 const checked = p.team_id === ourTeamId
                 const locked = checked && p.has_events
@@ -187,7 +187,7 @@ export default function TournamentRosterPanel({ leagueId, quarterId, quarterName
                 return (
                   <li key={p.id}>
                     <label
-                      className={`flex items-center gap-3 min-h-[44px] px-2 py-1.5 rounded-sm transition-colors ${locked ? '' : 'cursor-pointer'}`}
+                      className={`flex items-center gap-16px min-h-[44px] px-8px py-8px rounded-sm transition-colors ${locked ? '' : 'cursor-pointer'}`}
                       style={{ background: checked ? 'var(--mm-panel-alt)' : 'transparent' }}
                     >
                       <input

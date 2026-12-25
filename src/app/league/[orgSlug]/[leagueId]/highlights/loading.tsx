@@ -8,16 +8,16 @@ import HighlightsLoadingBody, { CardGridSkeleton } from '@/components/league/hig
 
 export default function Loading() {
   return (
-    <div className="space-y-4 mm-brand" role="status" aria-busy="true" aria-label="하이라이트 불러오는 중">
+    <div className="space-y-24px mm-brand" role="status" aria-busy="true" aria-label="하이라이트 불러오는 중">
       <BouncingBall />
-      <div className="space-y-3" aria-hidden>
+      <div className="space-y-16px" aria-hidden>
         {/* 제목 */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-16px">
           <span className="mm-shimmer shrink-0" style={{ width: 24, height: 24, borderRadius: 'var(--mm-radius-ctl)' }} />
           <span className="mm-shimmer h-7 w-32" style={{ borderRadius: 'var(--mm-radius-ctl)' }} />
         </div>
         {/* 칩 줄 */}
-        <div className="flex items-center gap-2 overflow-hidden">
+        <div className="flex items-center gap-8px overflow-hidden">
           {[56, 72, 64, 64, 88, 72, 80].map((w, i) => (
             <span key={i} className="mm-shimmer shrink-0 h-9" style={{ width: w, borderRadius: 'var(--mm-radius-chip)' }} />
           ))}

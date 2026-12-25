@@ -368,7 +368,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
   const accent = ACCENT_DEFAULT
   // 커리어 하이 칸 — 요약 「더 보기」 안(리뉴얼 R3, 2026-10-31. 종전 「커리어 하이」 탭)
   const renderCareerHigh = () => {
-              if (!careerHigh) return <div className="flex justify-center py-8"><BasketballLoader size={20} /></div>
+              if (!careerHigh) return <div className="flex justify-center py-24px"><BasketballLoader size={20} /></div>
               const CH_LABEL: Record<string, string> = {
                 pts: '득점', reb: '리바', ast: '어시', stl: '스틸', blk: '블록',
                 fgPct: '야투율', fg3m: '3점 성공', ftm: '자유투 성공',
@@ -382,19 +382,19 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                       const clickable = Boolean(ch.date)
                       const inner = (
                         <>
-                          <div className="flex flex-wrap items-baseline gap-x-1.5">
+                          <div className="flex flex-wrap items-baseline gap-x-8px">
                             <p className="font-jersey text-2xl sm:text-3xl font-black leading-none tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{ch.value}{key === 'fgPct' ? '%' : ''}</p>
                             <p className="text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{CH_LABEL[key] ?? key}</p>
                           </div>
                           {ch.date && (
                             <p
-                              className="text-xs mt-1.5 font-medium"
+                              className="text-xs mt-8px font-medium"
                               style={{ color: clickable ? 'var(--mm-yellow-strong)' : 'var(--mm-muted)' }}
                             >
-                              {ch.date}{clickable && <span className="ml-1 text-xs" style={{ color: 'var(--mm-muted)' }}>→</span>}
+                              {ch.date}{clickable && <span className="ml-4px text-xs" style={{ color: 'var(--mm-muted)' }}>→</span>}
                             </p>
                           )}
-                          {ch.extra && <p className="text-xs mt-0.5" style={{ color: 'var(--mm-muted)' }}>{ch.extra}</p>}
+                          {ch.extra && <p className="text-xs mt-4px" style={{ color: 'var(--mm-muted)' }}>{ch.extra}</p>}
                         </>
                       )
                       return clickable ? (
@@ -402,7 +402,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                           key={key}
                           href={`/league/${orgSlug}/${leagueId}/boxscore/${ch.date}`}
                           onClick={onClose}
-                          className="block text-left rounded-[var(--mm-radius-ctl)] px-3 py-2.5 group transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1 hover:bg-[color:var(--mm-yellow-soft)]"
+                          className="block text-left rounded-[var(--mm-radius-ctl)] px-16px py-8px group transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1 hover:bg-[color:var(--mm-yellow-soft)]"
                           style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}
                           title={`${ch.date} 경기 기록 보기`}
                         >
@@ -411,7 +411,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                       ) : (
                         <div
                           key={key}
-                          className="rounded-sm px-3 py-2.5"
+                          className="rounded-sm px-16px py-8px"
                           style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}
                         >
                           {inner}
@@ -419,24 +419,24 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                       )
                     }
               if (entries.length === 0) {
-                return <div className="px-5 py-6 text-center text-sm" style={{ color: 'var(--mm-muted)' }}>아직 기록이 없어요</div>
+                return <div className="px-16px py-24px text-center text-sm" style={{ color: 'var(--mm-muted)' }}>아직 기록이 없어요</div>
               }
               return (
                 <div>
-                  <p className="text-xs font-black mb-3" style={{ color: 'var(--mm-yellow-strong)' }}>
+                  <p className="text-xs font-black mb-16px" style={{ color: 'var(--mm-yellow-strong)' }}>
                     하루 최고 기록
-                    <span className="ml-2 text-xs font-normal" style={{ color: 'var(--mm-muted)' }}>{periodLabel} · 날짜를 누르면 그날 경기 기록</span>
+                    <span className="ml-8px text-xs font-normal" style={{ color: 'var(--mm-muted)' }}>{periodLabel} · 날짜를 누르면 그날 경기 기록</span>
                   </p>
                   {/* 득점·리바·어시·3점 넷만 먼저, 나머지는 「더 보기」(2026-12-04 운영진) */}
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-8px">
                     {entries.filter(([k]) => CH_MAIN.includes(k)).map(chCell)}
                   </div>
                   {entries.some(([k]) => !CH_MAIN.includes(k)) && (
-                    <details className="group mt-1">
+                    <details className="group mt-4px">
                       <summary className="list-none cursor-pointer min-h-11 inline-flex items-center gap-1 text-xs font-bold" style={{ color: 'var(--mm-ink-soft)' }}>
                         <ChevronDown size={14} aria-hidden className="transition-transform group-open:rotate-180" />최고 기록 더 보기
                       </summary>
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-2 gap-8px">
                         {entries.filter(([k]) => !CH_MAIN.includes(k)).map(chCell)}
                       </div>
                     </details>
@@ -451,7 +451,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
     const rk = viewDetail.rankings
     return (
       <>
-                <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+                <div className="grid grid-cols-3 gap-8px sm:gap-8px">
                   {[
                     // 슛 정확도 순위 — 순위 자격 + 스탯 탭과 같은 최소 시도(하루 평균 기준). 미달이면 순위 칸 없음
                     { label: '야투율', term: 'FG%', pct: viewDetail.player_stats.fg_pct, m: viewDetail.player_stats.fgm, a: viewDetail.player_stats.fga, rt: rk?.fg_pct },
@@ -464,23 +464,23 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                     return (
                       <div
                         key={label}
-                        className="rounded-sm px-2 py-2 sm:p-2.5 text-center"
+                        className="rounded-sm px-8px py-8px sm:p-8px text-center"
                         style={isChamp
                           ? { background: 'var(--mm-yellow)', border: '1px solid var(--mm-black)', color: 'var(--mm-black)' }
                           : { background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }
                         }
                       >
-                        <p className="text-xs mb-1 font-bold flex items-center justify-center" style={{ color: isChamp ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>
+                        <p className="text-xs mb-4px font-bold flex items-center justify-center" style={{ color: isChamp ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>
                           <span>{label}</span>
                           <StatHelpTooltip statKey={term} />
                         </p>
                         <p className="font-jersey text-xl font-black leading-none tabular-nums" style={{ color: isChamp ? 'var(--mm-black)' : 'var(--mm-ink)' }}>
                           {a > 0 ? <><CountUp value={pct} decimals={1} />%</> : '—'}
                         </p>
-                        <p className="text-xs mt-0.5 font-mono" style={{ color: isChamp ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>{m}/{a}</p>
+                        <p className="text-xs mt-4px font-mono" style={{ color: isChamp ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>{m}/{a}</p>
                         {rank > 0 && a > 0 && (
                           <p
-                            className="text-xs font-black mt-1 flex items-center justify-center gap-1 whitespace-nowrap tabular-nums"
+                            className="text-xs font-black mt-4px flex items-center justify-center gap-4px whitespace-nowrap tabular-nums"
                             style={{ color: isChamp ? 'var(--mm-black)' : rank <= 3 ? 'var(--mm-yellow-strong)' : 'var(--mm-muted)' }}
                           >
                             {isChamp && <Crown size={14} aria-hidden strokeWidth={2.5} />}
@@ -490,7 +490,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                         )}
                         {/* 출전은 채웠는데 시도가 적어 순위에서 빠진 경우 — 스탯 탭의 「시도 부족」과 같은 말 */}
                         {rank === 0 && a > 0 && viewDetail.player_stats!.gp >= (rk?.min_rounds ?? Infinity) && (
-                          <p className="text-xs font-bold mt-1" style={{ color: 'var(--mm-muted)' }}>시도 부족</p>
+                          <p className="text-xs font-bold mt-4px" style={{ color: 'var(--mm-muted)' }}>시도 부족</p>
                         )}
                       </div>
                     )
@@ -507,7 +507,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                   const poss = Math.round(ps.fga + 0.44 * ps.fta + ps.tov)
                   return (
                     <div
-                      className="mt-1.5 sm:mt-2 rounded-sm px-3 py-2.5 flex items-center justify-between gap-3"
+                      className="mt-8px sm:mt-8px rounded-sm px-16px py-8px flex items-center justify-between gap-16px"
                       style={rank === 1
                         ? { background: 'var(--mm-yellow)', border: '1px solid var(--mm-black)', color: 'var(--mm-black)' }
                         : { background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}
@@ -517,7 +517,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                           <span>턴오버율</span>
                           <StatHelpTooltip statKey="TOV%" />
                         </p>
-                        <p className="text-xs mt-0.5" style={{ color: rank === 1 ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>
+                        <p className="text-xs mt-4px" style={{ color: rank === 1 ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>
                           {v != null ? <>공격 기회 {poss}번 중 턴오버 {ps.tov}번 · 낮을수록 좋아요</> : <>공격 기회가 20번 이상이면 보여요</>}
                         </p>
                       </div>
@@ -527,7 +527,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                         </p>
                         {rank > 0 && (
                           <p
-                            className="text-xs font-black mt-1 flex items-center justify-end gap-1 whitespace-nowrap tabular-nums"
+                            className="text-xs font-black mt-4px flex items-center justify-end gap-4px whitespace-nowrap tabular-nums"
                             style={{ color: rank === 1 ? 'var(--mm-black)' : rank <= 3 ? 'var(--mm-yellow-strong)' : 'var(--mm-muted)' }}
                           >
                             {rank === 1 && <Crown size={14} aria-hidden strokeWidth={2.5} />}
@@ -545,7 +545,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
 
   return (
     <>
-    <div className="fixed inset-0 z-50 flex items-center justify-center sm:p-4 mm-fade-in"
+    <div className="fixed inset-0 z-50 flex items-center justify-center sm:p-16px mm-fade-in"
       ref={trapRef}
       onClick={e => { if (e.target === e.currentTarget) onClose() }}
       role="dialog"
@@ -568,7 +568,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
         {/* touch 이벤트를 이 영역에만 붙여 하위 스크롤과 충돌 회피 */}
         <div
           ref={actionBarRef}
-          className="sticky top-0 z-20 px-3 pt-safe-or-2 pb-2 flex items-center gap-2 touch-pan-y backdrop-blur-sm"
+          className="sticky top-0 z-20 px-16px pt-safe-or-2 pb-8px flex items-center gap-8px touch-pan-y backdrop-blur-sm"
           style={{
             background: 'color-mix(in srgb, var(--mm-panel) 95%, transparent)',
             borderBottom: '1px solid var(--mm-rule)',
@@ -596,7 +596,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                 : <span className="font-jersey text-sm font-black" style={{ color: 'var(--mm-ink)' }}>{Array.from(displayName.trim())[0] ?? ''}</span>}
             </span>
             <span className="min-w-0 flex flex-col leading-tight">
-              <span className="flex items-center gap-1.5 min-w-0">
+              <span className="flex items-center gap-8px min-w-0">
                 <span className="font-jersey text-sm font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{displayName}</span>
                 {positionGroupName && <span className="inline-block px-1.5 py-0.5 text-xs font-black leading-none font-sans rounded-sm whitespace-nowrap" style={MM_POSITION_STYLE}>{positionGroupName}</span>}
               </span>
@@ -609,7 +609,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
           </div>
 
           {/* 우측 액션 (기본 상태에서는 flex-1 로 밀림) */}
-          <div className={`flex items-center gap-1 shrink-0 ${heroOutOfView ? '' : 'ml-auto'}`}>
+          <div className={`flex items-center gap-4px shrink-0 ${heroOutOfView ? '' : 'ml-auto'}`}>
           {isEditMode && (
             // 편집 = 작은 색 채운 칩(2026-12-10 운영진 — 테두리가 바깥으로 삐져 보였다). 누르는 자리는 44 그대로, 보이는 칩만 작게. 켜지면 노란 칩
             <button
@@ -661,7 +661,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
               {player.number}
             </div>
           )}
-          <div className="relative flex items-start gap-3 sm:gap-5">
+          <div className="relative flex items-start gap-16px sm:gap-24px">
             {/* 아바타 (편집모드 = 호버 오버레이 업로드 · 뷰모드 = 클릭 시 라이트박스 확대) */}
             {/* 크기: 폰 96px(종전 160px — 첫 화면에 숫자가 안 보였다) · 640px 이상 192px */}
             <div className="relative shrink-0 group/avatar">
@@ -713,7 +713,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                 >
                   {uploadingPhoto
                     ? <Loader2 size={20} className="animate-spin text-white" />
-                    : <span className="text-white text-xs font-bold text-center px-2 inline-flex items-center gap-1"><Camera size={14} aria-hidden /> 사진</span>}
+                    : <span className="text-white text-xs font-bold text-center px-8px inline-flex items-center gap-4px"><Camera size={14} aria-hidden /> 사진</span>}
                   <input type="file" accept="image/*" className="hidden"
                     disabled={uploadingPhoto}
                     onChange={async e => {
@@ -749,16 +749,16 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
             </div>
 
             {/* 이름 + 정보 (아바타 크기와 비례해 확대) — hero stagger reveal */}
-            <div className="relative flex-1 min-w-0 pt-0.5 sm:pt-4">
+            <div className="relative flex-1 min-w-0 pt-4px sm:pt-16px">
               {/* 현 소속팀 (2026-10-16) — 카드 머리에서 가장 먼저. 상세가 오기 전엔 자리만 잡아 둔다 */}
               {gated ? null : meta.current_team === undefined && loading ? (
-                <div className="h-6 w-28 mb-1.5 rounded-sm mm-shimmer" aria-hidden />
+                <div className="h-6 w-28 mb-8px rounded-sm mm-shimmer" aria-hidden />
               ) : meta.current_team ? (
-                <PlayerTeamLine team={meta.current_team} className="mb-1.5" />
+                <PlayerTeamLine team={meta.current_team} className="mb-8px" />
               ) : null}
               {player?.number != null && (
                 <div
-                  className="text-sm sm:text-base font-mono mb-1 leading-none mm-rise-in"
+                  className="text-sm sm:text-base font-mono mb-4px leading-none mm-rise-in"
                   style={{ color: 'var(--mm-muted)', animationDelay: '80ms', animationDuration: '400ms', animationFillMode: 'backwards' }}
                 >
                   #{player.number}
@@ -766,20 +766,20 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
               )}
               <h1
                 id="player-modal-name"
-                className="font-jersey text-3xl sm:text-5xl font-black leading-[0.95] tracking-tight mb-2 sm:mb-3 break-words mm-rise-in"
+                className="font-jersey text-3xl sm:text-5xl font-black leading-[0.95] tracking-tight mb-8px sm:mb-16px break-words mm-rise-in"
                 style={{ color: 'var(--mm-ink)', animationDelay: '140ms', animationDuration: '500ms', animationFillMode: 'backwards' }}
               >
                 {displayName}
                 {/* 이름 옆 = 포지션(2026-12-03 운영진 — 「나」 표시 자리) */}
-                {positionGroupName && <span className="ml-2 align-middle inline-block px-2 py-1 text-sm font-black leading-none font-sans rounded-sm whitespace-nowrap" style={MM_POSITION_STYLE}>{positionGroupName}</span>}
+                {positionGroupName && <span className="ml-8px align-middle inline-block px-8px py-4px text-sm font-black leading-none font-sans rounded-sm whitespace-nowrap" style={MM_POSITION_STYLE}>{positionGroupName}</span>}
               </h1>
               <div
-                className="flex items-center gap-1.5 flex-wrap mm-rise-in"
+                className="flex items-center gap-8px flex-wrap mm-rise-in"
                 style={{ animationDelay: '220ms', animationDuration: '400ms', animationFillMode: 'backwards' }}
               >
                 {player?.plus_one && (
                   <span
-                    className="text-sm font-black px-2.5 py-1 rounded-sm"
+                    className="text-sm font-black px-8px py-4px rounded-sm"
                     style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)' }}
                   >+1</span>
                 )}
@@ -802,14 +802,14 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
           </div>
           {/* 분기별 소속 (2026-10-16 · 2026-10-26 칸 모양으로) — 아바타 옆 칸은 360px 에서 좁아 전체 폭에 둔다 */}
           {meta.team_history && meta.team_history.length > 0 && (
-            <PlayerTeamHistory history={meta.team_history} currentQuarterId={meta.current_team?.quarter_id ?? null} leagueId={leagueId} className="relative mt-2.5" />
+            <PlayerTeamHistory history={meta.team_history} currentQuarterId={meta.current_team?.quarter_id ?? null} leagueId={leagueId} className="relative mt-8px" />
           )}
           {/* 수상 줄(2026-12-11 운영진) — 시즌 MVP + 끝난 분기 시상식 1위. 비공개 게이트면 안 그린다 */}
-          {!gated && leagueId && <AwardShelf leagueId={leagueId} playerId={playerId} className="relative mt-2" />}
+          {!gated && leagueId && <AwardShelf leagueId={leagueId} playerId={playerId} className="relative mt-8px" />}
           {/* 마지막 출전일 + 그 뒤 결장 경기일 (2026-10-14) — **최근 28일 안에 출전이 없을 때만** 보인다(2026-10-16).
               최근에 나온 사람에게는 의미 없는 줄이라 뺐다. detail 이 없으면(비회원 게이트·로딩) 그리지 않는다. */}
           {meta.last_played !== undefined && shouldShowLastPlayed(meta.last_played) && (
-            <LastPlayedLine lastPlayed={meta.last_played} className="relative mt-2" />
+            <LastPlayedLine lastPlayed={meta.last_played} className="relative mt-8px" />
           )}
         </div>
 
@@ -824,15 +824,15 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
           const positionId = `player-edit-position-${playerId}`
           return (
           <div
-            className="px-5 py-4 space-y-3"
+            className="px-16px py-16px space-y-16px"
             style={{ borderBottom: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}
           >
             <p className="text-xs font-black uppercase tracking-[0.20em]" style={{ color: 'var(--mm-yellow-strong)' }}>선수 정보 수정</p>
             <p className="text-xs -mt-1" style={{ color: 'var(--mm-muted)' }}>프로필 사진은 위 아바타에 마우스를 올려 업로드하세요.</p>
 
-            <div className="grid grid-cols-1 gap-2">
+            <div className="grid grid-cols-1 gap-8px">
               <div>
-                <label htmlFor={nameId} className="text-xs block mb-1 font-bold uppercase tracking-[0.16em]" style={{ color: 'var(--mm-muted)' }}>이름</label>
+                <label htmlFor={nameId} className="text-xs block mb-4px font-bold uppercase tracking-[0.16em]" style={{ color: 'var(--mm-muted)' }}>이름</label>
                 <input
                   id={nameId}
                   value={editForm.name}
@@ -842,7 +842,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                 />
               </div>
               <div>
-                <label htmlFor={`${nameId}-h`} className="text-xs block mb-1 font-bold" style={{ color: 'var(--mm-muted)' }}>키 (cm)</label>
+                <label htmlFor={`${nameId}-h`} className="text-xs block mb-4px font-bold" style={{ color: 'var(--mm-muted)' }}>키 (cm)</label>
                 <input
                   id={`${nameId}-h`}
                   type="number" inputMode="numeric" min={120} max={230} placeholder="예: 178"
@@ -853,8 +853,8 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                 />
               </div>
               <div>
-                <label id={positionId} className="text-xs block mb-1 font-bold uppercase tracking-[0.16em]" style={{ color: 'var(--mm-muted)' }}>포지션</label>
-                <div role="group" aria-labelledby={positionId} className="mm-seg gap-1.5">
+                <label id={positionId} className="text-xs block mb-4px font-bold uppercase tracking-[0.16em]" style={{ color: 'var(--mm-muted)' }}>포지션</label>
+                <div role="group" aria-labelledby={positionId} className="mm-seg gap-8px">
                   {POSITION_GROUPS.map(({ code, label }) => {
                     const active = selectedGroup === code
                     return (
@@ -904,7 +904,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
             </div>
             {/* Plus_one toggle */}
             <div
-              className="flex items-center justify-between py-2 px-3 rounded-sm"
+              className="flex items-center justify-between py-8px px-16px rounded-sm"
               style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)' }}
             >
               <span className="text-xs" style={{ color: 'var(--mm-ink-soft)' }}>+1 플러스원 선수</span>
@@ -944,7 +944,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                 선수 삭제
               </button>
             ) : (
-              <div className="flex gap-2">
+              <div className="flex gap-8px">
                 <button onClick={async () => {
                   if (!leagueHeaders) return
                   setDeleting(true)
@@ -973,9 +973,9 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
           <DetailSkeleton />
         ) : gated ? (
           /* 스탯 게이팅 — 프로필(이름·사진)은 공개, 상세 스탯은 승인 회원 전용 */
-          <div className="flex flex-col items-center text-center px-6 py-12">
+          <div className="flex flex-col items-center text-center px-24px py-12">
             <span
-              className="inline-flex items-center justify-center w-12 h-12 rounded-full mb-3"
+              className="inline-flex items-center justify-center w-12 h-12 rounded-full mb-16px"
               style={{ background: 'var(--mm-yellow-soft)', border: '1px solid var(--mm-rule)' }}
               aria-hidden
             >
@@ -984,13 +984,13 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
             <p className="font-bold text-lg" style={{ color: 'var(--mm-ink)' }}>
               상세 스탯은 회원 전용
             </p>
-            <p className="text-sm mt-1.5 leading-relaxed max-w-xs break-keep" style={{ color: 'var(--mm-muted)' }}>
+            <p className="text-sm mt-8px leading-relaxed max-w-xs break-keep" style={{ color: 'var(--mm-muted)' }}>
               선수별 시즌 기록·차트는 승인 회원 전용.
             </p>
             <button
               type="button"
               onClick={() => { onClose(); window.dispatchEvent(new CustomEvent('mm-open-login')) }}
-              className="mm-press mt-4 inline-flex items-center gap-1.5 px-5 py-2.5 rounded-[var(--mm-radius-ctl)] font-bold text-sm cursor-pointer transition-all duration-200 hover:brightness-95 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] min-h-11"
+              className="mm-press mt-16px inline-flex items-center gap-1.5 px-5 py-2.5 rounded-[var(--mm-radius-ctl)] font-bold text-sm cursor-pointer transition-all duration-200 hover:brightness-95 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] min-h-11"
               style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)' }}
             >
               <LogIn size={16} aria-hidden />
@@ -1001,11 +1001,11 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
           <div className="space-y-0">
             {/* 분기 필터 — 모든 탭에 공통 적용되므로 탭 바깥으로 분리. 분기 목록은 레이아웃이 받아 둔 것(컨텍스트) */}
             {quarters.length > 0 && (
-            <div className="px-4 sm:px-5 py-2" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
+            <div className="px-16px sm:px-24px py-8px" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
                 {/* 한 줄(2026-12-03 운영진) — 시즌 고르기 먼저, 그 시즌의 전체·분기 칩 */}
                 {/* 기간(2026-12-08 운영진 「드롭다운 지양 · 같은 기능은 같은 모양」) — 시즌이 둘 이상이면 시즌 판 먼저,
                     분기는 리더보드·팀 탭과 같은 맞붙은 판(QuarterChips). 시즌 하나면 시즌 고르기를 그리지 않는다. */}
-                <div className="space-y-1.5" role="group" aria-label="기간">
+                <div className="space-y-8px" role="group" aria-label="기간">
                   {seasonYears.length > 1 && (
                     <SegBoard ariaLabel="시즌" full value={season == null ? 'all' : String(season)}
                       items={[...seasonYears.map(y => ({ key: String(y), label: `${y} 시즌` })), { key: 'all', label: '통산' }]}
@@ -1026,7 +1026,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
 
             {/* 고른 기간을 받는 중이거나 실패 — 모든 탭 공통(요약은 아래 자기 자리에서 같은 처리) */}
             {shownTab !== 'summary' && !activeDetail && (quarterLoading ? (
-              <div className="flex justify-center py-8"><BasketballLoader size={20} /></div>
+              <div className="flex justify-center py-24px"><BasketballLoader size={20} /></div>
             ) : quarterFailed ? (
               <DetailRetry onRetry={retryDetail} />
             ) : null)}
@@ -1035,15 +1035,15 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                 폰 첫 화면에 숫자가 보이도록: 지난 경기일 한 줄 → 하루 평균 6칸·순위 → 요즘 흐름 문장 → 슛 성공률.
                 레이더·세부 능력치·승패·팀 득점 기여·누적·통산은 아래 「더 보기」로 접었다(지운 것은 없다). */}
             {shownTab === 'summary' && (quarterLoading ? (
-              <div className="flex justify-center py-8"><BasketballLoader size={20} /></div>
+              <div className="flex justify-center py-24px"><BasketballLoader size={20} /></div>
             ) : quarterFailed ? (
               <DetailRetry onRetry={retryDetail} />
             ) : viewDetail?.player_stats ? (
-              <div className="px-4 sm:px-5 py-3 sm:py-4">
+              <div className="px-16px sm:px-24px py-16px sm:py-16px">
                 {viewDetail.form?.last && !periodEnded && (
                   // 지난 경기일 — 가장 최근 기록 보기용이라 끝난 분기·지난 시즌을 고르면 숨긴다(2026-12-06 운영진) = 득점·리바·어시 세 칸, 누르면 그날 박스스코어(2026-12-04 운영진 — 스틸·블록은 뺐다)
                   <Link href={`/league/${orgSlug}/${leagueId}/boxscore/${viewDetail.form.last.date}?me=1`} onClick={onClose}
-                    className="block mb-3 rounded-[var(--mm-radius-card)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
+                    className="block mb-16px rounded-[var(--mm-radius-card)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
                     aria-label="지난 경기일 박스스코어 보기">
                     <PlayerLastDayCard form={viewDetail.form} record={lastLog?.date === viewDetail.form.last.date ? lastLog.record : null} />
                   </Link>
@@ -1053,13 +1053,13 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                   const strengths = pickStrengths(viewDetail.percentile_bars, viewDetail.rankings)
                   if (!viewDetail.hex_radar && strengths.length === 0) return null
                   return (
-                    <div className="mb-3">
+                    <div className="mb-16px">
                       {viewDetail.hex_radar && <PlayerHexRadar data={viewDetail.hex_radar} accent={{ stroke: accent.stroke, fillA: accent.fillA, fillB: accent.fillB }} />}
                       {strengths.length > 0 && (
-                        <div className="mt-1.5 flex flex-wrap items-center justify-center gap-1.5" aria-label="나의 강점">
-                          <span className="inline-flex items-center gap-0.5 text-xs font-black whitespace-nowrap" style={{ color: 'var(--mm-yellow-strong)' }}><Sparkles size={13} aria-hidden />강점</span>
+                        <div className="mt-8px flex flex-wrap items-center justify-center gap-8px" aria-label="나의 강점">
+                          <span className="inline-flex items-center gap-4px text-xs font-black whitespace-nowrap" style={{ color: 'var(--mm-yellow-strong)' }}><Sparkles size={13} aria-hidden />강점</span>
                           {[...new Set(strengths.map(st => STRENGTH_TAG[st.key] ?? st.label))].map(tag => (
-                            <span key={tag} className="px-2.5 py-1 text-sm font-black whitespace-nowrap" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 999 }}>{tag}</span>
+                            <span key={tag} className="px-8px py-4px text-sm font-black whitespace-nowrap" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 999 }}>{tag}</span>
                           ))}
                         </div>
                       )}
@@ -1103,59 +1103,59 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                         })
                         if (cells.length === 0) return null
                         return (
-                          <div className={`mb-3 grid gap-1.5 ${cells.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                          <div className={`mb-16px grid gap-8px ${cells.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
                             {cells.map(c => {
                               const champ = c.rank === 1
                               const soft = champ ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)'
                               return (
-                                <div key={c.label} className="rounded-sm px-1.5 py-2.5 text-center"
+                                <div key={c.label} className="rounded-sm px-8px py-8px text-center"
                                   style={champ
                                     ? { background: 'var(--mm-yellow)', border: '1px solid var(--mm-black)', color: 'var(--mm-black)' }
                                     : { background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
-                                  <p className="text-xs font-bold mb-1 whitespace-nowrap" style={{ color: soft }}>{c.label}</p>
+                                  <p className="text-xs font-bold mb-4px whitespace-nowrap" style={{ color: soft }}>{c.label}</p>
                                   <p className="font-jersey font-black leading-none tabular-nums text-4xl sm:text-5xl whitespace-nowrap" style={{ color: champ ? 'var(--mm-black)' : 'var(--mm-ink)' }}>
                                     <CountUp value={c.value} decimals={c.decimals} />%
                                   </p>
                                   {c.rank > 0 && (
-                                    <p className="text-xs font-black mt-1.5 flex items-center justify-center gap-1 whitespace-nowrap tabular-nums"
+                                    <p className="text-xs font-black mt-8px flex items-center justify-center gap-4px whitespace-nowrap tabular-nums"
                                       style={{ color: champ ? 'var(--mm-black)' : c.rank <= 3 ? 'var(--mm-yellow-strong)' : 'var(--mm-muted)' }}>
                                       {champ && <Crown size={14} aria-hidden strokeWidth={2.5} />}
                                       {(c.rank === 2 || c.rank === 3) && <Medal size={14} aria-hidden strokeWidth={2.5} />}
                                       {c.rank}위{c.total > 0 && <span className="opacity-60"> · {c.total}명</span>}
                                     </p>
                                   )}
-                                  <p className="text-xs font-bold mt-1 whitespace-nowrap tabular-nums" style={{ color: soft }}>{c.sub}</p>
+                                  <p className="text-xs font-bold mt-4px whitespace-nowrap tabular-nums" style={{ color: soft }}>{c.sub}</p>
                                 </div>
                               )
                             })}
                           </div>
                         )
                       })()}
-                      <p className="text-xs font-bold mb-1" style={{ color: 'var(--mm-muted)' }}>하루 평균</p>
+                      <p className="text-xs font-bold mb-4px" style={{ color: 'var(--mm-muted)' }}>하루 평균</p>
                       {/* 칸 하나 = 이름 · 숫자 · 순위(아랫줄) · 누적. 1위 = 노란 칸 + 왕관 · 2~3위 = 메달 + 진한 노랑 글씨.
                           (2026-12-06 운영진) 스틸·블록·턴오버도 같은 모양 — 숫자 옆에 붙던 순위가 덜 읽혔다. 숫자만 한 단계 작게 */}
                       {[big, small].map((row, ri) => (
-                        <div key={ri} className={`grid grid-cols-3 gap-1.5 ${ri ? 'mt-1.5' : ''}`}>
+                        <div key={ri} className={`grid grid-cols-3 gap-8px ${ri ? 'mt-8px' : ''}`}>
                           {row.map(({ label, value, sum, rank }) => {
                             const isChamp = rank === 1
                             return (
-                              <div key={label} className={`rounded-sm px-1.5 text-center ${ri ? 'py-2' : 'py-2.5'}`}
+                              <div key={label} className={`rounded-sm px-8px text-center ${ri ? 'py-8px' : 'py-8px'}`}
                                 style={isChamp
                                   ? { background: 'var(--mm-yellow)', border: '1px solid var(--mm-black)', color: 'var(--mm-black)' }
                                   : { background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
-                                <p className="text-xs font-bold mb-1 whitespace-nowrap" style={{ color: isChamp ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>{label}</p>
+                                <p className="text-xs font-bold mb-4px whitespace-nowrap" style={{ color: isChamp ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>{label}</p>
                                 <p className={`font-jersey font-black leading-none tabular-nums ${ri ? 'text-2xl sm:text-3xl' : 'text-4xl sm:text-5xl'}`} style={{ color: isChamp ? 'var(--mm-black)' : 'var(--mm-ink)' }}>
                                   {ri ? value.toFixed(1) : <CountUp value={value} decimals={1} />}
                                 </p>
                                 {rank > 0 && (
-                                  <p className="text-xs font-black mt-1.5 flex items-center justify-center gap-1 whitespace-nowrap tabular-nums"
+                                  <p className="text-xs font-black mt-8px flex items-center justify-center gap-4px whitespace-nowrap tabular-nums"
                                     style={{ color: isChamp ? 'var(--mm-black)' : rank <= 3 ? 'var(--mm-yellow-strong)' : 'var(--mm-muted)' }}>
                                     {isChamp && <Crown size={14} aria-hidden strokeWidth={2.5} />}
                                     {(rank === 2 || rank === 3) && <Medal size={14} aria-hidden strokeWidth={2.5} />}
                                     {rank}위{total > 0 && <span className="opacity-60"> · {total}명</span>}
                                   </p>
                                 )}
-                                <p className="text-xs font-bold mt-1 whitespace-nowrap tabular-nums" style={{ color: isChamp ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>누적 {sum}</p>
+                                <p className="text-xs font-bold mt-4px whitespace-nowrap tabular-nums" style={{ color: isChamp ? 'color-mix(in srgb, var(--mm-black) 72%, transparent)' : 'var(--mm-muted)' }}>누적 {sum}</p>
                               </div>
                             )
                           })}
@@ -1170,7 +1170,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                   const gp = viewDetail.player_stats.gp
                   if (!rk?.min_rounds || gp <= 0 || gp >= rk.min_rounds) return null
                   return (
-                    <p className="text-xs font-bold mt-1.5 break-keep" style={{ color: 'var(--mm-muted)' }}>
+                    <p className="text-xs font-bold mt-8px break-keep" style={{ color: 'var(--mm-muted)' }}>
                       순위는 {periodLabel} {rk.min_rounds}일 이상 출전하면 보여요
                     </p>
                   )
@@ -1188,10 +1188,10 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                   if (dd + td > 0) news.push({ key: 'dd', node: <>{td > 0 && <><b style={{ color: 'var(--mm-yellow-strong)' }}>트리플더블 {td}회</b>{dd > 0 && ' · '}</>}{dd > 0 && <>더블더블 <b className="tabular-nums">{dd}회</b></>}</> })
                   if (news.length === 0) return null
                   return (
-                    <ul className="mt-3 space-y-1" aria-label="소식">
+                    <ul className="mt-16px space-y-4px" aria-label="소식">
                       {news.slice(0, 2).map(n => (
-                        <li key={n.key} className="flex items-start gap-1.5 text-sm font-bold break-keep" style={{ color: 'var(--mm-ink)' }}>
-                          <Flame size={15} strokeWidth={2.5} aria-hidden className="shrink-0 mt-0.5" style={{ color: 'var(--mm-yellow-strong)' }} />
+                        <li key={n.key} className="flex items-start gap-8px text-sm font-bold break-keep" style={{ color: 'var(--mm-ink)' }}>
+                          <Flame size={15} strokeWidth={2.5} aria-hidden className="shrink-0 mt-4px" style={{ color: 'var(--mm-yellow-strong)' }} />
                           <span>{n.node}</span>
                         </li>
                       ))}
@@ -1204,7 +1204,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
               </div>
             ) : (
               <div
-                className="px-5 py-6 text-center text-sm"
+                className="px-16px py-24px text-center text-sm"
                 style={{ color: 'var(--mm-muted)' }}
               >{selectedQuarterId ? '이 분기에는 아직 기록이 없어요' : '아직 기록된 스탯이 없습니다'}</div>
             ))}
@@ -1212,14 +1212,14 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
             {/* ── 플레이스타일 (2026-10-26) ── 한눈에 태그 → 공격(아래 기존 블록) → 수비·리바운드 → 닮은 NBA 선수 */}
             {/* 슛 기록이 없을 때만 한눈에 세 칸을 따로 — 있으면 아래 공격 칸 네 칸에 합쳤다(2026-12-04 운영진) */}
             {shownTab === 'style' && viewDetail?.play_style && !((viewDetail.shot_breakdown?.total_fga ?? 0) > 0) && (
-              <div className="px-5 pt-4"><PlayStyleTags style={viewDetail.play_style} /></div>
+              <div className="px-16px pt-16px"><PlayStyleTags style={viewDetail.play_style} /></div>
             )}
             {/* ── 공격 ─────────────────────────── */}
             {/* 시도 비중(얼마나 자주 쏘는가) 과 성공률(그중 얼마나 넣는가) 을 별도 컬럼으로 분리.
                 이전엔 두 수치가 한 줄에 섞여 있어 혼동을 유발했다 (2026-08-03 개편). */}
             {shownTab === 'style' && viewDetail?.shot_breakdown && viewDetail.shot_breakdown.total_fga > 0 && (
-              <div className="px-5 py-4">
-                <div className="flex items-center justify-between mb-3">
+              <div className="px-16px py-16px">
+                <div className="flex items-center justify-between mb-16px">
                   <p className="font-jersey text-xs font-bold" style={{ color: 'var(--mm-yellow-strong)' }}>공격</p>
                 </div>
                 {(() => {
@@ -1269,11 +1269,11 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                   const ROW_COLS = 'minmax(64px, 0.9fr) 1.5fr auto'
 
                   return (
-                    <div className="space-y-3">
+                    <div className="space-y-16px">
                       {/* 주 공격 옵션 요약 — "무엇을 자주 쓰는가" 와 "무엇이 잘 들어가는가" 를 분리해 제시 */}
                       {/* 주 공격 · 가장 정확한 존 · 속공 득점 = 가로 세 칸(2026-12-03 운영진 — 비중 숫자 없음) */}
                       {/* 한 줄 네 칸 = 주 공격 · 정확한 존 · 리바운드 · 수비(2026-12-04 운영진 — 「한눈에 보는 플레이스타일」 세 칸과 합침) */}
-                      <div className="grid grid-cols-4 gap-1.5">
+                      <div className="grid grid-cols-4 gap-8px">
                         {[
                           primary ? { k: '주 공격', v: primary.label, sub: `슛의 ${primary.data.dist.toFixed(0)}%` as string | null, hi: true } : null,
                           bestPct ? { k: '정확한 존', v: bestPct.label, sub: `성공률 ${bestPct.data.fg_pct.toFixed(0)}%`, hi: false } : null,
@@ -1282,9 +1282,9 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                             return t ? { k: side === 'rebound' ? '리바운드' : '수비', v: t.label, sub: null, hi: false } : null
                           }),
                         ].filter((c): c is NonNullable<typeof c> => !!c).map(c => (
-                          <div key={c.k} className="px-1 py-2 text-center min-w-0 flex flex-col justify-center" style={c.hi ? { background: 'var(--mm-yellow)', border: '1px solid var(--mm-black)' } : { background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
+                          <div key={c.k} className="px-4px py-8px text-center min-w-0 flex flex-col justify-center" style={c.hi ? { background: 'var(--mm-yellow)', border: '1px solid var(--mm-black)' } : { background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
                             <p className="text-[12px] font-black whitespace-nowrap" style={{ color: c.hi ? 'var(--mm-black)' : 'var(--mm-muted)' }}>{c.k}</p>
-                            <p className="font-black text-sm leading-tight break-keep mt-0.5" style={{ color: c.hi ? 'var(--mm-black)' : 'var(--mm-ink)' }}>{c.v}</p>
+                            <p className="font-black text-sm leading-tight break-keep mt-4px" style={{ color: c.hi ? 'var(--mm-black)' : 'var(--mm-ink)' }}>{c.v}</p>
                             {c.sub && <p className="text-[12px] font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>{c.sub}</p>}
                           </div>
                         ))}
@@ -1310,7 +1310,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                         </summary>
                       <div>
                         <div
-                          className="grid items-center gap-2 px-2.5 py-1.5"
+                          className="grid items-center gap-8px px-8px py-8px"
                           style={{ gridTemplateColumns: ROW_COLS, borderBottom: '1px solid var(--mm-rule)' }}
                         >
                           <span className="text-xs font-black uppercase" style={{ color: 'var(--mm-muted)', letterSpacing: '0.12em' }}>존</span>
@@ -1320,15 +1320,15 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                         {rawZones.map(z => (
                           <div
                             key={z.label}
-                            className="grid items-center gap-2 px-2.5 py-2.5"
+                            className="grid items-center gap-8px px-8px py-8px"
                             style={{ gridTemplateColumns: ROW_COLS, borderBottom: '1px solid var(--mm-rule)' }}
                           >
-                            <div className="flex items-center gap-1.5 min-w-0">
+                            <div className="flex items-center gap-8px min-w-0">
                               <span className="w-1.5 h-5 shrink-0" style={{ backgroundColor: z.color }} aria-hidden />
                               <span className="text-xs font-bold uppercase truncate" style={{ color: 'var(--mm-ink)', letterSpacing: '0.06em' }}>{z.label}</span>
                             </div>
                             {/* 시도 비중 — 막대는 전체 야투 시도 대비 점유율 */}
-                            <div className="flex items-center gap-2 min-w-0">
+                            <div className="flex items-center gap-8px min-w-0">
                               <div className="flex-1 h-2.5 overflow-hidden" style={{ background: 'var(--mm-rule)' }} aria-hidden>
                                 <div className="h-full transition-all duration-300" style={{ width: `${Math.min(z.data.dist, 100)}%`, backgroundColor: z.color }} />
                               </div>
@@ -1339,28 +1339,28 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                             {/* 성공률 */}
                             <div className="text-right">
                               <p className={`font-jersey text-lg font-black leading-none tabular-nums ${pctColor(z.data.fg_pct, z.data.a, z.zone)}`}>{z.data.fg_pct.toFixed(1)}%</p>
-                              <p className="text-xs font-mono mt-0.5" style={{ color: 'var(--mm-muted)' }}>{z.data.m}/{z.data.a}</p>
+                              <p className="text-xs font-mono mt-4px" style={{ color: 'var(--mm-muted)' }}>{z.data.m}/{z.data.a}</p>
                             </div>
                           </div>
                         ))}
                         {/* 자유투 — 야투 시도 비중 집계 대상이 아님을 명시 */}
                         {sb.ft.a > 0 && (
                           <div
-                            className="grid items-center gap-2 px-2.5 py-2.5"
+                            className="grid items-center gap-8px px-8px py-8px"
                             style={{ gridTemplateColumns: ROW_COLS, borderBottom: '1px solid var(--mm-rule)' }}
                           >
-                            <div className="flex items-center gap-1.5 min-w-0">
+                            <div className="flex items-center gap-8px min-w-0">
                               <span className="w-1.5 h-5 shrink-0" style={{ backgroundColor: 'var(--mm-rule)' }} aria-hidden />
                               <span className="text-xs font-bold uppercase truncate" style={{ color: 'var(--mm-ink)', letterSpacing: '0.06em' }}>자유투</span>
                             </div>
                             <span className="text-xs" style={{ color: 'var(--mm-muted)' }}>야투 비중 제외</span>
                             <div className="text-right">
                               <p className={`font-jersey text-lg font-black leading-none tabular-nums ${pctColor(sb.ft.ft_pct, sb.ft.a, 'ft')}`}>{sb.ft.ft_pct.toFixed(1)}%</p>
-                              <p className="text-xs font-mono mt-0.5" style={{ color: 'var(--mm-muted)' }}>{sb.ft.m}/{sb.ft.a}</p>
+                              <p className="text-xs font-mono mt-4px" style={{ color: 'var(--mm-muted)' }}>{sb.ft.m}/{sb.ft.a}</p>
                             </div>
                           </div>
                         )}
-                        <p className="text-xs mt-2 break-keep" style={{ color: 'var(--mm-muted)' }}>
+                        <p className="text-xs mt-8px break-keep" style={{ color: 'var(--mm-muted)' }}>
                           시도 비중 = 전체 야투 {totalFGA}회 중 해당 존이 차지하는 비율 · 성공률 = 그 존에서 넣은 비율
                         </p>
                       </div>
@@ -1372,12 +1372,12 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
             )}
 
             {shownTab === 'style' && viewDetail && (viewDetail.play_style || viewDetail.hex_radar || (duoSource?.dynamic_duo?.length ?? 0) > 0) && (
-              <div className="px-5 pb-4 space-y-4">
+              <div className="px-16px pb-16px space-y-16px">
                 {viewDetail.play_style && <PlayStyleScoring style={viewDetail.play_style} />}
                 {viewDetail.play_style && <PlayStyleDefense style={viewDetail.play_style} />}
                 {/* 다이나믹 듀오 — 탭에서 여기로 합쳤다, 상위 3명(2026-12-04 운영진) */}
                 {(duoSource?.dynamic_duo?.length ?? 0) > 0 && (
-                  <div className="-mx-5" style={{ borderTop: '1px solid var(--mm-rule)' }}>
+                  <div className="-mx-16px" style={{ borderTop: '1px solid var(--mm-rule)' }}>
                     <DynamicDuoPanel duos={(duoSource!.dynamic_duo ?? []).slice(0, 3)} playerName={displayName} onSelectPartner={onOpenPlayer} />
                   </div>
                 )}
@@ -1404,9 +1404,9 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
               return (
                 <>
                   {/* 커리어 하이 — 요약 「더 보기」에서 옮겼다(2026-12-03 운영진) */}
-                  {viewDetail?.career_high && <div className="px-5 pt-4">{renderCareerHigh()}</div>}
+                  {viewDetail?.career_high && <div className="px-16px pt-16px">{renderCareerHigh()}</div>}
                   {views.length > 1 && (
-                    <div className="px-5 pt-4 -mb-2">
+                    <div className="px-16px pt-16px -mb-2">
                       <div role="group" aria-label="기록 단위" className="inline-flex rounded-sm overflow-hidden" style={{ border: '1px solid var(--mm-rule)' }}>
                         {views.map(([key, label]) => (
                           <button
@@ -1433,19 +1433,19 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                   )}
                   {view === 'quarter' && (
                     quarterRows === null
-                      ? <div className="flex justify-center py-8"><BasketballLoader size={20} /></div>
+                      ? <div className="flex justify-center py-24px"><BasketballLoader size={20} /></div>
                       : quarterRows.length > 0
                         ? <>
                             {/* 분기별 흐름 꺾은선 + 요약(2026-11-23 운영진 — 표 중심이라 안 읽혔다). 표는 「표로 보기」 안 */}
                             <QuarterTrend rows={quarterRows} />
                             <details className="group">
-                              <summary className="px-5 py-2 text-xs font-bold cursor-pointer list-none" style={{ color: 'var(--mm-muted)' }}>
+                              <summary className="px-16px py-8px text-xs font-bold cursor-pointer list-none" style={{ color: 'var(--mm-muted)' }}>
                                 <span className="group-open:hidden">표로 보기 ▾</span><span className="hidden group-open:inline">표 접기 ▴</span>
                               </summary>
                               <QuarterTable rows={quarterRows} total={quarterTotal} />
                             </details>
                           </>
-                        : <div className="px-5 py-6 text-center text-sm" style={{ color: 'var(--mm-muted)' }}>분기별 기록이 아직 없어요</div>
+                        : <div className="px-16px py-24px text-center text-sm" style={{ color: 'var(--mm-muted)' }}>분기별 기록이 아직 없어요</div>
                   )}
                 </>
               )
@@ -1459,7 +1459,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
     {/* 프로필 사진 라이트박스 — 뷰 모드에서 아바타 클릭 시 크게 표시 */}
     {photoLightboxOpen && photoUrl && (
       <div
-        className="fixed inset-0 z-[60] flex items-center justify-center backdrop-blur-sm cursor-zoom-out p-4 sm:p-8 mm-fade-in"
+        className="fixed inset-0 z-[60] flex items-center justify-center backdrop-blur-sm cursor-zoom-out p-16px sm:p-24px mm-fade-in"
         style={{ background: 'rgba(0,0,0,0.90)' }}
         onClick={() => setPhotoLightboxOpen(false)}
         role="dialog"
@@ -1485,11 +1485,11 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
         />
         {player?.name && (
           <div
-            className="absolute bottom-6 left-1/2 -translate-x-1/2 backdrop-blur-sm px-4 py-2 rounded-sm text-sm font-bold"
+            className="absolute bottom-6 left-1/2 -translate-x-1/2 backdrop-blur-sm px-16px py-8px rounded-sm text-sm font-bold"
             style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)' }}
           >
             {player.name}
-            {player.number != null && <span className="ml-2 font-mono" style={{ color: 'color-mix(in srgb, var(--mm-black) 72%, transparent)' }}>#{player.number}</span>}
+            {player.number != null && <span className="ml-8px font-mono" style={{ color: 'color-mix(in srgb, var(--mm-black) 72%, transparent)' }}>#{player.number}</span>}
           </div>
         )}
       </div>

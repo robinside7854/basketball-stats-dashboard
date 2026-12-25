@@ -55,7 +55,7 @@ function ChartBlock({ b }: { b: Extract<Block, { type: 'bar' | 'line' }> }) {
 
 function BlockView({ b }: { b: Block }) {
   return (
-    <section className="flex flex-col gap-1.5">
+    <section className="flex flex-col gap-8px">
       {b.title && <h3 className="text-[13px] font-black" style={{ color: 'var(--mm-ink)' }}>{b.title}</h3>}
       {b.type === 'text' && <p className="whitespace-pre-wrap leading-relaxed" style={{ color: 'var(--mm-ink)' }}>{b.body}</p>}
       {(b.type === 'bar' || b.type === 'line') && <ChartBlock b={b} />}
@@ -86,9 +86,9 @@ function BlockView({ b }: { b: Block }) {
         </table>
       )}
       {b.type === 'points' && (
-        <ul className="flex flex-col gap-1.5">
+        <ul className="flex flex-col gap-8px">
           {(b.items ?? []).slice(0, 6).map((it, i) => (
-            <li key={i} className="flex items-start gap-2 text-[13px]">
+            <li key={i} className="flex items-start gap-8px text-[13px]">
               {it.tag && (
                 <span className="shrink-0 px-1.5 py-0.5 text-[12px] font-black rounded"
                   style={{ color: '#fff', background: TAG_COLOR[it.tag] ?? 'var(--mm-ink)' }}>{it.tag}</span>
@@ -131,17 +131,17 @@ export default function AnswerView({ raw }: { raw: string }) {
     // 틀이 깨진 답(옛 기록 등) — 날 JSON 을 그대로 보이지 않고 글 조각만 추려 보인다
     if (raw.trim().startsWith('{')) {
       const texts = [...raw.matchAll(/"(?:title|text|summary)"\s*:\s*"([^"]+)"/g)].map(m => m[1])
-      return <ul className="flex flex-col gap-1">{texts.map((t, i) => <li key={i}>{t}</li>)}</ul>
+      return <ul className="flex flex-col gap-4px">{texts.map((t, i) => <li key={i}>{t}</li>)}</ul>
     }
     return <span className="whitespace-pre-wrap">{raw.replace(/\*\*/g, '')}</span>
   }
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-16px">
       {a.title && <p className="text-base font-black" style={{ color: 'var(--mm-ink)' }}>{a.title}</p>}
       {a.basis && <p className="-mt-2 text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>{a.basis}</p>}
       {(a.blocks ?? []).slice(0, 8).map((b, i) => <BlockView key={i} b={b} />)}
       {a.summary && (
-        <p className="px-3 py-2 text-[13px] font-bold" style={{ background: 'var(--mm-yellow-soft, var(--mm-panel-alt))', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' }}>
+        <p className="px-16px py-8px text-[13px] font-bold" style={{ background: 'var(--mm-yellow-soft, var(--mm-panel-alt))', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' }}>
           {a.summary}
         </p>
       )}

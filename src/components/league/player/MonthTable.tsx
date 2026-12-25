@@ -30,9 +30,9 @@ export default function MonthTable({ rows, periodLabel }: { rows: MonthRow[]; pe
   // 다른 해 같은 달이 섞이면 「25.10월」처럼 해를 붙인다
   const multiYear = new Set(rows.map(x => x.month.slice(0, 4))).size > 1
   return (
-    <div className="px-5 py-4">
-      <p className="t-label font-black mb-1" style={{ color: 'var(--mm-yellow-strong)' }}>월별 성적</p>
-      <p className="text-xs mb-3" style={{ color: 'var(--mm-muted)' }}>
+    <div className="px-16px py-16px">
+      <p className="t-label font-black mb-4px" style={{ color: 'var(--mm-yellow-strong)' }}>월별 성적</p>
+      <p className="text-xs mb-16px" style={{ color: 'var(--mm-muted)' }}>
         {periodLabel} · 하루 평균
         {best && <> · <Crown size={12} aria-hidden strokeWidth={2.5} className="inline -mt-0.5" style={{ color: 'var(--mm-yellow-strong)' }} /><b style={{ color: 'var(--mm-ink)' }}>최고의 달</b> = 하루 평균 득점이 가장 높은 달</>}
       </p>
@@ -61,11 +61,11 @@ export default function MonthTable({ rows, periodLabel }: { rows: MonthRow[]; pe
                     className="t-td text-left pr-2 font-bold"
                     style={{ color: r.best ? 'var(--mm-ink)' : 'var(--mm-ink-soft)', background: r.best ? 'var(--mm-yellow-soft)' : 'var(--mm-panel)' }}
                   >
-                    <span className="inline-flex flex-wrap items-center gap-x-1">
+                    <span className="inline-flex flex-wrap items-center gap-x-4px">
                       {label}
                       {r.best && (
                         // 폰에서는 왕관만 — 좁은 칸에서 「최고의 / 달」 세 줄로 꺾였다(2026-11-08). 뜻은 위 설명 줄의 왕관이 알려 준다
-                        <span className="inline-flex items-center gap-0.5 text-xs font-black whitespace-nowrap" style={{ color: 'var(--mm-yellow-strong)' }}>
+                        <span className="inline-flex items-center gap-4px text-xs font-black whitespace-nowrap" style={{ color: 'var(--mm-yellow-strong)' }}>
                           <Crown size={12} aria-hidden strokeWidth={2.5} /><span className="sr-only sm:not-sr-only">최고의 달</span>
                         </span>
                       )}
@@ -94,7 +94,7 @@ export default function MonthTable({ rows, periodLabel }: { rows: MonthRow[]; pe
           </tbody>
         </table>
       </div>
-      <p className="text-xs mt-2 break-keep" style={{ color: 'var(--mm-muted)' }}>
+      <p className="text-xs mt-8px break-keep" style={{ color: 'var(--mm-muted)' }}>
         「–」 시도 부족 · 하루 야투 {MIN_ATTEMPTS_PER_DAY.fg}개 · 3점 {MIN_ATTEMPTS_PER_DAY.fg3}개 미만
       </p>
     </div>

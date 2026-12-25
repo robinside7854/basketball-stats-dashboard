@@ -26,7 +26,7 @@ interface Props {
 // 동호회 로고 + 이름 (없으면 온볼)
 function Brand({ leagueName, logo, size }: { leagueName?: string | null; logo?: string | null; size: number }) {
   return (
-    <div className="flex items-center justify-center gap-2">
+    <div className="flex items-center justify-center gap-8px">
       {logo
         // eslint-disable-next-line @next/next/no-img-element
         ? <img src={logo} alt="" width={size + 14} height={size + 14} style={{ width: size + 14, height: size + 14 }} />
@@ -65,20 +65,20 @@ export default function PrivateLeagueGate({ leagueId, leagueName, logo }: Props)
 
   return (
     <main
-      className="min-h-screen flex flex-col items-center justify-center px-6 py-16"
+      className="min-h-screen flex flex-col items-center justify-center px-24px py-16"
       style={{ background: 'var(--mm-ground)' }}
     >
       <div className="w-full max-w-md text-center">
-        <div className="mb-8">
+        <div className="mb-24px">
           <Brand leagueName={leagueName} logo={logo} size={26} />
         </div>
 
         <div
-          className="px-5 py-8 sm:px-8 sm:py-10"
+          className="px-16px py-24px sm:px-24px sm:py-10"
           style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: '6px' }}
         >
           <span
-            className="inline-flex items-center justify-center w-14 h-14 rounded-full mb-4"
+            className="inline-flex items-center justify-center w-14 h-14 rounded-full mb-16px"
             style={{ background: 'var(--mm-yellow-soft)', border: '1px solid var(--mm-rule)' }}
             aria-hidden
           >
@@ -86,7 +86,7 @@ export default function PrivateLeagueGate({ leagueId, leagueName, logo }: Props)
           </span>
 
           <h1
-            className="font-black text-xl sm:text-2xl mb-2"
+            className="font-black text-xl sm:text-2xl mb-8px"
             style={{ color: 'var(--mm-ink)', letterSpacing: '-0.005em' }}
           >
             {mode === 'returning' ? '다시 로그인해 주세요' : mode === 'pending' ? '가입 승인 대기 중' : '회원 전용 페이지예요'}
@@ -110,7 +110,7 @@ export default function PrivateLeagueGate({ leagueId, leagueName, logo }: Props)
             <button
               type="button"
               onClick={() => { setStartStep('login'); setLoginOpen(true) }}
-              className="mm-press mt-6 w-full inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-[var(--mm-radius-ctl)] font-bold text-sm cursor-pointer transition-all duration-200 hover:brightness-95 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-black)] min-h-11"
+              className="mm-press mt-24px w-full inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-[var(--mm-radius-ctl)] font-bold text-sm cursor-pointer transition-all duration-200 hover:brightness-95 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-black)] min-h-11"
               style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)' }}
             >
               <LogIn size={16} aria-hidden />
@@ -122,7 +122,7 @@ export default function PrivateLeagueGate({ leagueId, leagueName, logo }: Props)
           <button
             type="button"
             onClick={() => { setStartStep('signup'); setLoginOpen(true) }}
-            className="mm-press mt-6 w-full inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-[var(--mm-radius-ctl)] font-bold text-sm cursor-pointer transition-all duration-200 hover:brightness-95 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-black)] min-h-11"
+            className="mm-press mt-24px w-full inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-[var(--mm-radius-ctl)] font-bold text-sm cursor-pointer transition-all duration-200 hover:brightness-95 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-black)] min-h-11"
             style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)' }}
           >
             <UserPlus size={16} aria-hidden />
@@ -132,7 +132,7 @@ export default function PrivateLeagueGate({ leagueId, leagueName, logo }: Props)
           <button
             type="button"
             onClick={() => { setStartStep('login'); setLoginOpen(true) }}
-            className="mt-2 w-full inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-[var(--mm-radius-ctl)] font-bold text-sm cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] min-h-11"
+            className="mt-8px w-full inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-[var(--mm-radius-ctl)] font-bold text-sm cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] min-h-11"
             style={{ background: 'var(--mm-panel)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)' }}
           >
             <LogIn size={16} aria-hidden />
@@ -140,15 +140,15 @@ export default function PrivateLeagueGate({ leagueId, leagueName, logo }: Props)
           </button>
           </>)}
 
-          <p className="text-xs mt-4 break-keep" style={{ color: 'var(--mm-muted)' }}>
+          <p className="text-xs mt-16px break-keep" style={{ color: 'var(--mm-muted)' }}>
             명단에 있는 회원은 가입 요청하면 바로 열려요.
           </p>
         </div>
 
         {/* 온볼 도입 문의(2026-11-04 CEO 요청) — 잠금 화면을 본 다른 동호회 사람이 연락할 곳 */}
-        <p className="mt-5 text-center text-sm" style={{ color: 'var(--mm-ink-soft)' }}>
+        <p className="mt-24px text-center text-sm" style={{ color: 'var(--mm-ink-soft)' }}>
           <span className="font-bold">온볼 도입 문의하기</span>
-          <span className="block mt-1">
+          <span className="block mt-4px">
             <a href="mailto:robin7854@naver.com" className="inline-flex items-center gap-1 min-h-11 font-bold underline underline-offset-4 select-all"
               style={{ color: 'var(--mm-ink)' }}>
               <Mail size={15} aria-hidden />robin7854@naver.com

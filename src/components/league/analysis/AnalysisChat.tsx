@@ -93,10 +93,10 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
   if (loading) return null
   if (!user) {
     return (
-      <div className="max-w-2xl mx-auto mm-card p-6 text-center break-keep" style={{ background: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-card)' }}>
-        <Sparkles className="mx-auto mb-2" aria-hidden />
+      <div className="max-w-2xl mx-auto mm-card p-24px text-center break-keep" style={{ background: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-card)' }}>
+        <Sparkles className="mx-auto mb-8px" aria-hidden />
         <p className="font-black" style={{ color: 'var(--mm-ink)' }}>AI 분석은 회원 전용.</p>
-        <button type="button" onClick={openLogin} className="mt-3 inline-flex items-center gap-1.5 min-h-11 px-4 font-bold cursor-pointer"
+        <button type="button" onClick={openLogin} className="mt-16px inline-flex items-center gap-1.5 min-h-11 px-4 font-bold cursor-pointer"
           style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}>
           <LogIn size={16} aria-hidden />로그인
         </button>
@@ -105,9 +105,9 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
   }
 
   return (
-    <div className="max-w-3xl mx-auto flex flex-col gap-3 break-keep">
-      <div className="flex flex-col gap-0.5">
-        <div className="flex items-center gap-2">
+    <div className="max-w-3xl mx-auto flex flex-col gap-16px break-keep">
+      <div className="flex flex-col gap-4px">
+        <div className="flex items-center gap-8px">
           <Sparkles size={20} aria-hidden style={{ color: 'var(--mm-ink)' }} />
           <h1 className="text-xl font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>AI 분석</h1>
         </div>
@@ -123,15 +123,15 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
         )}
       </div>
       {!ready && (
-        <p className="px-3 py-2 text-sm font-bold" style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', borderRadius: 'var(--mm-radius-chip)' }}>
+        <p className="px-16px py-8px text-sm font-bold" style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', borderRadius: 'var(--mm-radius-chip)' }}>
           AI 분석 준비 중. 곧 열려요.
         </p>
       )}
 
-      <div className="flex flex-col gap-3 min-h-[40dvh]">
+      <div className="flex flex-col gap-16px min-h-[40dvh]">
         {/* 첫 화면 = 가장 많이 물은 질문 셋을 큰 카드로(2026-12-05 운영진 — 7일 60개 중 18개가 이 셋). 아래 주제 단추에서는 같은 질문을 빼 겹치지 않게 */}
         {items.length === 0 && (
-          <div className="grid gap-2 sm:grid-cols-3 py-2">
+          <div className="grid gap-8px sm:grid-cols-3 py-8px">
             {FEATURED_QS.map(f => (
               <button key={f.q} type="button" disabled={busy || !ready}
                 onClick={() => { track('ai_click', { what: 'featured' }); void ask(f.q) }}
@@ -144,19 +144,19 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
                 </span>
               </button>
             ))}
-            <p className="sm:col-span-3 pt-1 text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>다른 질문은 아래 주제에서.</p>
+            <p className="sm:col-span-3 pt-4px text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>다른 질문은 아래 주제에서.</p>
           </div>
         )}
         {items.map((it, idx) => (
-          <div key={it.id} className="flex flex-col gap-2">
-            <div className="self-end max-w-[85%] px-3 py-2 text-sm font-bold whitespace-pre-wrap"
+          <div key={it.id} className="flex flex-col gap-8px">
+            <div className="self-end max-w-[85%] px-16px py-8px text-sm font-bold whitespace-pre-wrap"
               style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: '16px 16px 4px 16px' }}>{it.question}</div>
-            <div className="self-stretch px-3 py-3 text-sm leading-relaxed"
+            <div className="self-stretch px-16px py-16px text-sm leading-relaxed"
               style={{ background: 'var(--mm-panel)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: '16px 16px 16px 4px' }}>
               {it.pending ? <span className="mm-shimmer inline-block w-40 h-4 rounded" aria-label="분석 중" /> : (
                 <>
                   <AnswerView raw={it.answer} />
-                  <div className="flex justify-end mt-2">
+                  <div className="flex justify-end mt-8px">
                     <button type="button" onClick={() => { track('ai_click', { what: 'copy' }); void navigator.clipboard.writeText(answerToText(it.answer, it.question)).then(() => toast.success('복사 완료'), () => toast.error('복사 실패')) }}
                       aria-label="답 복사" title="복사"
                       className="inline-flex items-center justify-center w-11 h-11 cursor-pointer"
@@ -168,9 +168,9 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
               )}
             </div>
             {idx === items.length - 1 && !it.pending && !busy && followOf(it.answer).length > 0 && (
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-8px">
                 <p className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>이어서 물어보기</p>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-8px">
                   {followOf(it.answer).map(x => (
                     <button key={x} type="button" disabled={!ready} onClick={() => ask(x)}
                       className="inline-flex items-center gap-1 min-h-11 px-3 text-sm font-bold cursor-pointer disabled:opacity-50 text-left"
@@ -188,8 +188,8 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
 
       {err && <p className="text-sm font-bold" role="alert" style={{ color: 'var(--mm-live-bg)' }}>{err}</p>}
       {/* 주제별 질문 단추(2026-12-01) — 주제 하나에 4개 이하 · {p} 는 선수 고르기 */}
-      <div className="flex flex-col gap-2">
-        <div className="mm-seg gap-1" role="tablist" aria-label="질문 주제">
+      <div className="flex flex-col gap-8px">
+        <div className="mm-seg gap-4px" role="tablist" aria-label="질문 주제">
           {TOPICS.map(t => {
             const on = t.key === topic
             return (
@@ -200,15 +200,15 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
           })}
         </div>
         {picking ? (
-          <div className="flex flex-col gap-2 p-2" style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }}>
-            <div className="flex items-center gap-2">
+          <div className="flex flex-col gap-8px p-8px" style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }}>
+            <div className="flex items-center gap-8px">
               <p className="flex-1 text-sm font-black" style={{ color: 'var(--mm-ink)' }}>「{fillPlayer(picking, 'OO')}」 · 선수 고르기</p>
               <button type="button" aria-label="닫기" onClick={() => { track('ai_click', { what: 'pick_close' }); setPicking(null); setFind('') }}
                 className="inline-flex items-center justify-center w-9 h-9 cursor-pointer" style={{ color: 'var(--mm-muted)' }}><X size={18} aria-hidden /></button>
             </div>
             <input value={find} onChange={e => setFind(e.target.value)} placeholder="이름 찾기" aria-label="이름 찾기"
               className="min-h-10 px-3 text-base outline-none" style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }} />
-            <div className="flex flex-wrap gap-1.5 max-h-56 overflow-y-auto">
+            <div className="flex flex-wrap gap-8px max-h-56 overflow-y-auto">
               {players.filter(n => n.replace(/\s/g, '').includes(find.replace(/\s/g, ''))).map(n => (
                 <button key={n} type="button" disabled={busy || !ready} onClick={() => ask(fillPlayer(picking, n))}
                   className="min-h-11 px-3 text-sm font-bold cursor-pointer whitespace-nowrap disabled:opacity-50" style={chipStyle}>{n}</button>
@@ -217,7 +217,7 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
             </div>
           </div>
         ) : (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-8px">
             {(TOPICS.find(t => t.key === topic)?.qs ?? []).filter(x => items.length > 0 || !FEATURED_QS.some(f => f.q === x)).map(x => (
               <button key={x} type="button" disabled={busy || !ready}
                 onClick={() => (needsPlayer(x) ? (players.length ? setPicking(x) : setQ(fillPlayer(x, ''))) : ask(x))}
@@ -230,7 +230,7 @@ export default function AnalysisChat({ leagueId }: { leagueId: string }) {
         )}
       </div>
       <form onSubmit={e => { e.preventDefault(); void ask(q) }}
-        className="sticky bottom-[calc(64px+env(safe-area-inset-bottom,0px))] lg:bottom-4 flex gap-2 p-2"
+        className="sticky bottom-[calc(64px+env(safe-area-inset-bottom,0px))] lg:bottom-4 flex gap-8px p-8px"
         style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)', boxShadow: 'var(--mm-shadow-md)' }}>
         <input value={q} onChange={e => setQ(e.target.value)} maxLength={500} disabled={busy || !ready}
           placeholder="예: OO 선수 막는 법" aria-label="질문"

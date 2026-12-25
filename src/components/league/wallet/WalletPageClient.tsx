@@ -70,7 +70,7 @@ function bonusOf(amount: number, r?: Rules): number {
 }
 
 const BTN_PRIMARY = { background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }
-const INPUT = 'mt-1 w-full min-h-11 px-3 border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-base'
+const INPUT = 'mt-4px w-full min-h-11 px-3 border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-base'
 /** 11월 · 12월 */
 const mon = (m: string) => `${Number(m.slice(5, 7))}월`
 
@@ -82,18 +82,18 @@ function RegularPassCard({ month, owned, onBuy, sale }: { month: string; owned: 
     const open = sale?.state === 'open' && sale.sold < sale.capacity
     return (
       <button type="button" onClick={open ? onBuy : undefined} disabled={!open}
-        className="mm-press flex flex-col items-start justify-between p-3 min-h-[84px] text-left disabled:cursor-default"
+        className="mm-press flex flex-col items-start justify-between p-16px min-h-[84px] text-left disabled:cursor-default"
         style={{ border: `1.5px dashed ${open ? GOLD : 'var(--mm-rule)'}`, borderRadius: 'var(--mm-radius-ctl)', color: 'var(--mm-muted)' }}>
-        <span className="inline-flex items-center gap-1 text-xs font-bold"><Ticket size={14} aria-hidden />{mon(month)} 정규권</span>
+        <span className="inline-flex items-center gap-4px text-xs font-bold"><Ticket size={14} aria-hidden />{mon(month)} 정규권</span>
         <span className="text-sm font-black break-keep" style={{ color: open ? 'var(--mm-ink)' : 'var(--mm-ink-soft)' }}>{open ? `${saleLine(sale, month)} · 사기` : saleLine(sale, month)}</span>
       </button>
     )
   }
   return (
-    <div className="relative flex flex-col justify-between p-3 min-h-[84px] overflow-hidden"
+    <div className="relative flex flex-col justify-between p-16px min-h-[84px] overflow-hidden"
       style={{ background: '#1a1a1a', border: `1.5px solid ${GOLD}`, borderRadius: 'var(--mm-radius-card)', color: '#fff' }}
       aria-label={`${monthLabel(month)} 정규권 있음`}>
-      <span className="inline-flex items-center gap-1 text-xs font-black" style={{ color: GOLD }}><Ticket size={14} strokeWidth={2.5} aria-hidden />정규권</span>
+      <span className="inline-flex items-center gap-4px text-xs font-black" style={{ color: GOLD }}><Ticket size={14} strokeWidth={2.5} aria-hidden />정규권</span>
       <span className="text-xl font-black leading-none">{mon(month)}</span>
     </div>
   )
@@ -203,9 +203,9 @@ function History({ rows, fill = false }: { rows: Row[]; fill?: boolean }) {
   ]
   return (
     <SectionCard variant="standalone" className={fill ? 'lg:h-full lg:flex lg:flex-col' : ''}>
-      <div className="flex items-center justify-between gap-2 flex-wrap">
+      <div className="flex items-center justify-between gap-8px flex-wrap">
         <h3 className="font-black text-lg" style={{ color: 'var(--mm-ink)' }}>내역</h3>
-        <div className="mm-seg gap-1.5" role="group" aria-label="내역 필터">
+        <div className="mm-seg gap-8px" role="group" aria-label="내역 필터">
           {chips.map(c => (
             <button key={c.key} type="button" aria-pressed={filter === c.key} onClick={() => { track('wallet_click', { what: `history_${c.key}` }); setFilter(c.key); setPage(0) }}
               className="mm-press min-h-11 px-3 text-sm font-bold"
@@ -216,20 +216,20 @@ function History({ rows, fill = false }: { rows: Row[]; fill?: boolean }) {
         </div>
       </div>
       {shown.length === 0 ? (
-        <div className="py-6 text-center text-sm" style={{ color: 'var(--mm-muted)' }}>아직 내역이 없어요</div>
+        <div className="py-24px text-center text-sm" style={{ color: 'var(--mm-muted)' }}>아직 내역이 없어요</div>
       ) : (
-        <ul className={`mt-1 ${fill ? 'lg:flex-1 lg:min-h-0 lg:overflow-y-auto lg:pr-1' : ''}`}>
+        <ul className={`mt-4px ${fill ? 'lg:flex-1 lg:min-h-0 lg:overflow-y-auto lg:pr-4px' : ''}`}>
           {pageSlice(shown, page, FIRST).map((r, i, arr) => {
             const day = kstDay(r.at)
             const newDay = i === 0 || kstDay(arr[i - 1].at) !== day
             return (
-              <li key={r.id} className="flex items-center gap-3 py-2.5" style={{ borderTop: i === 0 ? undefined : '1px solid var(--mm-rule)' }}>
+              <li key={r.id} className="flex items-center gap-16px py-8px" style={{ borderTop: i === 0 ? undefined : '1px solid var(--mm-rule)' }}>
                 <span className="shrink-0 w-10 whitespace-nowrap text-xs font-bold tabular-nums" style={{ color: newDay ? 'var(--mm-ink-soft)' : 'transparent' }}>{day}</span>
                 <RowIcon tone={r.tone} />
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 flex-wrap">
+                  <div className="flex items-center gap-8px flex-wrap">
                     <span className="font-bold text-sm break-keep" style={{ color: 'var(--mm-ink)' }}>{r.title}</span>
-                    {r.chip && <span className="inline-flex items-center px-1.5 text-[12px] whitespace-nowrap font-black" style={{ background: r.chip.bg, color: r.chip.fg, borderRadius: 'var(--mm-radius-chip)' }}>{r.chip.label}</span>}
+                    {r.chip && <span className="inline-flex items-center px-8px text-[12px] whitespace-nowrap font-black" style={{ background: r.chip.bg, color: r.chip.fg, borderRadius: 'var(--mm-radius-chip)' }}>{r.chip.label}</span>}
                   </div>
                   <div className="text-xs break-keep" style={{ color: 'var(--mm-muted)' }}>{kstTime(r.at)}{r.sub ? ` · ${r.sub}` : ''}</div>
                 </div>
@@ -402,8 +402,8 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
   })
 
   return (
-    <div className="space-y-3 lg:space-y-4">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
+    <div className="space-y-24px">
+      <div className="flex items-center justify-between gap-8px flex-wrap">
         <h2 className="mm-page-title">{name}</h2>
         {isEditMode && (
           <SegmentedTabs ariaLabel="월렛 보기" value={view} onChange={setView} size="sm"
@@ -416,11 +416,11 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
       ) : !me ? (
         user ? <EmptyState icon={Wallet} title="가입 승인 후에 쓸 수 있어요" framed /> : <LoginTeaser />
       ) : (
-        <div className="grid gap-3 lg:grid-cols-2 lg:items-stretch">
-          <div className="space-y-3 min-w-0">
+        <div className="grid gap-24px lg:grid-cols-2 lg:items-stretch">
+          <div className="space-y-24px min-w-0">
             {/* ① 포인트 — 토스 「내 포인트」처럼: 작은 이름표 + 큰 숫자 + 오른쪽 버튼 */}
             <SectionCard variant="standalone">
-              <div className="flex items-end justify-between gap-3">
+              <div className="flex items-end justify-between gap-16px">
                 <div className="min-w-0">
                   <div className="text-sm font-bold" style={{ color: 'var(--mm-muted)' }}>내 포인트</div>
                   <div className="font-black text-[36px] leading-tight tabular-nums" style={{ color: me.balance < 0 ? 'var(--mm-live-bg)' : 'var(--mm-ink)' }}>{fmtP(me.balance)}</div>
@@ -429,16 +429,16 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
                 <button type="button" onClick={() => { track('wallet_click', { what: 'charge' }); setSheet('charge') }} className="mm-press shrink-0 min-h-11 px-5 text-sm font-black" style={BTN_PRIMARY}>충전</button>
               </div>
               {me.balance < 0 && (
-                <div className="mt-1 text-sm font-bold break-keep" style={{ color: 'var(--mm-live-bg)' }}>미납 {(-me.balance).toLocaleString()}P. 입금하면 자동으로 채워져요.</div>
+                <div className="mt-4px text-sm font-bold break-keep" style={{ color: 'var(--mm-live-bg)' }}>미납 {(-me.balance).toLocaleString()}P. 입금하면 자동으로 채워져요.</div>
               )}
               <button type="button" onClick={() => { track('wallet_click', { what: 'refund' }); setSheet('refund') }}
-                className="mm-press mt-1 inline-flex items-center min-h-11 text-sm font-bold underline underline-offset-4 whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
+                className="mm-press mt-4px inline-flex items-center min-h-11 text-sm font-bold underline underline-offset-4 whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
                 환불 요청
               </button>
               {pending && (
-                <div className="mt-2 flex items-center justify-between gap-2 px-3 py-2" style={{ background: 'var(--mm-yellow-soft)', border: '1px solid var(--mm-yellow-strong)', borderRadius: 'var(--mm-radius-ctl)' }}>
+                <div className="mt-8px flex items-center justify-between gap-8px px-16px py-8px" style={{ background: 'var(--mm-yellow-soft)', border: '1px solid var(--mm-yellow-strong)', borderRadius: 'var(--mm-radius-ctl)' }}>
                   <span className="text-sm min-w-0" style={{ color: 'var(--mm-ink)' }}>
-                    <Clock size={14} aria-hidden className="inline -mt-0.5 mr-1" />
+                    <Clock size={14} aria-hidden className="inline -mt-0.5 mr-4px" />
                     {pending.kind === 'refund' ? '환불' : '충전'} <b className="tabular-nums">{pending.amount.toLocaleString()}원</b> 확인 중
                   </span>
                   <button type="button" disabled={busy} onClick={() => cancel(pending.id)}
@@ -451,28 +451,28 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
 
             {/* ② 내 티켓 — 한눈에(정규권 카드 · 비정규 표 장수) */}
             <SectionCard variant="standalone">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-8px">
                 <h3 className="font-black text-lg" style={{ color: 'var(--mm-ink)' }}>내 티켓</h3>
                 <button type="button" onClick={() => { track('wallet_click', { what: 'buy_open' }); openBuy(openMonths.length > 0 ? 'regular_pass' : 'non_regular') }}
                   className="mm-press min-h-11 px-3 text-sm font-black inline-flex items-center gap-1" style={BTN_PRIMARY}>
                   <Plus size={15} aria-hidden />티켓 사기
                 </button>
               </div>
-              <div className="mt-2 grid grid-cols-2 gap-2">
+              <div className="mt-8px grid grid-cols-2 gap-8px">
                 {cardMonths.map(m => <RegularPassCard key={m} month={m} owned={ownedMonths.has(m)} sale={saleOf(m)} onBuy={() => { track('wallet_click', { what: 'pass_card' }); openBuy('regular_pass', m) }} />)}
               </div>
               <button type="button" onClick={() => { track('wallet_click', { what: 'nonregular_card' }); openBuy('non_regular') }}
-                className="mm-press mt-2 w-full flex items-center justify-between gap-2 p-3 text-left"
+                className="mm-press mt-8px w-full flex items-center justify-between gap-8px p-16px text-left"
                 style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}>
                 <span className="min-w-0">
                   <span className="block text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>비정규 티켓 · 팀에 배치될 때 1장</span>
                   {nonRegularLeft > 0 ? (
-                    <span className="mt-1.5 flex flex-wrap items-center gap-2" aria-label={`비정규 티켓 ${nonRegularLeft}장`}>
+                    <span className="mt-8px flex flex-wrap items-center gap-8px" aria-label={`비정규 티켓 ${nonRegularLeft}장`}>
                       {Array.from({ length: Math.min(nonRegularLeft, 8) }).map((_, i) => <NonRegularStub key={i} />)}
                       {nonRegularLeft > 8 && <span className="text-sm font-black" style={{ color: 'var(--mm-ink)' }}>+{nonRegularLeft - 8}</span>}
                     </span>
                   ) : (
-                    <span className="block mt-0.5 text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>없음 · 사기</span>
+                    <span className="block mt-4px text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>없음 · 사기</span>
                   )}
                 </span>
                 <span className="shrink-0 font-black text-2xl tabular-nums" style={{ color: 'var(--mm-ink)' }}>{nonRegularLeft}<span className="text-sm font-bold">장</span></span>
@@ -490,39 +490,39 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
 
       {/* ── 창: 티켓 사기 — 고르기 한 번 + 사기 버튼 하나 ── */}
       <Sheet open={sheet === 'buy'} onClose={() => setSheet(null)} title="티켓 사기" width="md">
-        <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="티켓 종류">
+        <div className="space-y-16px">
+          <div className="grid grid-cols-2 gap-8px" role="radiogroup" aria-label="티켓 종류">
             <button type="button" role="radio" aria-checked={buyKind === 'regular_pass'} onClick={() => { setBuyKind('regular_pass'); if (!buyMonth || !openMonths.includes(buyMonth)) setBuyMonth(openMonths[0] ?? null) }}
-              className="mm-press p-3 text-left"
+              className="mm-press p-16px text-left"
               style={buyKind === 'regular_pass'
                 ? { background: '#1a1a1a', border: `2px solid ${GOLD}`, color: '#fff', borderRadius: 'var(--mm-radius-ctl)' }
                 : { background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}>
-              <span className="inline-flex items-center gap-1 text-sm font-black" style={{ color: buyKind === 'regular_pass' ? GOLD : 'var(--mm-ink)' }}><Ticket size={15} aria-hidden />정규권</span>
-              <span className="block mt-1 font-black tabular-nums">{fmtP(regPrice)}<span className="text-xs font-bold"> / 한 달</span></span>
-              <span className="block text-xs mt-0.5" style={{ opacity: 0.75 }}>그 달 경기 모두</span>
+              <span className="inline-flex items-center gap-4px text-sm font-black" style={{ color: buyKind === 'regular_pass' ? GOLD : 'var(--mm-ink)' }}><Ticket size={15} aria-hidden />정규권</span>
+              <span className="block mt-4px font-black tabular-nums">{fmtP(regPrice)}<span className="text-xs font-bold"> / 한 달</span></span>
+              <span className="block text-xs mt-4px" style={{ opacity: 0.75 }}>그 달 경기 모두</span>
             </button>
             <button type="button" role="radio" aria-checked={buyKind === 'non_regular'} onClick={() => setBuyKind('non_regular')}
-              className="mm-press p-3 text-left"
+              className="mm-press p-16px text-left"
               style={buyKind === 'non_regular'
                 ? { background: 'var(--mm-yellow)', border: '2px solid var(--mm-black)', color: 'var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }
                 : { background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}>
-              <span className="inline-flex items-center gap-1 text-sm font-black"><Ticket size={15} aria-hidden />비정규</span>
-              <span className="block mt-1 font-black tabular-nums">{fmtP(nrPrice)}<span className="text-xs font-bold"> / 1회</span></span>
-              <span className="block text-xs mt-0.5" style={{ opacity: 0.75 }}>배치될 때 1장씩</span>
+              <span className="inline-flex items-center gap-4px text-sm font-black"><Ticket size={15} aria-hidden />비정규</span>
+              <span className="block mt-4px font-black tabular-nums">{fmtP(nrPrice)}<span className="text-xs font-bold"> / 1회</span></span>
+              <span className="block text-xs mt-4px" style={{ opacity: 0.75 }}>배치될 때 1장씩</span>
             </button>
           </div>
 
           {buyKind === 'regular_pass' ? (
             openMonths.length === 0 ? (
-              <div className="p-3 text-sm break-keep space-y-0.5" style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)', color: 'var(--mm-ink-soft)' }}>
+              <div className="p-16px text-sm break-keep space-y-4px" style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)', color: 'var(--mm-ink-soft)' }}>
                 <div className="font-bold" style={{ color: 'var(--mm-ink)' }}>정규권 판매 기간 아님</div>
                 <div>판매가 열리면 구매 가능.</div>
                 {sales.filter(x => x.state === 'upcoming').map(x => <div key={x.month}>{mon(x.month)} 정규권 · {whenKst(x.opens_at)} 판매 시작</div>)}
               </div>
             ) : (
-            <div className="space-y-2">
+            <div className="space-y-8px">
               <div className="text-sm font-bold" style={{ color: 'var(--mm-ink)' }}>어느 달?</div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-8px">
                 {openMonths.map(m => {
                   const sl = saleOf(m)!
                   return (
@@ -536,7 +536,7 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
               </div>
               {buyMonth && saleOf(buyMonth) && <p className="text-xs break-keep" style={{ color: 'var(--mm-muted)' }}>{whenKst(saleOf(buyMonth)!.closes_at)} 마감 · 선착순</p>}
               {passFree && (
-                <p className="px-3 py-2 text-sm font-bold break-keep" style={{ background: 'var(--mm-yellow-soft)', border: '1px solid var(--mm-yellow-strong)', borderRadius: 'var(--mm-radius-ctl)', color: 'var(--mm-ink)' }}>
+                <p className="px-16px py-8px text-sm font-bold break-keep" style={{ background: 'var(--mm-yellow-soft)', border: '1px solid var(--mm-yellow-strong)', borderRadius: 'var(--mm-radius-ctl)', color: 'var(--mm-ink)' }}>
                   운영진은 정규권이 무료예요.
                 </p>
               )}
@@ -549,7 +549,7 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
             </div>
             )
           ) : (
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-8px">
               <span className="text-sm font-bold" style={{ color: 'var(--mm-ink)' }}>몇 장?</span>
               <div className="inline-flex items-center border border-[color:var(--mm-rule)]" style={{ borderRadius: 'var(--mm-radius-ctl)' }}>
                 <button type="button" aria-label="한 장 빼기" disabled={qty <= 1} onClick={() => setQty(q => Math.max(1, q - 1))} className="mm-press w-11 h-11 inline-flex items-center justify-center disabled:opacity-40"><Minus size={16} /></button>
@@ -559,7 +559,7 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
             </div>
           )}
 
-          <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm p-3" style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}>
+          <dl className="grid grid-cols-[1fr_auto] gap-y-4px text-sm p-16px" style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}>
             <dt style={{ color: 'var(--mm-ink-soft)' }}>내 포인트</dt><dd className="text-right tabular-nums" style={{ color: 'var(--mm-ink)' }}>{fmtP(me?.balance ?? 0)}</dd>
             {discountN > 0 && <><dt style={{ color: 'var(--mm-ink-soft)' }}>티켓 할인 ({discountN}장)</dt><dd className="text-right tabular-nums" style={{ color: GREEN }}>−{fmtP(discountN * nrPrice)}</dd></>}
             <dt style={{ color: 'var(--mm-ink-soft)' }}>쓸 포인트</dt><dd className="text-right tabular-nums font-bold" style={{ color: 'var(--mm-ink)' }}>−{fmtP(buyPrice)}</dd>
@@ -595,18 +595,18 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
       {/* 입금 알림이 연결돼 있으면 「입금만 하면 자동 충전」이 먼저, 충전 요청은 「다른 이름으로 입금했어요」 뒤로(2026-11-10 운영진) */}
       <Sheet open={sheet === 'charge'} onClose={() => { setSheet(null); setOtherName(false) }} title="충전하기" width="md">
         {data.auto_charge && !otherName ? (
-          <div className="space-y-3">
-            <div className="px-4 py-4 text-center" style={{ background: 'var(--mm-yellow-soft)', border: '1px solid var(--mm-yellow-strong)', borderRadius: 'var(--mm-radius-card)' }}>
+          <div className="space-y-16px">
+            <div className="px-16px py-16px text-center" style={{ background: 'var(--mm-yellow-soft)', border: '1px solid var(--mm-yellow-strong)', borderRadius: 'var(--mm-radius-card)' }}>
               <div className="text-lg font-black break-keep" style={{ color: 'var(--mm-ink)' }}>모임통장으로 입금만 하면<br />1분 안에 자동 충전돼요</div>
               {/* 한 줄 한 문장 — 「보내/도 돼요」처럼 어절 한가운데서 꺾이지 않게(2026-11-10 운영진) */}
-              <div className="mt-1.5 text-sm break-keep space-y-0.5" style={{ color: 'var(--mm-ink-soft)' }}>
+              <div className="mt-8px text-sm break-keep space-y-4px" style={{ color: 'var(--mm-ink-soft)' }}>
                 <div>꼭 <b style={{ color: 'var(--mm-ink)' }}>본인 이름{user?.name ? `(${user.name})` : ''}</b>으로 보내 주세요</div>
                 <div className="font-bold" style={{ color: 'var(--mm-live-bg)' }}>다른 이름 입금은 자동 충전 안 돼요</div>
                 <div>다른 이름이면 아래에서 알려 주세요</div>
               </div>
             </div>
             {data.bank && (
-              <div className="flex items-center justify-between gap-2 pl-3 pr-1 py-1" style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}>
+              <div className="flex items-center justify-between gap-8px pl-16px pr-4px py-4px" style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}>
                 <span className="font-bold text-sm min-w-0 break-keep" style={{ color: 'var(--mm-ink)' }}>{data.bank}</span>
                 <button type="button" onClick={copyBank} className="mm-press shrink-0 inline-flex items-center gap-1 min-h-11 px-2 text-sm font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>
                   <Copy size={16} aria-hidden />계좌번호 복사
@@ -626,16 +626,16 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
         ) : pending ? (
           <p className="text-sm" style={{ color: 'var(--mm-ink)' }}>대기 요청 있음 · 「취소」 후 다시 요청</p>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-16px">
             {rules?.bonus_min != null && rules.bonus_pct > 0 && (
-              <p className="text-sm font-bold px-3 py-2" style={{ background: 'var(--mm-yellow-soft)', color: 'var(--mm-ink)', border: '1px solid var(--mm-yellow-strong)', borderRadius: 'var(--mm-radius-ctl)' }}>
+              <p className="text-sm font-bold px-16px py-8px" style={{ background: 'var(--mm-yellow-soft)', color: 'var(--mm-ink)', border: '1px solid var(--mm-yellow-strong)', borderRadius: 'var(--mm-radius-ctl)' }}>
                 {(rules.bonus_min / 10000).toLocaleString()}만원 이상 {rules.bonus_pct}% 보너스 · <span className="whitespace-nowrap">5만원 → {fmtP(50000 + bonusOf(50000, rules))}</span>
               </p>
             )}
             {data.bank && (
               <div>
-                <div className="text-xs font-bold mb-1" style={{ color: 'var(--mm-muted)' }}>① 이 계좌로 입금</div>
-                <div className="flex items-center justify-between gap-2 pl-3 pr-1 py-1" style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}>
+                <div className="text-xs font-bold mb-4px" style={{ color: 'var(--mm-muted)' }}>① 이 계좌로 입금</div>
+                <div className="flex items-center justify-between gap-8px pl-16px pr-4px py-4px" style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}>
                   <span className="font-bold text-sm min-w-0 break-keep" style={{ color: 'var(--mm-ink)' }}>{data.bank}</span>
                   <button type="button" onClick={copyBank} className="mm-press shrink-0 inline-flex items-center gap-1 min-h-11 px-2 text-sm font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>
                     <Copy size={16} aria-hidden />복사
@@ -644,8 +644,8 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
               </div>
             )}
             <div>
-              <div className="text-xs font-bold mb-1" style={{ color: 'var(--mm-muted)' }}>② 입금한 금액</div>
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="text-xs font-bold mb-4px" style={{ color: 'var(--mm-muted)' }}>② 입금한 금액</div>
+              <div className="grid grid-cols-4 gap-8px">
                 {QUICK.map(q => (
                   <button key={q} type="button" onClick={() => setAmount(String(q))} className="mm-press min-h-11 px-1 text-sm font-bold border whitespace-nowrap" style={chip(typedAmount === q)}>
                     {(q / 10000).toLocaleString()}만원
@@ -654,7 +654,7 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
               </div>
               <input inputMode="numeric" aria-label="입금한 금액(원)" value={amount ? Number(amount).toLocaleString() : ''} onChange={e => setAmount(e.target.value.replace(/[^\d]/g, '').replace(/^0+/, ''))} className={`${INPUT} tabular-nums`} style={{ borderRadius: 'var(--mm-radius-ctl)' }} placeholder="직접 적기 (원)" />
               {typedAmount > 0 && (
-                <p className="text-sm mt-1" style={{ color: 'var(--mm-ink)' }}>
+                <p className="text-sm mt-4px" style={{ color: 'var(--mm-ink)' }}>
                   들어올 포인트 <b className="tabular-nums">{fmtP(typedAmount + previewBonus)}</b>{previewBonus > 0 ? ` (보너스 ${fmtP(previewBonus)})` : ''}
                 </p>
               )}
@@ -674,8 +674,8 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
       {/* ── 창: 환불 ── */}
       <Sheet open={sheet === 'refund'} onClose={() => setSheet(null)} title="환불" width="md">
         {me && (
-          <div className="space-y-3">
-            <div className="flex items-baseline justify-between gap-2">
+          <div className="space-y-16px">
+            <div className="flex items-baseline justify-between gap-8px">
               <span className="text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>지금 환불받을 수 있는 돈</span>
               <span className="font-black text-2xl tabular-nums" style={{ color: 'var(--mm-ink)' }}>{me.refundable.toLocaleString()}원</span>
             </div>
@@ -684,7 +684,7 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
             </p>
             <details className="text-sm" style={{ color: 'var(--mm-ink-soft)' }}>
               <summary className="cursor-pointer font-bold min-h-9 flex items-center gap-1" style={{ color: 'var(--mm-ink)' }}><RotateCcw size={14} aria-hidden />예시 보기</summary>
-              <div className="mt-1 p-3 space-y-2" style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}>
+              <div className="mt-4px p-16px space-y-8px" style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}>
                 <div>5만원 충전 → 55,000P → 12,000P 사용<div className="font-bold" style={{ color: 'var(--mm-ink)' }}>환불 50,000 − 12,000 = 38,000원</div></div>
                 <div>10만원 충전 → 110,000P → 105,000P 사용<div className="font-bold" style={{ color: 'var(--mm-ink)' }}>100,000 − 105,000 → 환불 금액 없음</div></div>
               </div>
@@ -692,7 +692,7 @@ export default function WalletPageClient({ leagueId, initialTab = 'me' }: { leag
             {me.refundable > 0 && !pending ? (
               <>
                 {/* 은행 · 계좌번호를 따로 받는다 — 어드민이 계좌번호만 한 번에 복사하게(2026-11-09 운영진) */}
-                <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2">
+                <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-8px">
                   <label className="block text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>
                     은행
                     <input value={refundBank} onChange={e => setRefundBank(e.target.value)} maxLength={20} list="wallet-banks" className={INPUT} style={{ borderRadius: 'var(--mm-radius-ctl)', color: 'var(--mm-ink)' }} placeholder="예: 카카오뱅크" />

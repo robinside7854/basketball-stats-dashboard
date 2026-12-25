@@ -231,7 +231,7 @@ export default function GameLogPage() {
     <div>
       <SubTabNav tabs={gameSubTabs(isEditMode)} />
 
-      <div className="flex flex-wrap gap-3 mb-6">
+      <div className="flex flex-wrap gap-16px mb-24px">
         <Select value={selectedTId} onValueChange={v => { setSelectedTId(v ?? ''); setSelectedGId(''); setCurrentPlayId(null) }}>
           <SelectTrigger className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)] w-full sm:w-52 h-auto! min-h-9 whitespace-normal break-keep text-left *:data-[slot=select-value]:line-clamp-none cursor-pointer">
             <SelectValue placeholder="대회 선택">
@@ -281,9 +281,9 @@ export default function GameLogPage() {
       </div>
 
       {/* 넓은 화면: 영상 왼쪽(고정)·목록 오른쪽 — 목록을 내려도 영상이 화면에 남는다 */}
-      <div className={videoId && events.length > 0 ? 'lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-6 lg:items-start' : ''}>
+      <div className={videoId && events.length > 0 ? 'lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-24px lg:items-start' : ''}>
       {selectedGId && events.length > 0 && (
-        <div className="contents space-y-3 lg:block lg:sticky lg:top-4 lg:mb-6">
+        <div className="contents space-y-16px lg:block lg:sticky lg:top-4 lg:mb-24px">
           {/* 폰은 contents — 영상 고정(sticky)은 부모 상자 안에서만 붙는다. 이 상자가 부모면 짧아서 목록을 내리면 영상도 같이 올라간다 */}
           {videoId ? (
             <>
@@ -299,7 +299,7 @@ export default function GameLogPage() {
                   autoAdvance={autoAdvance}
                 />
               </div>
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-16px">
                 <p className="flex-1 min-w-0 text-base text-[var(--mm-ink)]" aria-live="polite">
                   {activeEvent ? (
                     <>
@@ -330,7 +330,7 @@ export default function GameLogPage() {
             // 경기 목록을 받기 전엔 영상 주소를 아직 모른다 — 그때 「영상 없음」을 띄우지 않는다
             <p className="text-base text-[var(--mm-muted)]">이 경기는 영상이 없어요</p>
           ) : null}
-          <div className="flex flex-wrap gap-2 mb-6 lg:mb-0" role="group" aria-label="기록 종류 필터 (여러 개 선택)">
+          <div className="flex flex-wrap gap-8px mb-24px lg:mb-0" role="group" aria-label="기록 종류 필터 (여러 개 선택)">
             {PLAY_CHIPS.map(c => (
               <button key={c.key} type="button" aria-pressed={chips.has(c.key)} onClick={() => toggleChip(c.key)} className={chipCls(chips.has(c.key))}>
                 {c.label}
@@ -345,7 +345,7 @@ export default function GameLogPage() {
 
       <div>
       {isEditMode && selectedGId && events.length > 0 && (
-        <div className="mb-4 px-4 py-2.5 bg-[var(--mm-yellow-soft)] border border-[var(--mm-yellow)] rounded-lg text-xs text-[var(--mm-yellow-strong)] flex items-center gap-2">
+        <div className="mb-16px px-16px py-8px bg-[var(--mm-yellow-soft)] border border-[var(--mm-yellow)] rounded-lg text-xs text-[var(--mm-yellow-strong)] flex items-center gap-8px">
           <Scissors size={14} className="shrink-0" />
           각 이벤트 우측의 <strong>✂️ 버튼</strong>을 클릭하면 해당 이벤트부터 쿼터를 분리할 수 있습니다
         </div>
@@ -362,15 +362,15 @@ export default function GameLogPage() {
         const qEvents = filtered.filter(e => e.quarter === q)
         if (qEvents.length === 0) return null
         return (
-          <div key={q} className="mb-6">
-            <div className="flex items-center gap-3 mb-3">
+          <div key={q} className="mb-24px">
+            <div className="flex items-center gap-16px mb-16px">
               <div className="h-px flex-1 bg-[var(--mm-rule)]" />
               <span className="text-[var(--mm-ink)] font-bold text-sm px-3 py-1 bg-[var(--mm-panel)] rounded-full border border-[color:var(--color-hoop-orange-500)]">
                 {quarterLabel(q)}
               </span>
               <div className="h-px flex-1 bg-[var(--mm-rule)]" />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-4px">
               {qEvents.map(e => {
                 const playable = clipById.has(e.id)
                 const isActive = e.id === activeId
@@ -381,7 +381,7 @@ export default function GameLogPage() {
                   // 줄 아무 데나 눌러도 재생 (마우스 편의) — 키보드는 왼쪽 시각 버튼. 편집 버튼 클릭은 건드리지 않는다
                   //   쿼터 분리 팝업(이 줄 안에 그려짐)이 열려 있을 때도 건드리지 않는다
                   onClick={ev => { if (playable && !splitTarget && !(ev.target as HTMLElement).closest('button')) pickPlay(e) }}
-                  className={`relative flex items-center gap-3 px-4 py-2 rounded-lg transition-colors group ${playable ? 'cursor-pointer' : ''} ${isActive ? 'bg-[var(--mm-yellow-soft)] border-l-4 border-[var(--mm-yellow)]' : 'hover:bg-[var(--mm-panel-alt)]'}`}
+                  className={`relative flex items-center gap-16px px-16px py-8px rounded-lg transition-colors group ${playable ? 'cursor-pointer' : ''} ${isActive ? 'bg-[var(--mm-yellow-soft)] border-l-4 border-[var(--mm-yellow)]' : 'hover:bg-[var(--mm-panel-alt)]'}`}
                 >
                   <button
                     type="button"
@@ -401,10 +401,10 @@ export default function GameLogPage() {
                     {e.player && <span className="font-medium text-[var(--mm-ink)] whitespace-nowrap">[{e.player.number}] {e.player.name}</span>}
                     {' '}
                     <span className="text-[var(--mm-ink-soft)]">{EVENT_LABELS[e.type]}</span>
-                    {e.result && <span className={`ml-2 font-bold ${e.result === 'made' ? 'text-green-400' : 'text-red-400'}`}>{e.result === 'made' ? '✓' : '✗'}</span>}
-                    {e.related_player && <span className="text-[var(--mm-muted)] text-xs ml-2 whitespace-nowrap">(어시스트 {e.related_player.name})</span>}
-                    {e.type === 'opp_score' && <span className="ml-2 text-red-400">+{e.points}점</span>}
-                    {isActive && <span className="ml-2 text-xs font-bold text-[var(--mm-yellow-strong)]">지금 장면</span>}
+                    {e.result && <span className={`ml-8px font-bold ${e.result === 'made' ? 'text-green-400' : 'text-red-400'}`}>{e.result === 'made' ? '✓' : '✗'}</span>}
+                    {e.related_player && <span className="text-[var(--mm-muted)] text-xs ml-8px whitespace-nowrap">(어시스트 {e.related_player.name})</span>}
+                    {e.type === 'opp_score' && <span className="ml-8px text-red-400">+{e.points}점</span>}
+                    {isActive && <span className="ml-8px text-xs font-bold text-[var(--mm-yellow-strong)]">지금 장면</span>}
                   </div>
                   {isEditMode && (
                     <>
@@ -427,16 +427,16 @@ export default function GameLogPage() {
                     <div className="sm:hidden fixed inset-0 bg-[var(--mm-ink)]/60 z-40" onClick={() => setSplitTarget(null)} />
                     <div
                       ref={popoverRef}
-                      className="fixed bottom-0 inset-x-0 sm:absolute sm:right-16 sm:top-0 sm:bottom-auto sm:inset-x-auto z-50 bg-[var(--mm-panel)] border border-[var(--mm-yellow)] rounded-t-2xl sm:rounded-xl shadow-2xl p-4 w-full sm:w-64 pb-safe-or-4 sm:pb-4"
+                      className="fixed bottom-0 inset-x-0 sm:absolute sm:right-16 sm:top-0 sm:bottom-auto sm:inset-x-auto z-50 bg-[var(--mm-panel)] border border-[var(--mm-yellow)] rounded-t-2xl sm:rounded-xl shadow-2xl p-16px w-full sm:w-64 pb-safe-or-4 sm:pb-16px"
                     >
-                      <div className="text-xs text-[var(--mm-yellow-strong)] font-bold mb-2 flex items-center gap-1.5">
+                      <div className="text-xs text-[var(--mm-yellow-strong)] font-bold mb-8px flex items-center gap-8px">
                         <Scissors size={14} />
                         쿼터 분리
                       </div>
-                      <p className="text-xs text-[var(--mm-ink-soft)] mb-3">
+                      <p className="text-xs text-[var(--mm-ink-soft)] mb-16px">
                         이 이벤트부터 같은 Q{splitTarget.currentQ} 이후 기록을 아래 쿼터로 변경합니다
                       </p>
-                      <div className="flex gap-1.5 mb-3 flex-wrap">
+                      <div className="flex gap-8px mb-16px flex-wrap">
                         {QUARTER_OPTIONS.filter(o => o.value !== splitTarget.currentQ).map(o => (
                           <button
                             key={o.value}
@@ -447,7 +447,7 @@ export default function GameLogPage() {
                           </button>
                         ))}
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex gap-8px">
                         <button
                           onClick={confirmSplit}
                           className="flex-1 min-h-11 py-1.5 rounded-lg text-xs font-bold bg-[var(--mm-yellow)] hover:brightness-95 text-[var(--mm-black)] transition-colors cursor-pointer"

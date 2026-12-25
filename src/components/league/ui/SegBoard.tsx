@@ -70,7 +70,7 @@ export function NamePicker<K extends string>({
   className?: string
 }) {
   return (
-    <div role="group" aria-label={ariaLabel} className={`flex flex-wrap gap-1.5 ${className}`}>
+    <div role="group" aria-label={ariaLabel} className={`flex flex-wrap gap-8px ${className}`}>
       {items.map(it => {
         const on = value === it.key
         return (

@@ -180,7 +180,7 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
   }, [detail.date])
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-16px">
       {/* 공유 링크 버튼 — 파란날개 화면만. 리그 피드는 재생기 아래 「클립 공유」(2026-12-10) */}
       {!feed && (
       <div className="flex justify-end">
@@ -228,7 +228,7 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
       {multiDay && <DateOrderToggle order={order} onChange={changeOrder} />}
 
       {feed ? (
-        <div className="grid gap-3 lg:grid-cols-12 lg:items-start">
+        <div className="grid gap-16px lg:grid-cols-12 lg:items-start">
           <div ref={playerColRef} className={FEED_PLAYER_COL} style={{ background: 'var(--mm-ground)', zIndex: immersiveOpen ? 1000 : undefined }}>
             <HighlightsPlayer
               ref={playerHandleRef}
@@ -239,7 +239,7 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
               autoStart={init.autoStart}
               shortform={shortform}
             />
-            <div className="grid grid-cols-2 gap-2 [&>*:first-child]:col-span-2 [&>*:nth-child(even):last-child]:col-span-2 sm:flex sm:flex-wrap sm:[&>*:first-child]:flex-1">
+            <div className="grid grid-cols-2 gap-8px [&>*:first-child]:col-span-2 [&>*:nth-child(even):last-child]:col-span-2 sm:flex sm:flex-wrap sm:[&>*:first-child]:flex-1">
               <ImmersivePlayButton playerRef={playerHandleRef} disabled={!filteredClips[currentIdx]?.video_id} />
               <ClipShareButton clip={filteredClips[currentIdx]} source="highlights_round" />
               <CollectionShareButton
@@ -261,8 +261,8 @@ export default function HighlightsBrowser({ detail, teamSectionLabel, hideCatego
           </div>
         </div>
       ) : (
-      <div className="grid gap-3 lg:grid-cols-12">
-        <div className="lg:col-span-8 space-y-2">
+      <div className="grid gap-16px lg:grid-cols-12">
+        <div className="lg:col-span-8 space-y-8px">
           <HighlightsPlayer
             clips={filteredClips}
             currentIdx={currentIdx}

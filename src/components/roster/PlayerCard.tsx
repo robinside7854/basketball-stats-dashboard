@@ -31,18 +31,18 @@ export default function PlayerCard({ player, games, onEdit, onDelete, onDetail }
             // eslint-disable-next-line @next/next/no-img-element
             ? <img src={player.photo_url} alt="" className="w-full h-full object-cover" loading="lazy" decoding="async" />
             : <span className="text-4xl font-black tabular-nums" style={{ color: 'var(--pnd-wing, var(--mm-ink))' }}>{player.number}</span>}
-          <span className="absolute left-1.5 top-1.5 px-1.5 rounded text-[12px] font-black tabular-nums leading-5"
+          <span className="absolute left-1.5 top-1.5 px-8px rounded text-[12px] font-black tabular-nums leading-5"
             style={{ background: 'var(--mm-ink)', color: 'var(--mm-panel)' }}>#{player.number}</span>
           {player.is_pro && (
-            <span className="absolute right-1.5 top-1.5 px-1.5 rounded text-[12px] font-black leading-5"
+            <span className="absolute right-1.5 top-1.5 px-8px rounded text-[12px] font-black leading-5"
               style={{ background: 'var(--pnd-ball, var(--mm-yellow))', color: '#fff' }}>선출</span>
           )}
         </div>
-        <div className="px-2 py-2">
+        <div className="px-8px py-8px">
           <div className="text-sm sm:text-base font-black break-keep" style={{ color: 'var(--mm-ink)' }}>{player.name}</div>
           {/* 포지션 한 줄 · 키·나이 한 줄 — 폰 3칸(약 105px)에 한 줄로 들어가게 나눴다 */}
           {positions.length > 0 && (
-            <div className="mt-0.5 text-[12px] font-bold break-keep" style={{ color: 'var(--mm-ink-soft)' }}>{positions.join('/')}</div>
+            <div className="mt-4px text-[12px] font-bold break-keep" style={{ color: 'var(--mm-ink-soft)' }}>{positions.join('/')}</div>
           )}
           {body.length > 0 && (
             <div className="text-[12px] font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>
@@ -50,7 +50,7 @@ export default function PlayerCard({ player, games, onEdit, onDelete, onDetail }
             </div>
           )}
           {games !== undefined && (
-            <div className="mt-0.5 text-[12px] font-bold whitespace-nowrap" style={{ color: 'var(--pnd-wing, var(--mm-ink-soft))' }}>출전 {games}경기</div>
+            <div className="mt-4px text-[12px] font-bold whitespace-nowrap" style={{ color: 'var(--pnd-wing, var(--mm-ink-soft))' }}>출전 {games}경기</div>
           )}
         </div>
       </button>

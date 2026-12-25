@@ -46,9 +46,9 @@ export default async function TeamPlayerHighlightsPage({
   const { player } = data
 
   return (
-    <div className="space-y-4 mm-brand">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-3 min-w-0">
+    <div className="space-y-24px mm-brand">
+      <div className="flex items-center justify-between gap-16px flex-wrap">
+        <div className="flex items-center gap-16px min-w-0">
           <Link
             href={`${base}/highlights`}
             className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] cursor-pointer transition-colors"
@@ -59,7 +59,7 @@ export default async function TeamPlayerHighlightsPage({
           </Link>
 
           {/* 선수 아이덴티티 */}
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-16px min-w-0">
             {player.photo_url ? (
               <Image
                 src={player.photo_url}
@@ -73,7 +73,7 @@ export default async function TeamPlayerHighlightsPage({
               <UserSquare size={24} style={{ color: 'var(--mm-muted)' }} aria-hidden className="shrink-0" />
             )}
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-8px">
                 <Film size={20} style={{ color: 'var(--mm-yellow-strong)' }} aria-hidden />
                 <h1
                   className="font-bold text-2xl lg:text-3xl truncate"
@@ -81,11 +81,11 @@ export default async function TeamPlayerHighlightsPage({
                 >
                   {player.name}
                   {player.number != null && (
-                    <span className="text-base ml-2" style={{ color: 'var(--mm-muted)' }}>#{player.number}</span>
+                    <span className="text-base ml-8px" style={{ color: 'var(--mm-muted)' }}>#{player.number}</span>
                   )}
                 </h1>
               </div>
-              <p className="text-xs mt-0.5" style={{ color: 'var(--mm-muted)' }}>
+              <p className="text-xs mt-4px" style={{ color: 'var(--mm-muted)' }}>
                 {data.clips.length}개 클립 · 대회 통산 득점 하이라이트
               </p>
             </div>
@@ -95,12 +95,12 @@ export default async function TeamPlayerHighlightsPage({
 
       {data.clips.length === 0 ? (
         <div
-          className="rounded p-8 text-center"
+          className="rounded p-24px text-center"
           style={{ background: 'var(--mm-panel)', border: '1px dashed var(--mm-rule)' }}
         >
-          <Film size={24} className="mx-auto mb-2" style={{ color: 'var(--mm-muted)' }} aria-hidden />
+          <Film size={24} className="mx-auto mb-8px" style={{ color: 'var(--mm-muted)' }} aria-hidden />
           <p className="text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>재생 가능한 하이라이트가 없습니다</p>
-          <p className="text-xs mt-1" style={{ color: 'var(--mm-muted)' }}>
+          <p className="text-xs mt-4px" style={{ color: 'var(--mm-muted)' }}>
             YouTube 영상 연동 + 타임스탬프 기록된 성공 슛만 표시됩니다.
           </p>
         </div>

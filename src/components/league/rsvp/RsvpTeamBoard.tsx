@@ -27,14 +27,14 @@ function AttBadge({ a }: { a?: RsvpAttendance }) {
   if (!a || a.total <= 0) return null
   const pct = Math.round(a.rate * 100)
   return (
-    <span className="ml-auto inline-flex items-center gap-2 self-center shrink-0 text-[12px] font-bold tabular-nums whitespace-nowrap"
+    <span className="ml-auto inline-flex items-center gap-8px self-center shrink-0 text-[12px] font-bold tabular-nums whitespace-nowrap"
       aria-label={`이번 분기 출석 ${a.gp}/${a.total}일${a.streak >= 3 ? ` · ${a.streak}주 연속 참석` : ''}`}>
       {a.streak >= 3 && (
-        <span aria-hidden className="inline-flex items-center gap-0.5" style={{ color: 'var(--mm-ink)' }}>
+        <span aria-hidden className="inline-flex items-center gap-4px" style={{ color: 'var(--mm-ink)' }}>
           <Flame size={13} strokeWidth={2.5} style={{ color: 'var(--mm-yellow-strong)' }} />{a.streak}
         </span>
       )}
-      <span aria-hidden className="inline-flex items-center gap-0.5" style={{ color: 'var(--mm-muted)' }}>
+      <span aria-hidden className="inline-flex items-center gap-4px" style={{ color: 'var(--mm-muted)' }}>
         <CalendarCheck size={13} strokeWidth={2.25} />{pct}%
       </span>
     </span>
@@ -217,7 +217,7 @@ export default function RsvpTeamBoard({
         {a === 'yes' ? <Check size={14} aria-hidden /> : <X size={14} aria-hidden />}
       </button>
     )
-    return <span className="ml-auto inline-flex gap-1 self-center">{btn('yes')}{btn('no')}</span>
+    return <span className="ml-auto inline-flex gap-4px self-center">{btn('yes')}{btn('no')}</span>
   }
 
   // 게스트를 부른 회원 — 「김로빈 초대」 → 「김로빈 게스트」
@@ -234,7 +234,7 @@ export default function RsvpTeamBoard({
     },
   } : {}
 
-  const card = 'p-4 lg:p-5 min-w-0 transition-colors'
+  const card = 'p-16px lg:p-24px min-w-0 transition-colors'
   const cardStyle = (key: string, dashed = false) => ({
     background: over === key ? 'var(--mm-yellow-soft)' : 'var(--mm-panel)',
     border: `${over === key ? 2 : 1}px ${dashed ? 'dashed' : 'solid'} ${over === key ? 'var(--mm-yellow-strong)' : 'var(--mm-rule)'}`,
@@ -289,7 +289,7 @@ export default function RsvpTeamBoard({
     const paid = guestPaidOf(m)
     const Icon = m.guest_pay === 'points' ? Coins : Banknote
     return (
-      <span className="inline-flex items-center gap-0.5" style={{ opacity: paid ? 1 : 0.45 }}>
+      <span className="inline-flex items-center gap-4px" style={{ opacity: paid ? 1 : 0.45 }}>
         <Icon size={13} aria-hidden />{paid && <Check size={12} strokeWidth={3} aria-hidden />}
       </span>
     )
@@ -300,7 +300,7 @@ export default function RsvpTeamBoard({
   const chipStyle = { background: 'var(--mm-panel-alt)', color: 'var(--mm-ink-soft)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }
   // 칩 하나에 「게스트 | 게스트비」(관리 화면) — 배치된 게스트 줄을 한 줄로
   const GuestChip = ({ m }: { m: RsvpEntryView }) => {
-    const inner = <>게스트{admin && <><span className="ml-1 inline-flex"><PayIcons m={m} /></span></>}</>
+    const inner = <>게스트{admin && <><span className="ml-4px inline-flex"><PayIcons m={m} /></span></>}</>
     const cls = 'inline-flex items-center self-center h-6 px-1 text-xs font-black whitespace-nowrap shrink-0'
     return admin && m.guest_pay !== 'points' ? (
       <button type="button" disabled={busy} onClick={() => toggleGuestPaid(m)} aria-pressed={m.guest_paid} title={payTitle(m)}
@@ -315,14 +315,14 @@ export default function RsvpTeamBoard({
     <li
       draggable={admin}
       onDragStart={admin ? (ev => { ev.dataTransfer.setData('text/plain', m.player_id); ev.dataTransfer.effectAllowed = 'move' }) : undefined}
-      className={`flex items-center gap-x-1 @[18rem]:gap-x-2 ${admin ? 'cursor-grab active:cursor-grabbing select-none' : ''}`}
+      className={`flex items-center gap-x-4px @[18rem]:gap-x-8px ${admin ? 'cursor-grab active:cursor-grabbing select-none' : ''}`}
       title={admin ? '끌어서 다른 팀이나 대기명단에 놓기' : undefined}
       // 게스트 줄·대기명단 비정규 줄은 넘기게 둔다 — 「입금」·「포인트로 자동」·「운영진」·「취소」가 칸 밖으로 삐져나왔다(2026-11-09 · 11-11 폰 360)
     >
       {admin && <GripVertical size={14} aria-hidden className="hidden lg:@[20rem]:block self-center shrink-0" style={{ color: 'var(--mm-muted)' }} />}
       <Mark kind="yes" />
       {/* 이름·표시 묶음은 칸이 모자라면 안에서만 줄을 넘기고, 오른쪽 ✓ / ✕ 는 늘 첫 줄 끝(2026-12-03 운영진 — PC 좁은 칸에서 ✓ 가 아랫줄로 떨어졌다) */}
-      <span className="flex-1 min-w-0 flex flex-wrap items-center gap-x-1 @[18rem]:gap-x-2 gap-y-1">
+      <span className="flex-1 min-w-0 flex flex-wrap items-center gap-x-4px @[18rem]:gap-x-8px gap-y-4px">
       {m.kind === 'guest' && m.placed_team_id ? (
         // 팀에 배치된 게스트는 정규와 같은 모양(이름 · 포지션) + 「게스트」 표시만(2026-11-09 운영진 —
         // 나이·키는 대기명단에서 실력 가늠용이라 배치된 뒤엔 뺀다)
@@ -345,7 +345,7 @@ export default function RsvpTeamBoard({
           {/* 운영진이 「대신 참 넣기」로 넣은 비정규(2026-11-11 운영진) — 본인이 누르면 기록이 「본인」.
               대기명단에서만 보인다 — 팀에 배치되면 떼어 정규와 같은 모양(2026-11-11 운영진). */}
           {m.kind === 'non_regular' && !m.placed_team_id && m.answered_by && m.answered_by !== '본인' && (
-            <span className="inline-flex items-center self-center px-1 text-[12px] font-bold whitespace-nowrap" title={`${m.answered_by.startsWith('CEO') ? 'CEO' : m.answered_by.replace(/^팀 어드민 /, '')} 님이 넣었어요`}
+            <span className="inline-flex items-center self-center px-4px text-[12px] font-bold whitespace-nowrap" title={`${m.answered_by.startsWith('CEO') ? 'CEO' : m.answered_by.replace(/^팀 어드민 /, '')} 님이 넣었어요`}
               style={{ color: 'var(--mm-ink-soft)', border: '1px dashed var(--mm-rule)', borderRadius: 'var(--mm-radius-chip)' }}>운영진</span>
           )}
         </>
@@ -383,7 +383,7 @@ export default function RsvpTeamBoard({
       <MobilePlace m={m} />
       {admin && m.kind !== 'regular' && m.placed_team_id && (
         // 팀에 배치된 뒤에는 정규와 같은 ✓ / ✕ 모양(2026-11-10 운영진 「배치된 이후에는 통일」) — ✓ 는 지금 상태, ✕ = 참가 취소
-        <span className="lg:ml-auto inline-flex gap-1 self-center shrink-0">
+        <span className="lg:ml-auto inline-flex gap-4px self-center shrink-0">
           <span aria-label={`${m.name} 참`} className="inline-flex items-center justify-center w-7 h-7 border"
             style={{ borderColor: '#047857', background: '#047857', color: '#fff', borderRadius: 'var(--mm-radius-chip)' }}><Check size={14} aria-hidden /></span>
           <button type="button" disabled={busy} onClick={() => adminCancel(m)} aria-label={`${m.name} 참가 취소`}
@@ -405,7 +405,7 @@ export default function RsvpTeamBoard({
 
   return (
     // 칸 수는 화면 폭이 아니라 이 판이 들어간 칸의 폭으로 정한다(2026-11-11 운영진 — 일정 탭 날짜 카드 안에서 3칸이 겹쳤다)
-    <div className="space-y-2 @container">
+    <div className="space-y-8px @container">
       {admin && (
         <p className="text-xs hidden lg:block" style={{ color: 'var(--mm-muted)' }}>
           이름을 팀 카드로 끌면 배치. 대기명단으로 끌면 해제.
@@ -418,15 +418,15 @@ export default function RsvpTeamBoard({
             items={teams.map(t => ({ key: t.id, label: `${teamChipName(t.name)} ${yes.filter(e => e.placed_team_id === t.id).length}` }))} />
         </div>
       )}
-      <div className={`grid gap-2 ${compact ? '@[40rem]:grid-cols-3' : '@[40rem]:grid-cols-2 @[52rem]:grid-cols-3'}`}>
+      <div className={`grid gap-8px ${compact ? '@[40rem]:grid-cols-3' : '@[40rem]:grid-cols-2 @[52rem]:grid-cols-3'}`}>
         <div ref={slider} onScroll={onSlide} aria-label="팀 카드 · 옆으로 넘기기"
-          className="min-w-0 flex gap-2 overflow-x-auto snap-x snap-mandatory overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden @[40rem]:contents">
+          className="min-w-0 flex gap-8px overflow-x-auto snap-x snap-mandatory overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden @[40rem]:contents">
         {teams.map(t => {
           const members = yes.filter(e => e.placed_team_id === t.id)
           return (
             <div key={t.id} className={`${card} @container w-full shrink-0 snap-start [scroll-snap-stop:always] @[40rem]:w-auto`} style={cardStyle(t.id)} {...dropProps(t.id)}>
-              <div className="flex items-center justify-between gap-2">
-                <span className="relative inline-flex items-center gap-2 min-w-0">
+              <div className="flex items-center justify-between gap-8px">
+                <span className="relative inline-flex items-center gap-8px min-w-0">
                   {admin ? (
                     <button type="button" onClick={() => setPicking(p => p === t.id ? null : t.id)} aria-label={`${t.name} 유니폼 색 고르기`}
                       className="mm-press inline-flex items-center justify-center w-11 h-11 -m-2.5">
@@ -434,10 +434,10 @@ export default function RsvpTeamBoard({
                     </button>
                   ) : <Dot uniform={t.uniform} />}
                   <b className="font-black text-lg break-keep" style={{ color: 'var(--mm-ink)' }}>
-                    <span className="text-xs font-black tracking-widest mr-1.5 align-middle" style={{ color: 'var(--mm-muted)' }}>TEAM</span>{t.name}
+                    <span className="text-xs font-black tracking-widest mr-8px align-middle" style={{ color: 'var(--mm-muted)' }}>TEAM</span>{t.name}
                   </b>
                   {picking === t.id && (
-                    <span className="absolute left-0 top-full mt-1 z-20 flex items-center gap-1.5 p-2"
+                    <span className="absolute left-0 top-full mt-4px z-20 flex items-center gap-8px p-8px"
                       style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', boxShadow: 'var(--mm-shadow-md)', borderRadius: 'var(--mm-radius-ctl)' }}>
                       {(['yellow', 'white', 'black'] as const).map(u => (
                         <button key={u} type="button" onClick={() => setUniform(t.id, u)} aria-label={`${UNIFORM_NAME[u]} 유니폼`}
@@ -463,12 +463,12 @@ export default function RsvpTeamBoard({
                   .map(r => ({ ...r, mark: answerOf.get(r.player_id) === 'no' ? 'no' as const : 'unknown' as const }))
                   .sort((a, b) => (a.mark === b.mark ? a.name.localeCompare(b.name, 'ko') : a.mark === 'unknown' ? -1 : 1))
                 if (members.length === 0 && rest.length === 0) {
-                  return <p className="text-sm mt-2" style={{ color: 'var(--mm-muted)' }}>{admin ? '여기에 끌어다 놓기' : '아직 없어요'}</p>
+                  return <p className="text-sm mt-8px" style={{ color: 'var(--mm-muted)' }}>{admin ? '여기에 끌어다 놓기' : '아직 없어요'}</p>
                 }
                 // 팀장은 늘 맨 위(답과 상관없이 · 왕관) — 2026-11-09 운영진. 그다음 ✓ 참, 그다음 ? / ✕.
                 const leaderId = t.leader_id ?? null
                 const restRow = (r: (typeof rest)[number]) => (
-                  <li key={r.player_id} className="flex items-baseline gap-2 flex-wrap" style={{ opacity: r.mark === 'no' ? 0.55 : 0.8 }}>
+                  <li key={r.player_id} className="flex items-baseline gap-8px flex-wrap" style={{ opacity: r.mark === 'no' ? 0.55 : 0.8 }}>
                     {admin && <span className="hidden lg:block w-[14px] shrink-0" aria-hidden />}
                     <Mark kind={r.mark} />
                     <span className="text-base" style={{ color: 'var(--mm-ink)', fontWeight: r.player_id === leaderId ? 800 : undefined, textDecoration: r.mark === 'no' ? 'line-through' : undefined }}>{r.name}</span>
@@ -481,7 +481,7 @@ export default function RsvpTeamBoard({
                 const leaderMember = members.find(m => m.player_id === leaderId)
                 const leaderRest = rest.find(r => r.player_id === leaderId)
                 return (
-                  <ul className="mt-2 space-y-1.5">
+                  <ul className="mt-8px space-y-8px">
                     {leaderMember && <Person key={leaderMember.player_id} m={leaderMember} showKind={false} leader />}
                     {leaderRest && restRow(leaderRest)}
                     {members.filter(m => m.player_id !== leaderId).map(m => <Person key={m.player_id} m={m} showKind={false} />)}
@@ -500,20 +500,20 @@ export default function RsvpTeamBoard({
           const Col = ({ title, rows }: { title: string; rows: RsvpEntryView[] }) => (
             <div className="min-w-0">
               {/* 「0명 · 없어요」 글자가 칸마다 되풀이돼 시끄러웠다(2026-12-01 운영진) — 비면 초록 체크만 */}
-              <div className="flex items-center gap-1 text-sm font-black" style={{ color: 'var(--mm-ink-soft)' }}>
+              <div className="flex items-center gap-4px text-sm font-black" style={{ color: 'var(--mm-ink-soft)' }}>
                 {title}
                 {rows.length > 0
                   ? <span className="tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{rows.length}명</span>
                   : <CheckCircle2 size={15} aria-label="대기 없음" style={{ color: '#047857' }} />}
               </div>
               {rows.length === 0 ? null : (
-                <ul className="mt-1 divide-y [&>li]:py-1.5" style={{ borderColor: "var(--mm-rule)" }}>{rows.map(m => <Person key={m.player_id} m={m} showKind={false} />)}</ul>
+                <ul className="mt-4px divide-y [&>li]:py-1.5" style={{ borderColor: "var(--mm-rule)" }}>{rows.map(m => <Person key={m.player_id} m={m} showKind={false} />)}</ul>
               )}
             </div>
           )
           return (
             <div className={`${card} col-span-full`} style={cardStyle(WAIT, true)} {...dropProps(WAIT)}>
-              <div className="flex items-baseline justify-between gap-2 flex-wrap">
+              <div className="flex items-baseline justify-between gap-8px flex-wrap">
                 <b className="font-black text-lg" style={{ color: 'var(--mm-ink)' }}>대기명단 <span className="text-sm font-normal" style={{ color: 'var(--mm-muted)' }}>어드민이 팀 수요에 맞춰 배치해요</span></b>
                 {waiting.length > 0
                   ? <span className="text-sm tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{waiting.length}명</span>
@@ -521,7 +521,7 @@ export default function RsvpTeamBoard({
               </div>
               {/* 아무도 없으면 비정규·게스트 칸을 통째로 접는다 — 끌어다 놓을 자리(어드민)는 카드 전체가 받는다 */}
               {waiting.length > 0 && (
-                <div className="mt-2 grid gap-3 @[40rem]:grid-cols-2">
+                <div className="mt-8px grid gap-16px @[40rem]:grid-cols-2">
                   <Col title="비정규" rows={nonReg} />
                   <Col title="게스트" rows={guests} />
                 </div>
@@ -542,13 +542,13 @@ export default function RsvpTeamBoard({
         <p className="text-sm break-keep" style={{ color: 'var(--mm-ink-soft)' }}>
           <b className="whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{ticketAsk?.name}</b> 님 비정규 티켓 1장.
         </p>
-        <div className="mm-seg mm-seg-full gap-2 mt-4">
+        <div className="mm-seg mm-seg-full gap-8px mt-16px">
           <button type="button" onClick={() => answerTicket(true)} className="min-h-11 rounded-[10px] px-3 font-bold text-sm whitespace-nowrap"
             style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)' }}>티켓 돌려주기</button>
           <button type="button" onClick={() => answerTicket(false)} className="min-h-11 rounded-[10px] px-3 font-bold text-sm border whitespace-nowrap"
             style={{ borderColor: 'var(--mm-rule)', color: 'var(--mm-ink)', background: 'var(--mm-panel)' }}>사용한 걸로 두기</button>
         </div>
-        <p className="text-xs mt-3 break-keep" style={{ color: 'var(--mm-muted)' }}>돌려준 티켓은 회원 월렛에 남아요.</p>
+        <p className="text-xs mt-16px break-keep" style={{ color: 'var(--mm-muted)' }}>돌려준 티켓은 회원 월렛에 남아요.</p>
       </Sheet>
     </div>
   )

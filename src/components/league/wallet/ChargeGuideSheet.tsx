@@ -45,19 +45,19 @@ export default function ChargeGuideSheet({ guide, onClose, walletHref, onOtherNa
   return (
     <Sheet open={!!g} onClose={onClose} title={mode === 'charge' ? '충전' : '포인트 부족'} width="md">
       {g && (
-        <div className="space-y-3 break-keep">
-          <div className="px-4 py-4 text-center" style={{ background: 'var(--mm-yellow-soft)', border: '1px solid var(--mm-yellow-strong)', borderRadius: 'var(--mm-radius-card)' }}>
+        <div className="space-y-16px break-keep">
+          <div className="px-16px py-16px text-center" style={{ background: 'var(--mm-yellow-soft)', border: '1px solid var(--mm-yellow-strong)', borderRadius: 'var(--mm-radius-card)' }}>
             {mode === 'charge' ? (
               <>
                 <div className="text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>내 잔액</div>
-                <div className="text-3xl font-black tabular-nums mt-0.5 whitespace-nowrap" style={{ color: g.balance < 0 ? 'var(--mm-live-bg)' : 'var(--mm-ink)' }}>{g.balance.toLocaleString()}P</div>
-                <div className="text-sm mt-1.5" style={{ color: 'var(--mm-ink-soft)' }}>아래 계좌로 입금하면 충전</div>
+                <div className="text-3xl font-black tabular-nums mt-4px whitespace-nowrap" style={{ color: g.balance < 0 ? 'var(--mm-live-bg)' : 'var(--mm-ink)' }}>{g.balance.toLocaleString()}P</div>
+                <div className="text-sm mt-8px" style={{ color: 'var(--mm-ink-soft)' }}>아래 계좌로 입금하면 충전</div>
               </>
             ) : (
               <>
                 <div className="text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>최소 입금액</div>
-                <div className="text-3xl font-black tabular-nums mt-0.5 whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{won(need)}</div>
-                <div className="text-sm mt-1.5" style={{ color: 'var(--mm-ink-soft)' }}>
+                <div className="text-3xl font-black tabular-nums mt-4px whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{won(need)}</div>
+                <div className="text-sm mt-8px" style={{ color: 'var(--mm-ink-soft)' }}>
                   <span className="whitespace-nowrap">{g.purpose} {g.price.toLocaleString()}P</span>
                   {' · '}
                   <span className="whitespace-nowrap">내 잔액 {g.balance.toLocaleString()}P</span>
@@ -67,7 +67,7 @@ export default function ChargeGuideSheet({ guide, onClose, walletHref, onOtherNa
           </div>
 
           {g.bank && (
-            <div className="flex items-center justify-between gap-2 pl-3 pr-1 py-1" style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}>
+            <div className="flex items-center justify-between gap-8px pl-16px pr-4px py-4px" style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}>
               <span className="font-bold text-sm min-w-0" style={{ color: 'var(--mm-ink)' }}>{g.bank}</span>
               <button type="button" onClick={copyBank} className="mm-press shrink-0 inline-flex items-center gap-1 min-h-11 px-2 text-sm font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>
                 <Copy size={16} aria-hidden />계좌번호 복사
@@ -75,7 +75,7 @@ export default function ChargeGuideSheet({ guide, onClose, walletHref, onOtherNa
             </div>
           )}
 
-          <ul className="text-sm space-y-0.5" style={{ color: 'var(--mm-ink)' }}>
+          <ul className="text-sm space-y-4px" style={{ color: 'var(--mm-ink)' }}>
             {g.auto_charge ? (
               <>
                 <li>본인 이름 입금 시 1분 안 자동 충전.</li>

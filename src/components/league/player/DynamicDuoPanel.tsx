@@ -45,23 +45,23 @@ export default function DynamicDuoPanel({
 }) {
   if (duos.length === 0) {
     return (
-      <div className="px-5 py-10 text-center text-sm" style={{ color: 'var(--mm-muted)' }}>
+      <div className="px-16px py-10 text-center text-sm" style={{ color: 'var(--mm-muted)' }}>
         아직 합작 득점 기록이 없습니다
       </div>
     )
   }
 
   return (
-    <div className="px-5 py-4">
-      <p className="text-xs font-black mb-1 flex items-center gap-1.5" style={{ color: 'var(--mm-yellow-strong)' }}>
+    <div className="px-16px py-16px">
+      <p className="text-xs font-black mb-4px flex items-center gap-8px" style={{ color: 'var(--mm-yellow-strong)' }}>
         <Users size={14} aria-hidden />
         다이나믹 듀오
       </p>
-      <p className="text-xs mb-3 break-keep" style={{ color: 'var(--mm-muted)' }}>
+      <p className="text-xs mb-16px break-keep" style={{ color: 'var(--mm-muted)' }}>
         어시스트로 함께 만든 득점 합계 상위 3조합{periodNote ? ` · ${periodNote}` : ''}
       </p>
 
-      <div className="space-y-2.5">
+      <div className="space-y-8px">
         {duos.map((d, i) => {
           const rank = RANK_STYLE[i] ?? { color: 'var(--mm-ink)', bg: 'var(--mm-panel-alt)', border: 'none' }
           const total = Math.max(d.total_pts, 1)
@@ -71,7 +71,7 @@ export default function DynamicDuoPanel({
 
           const body = (
             <>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-16px">
                 <span
                   className="t-num t-label w-6 h-6 shrink-0 inline-flex items-center justify-center rounded-full"
                   style={{ color: rank.color, background: rank.bg, border: rank.border }}
@@ -101,7 +101,7 @@ export default function DynamicDuoPanel({
                     {d.partner_name}
                   </p>
                   {d.partner_number != null && (
-                    <p className="text-xs font-bold mt-0.5" style={{ color: 'var(--mm-muted)' }}>
+                    <p className="text-xs font-bold mt-4px" style={{ color: 'var(--mm-muted)' }}>
                       #{d.partner_number}
                     </p>
                   )}
@@ -110,36 +110,36 @@ export default function DynamicDuoPanel({
                   <p className="font-jersey font-black tabular-nums leading-none" style={{ color: 'var(--mm-ink)', fontSize: '28px', letterSpacing: '-0.015em' }}>
                     {d.total_pts}
                   </p>
-                  <p className="text-xs font-black mt-1" style={{ color: 'var(--mm-muted)' }}>합작 득점</p>
+                  <p className="text-xs font-black mt-4px" style={{ color: 'var(--mm-muted)' }}>합작 득점</p>
                 </div>
               </div>
 
               {/* 방향별 기여 분해 바 */}
-              <div className="flex h-2 mt-3 overflow-hidden" style={{ border: '1px solid var(--mm-rule)' }} aria-hidden>
+              <div className="flex h-2 mt-16px overflow-hidden" style={{ border: '1px solid var(--mm-rule)' }} aria-hidden>
                 {receivedPct > 0 && <div style={{ width: `${receivedPct}%`, background: RECEIVED_COLOR }} />}
                 {givenPct > 0 && <div style={{ width: `${givenPct}%`, background: GIVEN_COLOR }} />}
               </div>
 
-              <div className="grid grid-cols-2 gap-2 mt-2">
-                <div className="px-2.5 py-2" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderLeft: `3px solid ${RECEIVED_COLOR}` }}>
+              <div className="grid grid-cols-2 gap-8px mt-8px">
+                <div className="px-8px py-8px" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderLeft: `3px solid ${RECEIVED_COLOR}` }}>
                   <p className="text-xs font-bold truncate" style={{ color: 'var(--mm-muted)' }}>
                     {d.partner_name} → {playerName}
                   </p>
-                  <p className="t-num font-bold mt-0.5" style={{ color: 'var(--mm-ink)', fontSize: '18px' }}>
+                  <p className="t-num font-bold mt-4px" style={{ color: 'var(--mm-ink)', fontSize: '18px' }}>
                     {d.pts_from_partner}
-                    <span className="ml-1 text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>점</span>
+                    <span className="ml-4px text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>점</span>
                   </p>
-                  <p className="text-xs mt-0.5" style={{ color: 'var(--mm-muted)' }}>어시스트 {d.assists_from_partner}회</p>
+                  <p className="text-xs mt-4px" style={{ color: 'var(--mm-muted)' }}>어시스트 {d.assists_from_partner}회</p>
                 </div>
-                <div className="px-2.5 py-2" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderLeft: `3px solid ${GIVEN_COLOR}` }}>
+                <div className="px-8px py-8px" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderLeft: `3px solid ${GIVEN_COLOR}` }}>
                   <p className="text-xs font-bold truncate" style={{ color: 'var(--mm-muted)' }}>
                     {playerName} → {d.partner_name}
                   </p>
-                  <p className="t-num font-bold mt-0.5" style={{ color: 'var(--mm-ink)', fontSize: '18px' }}>
+                  <p className="t-num font-bold mt-4px" style={{ color: 'var(--mm-ink)', fontSize: '18px' }}>
                     {d.pts_to_partner}
-                    <span className="ml-1 text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>점</span>
+                    <span className="ml-4px text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>점</span>
                   </p>
-                  <p className="text-xs mt-0.5" style={{ color: 'var(--mm-muted)' }}>어시스트 {d.assists_to_partner}회</p>
+                  <p className="text-xs mt-4px" style={{ color: 'var(--mm-muted)' }}>어시스트 {d.assists_to_partner}회</p>
                 </div>
               </div>
             </>
@@ -163,7 +163,7 @@ export default function DynamicDuoPanel({
               {body}
             </button>
           ) : (
-            <div key={d.partner_id} className="px-3 py-3" style={cardStyle}>
+            <div key={d.partner_id} className="px-16px py-16px" style={cardStyle}>
               {body}
             </div>
           )

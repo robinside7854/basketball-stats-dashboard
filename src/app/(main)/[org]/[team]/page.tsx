@@ -97,18 +97,18 @@ function GameRecordCard({ icon: Icon, title, value, unit, record, onClick }: {
 }) {
   return (
     <div
-      className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-4 cursor-pointer hover:bg-[var(--mm-panel-alt)]"
+      className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-16px cursor-pointer hover:bg-[var(--mm-panel-alt)]"
       onClick={onClick}
     >
-      <div className="flex items-center gap-2 mb-2">
+      <div className="flex items-center gap-8px mb-8px">
         <Icon size={20} className="text-[var(--mm-ink-soft)]" aria-hidden />
         <span className="text-xs text-[var(--mm-muted)]">{title}</span>
       </div>
-      <div className="text-2xl font-black font-mono text-[var(--mm-ink)] mb-2">
-        {value}<span className="text-xs font-sans font-normal text-[var(--mm-muted)] ml-1">{unit}</span>
+      <div className="text-2xl font-black font-mono text-[var(--mm-ink)] mb-8px">
+        {value}<span className="text-xs font-sans font-normal text-[var(--mm-muted)] ml-4px">{unit}</span>
       </div>
-      <div className="text-xs space-y-0.5 break-keep">
-        <div className="flex items-center gap-1 flex-wrap">
+      <div className="text-xs space-y-4px break-keep">
+        <div className="flex items-center gap-4px flex-wrap">
           <span className="text-[var(--mm-ink-soft)] whitespace-nowrap">{record.date}</span>
           {record.round && <span className="text-[var(--mm-muted)]">· {record.round}</span>}
         </div>
@@ -140,7 +140,7 @@ function placementText(t: { wins?: number; losses?: number; placement?: string }
 /** 홈 맨 위 시즌 띠 — 미라클 「2026 SEASON」 띠와 같은 자리 */
 function SeasonStrip({ season }: { season: NonNullable<DashboardData['season']> }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-[var(--mm-radius-ctl)] bg-[var(--mm-ink)] px-4 py-2.5 text-[#fff]">
+    <div className="flex items-center justify-between gap-16px rounded-[var(--mm-radius-ctl)] bg-[var(--mm-ink)] px-16px py-8px text-[#fff]">
       <span className="text-[15px] font-black tracking-[0.06em] whitespace-nowrap">{season.year} SEASON</span>
       <span className="text-[13px] font-bold text-[#A9C4EE] whitespace-nowrap">
         대회 {season.tournaments}개 · {season.wins}승 {season.losses}패
@@ -158,10 +158,10 @@ function LastTournamentCard({ t, org, team, onGame, leaders }: {
   const cols = Math.min(Math.max(games.length, 1), 5)
   return (
     <section className="overflow-hidden rounded-xl border border-[var(--mm-rule)] bg-[var(--mm-panel)]">
-      <div className="bg-[var(--pnd-wing,var(--mm-ink))] px-4 py-2 text-[12px] font-black tracking-[0.14em] text-[#fff]">LAST TOURNAMENT</div>
+      <div className="bg-[var(--pnd-wing,var(--mm-ink))] px-16px py-8px text-[12px] font-black tracking-[0.14em] text-[#fff]">LAST TOURNAMENT</div>
       <div className="lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-      <div className="flex flex-col gap-3 p-4">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col gap-16px p-16px">
+        <div className="flex items-center gap-16px">
           <div className="flex size-13 shrink-0 items-center justify-center rounded-xl bg-[var(--pnd-wing-soft,var(--mm-panel-alt))]">
             <Trophy size={28} className="text-[var(--mm-yellow-strong)]" aria-hidden />
           </div>
@@ -176,7 +176,7 @@ function LastTournamentCard({ t, org, team, onGame, leaders }: {
           </div>
         </div>
         {games.length > 0 && (
-          <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+          <div className="grid gap-8px" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
             {games.map((g, i) => {
               const last = i === games.length - 1
               const lost = g.is_complete && g.our_score < g.opponent_score
@@ -192,7 +192,7 @@ function LastTournamentCard({ t, org, team, onGame, leaders }: {
                   <span className={`text-[12px] whitespace-nowrap ${last ? 'text-[#A9C4EE]' : 'text-[var(--mm-muted)]'}`}>
                     {g.round ?? `${Number(g.date.slice(5, 7))}.${Number(g.date.slice(8, 10))}`}
                   </span>
-                  <span className="hidden lg:block w-full px-1 text-[12px] leading-tight break-keep">vs {g.opponent}</span>
+                  <span className="hidden lg:block w-full px-4px text-[12px] leading-tight break-keep">vs {g.opponent}</span>
                   <span className={`text-[14px] font-black whitespace-nowrap ${lost ? (last ? 'text-[#FFB4B4]' : 'text-[var(--mm-negative)]') : ''}`}>
                     {g.is_complete ? `${g.our_score}-${g.opponent_score}` : '기록 전'}
                   </span>
@@ -201,7 +201,7 @@ function LastTournamentCard({ t, org, team, onGame, leaders }: {
             })}
           </div>
         )}
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-8px">
           <Link href={`/${org}/${team}/boxscore?t=${t.id}`}
             className="inline-flex min-h-11 items-center justify-center rounded-[var(--mm-radius-ctl)] bg-[var(--pnd-wing,var(--mm-ink))] text-sm font-bold text-[#fff]">
             박스스코어
@@ -213,7 +213,7 @@ function LastTournamentCard({ t, org, team, onGame, leaders }: {
         </div>
       </div>
       {leaders && (
-        <div className="border-t border-[var(--mm-rule)] p-4 lg:border-t-0 lg:border-l">{leaders}</div>
+        <div className="border-t border-[var(--mm-rule)] p-16px lg:border-t-0 lg:border-l">{leaders}</div>
       )}
       </div>
     </section>
@@ -224,16 +224,16 @@ function LastTournamentCard({ t, org, team, onGame, leaders }: {
 function YearTournaments({ year, list, org, team }: { year: string; list: YearTournament[]; org: string; team: string }) {
   if (list.length < 2) return null
   return (
-    <section className="rounded-xl border border-[var(--mm-rule)] bg-[var(--mm-panel)] p-4">
-      <h2 className="mb-1 text-base font-black text-[var(--mm-ink)]">{year} 대회 기록</h2>
+    <section className="rounded-xl border border-[var(--mm-rule)] bg-[var(--mm-panel)] p-16px">
+      <h2 className="mb-4px text-base font-black text-[var(--mm-ink)]">{year} 대회 기록</h2>
       <ul>
         {list.map(t => (
           <li key={t.id} className="border-t border-[var(--mm-rule)] first:border-t-0">
             <Link href={`/${org}/${team}/boxscore?t=${t.id}`}
               className="flex min-h-11 items-center gap-3 py-2 text-sm">
-              <span className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
+              <span className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-16px">
                 <span className="block font-bold text-[var(--mm-ink)] break-keep sm:flex-1 sm:min-w-0">{tournamentShortName(t.name, Number(String(t.last_date ?? '').slice(0, 4)) || null)}</span>
-                <span className="mt-0.5 flex items-center gap-2 text-[13px] sm:mt-0 sm:gap-3 sm:text-sm">
+                <span className="mt-4px flex items-center gap-8px text-[13px] sm:mt-0 sm:gap-16px sm:text-sm">
                   <span className="text-[var(--mm-muted)] whitespace-nowrap sm:w-9 sm:text-right">{Number(t.last_date.slice(5, 7))}월</span>
                   {t.wins + t.losses === 0 ? (
                     <span className="text-[var(--mm-muted)] whitespace-nowrap sm:w-[9.5rem] sm:text-right">기록 전</span>
@@ -291,8 +291,8 @@ function TournamentLeaders({ tournamentId, org, team, onPlayer }: {
     .slice(0, 5)
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex items-baseline justify-between gap-2">
+    <div className="flex flex-col gap-8px">
+      <div className="flex items-baseline justify-between gap-8px">
         <h3 className="text-base font-black text-[var(--mm-ink)]">대회 리더</h3>
         <span className="text-[12px] text-[var(--mm-muted)] whitespace-nowrap">경기당</span>
       </div>
@@ -300,7 +300,7 @@ function TournamentLeaders({ tournamentId, org, team, onPlayer }: {
       {rows === null ? (
         <div className="h-36 rounded-lg mm-shimmer bg-[var(--mm-panel-alt)]" aria-label="불러오는 중" />
       ) : ranked.length === 0 ? (
-        <p className="py-6 text-center text-sm text-[var(--mm-muted)]">기록 없음</p>
+        <p className="py-24px text-center text-sm text-[var(--mm-muted)]">기록 없음</p>
       ) : (
         <ol>
           {ranked.map(({ r, v }, i) => (
@@ -341,7 +341,7 @@ export default function TeamHomePage() {
     return (
       <div className="flex items-center justify-center py-32 text-[var(--mm-muted)]">
         <div className="text-center">
-          <Basketball size={40} className="mx-auto mb-4 text-[var(--mm-muted)]" />
+          <Basketball size={40} className="mx-auto mb-16px text-[var(--mm-muted)]" />
           <p>로딩 중...</p>
         </div>
       </div>
@@ -357,8 +357,8 @@ export default function TeamHomePage() {
   })
 
   return (
-    <div className="space-y-3 lg:space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="space-y-24px">
+      <div className="flex flex-wrap items-center gap-16px">
         <h1 className="mm-page-title text-[var(--mm-ink)]">{TEAM_LABELS[team]} 홈</h1>
         {streak?.type && streak.count > 0 && (
           <span className={`inline-flex items-center gap-1 text-sm font-bold px-3 py-1 rounded-full border whitespace-nowrap ${
@@ -374,15 +374,15 @@ export default function TeamHomePage() {
 
       {!hasData && (
         <div className="text-center py-24 text-[var(--mm-muted)]">
-          <Basketball size={48} className="mx-auto mb-4 text-[var(--mm-muted)]" />
-          <p className="text-lg font-medium mb-2">아직 경기 기록이 없습니다</p>
+          <Basketball size={48} className="mx-auto mb-16px text-[var(--mm-muted)]" />
+          <p className="text-lg font-medium mb-8px">아직 경기 기록이 없습니다</p>
           <p className="text-sm">대회 관리에서 대회와 경기를 추가하고 기록을 시작하세요</p>
         </div>
       )}
 
       {hasData && (
         <>
-          <div className="space-y-3 lg:space-y-4">
+          <div className="space-y-24px">
               {season && <SeasonStrip season={season} />}
               {/* 기록 미완료 경기 알림은 홈에서 뺐다(2026-12-22 사용자) — 운영진은 경기 탭에서 기록한다 */}
               {lastTournament && (
@@ -398,8 +398,8 @@ export default function TeamHomePage() {
           {/* 팀 기록 */}
           {teamRecords && (
             <div>
-              <h2 className="text-lg font-black mb-3 text-[var(--mm-ink)]">팀 기록</h2>
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <h2 className="text-lg font-black mb-16px text-[var(--mm-ink)]">팀 기록</h2>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-16px">
                 <GameRecordCard
                   icon={Flame} title="최다 득점 경기"
                   value={teamRecords.maxScore.value} unit="점"

@@ -66,9 +66,9 @@ function StackBar({ counts, total }: { counts: Counts; total: number }) {
 
 function Legend() {
   return (
-    <ul className="flex flex-wrap gap-x-3 gap-y-1" aria-label="막대 색 범례">
+    <ul className="flex flex-wrap gap-x-16px gap-y-4px" aria-label="막대 색 범례">
       {TYPES.map(t => (
-        <li key={t.type} className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--mm-ink-soft)' }}>
+        <li key={t.type} className="flex items-center gap-8px text-xs" style={{ color: 'var(--mm-ink-soft)' }}>
           <span aria-hidden className="w-2.5 h-2.5 shrink-0" style={{ background: t.color }} />
           {t.label}
         </li>
@@ -83,10 +83,10 @@ function TeamCard({ title, counts }: { title: string; counts: Counts }) {
   return (
     <section
       aria-label={`${title} 공격 유형`}
-      className="p-3 sm:p-4"
+      className="p-16px sm:p-16px"
       style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
     >
-      <div className="flex items-center gap-2 mb-2.5 pb-1.5 min-w-0" style={{ borderBottom: '2px solid var(--mm-rule)' }}>
+      <div className="flex items-center gap-8px mb-8px pb-8px min-w-0" style={{ borderBottom: '2px solid var(--mm-rule)' }}>
         <span className="font-jersey font-bold text-base truncate min-w-0" style={{ color: 'var(--mm-ink)' }}>{title}</span>
         <span className="ml-auto t-num text-sm font-black shrink-0" style={{ color: 'var(--mm-ink-soft)' }}>
           야투 {tot.fgm}/{tot.fga} <span style={{ color: 'var(--mm-muted)' }}>({pctText(tot.fgm, tot.fga)})</span>
@@ -109,11 +109,11 @@ function TeamCard({ title, counts }: { title: string; counts: Counts }) {
             return (
               <tr key={t.type} style={{ borderTop: '1px solid var(--mm-rule)' }}>
                 <th scope="row" className="py-2 pr-2 text-left text-sm font-semibold whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>
-                  <span aria-hidden className="inline-block w-2 h-2 mr-1.5 align-middle" style={{ background: t.color }} />
+                  <span aria-hidden className="inline-block w-2 h-2 mr-8px align-middle" style={{ background: t.color }} />
                   {t.label}
                 </th>
                 <td className="py-2 pr-2">
-                  <div className="flex items-center gap-1.5 min-w-0">
+                  <div className="flex items-center gap-8px min-w-0">
                     <div aria-hidden className="flex-1 h-2 min-w-[2rem]" style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)' }}>
                       <div className="h-full" style={{ width: `${share}%`, background: t.color }} />
                     </div>
@@ -206,14 +206,14 @@ export default function ShotTypeBreakdown({ rows, games, teams, players, emptyTi
   const shownPlayers = activeTeamFilter === 'all' ? byPlayer : byPlayer.filter(p => p.team_id === activeTeamFilter)
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-16px">
       <p className="text-xs max-w-prose text-pretty" style={{ color: 'var(--mm-muted)' }}>
         야투를 3점슛 · 미들슛 · 레이업 · 골밑슛으로 나눠, 어떤 슛을 얼마나 던졌고(시도 비중) 얼마나 넣었는지(야투율) 보여 줘요. 자유투는 빼요.
       </p>
 
       {/* 범위 — 전체 / 경기별 */}
       {games.length > 1 && (
-        <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap pb-1" role="group" aria-label="공격 유형을 볼 경기">
+        <div className="flex gap-8px overflow-x-auto -mx-16px px-16px sm:mx-0 sm:px-0 sm:flex-wrap pb-4px" role="group" aria-label="공격 유형을 볼 경기">
           <button type="button" onClick={() => setScope('all')} aria-pressed={scope === 'all'} className={chipClass} style={chipStyle(scope === 'all')}>전체</button>
           {games.map(g => {
             const on = scope === g.id
@@ -235,7 +235,7 @@ export default function ShotTypeBreakdown({ rows, games, teams, players, emptyTi
       )}
 
       {/* 보기 — 팀별 / 선수별 */}
-      <div className="flex items-center gap-1.5" role="group" aria-label="보기 방식">
+      <div className="flex items-center gap-8px" role="group" aria-label="보기 방식">
         <button type="button" onClick={() => setView('team')} aria-pressed={view === 'team'} className={chipClass} style={chipStyle(view === 'team')}>팀별</button>
         <button type="button" onClick={() => setView('player')} aria-pressed={view === 'player'} className={chipClass} style={chipStyle(view === 'player')}>선수별</button>
       </div>
@@ -245,18 +245,18 @@ export default function ShotTypeBreakdown({ rows, games, teams, players, emptyTi
       {dayTot.fga === 0 ? (
         <EmptyState variant="compact" framed title="이 경기에는 기록된 야투가 없어요." />
       ) : view === 'team' ? (
-        <div className="space-y-3">
+        <div className="space-y-16px">
           {overallTitle !== null && (
             <TeamCard title={overallTitle ?? (scope === 'all' ? '이날 전체' : '이 경기 전체')} counts={dayCounts} />
           )}
-          <div className={`grid gap-3 ${byTeam.length > 1 ? 'lg:grid-cols-2' : ''}`}>
+          <div className={`grid gap-16px ${byTeam.length > 1 ? 'lg:grid-cols-2' : ''}`}>
             {byTeam.map(t => <TeamCard key={t.key} title={t.name} counts={t.counts} />)}
           </div>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-16px">
           {playerTeams.length > 1 && (
-            <div className="mm-seg gap-1.5" role="group" aria-label="팀 필터">
+            <div className="mm-seg gap-8px" role="group" aria-label="팀 필터">
               <button type="button" onClick={() => setTeamFilter('all')} aria-pressed={activeTeamFilter === 'all'} className={chipClass} style={chipStyle(activeTeamFilter === 'all')}>전체</button>
               {playerTeams.map(t => (
                 <button
@@ -273,13 +273,13 @@ export default function ShotTypeBreakdown({ rows, games, teams, players, emptyTi
             </div>
           )}
           {/* PC 두 칸 — 전폭이면 이름과 야투 숫자가 카드 양 끝으로 벌어졌다 */}
-          <ul className="space-y-2 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-2">
+          <ul className="space-y-8px lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-8px">
             {shownPlayers.map(p => {
               const meta = p.team_id ? teamMeta.get(p.team_id) : undefined
               const name = players.get(p.player_id)?.name ?? '?'
               return (
-                <li key={p.key} className="p-3" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
-                  <div className="flex items-center gap-2 mb-2 min-w-0">
+                <li key={p.key} className="p-16px" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
+                  <div className="flex items-center gap-8px mb-8px min-w-0">
                     <PlayerName id={p.player_id} name={name} hitArea={false} className="text-base font-semibold truncate min-w-0" style={{ color: 'var(--mm-ink)' }} />
                     {meta && <span className="text-xs shrink-0" style={{ color: 'var(--mm-muted)' }}>{meta.name}</span>}
                     <span className="ml-auto t-num text-sm font-black shrink-0" style={{ color: 'var(--mm-ink)' }}>
@@ -288,13 +288,13 @@ export default function ShotTypeBreakdown({ rows, games, teams, players, emptyTi
                   </div>
                   <StackBar counts={p.counts} total={p.tot.fga} />
                   {/* 유형별 성공/시도 — 시도가 없는 유형은 흐리게. 360px 에서 2열 */}
-                  <dl className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-1">
+                  <dl className="mt-8px grid grid-cols-2 sm:grid-cols-4 gap-x-16px gap-y-4px">
                     {TYPES.map(t => {
                       const c = p.counts[t.type]
                       const on = c.fga > 0
                       return (
-                        <div key={t.type} className="flex items-start gap-1.5 min-w-0" style={{ opacity: on ? 1 : 0.55 }}>
-                          <dt className="flex items-center gap-1 text-xs shrink-0" style={{ color: 'var(--mm-muted)' }}>
+                        <div key={t.type} className="flex items-start gap-8px min-w-0" style={{ opacity: on ? 1 : 0.55 }}>
+                          <dt className="flex items-center gap-4px text-xs shrink-0" style={{ color: 'var(--mm-muted)' }}>
                             <span aria-hidden className="w-2 h-2 shrink-0" style={{ background: t.color }} />
                             {t.short}
                           </dt>

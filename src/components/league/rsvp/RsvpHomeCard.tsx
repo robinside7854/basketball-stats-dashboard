@@ -49,7 +49,7 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
   if (failed && !data) return (
     <SectionCard variant="standalone">
       <p className="font-bold break-keep" style={{ color: 'var(--mm-ink)' }}>참가신청 불러오기 실패.</p>
-      <button type="button" onClick={() => void load()} className="mt-2 min-h-11 px-4 rounded-[10px] font-bold text-sm border"
+      <button type="button" onClick={() => void load()} className="mt-8px min-h-11 px-4 rounded-[10px] font-bold text-sm border"
         style={{ borderColor: 'var(--mm-rule)', color: 'var(--mm-ink)', background: 'var(--mm-panel)' }}>다시 시도</button>
     </SectionCard>
   )
@@ -62,13 +62,13 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
       : null
     return wrap(
       <SectionCard variant="standalone" emphasized>
-        <div className="-mx-4 -mt-4 lg:-mx-6 lg:-mt-5 mb-3 px-4 lg:px-6 py-2 flex items-center justify-between gap-2 text-sm font-black"
+        <div className="-mx-16px -mt-16px lg:-mx-24px lg:-mt-24px mb-16px px-16px lg:px-24px py-8px flex items-center justify-between gap-8px text-sm font-black"
           style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)' }}>
           <span className="tracking-[0.14em]">MATCHDAY</span><span className="whitespace-nowrap">{dateLabel(data.window.gameDate)}</span>
         </div>
         <h2 className="font-black text-xl leading-tight break-keep" style={{ color: 'var(--mm-ink)' }}>참가신청 오픈 전</h2>
-        <p className="text-sm mt-1.5 break-keep" style={{ color: 'var(--mm-ink-soft)' }}>정규권 판매 마감 후 오픈.</p>
-        {untilLabel && <p className="text-sm mt-0.5 break-keep" style={{ color: 'var(--mm-ink-soft)' }}>판매 마감 <b className="whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{untilLabel}</b></p>}
+        <p className="text-sm mt-8px break-keep" style={{ color: 'var(--mm-ink-soft)' }}>정규권 판매 마감 후 오픈.</p>
+        {untilLabel && <p className="text-sm mt-4px break-keep" style={{ color: 'var(--mm-ink-soft)' }}>판매 마감 <b className="whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{untilLabel}</b></p>}
       </SectionCard>
     )
   }
@@ -137,18 +137,18 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
   if (closedThisWeek || (allPlaced && answered && !showVote)) {
     return wrap(
       <SectionCard variant="standalone" emphasized>
-        <Link href={`${base}/rsvp`} onClick={() => track('home_click', { what: 'rsvp_upcoming' })} className="mm-press flex items-center gap-3 -m-1 p-1">
+        <Link href={`${base}/rsvp`} onClick={() => track('home_click', { what: 'rsvp_upcoming' })} className="mm-press flex items-center gap-16px -m-1 p-4px">
           <span className="flex-1 min-w-0">
             <span className="block text-xs font-black tracking-[0.14em]" style={{ color: 'var(--mm-muted)' }}>UPCOMING EVENT</span>
-            <span className="block font-black text-xl leading-tight mt-0.5" style={{ color: 'var(--mm-ink)' }}>{dateLabel(win.gameDate)} 참가 명단</span>
-            <span className="block text-sm mt-1" style={{ color: 'var(--mm-ink-soft)' }}>
+            <span className="block font-black text-xl leading-tight mt-4px" style={{ color: 'var(--mm-ink)' }}>{dateLabel(win.gameDate)} 참가 명단</span>
+            <span className="block text-sm mt-4px" style={{ color: 'var(--mm-ink-soft)' }}>
               {myTeam ? <>내 팀 <b style={{ color: 'var(--mm-ink)' }}>{myTeam.name}</b> · </> : null}참가 {yes.length}명 · {allPlaced ? '팀 배치 완료' : '팀 배치 중'}
             </span>
           </span>
           <ChevronRight size={22} aria-hidden style={{ color: 'var(--mm-ink)' }} />
         </Link>
         {me && !closedThisWeek && (
-          <button type="button" onClick={() => { track('home_click', { what: 'rsvp_change' }); setShowVote(true) }} className="mm-press mt-2 min-h-9 text-xs font-bold underline underline-offset-4" style={{ color: 'var(--mm-muted)' }}>
+          <button type="button" onClick={() => { track('home_click', { what: 'rsvp_change' }); setShowVote(true) }} className="mm-press mt-8px min-h-9 text-xs font-bold underline underline-offset-4" style={{ color: 'var(--mm-muted)' }}>
             참·불 바꾸기
           </button>
         )}
@@ -159,13 +159,13 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
   return wrap(
     <SectionCard variant="standalone" emphasized>
       {/* MATCHDAY 머리띠(2026-11-27 운영진 — 체육관 스킨) */}
-      <div className="-mx-4 -mt-4 lg:-mx-6 lg:-mt-5 mb-3 px-4 lg:px-6 py-2 flex items-center justify-between gap-2 text-sm font-black"
+      <div className="-mx-16px -mt-16px lg:-mx-24px lg:-mt-24px mb-16px px-16px lg:px-24px py-8px flex items-center justify-between gap-8px text-sm font-black"
         style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)' }}>
         <span className="tracking-[0.14em]">MATCHDAY</span><span className="whitespace-nowrap">{dateLabel(win.gameDate)}</span>
       </div>
-      <div className="flex items-start justify-between gap-2 flex-wrap">
+      <div className="flex items-start justify-between gap-8px flex-wrap">
         <div>
-          <h2 className="font-black text-xl leading-tight mt-0.5" style={{ color: 'var(--mm-ink)' }}>
+          <h2 className="font-black text-xl leading-tight mt-4px" style={{ color: 'var(--mm-ink)' }}>
             {open ? `이번 주 ${dateLabel(win.gameDate)} 나오나요?` : `${dateLabel(win.gameDate)} 참가 명단`}
           </h2>
         </div>
@@ -177,13 +177,13 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
         const cap = Math.max(capN, yes.length)
         const left = Math.max(0, capN - yes.length)
         return (
-          <div className="mt-3 lg:w-1/2 lg:mx-auto">
-            <div ref={ballGridRef} className="grid grid-cols-9 gap-1" role="img" aria-label={`참 ${yes.length}명, 남은 자리 ${left}`}>
+          <div className="mt-16px lg:w-1/2 lg:mx-auto">
+            <div ref={ballGridRef} className="grid grid-cols-9 gap-4px" role="img" aria-label={`참 ${yes.length}명, 남은 자리 ${left}`}>
               {Array.from({ length: cap }, (_, i) => <Ball key={i} on={i < yes.length} over={i >= capN} />)}
             </div>
-            <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs" style={{ color: 'var(--mm-muted)' }}>
-              <span className="inline-flex items-center gap-1 whitespace-nowrap"><span className="w-3.5 inline-block"><Ball on /></span>참석 {yes.length}</span>
-              <span className="inline-flex items-center gap-1 whitespace-nowrap"><span className="w-3.5 inline-block"><Ball on={false} /></span>남은 자리 {left}</span>
+            <div className="mt-8px flex flex-wrap gap-x-16px gap-y-4px text-xs" style={{ color: 'var(--mm-muted)' }}>
+              <span className="inline-flex items-center gap-4px whitespace-nowrap"><span className="w-3.5 inline-block"><Ball on /></span>참석 {yes.length}</span>
+              <span className="inline-flex items-center gap-4px whitespace-nowrap"><span className="w-3.5 inline-block"><Ball on={false} /></span>남은 자리 {left}</span>
               <span className="whitespace-nowrap">정규 {counts.regular} · 비정규 {counts.non_regular} · 게스트 {counts.guest}</span>
             </div>
           </div>
@@ -192,7 +192,7 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
 
       {me && (
         <>
-          <div className="grid grid-cols-2 gap-2 mt-3">
+          <div className="grid grid-cols-2 gap-8px mt-16px">
             <button ref={yesBtnRef} type="button" disabled={busy || !open || locked} onClick={() => { track('home_click', { what: 'rsvp_yes' }); answer('yes') }}
               className="mm-press min-h-14 text-lg font-black inline-flex items-center justify-center gap-1.5 disabled:opacity-60" style={btn('yes')}>
               {yesDraw > 0 ? <DrawCheck key={yesDraw} size={20} strokeWidth={2} /> : <Check size={20} aria-hidden />}참
@@ -205,7 +205,7 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
               <X size={20} aria-hidden />불
             </button>
           </div>
-          <p className="text-xs mt-2 whitespace-pre-line break-keep" style={{ color: 'var(--mm-ink-soft)' }}>
+          <p className="text-xs mt-8px whitespace-pre-line break-keep" style={{ color: 'var(--mm-ink-soft)' }}>
             {myTeam ? <>✅ <b style={{ color: 'var(--mm-ink)' }}>{myTeam.name}</b> 배치 완료.{open ? (locked && me.kind === 'non_regular' ? ' 불참 시 「불」. 티켓은 월렛에 남음.' : ' 불참 시 「불」 클릭.') : ''}</>
               : me.answer === 'yes'
                 ? (me.kind === 'regular' ? '정규권 확인. 팀 배치 대기 중.'
@@ -221,7 +221,7 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
             const ps = data.pass_sale
             const selling = ps?.state === 'open' && ps.sold < ps.capacity
             return (
-              <p className="text-sm font-bold mt-1 px-3 py-2 break-keep" style={{ background: 'var(--mm-yellow-soft)', border: '1px solid var(--mm-yellow-strong)', color: 'var(--mm-ink)' }}>
+              <p className="text-sm font-bold mt-4px px-16px py-8px break-keep" style={{ background: 'var(--mm-yellow-soft)', border: '1px solid var(--mm-yellow-strong)', color: 'var(--mm-ink)' }}>
                 이번 달 {data.teams?.find(t => t.id === me.month_team_id)?.name ?? ''}팀 정규인데 정규권이 없어요.{' '}
                 {selling ? <>정규권 판매 중이에요(남은 자리 {ps!.capacity - ps!.sold}). <Link href={`${base}/wallet`} className="underline underline-offset-2">정규권 사기</Link></>
                   : '정규권 판매 열리면 구매 가능.'}
@@ -230,7 +230,7 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
           })()}
           {/* 포인트 부족은 「참」을 누르기 전에 미리 — 입금만 하면 자동 충전(2026-11-10 운영진) */}
           {me.kind === 'non_regular' && !me.month_team_id && me.tickets_left === 0 && !canPayByPoints && !myTeam && me.answer !== 'no' && (
-            <div className="text-sm mt-1 px-3 py-2 break-keep space-y-1" style={{ background: 'var(--mm-yellow-soft)', border: '1px solid var(--mm-yellow-strong)', color: 'var(--mm-ink)' }}>
+            <div className="text-sm mt-4px px-16px py-8px break-keep space-y-4px" style={{ background: 'var(--mm-yellow-soft)', border: '1px solid var(--mm-yellow-strong)', color: 'var(--mm-ink)' }}>
               {/* 핵심만 두 줄(2026-11-15 CEO) — 「모임통장」 같은 통장 이름은 화면에 박지 않는다 */}
               <div className="font-bold">포인트 부족 · {(data.ticket_price ?? 0).toLocaleString()}P 필요</div>
               {data.auto_charge ? (
@@ -238,12 +238,12 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
                   <div>본인 이름 입금 시 1분 안 자동 충전.</div>
                   <div>다른 이름 입금은 자동 충전 안 됨.</div>
                   {data.wallet_bank && (
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex items-center justify-between gap-8px flex-wrap">
                       <span className="font-bold">{data.wallet_bank}</span>
                       <button type="button" onClick={() => {
                         const digits = data.wallet_bank!.match(/[\d-]{8,}/)?.[0] ?? data.wallet_bank!
                         navigator.clipboard?.writeText(digits).then(() => toast.success('계좌번호를 복사했어요'), () => {})
-                      }} className="mm-press inline-flex items-center gap-1 min-h-9 px-2 text-sm font-bold underline underline-offset-2">계좌번호 복사</button>
+                      }} className="mm-press inline-flex items-center gap-1 min-h-9 pr-2 text-sm font-bold underline underline-offset-2">계좌번호 복사</button>
                     </div>
                   )}
                 </>
@@ -255,7 +255,7 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
 
       {/* 팀별 현황은 홈에서 뺐다(2026-11-09 운영진 — 홈 카드가 너무 길었다). 「신청 현황 보기」 화면에서 본다. */}
 
-      <div className="mt-2 flex items-center justify-between gap-2 flex-wrap">
+      <div className="mt-8px flex items-center justify-between gap-8px flex-wrap">
         {me && open && (
           <button type="button" onClick={() => { track('home_click', { what: 'rsvp_guest' }); setGuestOpen(true) }}
             className="mm-press inline-flex items-center gap-1 min-h-11 text-sm font-bold underline underline-offset-4 whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
@@ -294,23 +294,23 @@ function PassSaleBanner({ sale, base, admin = false }: { sale: SaleNow; base: st
   const bonus = bonusMin > 0 && suggest >= bonusMin ? Math.floor(suggest * sale.bonus_pct / 100) : 0
   const dark = !sale.mine
   return (
-    <div className="mb-3 px-4 py-3 break-keep"
+    <div className="mb-24px px-16px py-16px break-keep"
       style={{ background: dark ? '#1d2738' : 'var(--mm-panel)', color: dark ? '#fff' : 'var(--mm-ink)', border: '2px solid #c9a227', borderRadius: 'var(--mm-radius-card)' }}>
-      <Link href={`${base}/wallet`} onClick={() => track('home_click', { what: 'pass_banner' })} className="mm-press flex items-center gap-3">
+      <Link href={`${base}/wallet`} onClick={() => track('home_click', { what: 'pass_banner' })} className="mm-press flex items-center gap-16px">
         <span className="flex-1 min-w-0">
           <span className="block text-xs font-black tracking-[0.12em]" style={{ color: '#c9a227' }}>정규권 {open ? (soldOut ? '매진' : '판매 중') : '판매 예정'}</span>
-          <span className="block font-black text-base leading-tight mt-0.5">
+          <span className="block font-black text-base leading-tight mt-4px">
             {sale.mine ? `${mon} 정규권 구매 완료` : open ? (soldOut ? `${mon} 정규권 매진` : `${mon} 정규권 · 남은 자리 ${left}/${sale.capacity}`) : `${mon} 정규권 · ${kstLabel(sale.opens_at)} 판매 시작`}
           </span>
-          {(buyable || (admin && open)) && <span className="block text-xs mt-0.5 opacity-80">마감 {kstLabel(sale.closes_at)}</span>}
+          {(buyable || (admin && open)) && <span className="block text-xs mt-4px opacity-80">마감 {kstLabel(sale.closes_at)}</span>}
         </span>
         {buyable && !short && (
-          <span className="shrink-0 px-3 py-2 text-sm font-black" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}>사기</span>
+          <span className="shrink-0 px-16px py-8px text-sm font-black" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}>사기</span>
         )}
         <ChevronRight size={18} aria-hidden className="shrink-0" />
       </Link>
       {admin && open && (
-        <div className="mt-2 pt-2 flex items-center justify-between gap-2 flex-wrap text-sm"
+        <div className="mt-8px pt-8px flex items-center justify-between gap-8px flex-wrap text-sm"
           style={{ borderTop: dark ? '1px solid rgba(255,255,255,0.18)' : '1px solid var(--mm-rule)' }}>
           <span className="font-bold whitespace-nowrap">운영진 · 판매 {sale.sold}/{sale.capacity}명</span>
           <Link href={`${base}/wallet?tab=admin#pass`} onClick={() => track('home_click', { what: 'pass_banner_admin' })} className="mm-press inline-flex items-center gap-0.5 min-h-11 px-3 font-black whitespace-nowrap"
@@ -320,12 +320,12 @@ function PassSaleBanner({ sale, base, admin = false }: { sale: SaleNow; base: st
         </div>
       )}
       {buyable && !short && (
-        <p className="text-sm mt-2 opacity-90">
+        <p className="text-sm mt-8px opacity-90">
           {sale.need === 0 ? '운영진 무료.' : `포인트 충분 · ${sale.need.toLocaleString()}P 차감${sale.discount ? `(티켓 할인 ${sale.discount.toLocaleString()}P)` : ''}.`}
         </p>
       )}
       {short && (
-        <div className="mt-2 pt-2 space-y-1 text-sm" style={{ borderTop: '1px solid rgba(255,255,255,0.18)' }}>
+        <div className="mt-8px pt-8px space-y-4px text-sm" style={{ borderTop: '1px solid rgba(255,255,255,0.18)' }}>
           <div className="font-black">포인트 부족 · 최소 {won(sale.shortfall)} 입금</div>
           <div className="opacity-90">잔액 {sale.balance.toLocaleString()}P · 정규권 {sale.need.toLocaleString()}P{sale.discount ? `(티켓 할인 반영)` : ''}</div>
           {bonus > 0 && (
@@ -336,12 +336,12 @@ function PassSaleBanner({ sale, base, admin = false }: { sale: SaleNow; base: st
           <div className="opacity-90">본인 이름 입금 시 1분 안 자동 충전.</div>
           <div className="opacity-90">다른 이름 입금은 자동 충전 안 됨.</div>
           {sale.bank && (
-            <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center justify-between gap-8px flex-wrap">
               <span className="font-bold">{sale.bank}</span>
               <button type="button" onClick={() => {
                 const digits = sale.bank!.match(/[\d-]{8,}/)?.[0] ?? sale.bank!
                 navigator.clipboard?.writeText(digits).then(() => toast.success('계좌번호 복사'), () => {})
-              }} className="mm-press inline-flex items-center min-h-9 px-2 text-sm font-bold underline underline-offset-2">계좌번호 복사</button>
+              }} className="mm-press inline-flex items-center min-h-9 pr-2 text-sm font-bold underline underline-offset-2">계좌번호 복사</button>
             </div>
           )}
         </div>

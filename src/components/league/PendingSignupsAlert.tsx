@@ -41,7 +41,7 @@ export default function PendingSignupsAlert({ leagueId }: { leagueId: string }) 
     <Link
       href={`${pathname.replace(/\/$/, '')}/settings`}
       onClick={() => track('home_click', { what: 'signup_alert' })}
-      className="flex items-center gap-3 px-4 py-3 md:px-5 cursor-pointer transition-colors hover:brightness-[0.98]"
+      className="flex items-center gap-16px px-16px py-16px md:px-24px cursor-pointer transition-colors hover:brightness-[0.98]"
       style={{
         background: 'var(--mm-yellow-soft)',
         border: '1px solid var(--mm-yellow)',
@@ -61,7 +61,7 @@ export default function PendingSignupsAlert({ leagueId }: { leagueId: string }) 
         <span className="block text-sm font-black" style={{ color: 'var(--mm-ink)' }}>
           가입 신청 {pending.length}건
           {oldest && oldest !== '오늘' && (
-            <span className="ml-1.5 font-bold" style={{ color: 'var(--mm-negative)' }}>· {oldest} 대기</span>
+            <span className="ml-8px font-bold" style={{ color: 'var(--mm-negative)' }}>· {oldest} 대기</span>
           )}
         </span>
         <span className="block text-xs truncate" style={{ color: 'var(--mm-ink-soft)' }}>

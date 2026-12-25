@@ -41,14 +41,14 @@ export default function QuarterTrophies({ leagueId }: { leagueId: string }) {
   if (!champs || champs.length === 0) return null
   return (
     <SectionCard variant="standalone">
-      <h3 className="font-black text-base mb-3" style={{ color: 'var(--mm-ink)' }}>분기 우승</h3>
-      <ul className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-x-2 gap-y-4">
+      <h3 className="font-black text-base mb-16px" style={{ color: 'var(--mm-ink)' }}>분기 우승</h3>
+      <ul className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-x-8px gap-y-16px">
         {champs.map(c => (
           <li key={c.quarter_id} className="flex flex-col items-center text-center min-w-0">
             <Trophy label={c.label} pending={c.pending} />
-            {c.pending && <span className="mt-1 text-[16px] font-black" style={{ color: 'var(--mm-ink-soft)' }} aria-label="진행 중 — 우승 팀 미정">?</span>}
+            {c.pending && <span className="mt-4px text-[16px] font-black" style={{ color: 'var(--mm-ink-soft)' }} aria-label="진행 중 — 우승 팀 미정">?</span>}
             {c.teams.map(t => (
-              <span key={t.name} className="mt-1 text-[13px] font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>
+              <span key={t.name} className="mt-4px text-[13px] font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>
                 {t.name}
               </span>
             ))}

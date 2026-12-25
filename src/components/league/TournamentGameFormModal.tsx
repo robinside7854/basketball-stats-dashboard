@@ -124,7 +124,7 @@ export default function TournamentGameFormModal({
 
   return (
     <div
-      className="fixed inset-0 z-[95] flex items-center justify-center p-3 sm:p-4"
+      className="fixed inset-0 z-[95] flex items-center justify-center p-16px sm:p-16px"
       onClick={(e) => { if (e.target === e.currentTarget && !saving) onClose() }}
       role="dialog"
       aria-modal="true"
@@ -142,10 +142,10 @@ export default function TournamentGameFormModal({
         }}
       >
         <div
-          className="flex items-center justify-between gap-3 px-4 py-3 shrink-0"
+          className="flex items-center justify-between gap-16px px-16px py-16px shrink-0"
           style={{ background: 'var(--mm-yellow)', borderBottom: '1px solid var(--mm-black)' }}
         >
-          <span className="inline-flex items-center gap-2 min-w-0">
+          <span className="inline-flex items-center gap-8px min-w-0">
             <CalendarPlus size={16} className="shrink-0" style={{ color: 'var(--mm-black)' }} aria-hidden />
             <span className="text-sm font-black truncate" style={{ color: 'var(--mm-black)' }}>
               {quarterName} · 경기 {isEdit ? '수정' : '등록'}
@@ -160,10 +160,10 @@ export default function TournamentGameFormModal({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+        <div className="flex-1 overflow-y-auto px-16px py-16px space-y-16px">
           {locked && (
             <p
-              className="text-xs leading-relaxed px-3 py-2"
+              className="text-xs leading-relaxed px-16px py-8px"
               style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 4, color: 'var(--mm-ink-soft)' }}
             >
               기록이 시작된 경기입니다. <strong>라운드와 장소만</strong> 수정됩니다 —
@@ -172,7 +172,7 @@ export default function TournamentGameFormModal({
             </p>
           )}
           <div>
-            <label htmlFor="tg-date" className="block text-xs font-bold mb-1.5" style={{ color: 'var(--mm-ink-soft)' }}>
+            <label htmlFor="tg-date" className="block text-xs font-bold mb-8px" style={{ color: 'var(--mm-ink-soft)' }}>
               경기 날짜 <span style={{ color: 'var(--mm-yellow-strong)' }}>*</span>
             </label>
             <input
@@ -185,7 +185,7 @@ export default function TournamentGameFormModal({
           </div>
 
           <div>
-            <label htmlFor="tg-opp" className="block text-xs font-bold mb-1.5" style={{ color: 'var(--mm-ink-soft)' }}>
+            <label htmlFor="tg-opp" className="block text-xs font-bold mb-8px" style={{ color: 'var(--mm-ink-soft)' }}>
               상대팀 <span style={{ color: 'var(--mm-yellow-strong)' }}>*</span>
             </label>
             <input
@@ -201,14 +201,14 @@ export default function TournamentGameFormModal({
                 {knownOpponents.map(o => <option key={o} value={o} />)}
               </datalist>
             )}
-            <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--mm-muted)' }}>
+            <p className="mt-8px text-xs leading-relaxed" style={{ color: 'var(--mm-muted)' }}>
               같은 이름으로 등록하면 그 상대와의 전적이 한 팀으로 모입니다.
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-16px">
             <div>
-              <label htmlFor="tg-round" className="block text-xs font-bold mb-1.5" style={{ color: 'var(--mm-ink-soft)' }}>
+              <label htmlFor="tg-round" className="block text-xs font-bold mb-8px" style={{ color: 'var(--mm-ink-soft)' }}>
                 라운드
               </label>
               <select
@@ -221,7 +221,7 @@ export default function TournamentGameFormModal({
               </select>
             </div>
             <div>
-              <label htmlFor="tg-venue" className="block text-xs font-bold mb-1.5" style={{ color: 'var(--mm-ink-soft)' }}>
+              <label htmlFor="tg-venue" className="block text-xs font-bold mb-8px" style={{ color: 'var(--mm-ink-soft)' }}>
                 경기장
               </label>
               <input
@@ -235,7 +235,7 @@ export default function TournamentGameFormModal({
           </div>
 
           <label
-            className={`flex items-center gap-3 min-h-[44px] px-3 ${locked ? '' : 'cursor-pointer'}`}
+            className={`flex items-center gap-16px min-h-[44px] px-16px ${locked ? '' : 'cursor-pointer'}`}
             style={{ ...FIELD, background: 'var(--mm-panel-alt)', opacity: locked ? 0.5 : 1 }}
           >
             <input
@@ -254,7 +254,7 @@ export default function TournamentGameFormModal({
         </div>
 
         <div
-          className="flex items-center justify-end gap-2 px-4 py-3 shrink-0"
+          className="flex items-center justify-end gap-8px px-16px py-16px shrink-0"
           style={{ borderTop: '1px solid var(--mm-rule)' }}
         >
           <button

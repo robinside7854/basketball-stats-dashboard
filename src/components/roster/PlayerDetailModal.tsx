@@ -22,14 +22,14 @@ const SHOT_COLORS: Record<string, string> = {
 }
 
 function ShotStyleChart({ breakdown, total }: { breakdown: Record<string, ShotStat>; total: number }) {
-  if (total === 0) return <div className="text-[var(--mm-muted)] text-xs py-4">기록 없음</div>
+  if (total === 0) return <div className="text-[var(--mm-muted)] text-xs py-16px">기록 없음</div>
   const types = Object.entries(breakdown)
     .filter(([, s]) => s.attempted > 0)
     .sort((a, b) => b[1].attempted - a[1].attempted)
   return (
     <div className="w-full">
       {/* 스택바 */}
-      <div className="flex h-5 rounded-lg overflow-hidden mb-4 gap-px">
+      <div className="flex h-5 rounded-lg overflow-hidden mb-16px gap-px">
         {types.map(([type, s]) => (
           <div
             key={type}
@@ -39,11 +39,11 @@ function ShotStyleChart({ breakdown, total }: { breakdown: Record<string, ShotSt
         ))}
       </div>
       {/* 개별 비율바 — 트랙(부모) 고정폭 + 막대(자식) scaleX */}
-      <div className="space-y-2.5">
+      <div className="space-y-8px">
         {types.map(([type, s]) => {
           const pct = Math.round((s.attempted / total) * 1000) / 10
           return (
-            <div key={type} className="flex items-center gap-2">
+            <div key={type} className="flex items-center gap-8px">
               <div className="w-14 text-xs text-[var(--mm-muted)] text-right shrink-0">{s.label}</div>
               <div className="flex-1 bg-[var(--mm-panel-alt)] rounded-full h-2 overflow-hidden">
                 <div
@@ -56,7 +56,7 @@ function ShotStyleChart({ breakdown, total }: { breakdown: Record<string, ShotSt
           )
         })}
       </div>
-      <div className="text-xs text-[var(--mm-muted)] mt-3">총 {total}회 시도</div>
+      <div className="text-xs text-[var(--mm-muted)] mt-16px">총 {total}회 시도</div>
     </div>
   )
 }
@@ -206,7 +206,7 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center sm:p-16px"
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
     >
       {/* 배경 딤 */}
@@ -215,7 +215,7 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
       {/* 모달 */}
       <div className="relative z-10 w-full max-w-3xl h-[100dvh] sm:h-auto sm:max-h-[90vh] bg-[var(--mm-panel)] border-0 sm:border border-[var(--mm-rule)] rounded-none sm:rounded-2xl flex flex-col overflow-hidden shadow-2xl">
         {/* 헤더 닫기 버튼 */}
-        <div className="flex items-center justify-between px-5 pt-safe-or-3 pb-3 border-b border-[var(--mm-rule)] shrink-0">
+        <div className="flex items-center justify-between px-16px pt-safe-or-3 pb-16px border-b border-[var(--mm-rule)] shrink-0">
           <span className="text-sm text-[var(--mm-muted)] font-medium">
             {player ? <><span className="text-[var(--mm-yellow-strong)] font-bold">#{player.number}</span> <span className="text-[var(--mm-ink)]">{player.name}</span></> : '선수 상세 정보'}
           </span>
@@ -225,10 +225,10 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
         </div>
 
         {/* 스크롤 영역 */}
-        <div className="overflow-y-auto flex-1 p-5 space-y-6">
+        <div className="overflow-y-auto flex-1 p-16px space-y-24px">
           {loading ? (
             <div className="flex items-center justify-center py-24 text-[var(--mm-muted)]">
-              <div className="text-center"><Loader2 size={24} className="mx-auto mb-4 animate-spin" aria-hidden="true" /><p>로딩 중...</p></div>
+              <div className="text-center"><Loader2 size={24} className="mx-auto mb-16px animate-spin" aria-hidden="true" /><p>로딩 중...</p></div>
             </div>
           ) : !player ? (
             <div className="text-center py-24 text-[var(--mm-muted)]">선수를 찾을 수 없습니다</div>
@@ -270,7 +270,7 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                               ? <img src={player.photo_url} alt={player.name} className="w-full h-full object-cover object-top" loading="lazy" decoding="async" />
                               : <div className="w-full h-full flex items-center justify-center"><span className="text-7xl font-black text-blue-300/30">{player.number}</span></div>
                             }
-                            <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity gap-1">
+                            <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity gap-4px">
                               {uploading ? <span className="text-white text-xs">업로드 중...</span> : <><Camera size={20} className="text-white" /><span className="text-white text-xs">사진 변경</span></>}
                             </div>
                           </div>
@@ -278,24 +278,24 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                         </div>
 
                         {/* 선수 정보 */}
-                        <div className="flex-1 min-w-0 px-4 sm:px-5 py-5 z-10 flex flex-col justify-center">
-                          <p className="text-xs text-gray-400 uppercase tracking-widest mb-1">
+                        <div className="flex-1 min-w-0 px-16px sm:px-24px py-24px z-10 flex flex-col justify-center">
+                          <p className="text-xs text-gray-400 uppercase tracking-widest mb-4px">
                             파란날개 &nbsp;|&nbsp; #{player.number}{positions[0] && ` | ${positions[0]}`}
                           </p>
-                          <h1 className="text-3xl sm:text-4xl font-black text-white leading-tight tracking-wide mb-3">
+                          <h1 className="text-3xl sm:text-4xl font-black text-white leading-tight tracking-wide mb-16px">
                             {player.name}
                           </h1>
-                          <div className="flex flex-wrap gap-1.5 mb-4">
+                          <div className="flex flex-wrap gap-8px mb-16px">
                             {positions.map(pos => (
                               <span key={pos} className={`text-xs px-2 py-0.5 rounded font-bold ${POSITION_BADGE_CLASS}`}>{pos}</span>
                             ))}
                             {player.is_pro && <span className="text-xs bg-[var(--mm-yellow)] text-[var(--mm-black)] px-2 py-0.5 rounded font-bold">선출</span>}
                           </div>
-                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 sm:gap-x-5 gap-y-2 border-t border-white/10 pt-3 whitespace-nowrap">
-                            {player.height_cm && <div><p className="text-xs text-gray-500 mb-0.5">키</p><p className="text-sm font-bold text-white">{player.height_cm}cm</p></div>}
-                            {player.weight_kg && <div><p className="text-xs text-gray-500 mb-0.5">몸무게</p><p className="text-sm font-bold text-white">{player.weight_kg}kg</p></div>}
-                            {age !== null && <div><p className="text-xs text-gray-500 mb-0.5">나이</p><p className="text-sm font-bold text-white">만 {age}세</p></div>}
-                            {player.birthdate && <div><p className="text-xs text-gray-500 mb-0.5">생년월일</p><p className="text-sm font-bold text-white">{player.birthdate.replace(/-/g, '.')}</p></div>}
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-16px sm:gap-x-24px gap-y-8px border-t border-white/10 pt-16px whitespace-nowrap">
+                            {player.height_cm && <div><p className="text-xs text-gray-500 mb-4px">키</p><p className="text-sm font-bold text-white">{player.height_cm}cm</p></div>}
+                            {player.weight_kg && <div><p className="text-xs text-gray-500 mb-4px">몸무게</p><p className="text-sm font-bold text-white">{player.weight_kg}kg</p></div>}
+                            {age !== null && <div><p className="text-xs text-gray-500 mb-4px">나이</p><p className="text-sm font-bold text-white">만 {age}세</p></div>}
+                            {player.birthdate && <div><p className="text-xs text-gray-500 mb-4px">생년월일</p><p className="text-sm font-bold text-white">{player.birthdate.replace(/-/g, '.')}</p></div>}
                           </div>
                         </div>
                       </div>
@@ -312,7 +312,7 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                         const r = teamRankings[statKey]
                         if (!r || r.rank === 0) return null
                         return (
-                          <div className="flex items-center justify-center gap-1 mt-1">
+                          <div className="flex items-center justify-center gap-4px mt-4px">
                             {MEDAL_COLOR[r.rank] && <Medal size={14} style={{ color: MEDAL_COLOR[r.rank] }} aria-hidden="true" />}
                             <span className={`text-xs font-bold ${r.rank === 1 ? 'text-yellow-400' : r.rank === 2 ? 'text-gray-300' : r.rank === 3 ? 'text-amber-600' : 'text-gray-500'}`}>
                               {r.isTie ? `(T)${r.rank}위` : `${r.rank}위`}
@@ -330,8 +330,8 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                             { label: '스틸', value: slg, key: 'stl' },
                             { label: '블록', value: bpg, key: 'blk' },
                           ].map(({ label, value, key }, i) => (
-                            <div key={label} className={`py-3 text-center ${i > 0 ? 'border-l border-gray-800' : ''}`}>
-                              <p className="text-xs text-gray-500 mb-1 whitespace-nowrap">{label}</p>
+                            <div key={label} className={`py-8px text-center ${i > 0 ? 'border-l border-gray-800' : ''}`}>
+                              <p className="text-xs text-gray-500 mb-4px whitespace-nowrap">{label}</p>
                               <p className="text-2xl font-black font-mono text-white">{value}</p>
                               <RankBadge statKey={key} />
                             </div>
@@ -344,7 +344,7 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
               })()}
 
               {/* 모바일 탭 (md 미만) */}
-              <div className="md:hidden -mx-5 sticky top-0 z-20 bg-[var(--mm-panel)]/95 backdrop-blur-sm border-b border-[var(--mm-rule)] flex">
+              <div className="md:hidden -mx-16px sticky top-0 z-20 bg-[var(--mm-panel)]/95 backdrop-blur-sm border-b border-[var(--mm-rule)] flex">
                 {([
                   { id: 'careerHigh',  label: '커리어하이' },
                   { id: 'offense',     label: '공격유형' },
@@ -436,9 +436,9 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                 ]
 
                 return (
-                  <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-5">
-                    <h2 className="text-base font-semibold mb-4 text-[var(--mm-ink)]">커리어 하이</h2>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-16px">
+                    <h2 className="text-base font-semibold mb-16px text-[var(--mm-ink)]">커리어 하이</h2>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-16px">
                       {ITEMS.map(({ key, label, color, fmt }) => {
                         const h = highs[key]
                         if (!h) return null
@@ -457,15 +457,15 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                               opponent_score: h.opponent_score,
                               tournament_name: h.tournament_name,
                             })}
-                            className="min-w-0 flex flex-col justify-start text-left bg-[var(--mm-panel-alt)]/60 rounded-xl p-3 sm:p-3.5 border border-[var(--mm-rule)] hover:border-[color:var(--mm-yellow)] hover:bg-[var(--mm-panel-alt)] transition-colors cursor-pointer"
+                            className="min-w-0 flex flex-col justify-start text-left bg-[var(--mm-panel-alt)]/60 rounded-xl p-16px sm:p-16px border border-[var(--mm-rule)] hover:border-[color:var(--mm-yellow)] hover:bg-[var(--mm-panel-alt)] transition-colors cursor-pointer"
                           >
                             {/* 2026-12-20 사용자 「카드 밖으로 글자가 나간다」 — 이름 한 줄 · 큰 숫자 한 줄로 나눔 */}
                             <p className="text-xs font-bold text-[var(--mm-muted)] whitespace-nowrap">{label}</p>
-                            <p className={`mt-0.5 text-2xl sm:text-3xl font-black font-mono leading-none tabular-nums whitespace-nowrap ${color}`}>{displayVal}</p>
+                            <p className={`mt-4px text-2xl sm:text-3xl font-black font-mono leading-none tabular-nums whitespace-nowrap ${color}`}>{displayVal}</p>
                             {h.sub
-                              ? <p className="mt-1 mb-2 text-xs text-[var(--mm-muted)] tabular-nums">{h.sub.split(' · ').map((x, i) => <span key={i} className="block whitespace-nowrap">{x}</span>)}</p>
+                              ? <p className="mt-4px mb-8px text-xs text-[var(--mm-muted)] tabular-nums">{h.sub.split(' · ').map((x, i) => <span key={i} className="block whitespace-nowrap">{x}</span>)}</p>
                               : <div className="h-3" />}
-                            <div className="border-t border-[var(--mm-rule)] pt-2 space-y-1 text-xs break-keep">
+                            <div className="border-t border-[var(--mm-rule)] pt-8px space-y-4px text-xs break-keep">
                               <p className="text-[var(--mm-muted)] tabular-nums whitespace-nowrap">{h.date}</p>
                               <p className="text-[var(--mm-ink)] font-medium">
                                 <span className="whitespace-nowrap">vs {h.opponent}</span>
@@ -490,15 +490,15 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
               {/* 공격 스타일 */}
               <div className={`${mobileTab === 'offense' ? 'block' : 'hidden'} md:block`}>
               {totalShots > 0 && (
-                <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-5">
-                  <h2 className="text-base font-semibold mb-4 text-[var(--mm-ink)]">공격 스타일</h2>
-                  <div className="flex flex-col sm:flex-row items-start gap-6">
+                <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-16px">
+                  <h2 className="text-base font-semibold mb-16px text-[var(--mm-ink)]">공격 스타일</h2>
+                  <div className="flex flex-col sm:flex-row items-start gap-24px">
                     <div className="w-full sm:w-56 shrink-0">
                       <ShotStyleChart breakdown={shotBreakdown} total={totalShots} />
                     </div>
                     <div className="hidden sm:block w-px self-stretch bg-[var(--mm-rule)]" />
                     <div className="flex-1 w-full">
-                      <p className="text-xs text-[var(--mm-muted)] mb-3">구역별 야투율</p>
+                      <p className="text-xs text-[var(--mm-muted)] mb-16px">구역별 야투율</p>
                       <table className="w-full text-sm">
                         <thead>
                           <tr className="text-[var(--mm-muted)] text-xs border-b border-[var(--mm-rule)]">
@@ -556,8 +556,8 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                 const data = rows.map(r => ({ ...r, avg: Math.round((r.pts / gp) * 10) / 10, share: Math.round((r.pts / total) * 100) }))
                 const top = Math.max(...data.map(d => d.avg))
                 return (
-                  <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-5">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 mb-3">
+                  <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-16px">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-16px mb-16px">
                       <h2 className="text-base font-semibold text-[var(--mm-ink)] whitespace-nowrap">쿼터별 득점</h2>
                       <span className="text-xs text-[var(--mm-muted)] whitespace-nowrap">경기당 평균 · {gp}경기</span>
                     </div>
@@ -582,7 +582,7 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
-                    <table className="w-full text-xs text-center mt-3 tabular-nums">
+                    <table className="w-full text-xs text-center mt-16px tabular-nums">
                       <thead>
                         <tr className="text-[var(--mm-muted)] border-b border-[var(--mm-rule)]">
                           <th className="py-1.5 text-left font-normal">구분</th>
@@ -608,13 +608,13 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
               {/* 슛 차트 (코트 위치별 야투율) */}
               <div className={`${mobileTab === 'offense' ? 'block' : 'hidden'} md:block`}>
               {(courtZones.post.a + courtZones.layup.a + courtZones.mid.a + courtZones.three.a) > 0 && (
-                <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-5">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 mb-3">
+                <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-16px">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-16px mb-16px">
                     <h2 className="text-base font-semibold text-[var(--mm-ink)] whitespace-nowrap">슛 차트</h2>
                     <span className="text-xs text-[var(--mm-muted)] whitespace-nowrap">구역별 성공률 · 던진 슛 중 넣은 비율</span>
                   </div>
                   {/* 2026-12-20 사용자 「슛 차트가 작다」 — 폰은 카드 폭을 꽉 채우고(바깥 여백 줄임) PC 는 680 까지 */}
-                  <div className="-mx-3 sm:mx-0 flex justify-center">
+                  <div className="-mx-16px sm:mx-0 flex justify-center">
                     {/* 팀 대시보드이므로 리그가 아니라 우리 팀 평균과 비교한다 */}
                     <HalfCourtShotChart zones={courtZones} size={680} baseline={CLUB_BASELINE} />
                   </div>
@@ -653,8 +653,8 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                 ] as const
                 const unit = chartMetric === 'FG%' || chartMetric === '3P%' ? '%' : ''
                 return (
-                  <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-5 space-y-3">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-16px space-y-16px">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-16px">
                       <h2 className="text-base font-semibold text-[var(--mm-ink)] whitespace-nowrap">대회별 추이</h2>
                       <span className="text-xs text-[var(--mm-muted)] whitespace-nowrap">경기당 · 대회 마지막 경기 달</span>
                     </div>
@@ -702,13 +702,13 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
 
               {/* 스플릿 (W/L + 라운드별) */}
               {splits && ((splits.wins?.gp ?? 0) > 0 || (splits.losses?.gp ?? 0) > 0 || splits.byRound.length > 0) && (
-                <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-5 space-y-5">
+                <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-16px space-y-24px">
                   <h2 className="text-base font-semibold text-[var(--mm-ink)]">스플릿</h2>
 
                   {/* W/L 비교 */}
                   {(splits.wins || splits.losses) && (
                     <div>
-                      <p className="text-xs text-[var(--mm-muted)] uppercase tracking-wider mb-2 font-bold">승 vs 패</p>
+                      <p className="text-xs text-[var(--mm-muted)] uppercase tracking-wider mb-8px font-bold">승 vs 패</p>
                       <div className="overflow-x-auto">
                         <table className="w-full text-sm text-center border-collapse">
                           <thead>
@@ -752,7 +752,7 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                   {/* 라운드별 */}
                   {splits.byRound.length > 0 && (
                     <div>
-                      <p className="text-xs text-[var(--mm-muted)] uppercase tracking-wider mb-2 font-bold">라운드별</p>
+                      <p className="text-xs text-[var(--mm-muted)] uppercase tracking-wider mb-8px font-bold">라운드별</p>
                       <div className="overflow-x-auto">
                         <table className="w-full text-sm text-center border-collapse">
                           <thead>
@@ -781,7 +781,7 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                           </tbody>
                         </table>
                       </div>
-                      <p className="text-xs text-[var(--mm-muted)] mt-2 break-keep">결승에 가까울수록 큰 경기 · 빅게임 기록 가늠</p>
+                      <p className="text-xs text-[var(--mm-muted)] mt-8px break-keep">결승에 가까울수록 큰 경기 · 빅게임 기록 가늠</p>
                     </div>
                   )}
                 </div>
@@ -789,8 +789,8 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
 
               {/* 대회별 성적 */}
               {tournamentStats.length > 0 && (
-                <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-5">
-                  <h2 className="text-base font-semibold mb-4 text-[var(--mm-ink)]">대회별 성적</h2>
+                <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-16px">
+                  <h2 className="text-base font-semibold mb-16px text-[var(--mm-ink)]">대회별 성적</h2>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm text-center border-collapse">
                       <thead>
@@ -821,7 +821,7 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                                     <span className={`block font-medium text-xs ${games_played > 0 ? 'text-[var(--mm-yellow-strong)]' : 'text-[var(--mm-ink)]'}`}>
                                       <span className="block text-[var(--mm-muted)] tabular-nums">{sp.year}</span>
                                       {sp.title}
-                                      {games_played > 0 && <span className="ml-1 text-[var(--mm-muted)]">{isExpanded ? '▲' : '▼'}</span>}
+                                      {games_played > 0 && <span className="ml-4px text-[var(--mm-muted)]">{isExpanded ? '▲' : '▼'}</span>}
                                     </span>
                                   ) })()}
                                 </td>
@@ -849,7 +849,7 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                                 return (
                                   <tr key={g.game_id} className="border-b border-[var(--mm-rule)]/40 bg-[var(--mm-panel-alt)]/20 text-xs">
                                     <td className="sticky left-0 z-[1] shadow-[1px_0_0_var(--mm-rule)] bg-[var(--mm-panel-alt)] px-3 py-1.5 pl-5 text-left text-[var(--mm-muted)] whitespace-nowrap">
-                                      <span className="block tabular-nums">{g.date}{g.round && <span className="ml-1">{g.round}</span>}</span>
+                                      <span className="block tabular-nums">{g.date}{g.round && <span className="ml-4px">{g.round}</span>}</span>
                                       <span className="block text-[var(--mm-ink)]">vs {g.opponent}</span>
                                     </td>
                                     <td className="px-3 py-1.5 whitespace-nowrap">
@@ -887,8 +887,8 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
               {/* 최근 5경기 */}
               <div className={`${mobileTab === 'tournaments' ? 'block' : 'hidden'} md:block`}>
               {recentGames.length > 0 && (
-                <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-5">
-                  <h2 className="text-base font-semibold mb-4 text-[var(--mm-ink)]">최근 {recentGames.length}경기</h2>
+                <div className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-16px">
+                  <h2 className="text-base font-semibold mb-16px text-[var(--mm-ink)]">최근 {recentGames.length}경기</h2>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm text-center border-collapse">
                       <thead>
@@ -909,7 +909,7 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
                           return (
                             <tr key={g.game_id} className="border-b border-[var(--mm-rule)] hover:bg-[var(--mm-panel-alt)]/50">
                               <td className="sticky left-0 z-[1] shadow-[1px_0_0_var(--mm-rule)] bg-[var(--mm-panel)] px-3 py-2 text-left whitespace-nowrap text-xs">
-                                <span className="block text-[var(--mm-muted)] tabular-nums">{g.date}{g.round && <span className="ml-1">{g.round}</span>}</span>
+                                <span className="block text-[var(--mm-muted)] tabular-nums">{g.date}{g.round && <span className="ml-4px">{g.round}</span>}</span>
                                 <span className="block text-[var(--mm-ink)] font-medium">vs {g.opponent}</span>
                                 {g.tournament_name && <span className="block text-[var(--mm-muted)]">{tournamentShortName(g.tournament_name)}</span>}
                               </td>
@@ -942,7 +942,7 @@ export default function PlayerDetailModal({ playerId, team, onClose, onPlayerUpd
               {recentGames.length === 0 && totalShots === 0 && tournamentStats.every(t => t.games_played === 0) && (
                 <div className="text-center py-12 text-[var(--mm-muted)]">
                   <p>이 선수의 경기 기록이 없습니다</p>
-                  <p className="text-sm mt-1">경기 기록 탭에서 이벤트를 기록하세요</p>
+                  <p className="text-sm mt-4px">경기 기록 탭에서 이벤트를 기록하세요</p>
                 </div>
               )}
             </>

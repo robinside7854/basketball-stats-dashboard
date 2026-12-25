@@ -47,7 +47,7 @@ function Fit({ top, children }: { top: number; children: ReactNode }) {
   }, [BODY_H])
   return (
     <div className="absolute" style={{ left: SIDE, top, width: BODY_W, height: BODY_H }}>
-      <div ref={ref} className="@container absolute left-0 flex flex-col gap-4" style={{ width: BODY_W, transformOrigin: '0 0' }}>{children}</div>
+      <div ref={ref} className="@container absolute left-0 flex flex-col gap-16px" style={{ width: BODY_W, transformOrigin: '0 0' }}>{children}</div>
     </div>
   )
 }
@@ -58,7 +58,7 @@ function Frame({ slide, spot, brand, year, nodeRef }: { slide: Slide; /** 흰 �
     <div ref={nodeRef} className="relative isolate overflow-hidden break-keep text-left" style={{ width: W, height: H, ...themeVars(t) }}>
       {spot >= 0 && <RecapBackdrop spot={spot} />}
       {/* 기념 카드(still)는 카드 안에 로고와 이름이 있다 */}
-      {!slide.still && <div className="absolute flex items-center gap-2" style={{ left: SIDE, top: 50 }}>
+      {!slide.still && <div className="absolute flex items-center gap-8px" style={{ left: SIDE, top: 50 }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- 그림으로 저장할 때 같은 그림을 다시 읽는다 */}
         {brand.logo && <img src={brand.logo} alt="" className="w-9 h-9" />}
         <span className="leading-tight">
@@ -139,26 +139,26 @@ export default function RecapExport({ slides, brand, year, onClose }: { slides: 
   const main = 'mm-press flex-1 inline-flex items-center justify-center gap-2 min-h-12 px-3 text-base font-black whitespace-nowrap cursor-pointer disabled:opacity-60'
   return (
     <div className="absolute inset-0 z-40 flex flex-col" data-recap-export style={themeVars(THEME.paper)}>
-      <div className="shrink-0 w-full max-w-3xl mx-auto px-4 pt-[calc(8px+env(safe-area-inset-top,0px))]">
-        <div className="flex items-center justify-between gap-2">
+      <div className="shrink-0 w-full max-w-3xl mx-auto px-16px pt-[calc(8px+env(safe-area-inset-top,0px))]">
+        <div className="flex items-center justify-between gap-8px">
           <h2 className="text-xl font-black whitespace-nowrap">그림으로 저장</h2>
           <button type="button" onClick={close} aria-label="그림 저장 닫기" className="inline-flex items-center justify-center w-11 h-11 -mr-2 cursor-pointer"><X size={22} aria-hidden /></button>
         </div>
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-8px">
           <p className="text-sm" style={{ color: 'var(--rc-sub)' }}>인스타 스토리 크기 · <b className="whitespace-nowrap tabular-nums" style={{ color: 'var(--rc-fg)' }}>{picked.size}장 고름</b></p>
           <button type="button" disabled={busy} onClick={() => { reset(); setPicked(all ? new Set() : new Set(list.map(s => s.key))) }}
             className="min-h-11 text-sm font-bold underline underline-offset-4 whitespace-nowrap cursor-pointer disabled:opacity-60">{all ? '모두 빼기' : '모두 고르기'}</button>
         </div>
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
-        <div ref={grid} className="w-full max-w-3xl mx-auto px-4 py-2 grid grid-cols-3 sm:grid-cols-5 gap-2.5">
+        <div ref={grid} className="w-full max-w-3xl mx-auto px-16px py-8px grid grid-cols-3 sm:grid-cols-5 gap-8px">
           <StillCtx.Provider value={true}>
             {list.map(s => {
               const on = picked.has(s.key)
               return (
                 <div key={s.key} className="relative">
                   <Thumb><Frame slide={s} spot={courtSpot(slides, s.key)} brand={brand} year={year} nodeRef={n => { if (n) nodes.current.set(s.key, n); else nodes.current.delete(s.key) }} /></Thumb>
-                  <p className="mt-1 text-xs font-bold text-center whitespace-nowrap">{s.name}</p>
+                  <p className="mt-4px text-xs font-bold text-center whitespace-nowrap">{s.name}</p>
                   {/* 고르는 단추는 그림 위에 덮는다 — 저장되는 그림 안에는 아무것도 넣지 않는다 */}
                   <button type="button" onClick={() => toggle(s.key)} aria-pressed={on} aria-label={`${s.name} ${on ? '빼기' : '고르기'}`}
                     className="absolute inset-0 cursor-pointer" style={{ borderRadius: 12, outline: on ? '3px solid var(--mm-ink)' : '1px solid var(--mm-rule)', background: on ? 'transparent' : 'rgba(255,255,255,0.55)' }}>
@@ -170,9 +170,9 @@ export default function RecapExport({ slides, brand, year, onClose }: { slides: 
           </StillCtx.Provider>
         </div>
       </div>
-      <div className="shrink-0 w-full max-w-3xl mx-auto px-4 pt-2 pb-[calc(12px+env(safe-area-inset-bottom,0px))]" aria-live="polite">
+      <div className="shrink-0 w-full max-w-3xl mx-auto px-16px pt-8px pb-[calc(12px+env(safe-area-inset-bottom,0px))]" aria-live="polite">
         {files ? (
-          <div className="flex gap-2">
+          <div className="flex gap-8px">
             {canShare && (
               <button type="button" onClick={share} className={main} style={{ background: 'var(--mm-yellow)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}>
                 <Share2 size={18} aria-hidden />{shared > 0 ? `나머지 ${batch.length}장 공유` : files.length > SHARE_MAX ? `먼저 ${batch.length}장 공유` : '공유하기'}

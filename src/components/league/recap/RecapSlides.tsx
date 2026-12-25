@@ -77,7 +77,7 @@ function Head({ eyebrow, title, note }: { eyebrow?: ReactNode; title: ReactNode;
     <div>
       {eyebrow && <p className="text-xs font-bold" style={sub}>{eyebrow}</p>}
       <h2 className="text-[26px] short:text-2xl sm:text-3xl font-black leading-[1.3] short:leading-[1.25]">{title}</h2>
-      {note && <p className="mt-1 short:mt-0.5 text-xs" style={sub}>{note}</p>}
+      {note && <p className="mt-4px short:mt-0.5 text-xs" style={sub}>{note}</p>}
     </div>
   )
 }
@@ -134,7 +134,7 @@ function Cover({ d }: { d: RecapData }) {
   const box = 'absolute inset-y-0 left-1/2 -translate-x-1/2 h-full aspect-[4/5] max-w-full'
   const side = { maskImage: fade('to right', 14, 86, 100), WebkitMaskImage: fade('to right', 14, 86, 100) }
   return (
-    <div className={`relative -mx-5 -my-3 flex flex-col justify-end overflow-hidden ${burst ? 'rc-quake' : ''}`} style={{ height: h, containerType: 'inline-size' }}>
+    <div className={`relative -mx-16px -my-16px flex flex-col justify-end overflow-hidden ${burst ? 'rc-quake' : ''}`} style={{ height: h, containerType: 'inline-size' }}>
       <div className="absolute inset-x-0 top-0" style={{ height: ph, maskImage: fade('to bottom', 6, 55, 94), WebkitMaskImage: fade('to bottom', 6, 55, 94) }}>
         {phase !== 'draw' && (
           <div className={`${box} ${burst ? 'rc-develop' : ''}`} style={side}>
@@ -143,12 +143,12 @@ function Cover({ d }: { d: RecapData }) {
         )}
         {phase !== 'done' && <Sketch id={d.player.id} className={`${box} object-cover ${burst ? 'rc-ink' : ''}`} />}
       </div>
-      <div className={`relative px-5 pb-3 ${phase === 'draw' ? 'invisible' : ''}`}>
+      <div className={`relative px-16px pb-16px ${phase === 'draw' ? 'invisible' : ''}`}>
         {/* 글꼴은 클래스로 — style 에 var() 로 적으면 그림 저장(html-to-image)이 글꼴을 못 찾아 다른 글씨로 나온다 */}
         <p className={`text-center tabular-nums whitespace-nowrap [font-family:var(--font-bebas),sans-serif] ${burst ? 'rc-stamp' : ''}`}
           style={{ fontSize: fs, lineHeight: 0.8, letterSpacing: '-0.02em', color: 'var(--mm-yellow)' }}>{d.year}</p>
-        <h2 className={`mt-1 text-center font-black whitespace-nowrap leading-tight ${burst ? 'rc-title' : ''}`} style={{ fontSize: `min(11cqw, 48px)` }}>{d.player.name}의 농구</h2>
-        <p className="mt-2 text-center text-xs @[26rem]:text-sm leading-relaxed tracking-tight whitespace-nowrap" style={sub}>
+        <h2 className={`mt-4px text-center font-black whitespace-nowrap leading-tight ${burst ? 'rc-title' : ''}`} style={{ fontSize: `min(11cqw, 48px)` }}>{d.player.name}의 농구</h2>
+        <p className="mt-8px text-center text-xs @[26rem]:text-sm leading-relaxed tracking-tight whitespace-nowrap" style={sub}>
           {burst ? <><Typed text={copy[0]} from={1490} /><br /><Typed text={copy[1]} from={1490 + (copy[0].length + 4) * 58} /></> : <>{copy[0]}<br />{copy[1]}</>}
         </p>
       </div>
@@ -174,18 +174,18 @@ function Club({ d }: { d: RecapData }) {
   return (
     <>
       <Head title={<>우리가 함께한 <Num>{d.year}년</Num></>} />
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-8px">
         {([['경기', c.games, '경기', `${c.days}일 동안`], ['함께한 사람', c.members + c.guests, '명', c.guests > 0 ? `회원 ${c.members} · 게스트 ${c.guests}` : `회원 ${c.members}`]] as [string, number, string, string][]).map(([l, n, u, t]) => (
-          <div key={l} className="px-4 py-4 short:py-3" style={{ background: 'var(--mm-yellow)', color: NAVY, borderRadius: 'var(--mm-radius-card)' }}>
+          <div key={l} className="px-16px py-16px short:py-3" style={{ background: 'var(--mm-yellow)', color: NAVY, borderRadius: 'var(--mm-radius-card)' }}>
             <p className="text-sm font-bold whitespace-nowrap">{l}</p>
-            <p className="mt-1 text-4xl font-black whitespace-nowrap tabular-nums leading-tight"><CountUp value={n} /><span className="text-xl">{u}</span></p>
-            <p className="mt-0.5 text-xs font-bold whitespace-nowrap tabular-nums">{t}</p>
+            <p className="mt-4px text-4xl font-black whitespace-nowrap tabular-nums leading-tight"><CountUp value={n} /><span className="text-xl">{u}</span></p>
+            <p className="mt-4px text-xs font-bold whitespace-nowrap tabular-nums">{t}</p>
           </div>
         ))}
       </div>
-      <dl className="grid grid-cols-2 gap-2">
+      <dl className="grid grid-cols-2 gap-8px">
         {cells.map(([l, n, u]) => (
-          <div key={l} className="px-4 py-3 short:py-2" style={card}>
+          <div key={l} className="px-16px py-16px short:py-2" style={card}>
             <dt className="text-sm font-bold whitespace-nowrap" style={sub}>{l}</dt>
             <dd className="text-2xl font-black whitespace-nowrap tabular-nums leading-tight" style={{ color: 'var(--mm-yellow)' }}><CountUp value={n} /><span className="text-base">{u}</span></dd>
           </div>
@@ -208,14 +208,14 @@ function Attendance({ d }: { d: RecapData }) {
   const perfect = d.months.filter(m => m.open > 0 && m.played === m.open)
   return (
     <>
-      <Head eyebrow="올해 코트에 나온 날" title={<><span className="text-6xl short:text-5xl sm:text-7xl tabular-nums"><CountUp value={d.days} /></span>일{d.daysRank > 0 && rankText(d.daysRank) && <span className="ml-2 inline-flex align-middle"><RankChip rank={d.daysRank} text={`리그 ${rankText(d.daysRank)}`} /></span>}</>}
+      <Head eyebrow="올해 코트에 나온 날" title={<><span className="text-6xl short:text-5xl sm:text-7xl tabular-nums"><CountUp value={d.days} /></span>일{d.daysRank > 0 && rankText(d.daysRank) && <span className="ml-8px inline-flex align-middle"><RankChip rank={d.daysRank} text={`리그 ${rankText(d.daysRank)}`} /></span>}</>}
         note={<span className="text-sm"><Num>{d.joinedDays}일</Num> 중 <Num>{rate}%</Num> 출전</span>} />
-      <div className="p-3 sm:p-4" style={card}>
-        <div className="grid grid-cols-12 gap-1 sm:gap-2 items-end" role="img" aria-label={d.months.filter(m => m.open).map(m => `${m.month}월 ${m.open}일 중 ${m.played}일`).join(', ')}>
+      <div className="p-16px sm:p-16px" style={card}>
+        <div className="grid grid-cols-12 gap-4px sm:gap-8px items-end" role="img" aria-label={d.months.filter(m => m.open).map(m => `${m.month}월 ${m.open}일 중 ${m.played}일`).join(', ')}>
           {d.months.map((m, k) => (
-            <div key={m.month} className="flex flex-col items-center gap-1">
+            <div key={m.month} className="flex flex-col items-center gap-4px">
               <span className="text-sm font-black tabular-nums" style={m.played ? undefined : sub}>{m.open ? m.played : ''}</span>
-              <div className="w-full flex flex-col-reverse gap-0.5" style={{ height: max * 16 }}>
+              <div className="w-full flex flex-col-reverse gap-4px" style={{ height: max * 16 }}>
                 {Array.from({ length: m.open }, (_, i) => (
                   <span key={i} className="block w-full overflow-hidden" style={{ height: 14, borderRadius: 3, background: DAY.off }}>
                     {i < m.played && <span className={`block w-full h-full ${still ? '' : 'rc-pop'}`} style={{ background: m.played === m.open ? DAY.full : DAY.on, animationDelay: `${Math.round(450 + (from(k) + i) * step)}ms` }} />}
@@ -226,18 +226,18 @@ function Attendance({ d }: { d: RecapData }) {
             </div>
           ))}
         </div>
-        <p className="mt-3 short:mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm font-bold">
+        <p className="mt-16px short:mt-2 flex flex-wrap justify-center gap-x-16px gap-y-4px text-sm font-bold">
           {([[DAY.on, '나온 날'], ...(perfect.length ? [[DAY.full, '모두 나온 달']] : []), [DAY.off, '못 나온 날']] as [string, string][]).map(([c, l]) => (
-            <span key={l} className="inline-flex items-center gap-1.5 whitespace-nowrap"><span className="w-4 h-3.5" style={{ background: c, borderRadius: 3 }} aria-hidden />{l}</span>
+            <span key={l} className="inline-flex items-center gap-8px whitespace-nowrap"><span className="w-4 h-3.5" style={{ background: c, borderRadius: 3 }} aria-hidden />{l}</span>
           ))}
         </p>
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-8px">
         <Tile label="가장 길게 이어 나온 날" value={`${d.streak}일 연속`} />
         <Tile label="빠짐없이 나온 달" value={perfect.length ? `${perfect.length}개월` : '내년에 도전'} />
       </div>
       {d.mainTeam && (
-        <div className="px-4 py-3 short:py-2" style={card}>
+        <div className="px-16px py-16px short:py-2" style={card}>
           <p className="text-xs" style={sub}>가장 많이 뛴 팀</p>
           <p className="text-lg font-black"><Hi>{d.mainTeam.name}</Hi> 소속으로 <Num>{d.mainTeam.days}일</Num> <span className="text-sm font-bold" style={sub}>· <Num>{d.mainTeam.games}경기</Num></span></p>
         </div>
@@ -248,7 +248,7 @@ function Attendance({ d }: { d: RecapData }) {
 
 function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="p-3 short:py-2" style={card}>
+    <div className="p-16px short:py-2" style={card}>
       <p className="text-xs" style={sub}>{label}</p>
       <p className="text-xl short:text-lg font-black whitespace-nowrap tabular-nums">{value}</p>
       {note && <p className="text-xs" style={sub}>{note}</p>}
@@ -267,11 +267,11 @@ function RecordSlide({ d }: { d: RecapData }) {
           {/* 이긴 만큼만 채운다 — 무승부 노란 칸은 무엇인지 알 수 없었다(2026-12-22 운영진) */}
           <span className={grow} style={{ width: `${r.rate ?? 0}%`, background: NAVY }} />
         </div>
-        <p className="mt-2 text-lg font-black"><Num>{rec(r)}</Num></p>
+        <p className="mt-8px text-lg font-black"><Num>{rec(r)}</Num></p>
         {d.bestMonth && <p className="text-xs" style={sub}>가장 잘 나간 달 <Num>{d.bestMonth.month}월 · {d.bestMonth.w}승 {d.bestMonth.l}패</Num></p>}
       </div>
       {/* 「팀 스포츠라 혼자의 성적은 아니다」를 글 대신 그림으로 — 다섯 명 가운데 노란 사람이 나(2026-12-22 운영진) */}
-      <div className="px-3 py-4 tiny:py-2 space-y-3 tiny:space-y-1.5" style={card}>
+      <div className="px-16px py-16px tiny:py-2 space-y-16px tiny:space-y-1.5" style={card}>
         <FivePlayers still={still} me={d.player} mates={d.five} />
         <p className="text-base sm:text-lg font-black text-center"><Num>{r.w > 0 ? <>함께 만든 <Hi>{r.w}승</Hi>,</> : <>함께 뛴 <Hi>{d.games}경기</Hi>,</>}</Num> <Num>내가 한 일은?</Num></p>
         {d.five.length > 0 && <p className="!mt-1 text-xs text-center whitespace-nowrap" style={sub}>올해 나와 함께 가장 많이 이긴 {['한', '두', '세', '네'][d.five.length - 1]} 명이에요</p>}
@@ -291,17 +291,17 @@ function Totals({ d }: { d: RecapData }) {
     <>
       <Head eyebrow="올해 내가 쌓은 숫자" title={<><Hi>{t.pts.toLocaleString()}점</Hi>을 넣었어요</>}
         note={firsts.length > 0
-          ? <b className="inline-flex items-start gap-1 text-sm" style={{ color: 'var(--rc-fg)' }}><span className="shrink-0 mt-0.5"><RankIcon rank={firsts[0].r} size={16} /></span><span>{firsts.map(({ l, r }, i) => <span key={l}>{i > 0 && ' · '}<Num>{l} {r}위</Num></span>)}</span></b>
+          ? <b className="inline-flex items-start gap-4px text-sm" style={{ color: 'var(--rc-fg)' }}><span className="shrink-0 mt-4px"><RankIcon rank={firsts[0].r} size={16} /></span><span>{firsts.map(({ l, r }, i) => <span key={l}>{i > 0 && ' · '}<Num>{l} {r}위</Num></span>)}</span></b>
           : rows.some(([k]) => (d.totalRanks[k] ?? 99) <= 10) ? '올해 합계로 본 리그 순위예요' : undefined} />
       <dl>
         {rows.map(([k, label, unit]) => (
-          <div key={k} className="py-3 short:py-2 tiny:py-1.5 [@media(max-height:640px)]:py-1 flex items-center justify-between gap-3">
-            <dt className="flex items-center gap-1.5 text-base font-bold whitespace-nowrap"><TotalIcon k={k} /><span style={sub}>{label}</span>{d.totalRanks[k] && <RankChip rank={d.totalRanks[k]!} />}</dt>
+          <div key={k} className="py-16px short:py-2 tiny:py-1.5 [@media(max-height:640px)]:py-1 flex items-center justify-between gap-16px">
+            <dt className="flex items-center gap-8px text-base font-bold whitespace-nowrap"><TotalIcon k={k} /><span style={sub}>{label}</span>{d.totalRanks[k] && <RankChip rank={d.totalRanks[k]!} />}</dt>
             <dd className="text-xl font-black whitespace-nowrap tabular-nums leading-tight"><CountUp value={t[k]} />{unit}</dd>
           </div>
         ))}
       </dl>
-      <div className="px-4 py-3 flex items-center justify-between gap-3" style={card}>
+      <div className="px-16px py-16px flex items-center justify-between gap-16px" style={card}>
         <p className="text-sm font-bold">{t.tov === 0 ? '턴오버는 하나도 없었어요' : '턴오버는 내년에 같이 줄여 봐요'}</p>
         <p className="text-xl font-black whitespace-nowrap tabular-nums">{t.tov}개</p>
       </div>
@@ -318,16 +318,16 @@ function CompareRow({ c, i }: { c: RecapCompare; i: number }) {
   const better = isBetter(c), rank = rankText(c.rank), at = x(c.avg)
   return (
     <div>
-      <div className="flex items-end justify-between gap-2">
+      <div className="flex items-end justify-between gap-8px">
         <span className="text-lg short:text-base font-bold whitespace-nowrap leading-tight">{c.label}</span>
         <b className="text-2xl short:text-xl font-black whitespace-nowrap tabular-nums leading-none">{c.me}{c.unit}</b>
       </div>
-      <div className="relative mt-1.5 short:mt-1 h-5 short:h-4 tiny:h-3 rounded-full" role="img" aria-label={`${c.label} 나 ${c.me}, 리그 평균 ${c.avg}${rank ? `, 리그 ${rank}` : ''}`} style={{ background: 'var(--mm-panel-alt)' }}>
+      <div className="relative mt-8px short:mt-1 h-5 short:h-4 tiny:h-3 rounded-full" role="img" aria-label={`${c.label} 나 ${c.me}, 리그 평균 ${c.avg}${rank ? `, 리그 ${rank}` : ''}`} style={{ background: 'var(--mm-panel-alt)' }}>
         <span className={`absolute inset-y-0 left-0 rounded-full ${still ? '' : 'rc-grow'}`} style={{ width: `${x(c.me)}%`, background: c.rank === 1 ? 'var(--mm-yellow)' : better ? NAVY : 'color-mix(in srgb, var(--mm-ink) 42%, #fff)', animationDelay: `${200 + i * 90}ms` }} />
         <span className="absolute -top-0.5 -bottom-1 w-1 rounded-full" style={{ left: `${at}%`, transform: 'translateX(-50%)', background: NAVY, boxShadow: '0 0 0 2px #fff' }} />
       </div>
       {/* 글자가 한데 몰리지 않게 네 귀퉁이로 — 위: 이름 · 내 숫자 / 아래: 내 순위 · 리그 평균(2026-12-22 운영진) */}
-      <p className="mt-1.5 short:mt-1 flex items-center justify-between gap-2 text-xs font-bold whitespace-nowrap tabular-nums leading-4" aria-hidden>
+      <p className="mt-8px short:mt-1 flex items-center justify-between gap-8px text-xs font-bold whitespace-nowrap tabular-nums leading-4" aria-hidden>
         {c.rank <= 3 ? <RankChip rank={c.rank} text={`리그 ${rank}`} /> : <span className="font-black">{rank && `리그 ${rank}`}</span>}
         <span style={sub}>평균 {c.avg}{c.unit}</span>
       </p>
@@ -345,7 +345,7 @@ function Compare({ d, part }: { d: RecapData; part: 'off' | 'def' }) {
       <Head eyebrow={part === 'off' ? '리그 평균과 나 · 공격' : '리그 평균과 나 · 리바운드와 수비'} title={good > 0
         ? <>{good === rows.length ? <><Hi>{good}개 모두</Hi></> : <>{rows.length}개 중 <Hi>{good}개</Hi>가</>}<br />리그 평균보다 좋아요</>
         : <>리그 평균까지<br />조금만 더 가면 돼요</>} />
-      <div className={`flex flex-col gap-6 short:gap-4 tiny:gap-3`}>{rows.map((c, i) => <CompareRow key={c.key} c={c} i={i} />)}</div>
+      <div className={`flex flex-col gap-24px short:gap-4 tiny:gap-3`}>{rows.map((c, i) => <CompareRow key={c.key} c={c} i={i} />)}</div>
       <p className="text-xs" style={sub}>하루 평균 · <Num>세로선 = 리그 평균</Num></p>
     </>
   )
@@ -373,10 +373,10 @@ function Strengths({ d }: { d: RecapData }) {
       <Head eyebrow="리그에서 내가 잘하는 것" title={top.rank === 1
         ? <>{PRAISE[top.key] ?? '올해 리그 최고'},<br /><Hi>{d.player.name}</Hi></>
         : t ? <>{goodName(top)}<br /><Hi>리그 {t}</Hi></> : <>{d.player.name}의 무기는<br /><Hi>{goodName(top)}</Hi></>} />
-      <div className="space-y-2">
+      <div className="space-y-8px">
         {d.strengths.map(s => {
           return (
-            <div key={s.key} className="p-4 short:py-3 flex items-center justify-between gap-3" style={{ ...card, ...(MEDAL[s.rank] && { background: MEDAL[s.rank] }) }}>
+            <div key={s.key} className="p-16px short:py-3 flex items-center justify-between gap-16px" style={{ ...card, ...(MEDAL[s.rank] && { background: MEDAL[s.rank] }) }}>
               <div className="min-w-0">
                 <p className="text-lg font-black whitespace-nowrap">{goodName(s)}</p>
                 {/* 순위가 보이면 같은 말(「상위 13%」·「최고의 패서」)을 또 적지 않는다(2026-12-24 운영진 「텍스트를 더 줄여」) */}
@@ -384,7 +384,7 @@ function Strengths({ d }: { d: RecapData }) {
               </div>
               <div className="shrink-0 text-right">
                 <p className="text-2xl font-black tabular-nums whitespace-nowrap leading-tight">{s.me}{s.unit}</p>
-                {rankText(s.rank) && <p className="inline-flex items-center gap-1 text-sm font-black whitespace-nowrap"><RankIcon rank={s.rank} size={16} />리그 {rankText(s.rank)}</p>}
+                {rankText(s.rank) && <p className="inline-flex items-center gap-4px text-sm font-black whitespace-nowrap"><RankIcon rank={s.rank} size={16} />리그 {rankText(s.rank)}</p>}
               </div>
             </div>
           )
@@ -403,7 +403,7 @@ function WinLoss({ d }: { d: RecapData }) {
   const w = d.winLoss; if (!w) return null
   const grid = { gridTemplateColumns: 'minmax(0, 1fr) 4rem minmax(0, 1fr)' }
   const bar = (v: number, max: number, unit: string, bg: string, i: number, left: boolean) => (
-    <span className={`flex items-center gap-1.5 ${left ? 'flex-row-reverse' : ''}`}>
+    <span className={`flex items-center gap-8px ${left ? 'flex-row-reverse' : ''}`}>
       <span className="flex-1 min-w-0 h-3.5 tiny:h-3 flex" style={{ justifyContent: left ? 'flex-end' : 'flex-start' }}>
         <span className={`block h-full rounded-full ${still ? '' : 'rc-grow'}`} style={{ width: `${max > 0 ? (v / max) * 100 : 0}%`, background: bg, animationDelay: `${300 + i * 80}ms` }} />
       </span>
@@ -411,17 +411,17 @@ function WinLoss({ d }: { d: RecapData }) {
     </span>
   )
   return (
-    <div className="p-4 short:p-3" style={card}>
-      <div className="grid items-center gap-2 text-center" style={grid}>
-        <p className="py-1 text-sm font-black whitespace-nowrap" style={{ background: NAVY, color: '#fff', borderRadius: 8 }}>이긴 {w.wins}경기</p>
+    <div className="p-16px short:p-3" style={card}>
+      <div className="grid items-center gap-8px text-center" style={grid}>
+        <p className="py-4px text-sm font-black whitespace-nowrap" style={{ background: NAVY, color: '#fff', borderRadius: 8 }}>이긴 {w.wins}경기</p>
         <span className="text-xs font-bold whitespace-nowrap" style={sub}>경기당</span>
-        <p className="py-1 text-sm font-black whitespace-nowrap" style={{ background: '#fff', borderRadius: 8 }}>진 {w.losses}경기</p>
+        <p className="py-4px text-sm font-black whitespace-nowrap" style={{ background: '#fff', borderRadius: 8 }}>진 {w.losses}경기</p>
       </div>
-      <div className="mt-2 space-y-1.5 tiny:space-y-0.5">
+      <div className="mt-8px space-y-8px tiny:space-y-0.5">
         {w.rows.map((x, i) => {
           const max = Math.max(x.win, x.loss)
           return (
-            <div key={x.key} className="grid items-center gap-2" style={grid} role="img" aria-label={`${x.label} 이긴 경기 ${x.win}${x.unit}, 진 경기 ${x.loss}${x.unit}`}>
+            <div key={x.key} className="grid items-center gap-8px" style={grid} role="img" aria-label={`${x.label} 이긴 경기 ${x.win}${x.unit}, 진 경기 ${x.loss}${x.unit}`}>
               {bar(x.win, max, x.unit, x.key === w.winKey ? 'var(--mm-yellow)' : NAVY, i, true)}
               <span className="text-xs font-bold text-center whitespace-nowrap">{x.label}</span>
               {bar(x.loss, max, x.unit, x.key === w.lossKey ? 'var(--mm-negative-fg)' : 'color-mix(in srgb, var(--mm-ink) 30%, #fff)', i, false)}
@@ -430,8 +430,8 @@ function WinLoss({ d }: { d: RecapData }) {
         })}
       </div>
       {(w.winKey || w.lossKey) && (
-        <p className="mt-2 flex justify-center gap-4 text-xs font-bold whitespace-nowrap">
-          {([[w.winKey, 'var(--mm-yellow)', '승리의 열쇠'], [w.lossKey, 'var(--mm-negative-fg)', '질 때 아쉬운 점']] as const).map(([k, c, l]) => k && <span key={l} className="inline-flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-full" style={{ background: c }} />{l}</span>)}
+        <p className="mt-8px flex justify-center gap-16px text-xs font-bold whitespace-nowrap">
+          {([[w.winKey, 'var(--mm-yellow)', '승리의 열쇠'], [w.lossKey, 'var(--mm-negative-fg)', '질 때 아쉬운 점']] as const).map(([k, c, l]) => k && <span key={l} className="inline-flex items-center gap-8px"><i className="w-2.5 h-2.5 rounded-full" style={{ background: c }} />{l}</span>)}
         </p>
       )}
     </div>
@@ -443,12 +443,12 @@ function Homework({ d }: { d: RecapData }) {
     <>
       <Head eyebrow="우리 팀의 승리를 위해" title={d.homework.length ? '내년 숙제' : '이대로만 하면 돼요'} />
       {d.homework.length > 0 && (
-        <ul className="space-y-3 short:space-y-2">
+        <ul className="space-y-16px short:space-y-2">
           {d.homework.map((h, i) => (
-            <li key={h.key} className="flex gap-3 tiny:gap-2">
+            <li key={h.key} className="flex gap-16px tiny:gap-2">
               <span className="shrink-0 w-7 h-7 inline-flex items-center justify-center rounded-full text-sm font-black tabular-nums" style={{ background: NAVY, color: '#fff' }}>{i + 1}</span>
               <div>
-                <p className="flex flex-wrap items-baseline gap-x-2"><span className="text-lg font-black leading-tight whitespace-nowrap">{h.label} {h.key === 'topg' ? '줄이기' : '올리기'}</span><span className="text-xs whitespace-nowrap tabular-nums" style={sub}>평균보다 {gapSign(h)}</span></p>
+                <p className="flex flex-wrap items-baseline gap-x-8px"><span className="text-lg font-black leading-tight whitespace-nowrap">{h.label} {h.key === 'topg' ? '줄이기' : '올리기'}</span><span className="text-xs whitespace-nowrap tabular-nums" style={sub}>평균보다 {gapSign(h)}</span></p>
                 {h.tip && <p className="text-sm font-bold">{h.tip}</p>}
               </div>
             </li>
@@ -466,12 +466,12 @@ function Locked({ d }: { d: RecapData }) {
     <>
       <span className="inline-flex short:hidden items-center justify-center w-16 h-16 rounded-full" style={{ background: 'var(--rc-card)' }}><Lock size={30} aria-hidden /></span>
       <Head title={<>리그 평균과의 비교는<br />조금 더 나와야 보여요</>} note={<>경기일의 30%, <Num>{d.minDays}일 이상</Num> 나온 회원끼리 비교해요</>} />
-      <div className="p-4 short:px-3 short:py-2.5" style={card}>
+      <div className="p-16px short:px-3 short:py-2.5" style={card}>
         <div className="flex justify-between text-sm font-bold"><Num>올해 {d.days}일</Num><Num>{d.minDays}일</Num></div>
-        <div className="mt-2 h-4 rounded-full overflow-hidden" style={{ background: 'var(--mm-rule)' }}>
+        <div className="mt-8px h-4 rounded-full overflow-hidden" style={{ background: 'var(--mm-rule)' }}>
           <div className="h-full rounded-full" style={{ width: `${Math.min(100, (d.days / d.minDays) * 100)}%`, background: 'var(--mm-yellow)' }} />
         </div>
-        <p className="mt-3 short:mt-1.5 text-lg short:text-base font-black"><Num>{more}일</Num>만 더 나왔으면 볼 수 있었어요</p>
+        <p className="mt-16px short:mt-1.5 text-lg short:text-base font-black"><Num>{more}일</Num>만 더 나왔으면 볼 수 있었어요</p>
       </div>
       <WinLoss d={d} />
     </>
@@ -488,12 +488,12 @@ function Shots({ d }: { d: RecapData }) {
       <Head eyebrow={<Num>올해 던진 슛 <CountUp value={total} />개</Num>} title={<>가장 많이 던진 슛은<br /><Hi>{most[1]}</Hi> <span className="text-xs font-bold whitespace-nowrap" style={sub}>던진 슛의 {Math.round((d.zones[most[0]].a / Math.max(1, total)) * 100)}%</span></>} />
       <div className="w-full max-w-[420px] [@media(max-height:640px)]:max-w-[300px] mx-auto">
         <RecapCourt zones={d.zones} ranks={d.zoneRanks} avg={d.zoneAvg} baseline={{ ...LEAGUE_BASELINE, zone: d.zoneAvg }} still={still} />
-        <p className="mt-2 short:mt-1 flex flex-wrap gap-x-3 short:gap-x-2 text-xs" style={sub}>
+        <p className="mt-8px short:mt-1 flex flex-wrap gap-x-16px short:gap-x-2 text-xs" style={sub}>
           {([['var(--mm-positive)', '평균보다 정확'], ['var(--mm-yellow)', '평균만큼'], ['var(--mm-negative)', '평균보다 아쉬움']] as const).map(([c, l]) => (
-            <span key={l} className="inline-flex items-center gap-1 whitespace-nowrap"><span className="w-2.5 h-2.5 rounded-full" style={{ background: c }} aria-hidden />{l}</span>
+            <span key={l} className="inline-flex items-center gap-4px whitespace-nowrap"><span className="w-2.5 h-2.5 rounded-full" style={{ background: c }} aria-hidden />{l}</span>
           ))}
         </p>
-        {ZONES.some(([k]) => zoneTop(d.zoneRanks[k].pct)) && <p className="mt-1 text-xs whitespace-nowrap [@media(max-height:640px)]:hidden" style={sub}>성공률 순위 · 하루 1개(3점 2개) 이상 던진 회원끼리</p>}
+        {ZONES.some(([k]) => zoneTop(d.zoneRanks[k].pct)) && <p className="mt-4px text-xs whitespace-nowrap [@media(max-height:640px)]:hidden" style={sub}>성공률 순위 · 하루 1개(3점 2개) 이상 던진 회원끼리</p>}
       </div>
     </>
   )
@@ -503,11 +503,11 @@ function BestDay({ d }: { d: RecapData }) {
   return (
     <>
       <Head eyebrow="하루에 가장 많이 한" title="최고의 하루" />
-      <div className="grid grid-cols-2 gap-2 [--rc-chip:rgba(255,255,255,0.16)] [--rc-chip-fg:#fff]">
+      <div className="grid grid-cols-2 gap-8px [--rc-chip:rgba(255,255,255,0.16)] [--rc-chip-fg:#fff]">
         {d.bests.map(b => (
-          <div key={b.key} className="px-2.5 sm:px-3 py-3" style={{ ...card, boxShadow: MEDAL[b.rank] && `inset 0 0 0 2px ${MEDAL[b.rank]}` }}>
+          <div key={b.key} className="px-8px sm:px-16px py-16px" style={{ ...card, boxShadow: MEDAL[b.rank] && `inset 0 0 0 2px ${MEDAL[b.rank]}` }}>
             <p className="text-sm font-bold">{b.label}</p>
-            <p className="flex items-center justify-between gap-0.5 sm:gap-1">
+            <p className="flex items-center justify-between gap-4px sm:gap-4px">
               <span className={`font-black tabular-nums whitespace-nowrap ${b.rank === 10 ? 'text-[26px]' : 'text-[30px]'} sm:text-4xl leading-[38px] sm:leading-tight tracking-tight`} style={{ color: 'var(--rc-accent)' }}>{b.value}<span className="text-base">{b.unit}</span></span>
               {b.rank <= 10 && <RankChip tight rank={b.rank} text={b.rank === 1 ? '리그 최고' : `리그 ${b.rank}번째`} />}
             </p>
@@ -524,9 +524,9 @@ function TenDots({ mine, league, onYellow = false }: { mine: number; league: num
   return ([['나', mine], ['리그', league]] as [string, number][]).map(([who, v]) => {
     const yellow = who === '나' && !onYellow, on = yellow ? 'var(--mm-yellow)' : NAVY, edge = yellow ? 'var(--mm-yellow-strong)' : NAVY
     return (
-      <div key={who} className="flex items-center gap-2" role="img" aria-label={`${who} 10번 나오면 ${Math.round(v)}번`}>
+      <div key={who} className="flex items-center gap-8px" role="img" aria-label={`${who} 10번 나오면 ${Math.round(v)}번`}>
         <span className="w-8 shrink-0 text-sm font-bold whitespace-nowrap">{who}</span>
-        <span className="flex-1 flex gap-1">
+        <span className="flex-1 flex gap-4px">
           {Array.from({ length: 10 }, (_, i) => <span key={i} className="flex-1 max-w-5 aspect-square rounded-full" style={{ background: i < Math.round(v) ? on : 'transparent', border: `1.5px solid ${i < Math.round(v) ? edge : onYellow ? 'var(--rc-line)' : 'var(--mm-rule)'}` }} />)}
         </span>
         <span className="shrink-0 text-sm font-black whitespace-nowrap tabular-nums">10번 중 {Math.round(v)}번</span>
@@ -545,19 +545,19 @@ function Double({ d }: { d: RecapData }) {
       <Head eyebrow="득점만으로는 안 되는 기록" title={x.mine > 0
         ? <>더블더블 <Hi>{x.mine}번</Hi>{x.rank > 0 && x.rank <= 10 && <><br />{x.rank === 1 ? '올해 리그에서 가장 많이 했어요' : `리그 ${rankText(x.rank)}예요`}</>}</>
         : <>더블더블을 넘어<br /><Hi>트리플더블</Hi>까지 했어요</>} />
-      <div className="p-4 short:px-3 short:py-2.5 space-y-2 short:space-y-1.5" style={card}>
+      <div className="p-16px short:px-3 short:py-2.5 space-y-8px short:space-y-1.5" style={card}>
         <p className="text-base font-black">하루에 두 부문을 10개 이상</p>
-        <p className="flex flex-wrap gap-1">
+        <p className="flex flex-wrap gap-4px">
           {['득점', '리바운드', '어시스트', '스틸', '블록'].map(l => <span key={l} className="px-2 py-0.5 text-xs font-bold whitespace-nowrap" style={{ background: '#fff', borderRadius: 999 }}>{l}</span>)}
         </p>
       </div>
-      <div className="p-4 short:px-3 short:py-2.5 space-y-3 short:space-y-1.5" style={card}>
+      <div className="p-16px short:px-3 short:py-2.5 space-y-16px short:space-y-1.5" style={card}>
         <p className="text-base font-black">얼마나 귀할까요?</p>
         <TenDots mine={mine} league={league} />
         {none > 0 && <p className="text-xs" style={sub}>올해 뛴 <Num>{x.players}명</Num> 가운데 <Num>{none}명</Num>은 한 번도 못 했어요</p>}
       </div>
       {x.kinds.length > 0 && (
-        <dl className="px-1">
+        <dl className="px-4px">
           {x.kinds.slice(0, 3).map(k => (
             <div key={k.label} className="flex items-baseline justify-between gap-3 py-0.5">
               <dt className="text-sm font-bold whitespace-nowrap" style={sub}>{k.label}</dt><dd className="font-black whitespace-nowrap tabular-nums">{k.n}번</dd>
@@ -581,14 +581,14 @@ function DoubleTop({ d }: { d: RecapData }) {
       {x.rank === 1 ? <Crown size={52} strokeWidth={2.4} className="short:w-9 short:h-9" aria-hidden /> : <Medal size={52} strokeWidth={2.2} className="short:w-9 short:h-9" aria-hidden />}
       <Head eyebrow="축하해요!" title={<><span className="text-5xl short:text-4xl sm:text-6xl">더블더블</span><br /><span className="tabular-nums">{x.mine}번</span> 달성</>}
         note={<>{x.rank === 1 ? '올해 리그에서 가장 많이 해냈어요' : `올해 리그에서 ${x.rank === 2 ? '두' : '세'} 번째로 많이 해냈어요`}<br /><Num>{x.players}명</Num> 가운데 <Num>{x.players - x.doers}명</Num>은 한 번도 못 한 기록이에요</>} />
-      <div className="px-4 py-3 short:py-2" style={card}>
+      <div className="px-16px py-16px short:py-2" style={card}>
         <p className="text-xs font-bold">하루에 두 부문을 10개 이상</p>
-        <div className="mt-2 space-y-2 short:space-y-1.5"><TenDots mine={per(x.mine, d.days)} league={per(x.leagueDd, x.leagueDays)} onYellow /></div>
+        <div className="mt-8px space-y-8px short:space-y-1.5"><TenDots mine={per(x.mine, d.days)} league={per(x.leagueDd, x.leagueDays)} onYellow /></div>
       </div>
       {x.kinds.length > 0 && (
-        <dl className="px-4 py-3 short:py-2" style={card}>
+        <dl className="px-16px py-16px short:py-2" style={card}>
           {x.kinds.slice(0, 3).map(k => (
-            <div key={k.label} className="flex items-baseline justify-between gap-3">
+            <div key={k.label} className="flex items-baseline justify-between gap-16px">
               <dt className="text-base font-bold whitespace-nowrap">{k.label}</dt><dd className="text-lg font-black whitespace-nowrap tabular-nums">{k.n}번</dd>
             </div>
           ))}
@@ -608,9 +608,9 @@ function Triple({ d }: { d: RecapData }) {
       <Crown size={52} strokeWidth={2.4} className="short:w-9 short:h-9" aria-hidden />
       <Head eyebrow="축하해요!" title={<><span className="text-5xl short:text-4xl sm:text-6xl">트리플더블</span><br /><span className="tabular-nums">{n}번</span> 달성</>}
         note={d.leagueTd <= n ? '올해 리그에서 나 혼자만 해낸 기록이에요' : <>올해 리그 전체에서 단 <Num>{d.leagueTd}번</Num> 나온 기록이에요<br />더블더블은 <Num>{d.dd.leagueDd}번</Num>이나 나왔어요</>} />
-      <div className="space-y-2">
+      <div className="space-y-8px">
         {show.map(t => (
-          <div key={t.date} className="px-4 py-3 short:py-1.5" style={card}>
+          <div key={t.date} className="px-16px py-16px short:py-1.5" style={card}>
             <p className="text-xs tabular-nums" style={sub}>{day(t.date)}</p>
             <p className="font-black tabular-nums">{t.parts.map((p, i) => <span key={p.label}>{i > 0 && ' · '}<Num>{p.label} {p.value}</Num></span>)}</p>
           </div>
@@ -622,7 +622,7 @@ function Triple({ d }: { d: RecapData }) {
 }
 
 /** 나에게 패스를 가장 많이 준 사람에게 붙는 작은 한 줄 (2026-12-22 운영진) */
-const CoffeeLine = () => <p className="flex items-center gap-1.5 text-xs font-bold whitespace-nowrap"><Coffee size={15} strokeWidth={2.4} className="shrink-0" aria-hidden />커피 한 잔 사주셔야 해요!</p>
+const CoffeeLine = () => <p className="flex items-center gap-8px text-xs font-bold whitespace-nowrap"><Coffee size={15} strokeWidth={2.4} className="shrink-0" aria-hidden />커피 한 잔 사주셔야 해요!</p>
 
 /** 다음 분기 팀 배정 — 나와 그 사람 둘 다 정해졌을 때만(2026-12-22 운영진) */
 function nextOf(d: RecapData, id: string) {
@@ -632,7 +632,7 @@ function nextOf(d: RecapData, id: string) {
 function NextLine({ d, id, same, foe }: { d: RecapData; id: string; same: string; foe: string }) {
   const n = nextOf(d, id); if (!n) return null
   return (
-    <div className="px-3 py-2.5 short:py-1.5 flex items-center gap-2.5" style={{ borderRadius: 12, background: n.same ? 'var(--mm-yellow)' : 'var(--rc-fg)', color: n.same ? NAVY : 'var(--rc-foe-fg)' }}>
+    <div className="px-16px py-8px short:py-1.5 flex items-center gap-8px" style={{ borderRadius: 12, background: n.same ? 'var(--mm-yellow)' : 'var(--rc-fg)', color: n.same ? NAVY : 'var(--rc-foe-fg)' }}>
       {n.same ? <HeartHandshake size={20} className="shrink-0" aria-hidden /> : <Swords size={20} className="shrink-0" aria-hidden />}
       <div className="min-w-0">
         <p className="text-sm font-black leading-snug">{n.same ? same : foe}</p>
@@ -645,7 +645,7 @@ function NextLine({ d, id, same, foe }: { d: RecapData; id: string; same: string
 /** 절친 아래 동료 한 줄 — 왼쪽은 누구인지, 오른쪽은 숫자 하나 크게(2026-12-22 운영진 「글이 많고 복잡하다」) */
 function MateRow({ who, label, unit, big, small, coffee }: { who: { id: string; name: string; photo_url: string | null }; label: string; unit?: string; big: string; small: string; coffee?: boolean }) {
   return (
-    <div className="flex items-center gap-3 px-4 py-3 short:py-2 tiny:px-3 tiny:py-1.5">
+    <div className="flex items-center gap-16px px-16px py-16px short:py-2 tiny:px-3 tiny:py-1.5">
       <Avatar src={who.photo_url} name={who.name} size={48} decorative />
       <div className="min-w-0 flex-1">
         <p className="text-xs font-bold whitespace-nowrap" style={sub}>{label}</p>
@@ -653,7 +653,7 @@ function MateRow({ who, label, unit, big, small, coffee }: { who: { id: string; 
         {coffee && <CoffeeLine />}
       </div>
       <div className="shrink-0 text-right whitespace-nowrap tabular-nums">
-        <p className="text-2xl leading-tight font-black">{unit && <span className="mr-1 text-xs font-bold align-middle" style={sub}>{unit}</span>}{big}</p>
+        <p className="text-2xl leading-tight font-black">{unit && <span className="mr-4px text-xs font-bold align-middle" style={sub}>{unit}</span>}{big}</p>
         <p className="text-xs font-bold" style={sub}>{small}</p>
       </div>
     </div>
@@ -664,14 +664,14 @@ function Buddy({ d }: { d: RecapData }) {
   const still = useContext(StillCtx)
   const b = d.buddy, m = d.maker && d.maker.id !== d.buddy?.id ? d.maker : null, c = d.charm
   return (
-    <div className="flex flex-col gap-4 short:gap-2.5 tiny:gap-2">
+    <div className="flex flex-col gap-16px short:gap-2.5 tiny:gap-2">
       {b && (
         <>
           <div>
-            <p className="inline-flex items-center gap-1.5 text-xs font-bold" style={sub}><HeartHandshake size={18} aria-hidden />패스를 가장 많이 주고받은</p>
+            <p className="inline-flex items-center gap-8px text-xs font-bold" style={sub}><HeartHandshake size={18} aria-hidden />패스를 가장 많이 주고받은</p>
             <h2 className="text-3xl tiny:text-2xl font-black">나의 절친 <Num>{b.name}</Num></h2>
           </div>
-          <div className="p-4 short:p-3 space-y-3 short:space-y-2 tiny:py-2 tiny:space-y-1.5" style={card}>
+          <div className="p-16px short:p-3 space-y-16px short:space-y-2 tiny:py-2 tiny:space-y-1.5" style={card}>
             <PassPlay still={still}
               left={<Avatar src={d.player.photo_url} name={d.player.name} size={56} decorative />}
               right={<Avatar src={b.photo_url} name={b.name} size={56} decorative />}>
@@ -689,7 +689,7 @@ function Buddy({ d }: { d: RecapData }) {
       {(m || c) && (
         <div style={{ borderRadius: 'var(--mm-radius-card)', border: '1.5px solid var(--rc-line)', background: '#fff' }}>
           {m && <MateRow who={m} label="나에게 패스를 가장 많이" big={`${m.takenPts}점`} small={`패스 ${m.taken}개`} coffee />}
-          {m && c && <div className="mx-4" style={{ height: 1.5, background: 'var(--rc-line)' }} />}
+          {m && c && <div className="mx-16px" style={{ height: 1.5, background: 'var(--rc-line)' }} />}
           {c && <MateRow who={c} label="같이 뛰면 승리 요정" unit="승률" big={`${c.rate}%`} small={`${c.games}경기 ${c.w}승`} />}
         </div>
       )}
@@ -705,10 +705,10 @@ function PassBar({ b }: { b: NonNullable<RecapData['buddy']> }) {
         <span style={{ width: `${(b.givenPts / all) * 100}%`, background: NAVY }} />
         <span className="flex-1" style={{ background: 'var(--mm-yellow)' }} />
       </div>
-      <dl className="mt-3 short:mt-1.5 space-y-1.5 short:space-y-0.5 text-sm">
+      <dl className="mt-16px short:mt-1.5 space-y-8px short:space-y-0.5 text-sm">
         {([[NAVY, `내 패스 → ${b.name}`, b.given, b.givenPts], ['var(--mm-yellow)', `${b.name} 패스 → 나`, b.taken, b.takenPts]] as const).map(([c, l, n, p]) => (
-          <div key={l} className="flex items-center justify-between gap-2">
-            <dt className="inline-flex items-center gap-1.5 font-bold whitespace-nowrap"><span className="w-2.5 h-2.5 rounded-full" style={{ background: c }} aria-hidden />{l}</dt>
+          <div key={l} className="flex items-center justify-between gap-8px">
+            <dt className="inline-flex items-center gap-8px font-bold whitespace-nowrap"><span className="w-2.5 h-2.5 rounded-full" style={{ background: c }} aria-hidden />{l}</dt>
             <dd className="whitespace-nowrap tabular-nums"><span style={sub}>{n}개</span> <b className="text-base font-black">{p}점</b></dd>
           </div>
         ))}
@@ -726,7 +726,7 @@ function rivalWords(r: { w: number; l: number; rate: number | null }): [string, 
 
 function Fighter({ name, photo, move, color }: { name: string; photo: string | null; move: string; color: string }) {
   return (
-    <div className={`w-24 flex flex-col items-center gap-1 ${move}`}>
+    <div className={`w-24 flex flex-col items-center gap-4px ${move}`}>
       <span className="flex rounded-full p-1 tiny:[zoom:0.7]" style={{ background: color }}><Avatar src={photo} name={name} size={80} decorative /></span>
       <p className="text-xl font-black whitespace-nowrap leading-tight" style={{ color }}>{name}</p>
     </div>
@@ -738,12 +738,12 @@ function Tug({ r, still }: { r: NonNullable<RecapData['rival']>; still: boolean 
   const all = Math.max(1, r.w + r.l + r.d)
   return (
     <div>
-      <div className="flex items-end justify-between gap-2">
+      <div className="flex items-end justify-between gap-8px">
         <b className="text-2xl font-black leading-tight"><Num><CountUp value={r.w} />승</Num></b>
-        <span className="text-xs pb-1" style={sub}><Num>맞대결 {r.games}경기</Num>{r.d > 0 && <> · <Num>{r.d}무</Num></>}</span>
+        <span className="text-xs pb-4px" style={sub}><Num>맞대결 {r.games}경기</Num>{r.d > 0 && <> · <Num>{r.d}무</Num></>}</span>
         <b className="text-2xl font-black leading-tight" style={{ color: 'var(--mm-yellow)' }}><Num><CountUp value={r.l} />승</Num></b>
       </div>
-      <div aria-hidden className="mt-1 flex h-5 rounded-full overflow-hidden" style={{ background: 'var(--mm-yellow)' }}>
+      <div aria-hidden className="mt-4px flex h-5 rounded-full overflow-hidden" style={{ background: 'var(--mm-yellow)' }}>
         <span className={still ? '' : 'fx-tug'} style={{ width: `${(r.w / all) * 100}%`, background: '#fff' }} />
         {r.d > 0 && <span style={{ width: `${(r.d / all) * 100}%`, background: '#8390AB' }} />}
       </div>
@@ -756,19 +756,19 @@ function Rival({ d }: { d: RecapData }) {
   const statUp = r.sumVsMe > r.sumOther, rateUp = r.rateVsMe != null && r.rateOther != null && r.rateVsMe > r.rateOther
   return (
     <>
-      <p className="inline-flex items-center gap-1.5 text-sm font-bold" style={sub}><Swords size={20} className="shrink-0" aria-hidden /><span><Num>나의 라이벌</Num> · <Num>{r.hot ? '나만 만나면 강해지는 상대' : r.w + r.l > 0 && (r.w === r.l || (r.rate != null && r.rate >= 45 && r.rate <= 55)) ? '올해 막상막하였던 상대' : '올해 가장 많이 맞붙은 상대'}</Num></span></p>
-      <div className="flex items-start justify-center gap-3">
+      <p className="inline-flex items-center gap-8px text-sm font-bold" style={sub}><Swords size={20} className="shrink-0" aria-hidden /><span><Num>나의 라이벌</Num> · <Num>{r.hot ? '나만 만나면 강해지는 상대' : r.w + r.l > 0 && (r.w === r.l || (r.rate != null && r.rate >= 45 && r.rate <= 55)) ? '올해 막상막하였던 상대' : '올해 가장 많이 맞붙은 상대'}</Num></span></p>
+      <div className="flex items-start justify-center gap-16px">
         <Fighter name={d.player.name} photo={d.player.photo_url} move={still ? '' : 'fx-from-l'} color="#fff" />
-        <span aria-hidden className={`mt-5 tiny:mt-3 inline-flex items-center justify-center w-12 h-12 rounded-full text-xl font-black ${still ? '' : 'fx-vs'}`} style={{ background: 'var(--mm-negative)', color: '#fff', border: '3px solid #fff' }}>VS</span>
+        <span aria-hidden className={`mt-24px tiny:mt-3 inline-flex items-center justify-center w-12 h-12 rounded-full text-xl font-black ${still ? '' : 'fx-vs'}`} style={{ background: 'var(--mm-negative)', color: '#fff', border: '3px solid #fff' }}>VS</span>
         <Fighter name={r.name} photo={r.photo_url} move={still ? '' : 'fx-from-r'} color="var(--mm-yellow)" />
       </div>
-      <div className="p-4 short:p-3 tiny:py-2" style={card}>
+      <div className="p-16px short:p-3 tiny:py-2" style={card}>
         <Tug r={r} still={still} />
-        <p className="mt-2 tiny:mt-1 text-base font-black text-center leading-snug">{now}</p>
+        <p className="mt-8px tiny:mt-1 text-base font-black text-center leading-snug">{now}</p>
         {r.rate != null && <p className="text-xs text-center" style={sub}>내 승률 <Num>{r.rate}%</Num>{d.record.rate != null && <> · 평소 <Num>{d.record.rate}%</Num></>}</p>}
       </div>
       {r.hot && (
-        <div className="p-4 short:p-3 tiny:py-2 space-y-4 short:space-y-2.5 tiny:space-y-1.5" style={card}>
+        <div className="p-16px short:p-3 tiny:py-2 space-y-16px short:space-y-2.5 tiny:space-y-1.5" style={card}>
           {statUp && <Versus label="경기당 득점+리바+어시" me={r.sumVsMe} usual={r.sumOther} unit="" max={Math.max(r.sumVsMe, r.sumOther)} />}
           {rateUp && <Versus label={`${r.name} 승률`} me={r.rateVsMe!} usual={r.rateOther!} unit="%" max={100} />}
         </div>
@@ -787,10 +787,10 @@ function Versus({ label, me, usual, unit, max }: { label: string; me: number; us
   const bars: [string, number, string][] = [['평소', usual, 'rgba(255,255,255,0.5)'], ['나와 만나면', me, 'var(--mm-yellow)']]
   return (
     <div role="img" aria-label={`${label} 평소 ${usual}${unit}, 나를 만나면 ${me}${unit}`}>
-      <p className="flex items-center justify-between gap-2 text-sm font-bold"><Num>{label}</Num>{up && <span className="px-2 py-0.5 text-sm font-black whitespace-nowrap tabular-nums" style={{ background: 'var(--mm-yellow)', color: NAVY, borderRadius: 999 }}>{up}</span>}</p>
-      <div className="mt-1.5 short:mt-1 space-y-1.5 short:space-y-1">
+      <p className="flex items-center justify-between gap-8px text-sm font-bold"><Num>{label}</Num>{up && <span className="px-2 py-0.5 text-sm font-black whitespace-nowrap tabular-nums" style={{ background: 'var(--mm-yellow)', color: NAVY, borderRadius: 999 }}>{up}</span>}</p>
+      <div className="mt-8px short:mt-1 space-y-8px short:space-y-1">
         {bars.map(([l, v, c], i) => (
-          <div key={l} className="grid items-center gap-2" style={{ gridTemplateColumns: '4.75rem minmax(0, 1fr) 3rem' }}>
+          <div key={l} className="grid items-center gap-8px" style={{ gridTemplateColumns: '4.75rem minmax(0, 1fr) 3rem' }}>
             <span className="text-xs font-bold whitespace-nowrap" style={i ? undefined : sub}>{l}</span>
             <span className="h-5 short:h-4 rounded-full" style={{ background: 'rgba(255,255,255,0.14)' }}><span className={`block h-full rounded-full ${still ? '' : 'rc-grow'}`} style={{ width: `${(v / Math.max(1, max)) * 100}%`, background: c, animationDelay: `${300 + i * 500}ms` }} /></span>
             <b className="text-base font-black text-right whitespace-nowrap tabular-nums">{v}{unit}</b>
@@ -813,26 +813,26 @@ function Growth({ d }: { d: RecapData }) {
     <>
       <Head eyebrow="분기마다 하루 평균" title={best ? <>가장 빛난 분기는 <Hi>{best.label}</Hi></> : '분기별 흐름'} />
       {best && (top || best.tops.length > 0) && (
-        <div className="px-4 py-3 short:px-3 short:py-2" style={{ background: 'var(--mm-yellow)', borderRadius: 'var(--mm-radius-card)' }}>
-          <p className="flex items-center gap-1.5 text-lg short:text-base font-black leading-snug"><span className="shrink-0"><RankIcon rank={top ?? best.tops[0]?.rank ?? 99} size={18} /></span>
+        <div className="px-16px py-16px short:px-3 short:py-2" style={{ background: 'var(--mm-yellow)', borderRadius: 'var(--mm-radius-card)' }}>
+          <p className="flex items-center gap-8px text-lg short:text-base font-black leading-snug"><span className="shrink-0"><RankIcon rank={top ?? best.tops[0]?.rank ?? 99} size={18} /></span>
             {top ? <span>종합 활약 <Num>리그 {top}위{top === 1 ? '!' : ''}</Num></span> : <span>리그에서도 돋보였어요</span>}</p>
-          {best.tops.length > 0 && <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm font-bold">{best.tops.map(t => (
+          {best.tops.length > 0 && <p className="mt-4px flex flex-wrap items-center gap-8px text-sm font-bold">{best.tops.map(t => (
             <span key={t.label} className="inline-flex items-center gap-1 px-2 py-0.5 whitespace-nowrap tabular-nums" style={{ borderRadius: 999, ...(t.rank <= 3 ? { background: NAVY, color: MEDAL[t.rank], fontWeight: 900 } : { background: 'rgba(255,255,255,0.55)' }) }}><RankIcon rank={t.rank} />{t.label} {t.rank}위</span>
           ))}</p>}
         </div>
       )}
-      <div className="p-4 short:p-3" style={card}>
-        <div className="grid items-end gap-x-1" style={cols}>
-          <span className="pb-1 text-sm font-black whitespace-nowrap">종합</span>
+      <div className="p-16px short:p-3" style={card}>
+        <div className="grid items-end gap-x-4px" style={cols}>
+          <span className="pb-4px text-sm font-black whitespace-nowrap">종합</span>
           {q.map(p => (
-            <div key={p.label} className="flex flex-col items-center gap-1">
+            <div key={p.label} className="flex flex-col items-center gap-4px">
               <span className="text-base font-black tabular-nums">{p.score}</span>
               <span className="w-full max-w-12 h-24 short:h-16 tiny:h-11 flex items-end" aria-hidden><span className="w-full" style={{ height: `${Math.max(6, (p.score / max) * 100)}%`, borderRadius: '8px 8px 0 0', background: on(p) ? 'var(--mm-yellow)' : NAVY }} /></span>
             </div>
           ))}
         </div>
         <div style={{ borderTop: `2px solid ${NAVY}` }}>
-          <div className="grid gap-x-1 py-1 text-center" style={cols}>
+          <div className="grid gap-x-4px py-4px text-center" style={cols}>
             <span className="self-end text-left text-xs font-bold whitespace-nowrap" style={sub}>소속</span>{q.map(p => <span key={p.label} className="text-sm font-black whitespace-nowrap tabular-nums">{p.label} <span className="block text-xs font-bold tracking-tight" style={sub}>{teamChipName(p.team)}</span></span>)}
           </div>
           {Q_ROWS.map(([k, l]) => (
@@ -851,8 +851,8 @@ function Growth({ d }: { d: RecapData }) {
 /** 플레이스타일 한 줄 — 이름 · 짧은 뜻 · 하루 평균 · 순위(상위권만) */
 function StyleRow({ label, tip, value, unit, rank, ranked }: { label: string; tip?: ReactNode; value: number; unit: string; rank: number; ranked: boolean }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-1 [--rc-card:#fff]">
-      <dt><span className="flex items-center gap-1.5 text-base font-black whitespace-nowrap">{label}{ranked && value > 0 && <RankChip rank={rank} />}</span>{tip && <span className="block text-xs" style={sub}>{tip}</span>}</dt>
+    <div className="flex items-center justify-between gap-16px py-4px [--rc-card:#fff]">
+      <dt><span className="flex items-center gap-8px text-base font-black whitespace-nowrap">{label}{ranked && value > 0 && <RankChip rank={rank} />}</span>{tip && <span className="block text-xs" style={sub}>{tip}</span>}</dt>
       <dd className="text-xl short:text-lg font-black whitespace-nowrap tabular-nums">{value.toFixed(1)}{unit}</dd>
     </div>
   )
@@ -863,14 +863,14 @@ function SplitBar({ title, segs, unit, tick }: { title: ReactNode; segs: { label
   const tone = [NAVY, 'color-mix(in srgb, var(--mm-ink) 48%, #fff)', 'color-mix(in srgb, var(--mm-ink) 16%, #fff)']
   const color = (i: number) => (segs.length === 2 && i === 1 ? tone[2] : tone[i])
   return (
-    <div className="mt-1 pt-2 short:pt-1.5" style={{ borderTop: '1px solid var(--rc-line)' }}>
+    <div className="mt-4px pt-8px short:pt-1.5" style={{ borderTop: '1px solid var(--rc-line)' }}>
       <p className="text-xs font-bold" style={sub}>{title}</p>
-      <div className="relative mt-1.5">
+      <div className="relative mt-8px">
         <div className="flex h-4 short:h-3 rounded-full overflow-hidden" aria-hidden>{segs.map((x, i) => <span key={x.label} style={{ width: `${(x.n / sum) * 100}%`, background: color(i) }} />)}</div>
         {tick != null && <span aria-hidden className="absolute -top-1 -bottom-1 w-1 rounded-full" style={{ left: `${tick}%`, transform: 'translateX(-50%)', background: 'var(--mm-yellow)', boxShadow: `0 0 0 1.5px ${NAVY}` }} />}
       </div>
-      <p className="mt-1.5 flex flex-wrap items-baseline gap-x-3 text-xs font-bold tabular-nums">
-        {segs.map((x, i) => <span key={x.label} className="inline-flex items-center gap-1 whitespace-nowrap"><span className="w-2.5 h-2.5 rounded-full" style={{ background: color(i) }} aria-hidden />{x.label} <b className="text-lg short:text-base font-black">{x.n}{unit}</b></span>)}
+      <p className="mt-8px flex flex-wrap items-baseline gap-x-16px text-xs font-bold tabular-nums">
+        {segs.map((x, i) => <span key={x.label} className="inline-flex items-center gap-4px whitespace-nowrap"><span className="w-2.5 h-2.5 rounded-full" style={{ background: color(i) }} aria-hidden />{x.label} <b className="text-lg short:text-base font-black">{x.n}{unit}</b></span>)}
         {tick != null && <span className="ml-auto font-medium whitespace-nowrap" style={sub}>리그 평균 {tick}%</span>}
       </p>
     </div>
@@ -882,7 +882,7 @@ const DEF_TITLE = { rim: '골밑에서', perimeter: '공을 뺏어서', balanced
 /** 플레이스타일 — 득점 · 수비를 한 장에(2026-12-22 운영진). 선수 카드 「플레이스타일」과 같은 숫자(올해 전체) */
 function Style({ d }: { d: RecapData }) {
   const { scoring: x, defense: f, ranked } = d.style!, z = f.blocked.zones
-  const box = 'px-4 py-3 short:px-3 short:py-2 tiny:py-1.5'
+  const box = 'px-16px py-16px short:px-3 short:py-2 tiny:py-1.5'
   return (
     <>
       <Head eyebrow="나의 플레이스타일 · 하루 평균" title={<>득점은 <Hi>{x.lean ? SCORE_TITLE[x.lean] : `골 ${d.totals.fgm}개`}</Hi><br />수비는 <Hi>{f.lean === 'quiet' ? `스틸·블록 ${d.totals.stl + d.totals.blk}개` : DEF_TITLE[f.lean]}</Hi></>} />
@@ -932,9 +932,9 @@ function NbaCard({ x, team }: { x: RecapData['nba'][number]; team: string }) {
         {/* eslint-disable-next-line @next/next/no-img-element -- NBA CDN 을 그대로 쓴다(선수 카드와 같음) */}
         {url && <img key={url} src={url} alt="" referrerPolicy="no-referrer" onLoad={() => setOk(true)} onError={() => setStep(n => n + 1)} className="absolute inset-0 w-full h-full object-contain object-bottom" style={{ background: x.color, opacity: ok ? 1 : 0 }} />}
       </div>
-      <div className="px-4 py-3 short:py-2.5" style={{ background: '#fff', color: NAVY }}>
+      <div className="px-16px py-16px short:py-2.5" style={{ background: '#fff', color: NAVY }}>
         <p className="text-3xl short:text-[28px] font-black leading-tight">{x.name}</p>
-        <p className="mt-0.5 text-base font-bold"><Num>{team}</Num> · <Num>{x.role}</Num></p>
+        <p className="mt-4px text-base font-bold"><Num>{team}</Num> · <Num>{x.role}</Num></p>
         {x.why && <p className="text-xs">닮은 점 · {x.why}</p>}
       </div>
     </div>
@@ -957,11 +957,11 @@ function Nba({ d }: { d: RecapData }) {
       {still ? <div className="overflow-hidden" style={{ borderRadius: 'var(--mm-radius-card)' }}><NbaCard x={a} team={team(a)} /></div>
         : <Scratch done={open} onDone={() => show('rub')}><NbaCard x={a} team={team(a)} /></Scratch>}
       {rest.length > 0 && (
-        <ul className="grid grid-cols-2 gap-2">
+        <ul className="grid grid-cols-2 gap-8px">
           {rest.map((x, i) => (
-            <li key={x.name} className="p-2.5 short:p-2 min-h-[118px] short:min-h-[104px] flex flex-col items-center justify-center text-center gap-1" style={card}>
+            <li key={x.name} className="p-8px short:p-2 min-h-[118px] short:min-h-[104px] flex flex-col items-center justify-center text-center gap-4px" style={card}>
               {open ? (
-                <div className={`flex flex-col items-center gap-1 short:gap-0.5 ${fresh ? 'fx-up' : ''}`} style={{ animationDelay: `${0.5 + i * 0.15}s` }}>
+                <div className={`flex flex-col items-center gap-4px short:gap-0.5 ${fresh ? 'fx-up' : ''}`} style={{ animationDelay: `${0.5 + i * 0.15}s` }}>
                   <NbaFace x={x} size={44} />
                   <p className="text-sm font-black leading-snug">{x.name}</p>
                   <p className="text-xs leading-snug" style={sub}><Num>{team(x)}</Num><br /><Num>{x.role}</Num></p>
@@ -988,9 +988,9 @@ function ClutchBoard({ t }: { t: RecapData['clutch']['top'][number] }) {
   const still = useContext(StillCtx)
   const cell = 'relative flex-1 text-center tabular-nums leading-none text-[64px] tiny:text-[52px] [font-family:var(--font-bebas),sans-serif]'
   return (
-    <div className="px-4 pt-3 pb-4 tiny:pt-2 tiny:pb-3" style={{ background: '#0D1629', border: '3px solid rgba(255,255,255,0.32)', borderRadius: 'var(--mm-radius-card)' }}>
+    <div className="px-16px pt-16px pb-16px tiny:pt-2 tiny:pb-3" style={{ background: '#0D1629', border: '3px solid rgba(255,255,255,0.32)', borderRadius: 'var(--mm-radius-card)' }}>
       <HoopShot still={still} />
-      <div className="mt-1 flex items-end">
+      <div className="mt-4px flex items-end">
         <div className="flex-1 text-center">
           <p className="text-xs font-bold" style={{ color: 'var(--mm-yellow)' }}>우리 팀</p>
           <p className={cell} style={{ color: 'var(--mm-yellow)' }}>
@@ -998,13 +998,13 @@ function ClutchBoard({ t }: { t: RecapData['clutch']['top'][number] }) {
             <span className={`block ${still ? '' : 'fx-new'}`}>{t.after[0]}</span>
           </p>
         </div>
-        <span aria-hidden className="pb-4 text-3xl font-black">:</span>
+        <span aria-hidden className="pb-16px text-3xl font-black">:</span>
         <div className="flex-1 text-center">
           <p className="text-xs font-bold whitespace-nowrap">{t.vs}</p>
           <p className={cell}>{t.after[1]}</p>
         </div>
       </div>
-      <p className="mt-2 tiny:mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm">
+      <p className="mt-8px tiny:mt-1 flex flex-wrap items-center justify-center gap-x-8px gap-y-4px text-sm">
         <span className={`px-2.5 py-0.5 font-black whitespace-nowrap ${still ? '' : 'fx-tag'}`} style={{ background: 'var(--mm-yellow)', color: NAVY, borderRadius: 999 }}>{CLUTCH[t.kind].label} {t.shot}</span>
         <span className="whitespace-nowrap tabular-nums" style={sub}>{day(t.date)} · {t.before[0]}:{t.before[1]}에서</span>
       </p>
@@ -1019,18 +1019,18 @@ function Clutch({ d }: { d: RecapData }) {
     <>
       <div>
         <Head eyebrow="승부가 갈리는 순간" title={c.n > 0
-          ? <>나의 클러치샷<br /><span className="inline-flex items-center gap-3"><span className="text-6xl short:text-5xl tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-yellow)' }}><CountUp value={c.n} />개</span>
+          ? <>나의 클러치샷<br /><span className="inline-flex items-center gap-16px"><span className="text-6xl short:text-5xl tabular-nums whitespace-nowrap" style={{ color: 'var(--mm-yellow)' }}><CountUp value={c.n} />개</span>
             {rankText(c.rank) && <span className="inline-flex text-base [--rc-chip:rgba(255,255,255,0.16)] [--rc-chip-fg:#fff]"><RankChip rank={c.rank} text={`리그 ${rankText(c.rank)}`} /></span>}</span></>
           : <>내년엔 하나 넣어 봐요<br /><Hi>클러치샷</Hi></>} />
-        <p className="mt-1 flex items-center gap-1.5 text-xs font-bold" style={sub}><Timer size={16} strokeWidth={2.4} className="shrink-0" aria-hidden /><Num>마지막 2분 · 6점 차 이내</Num></p>
+        <p className="mt-4px flex items-center gap-8px text-xs font-bold" style={sub}><Timer size={16} strokeWidth={2.4} className="shrink-0" aria-hidden /><Num>마지막 2분 · 6점 차 이내</Num></p>
       </div>
       {c.top[0] && <ClutchBoard t={c.top[0]} />}
       {c.kinds.length > 0 && (
-        <ul className="flex gap-1.5">
+        <ul className="flex gap-8px">
           {c.kinds.map(k => {
             const { label, Icon } = CLUTCH[k.kind]
             return (
-              <li key={k.kind} className="flex-1 min-w-0 py-2 tiny:py-1.5 flex flex-col items-center gap-0.5" style={card}>
+              <li key={k.kind} className="flex-1 min-w-0 py-8px tiny:py-1.5 flex flex-col items-center gap-4px" style={card}>
                 <Icon size={20} strokeWidth={2.4} style={{ color: 'var(--mm-yellow)' }} aria-hidden />
                 <b className="text-lg font-black tabular-nums leading-tight">{k.n}</b>
                 <span className="text-xs font-bold whitespace-nowrap">{label}</span>
@@ -1064,16 +1064,16 @@ function Clips({ d }: { d: RecapData }) {
     <>
       <Head eyebrow={<span className="short:hidden">올해 내 하이라이트 {d.clipTotal}개 중</span>} title={<>올해의 장면 <Hi>{d.clips.length}개</Hi></>}
         note={<span className="tiny:hidden">{clutch > 0 && <>클러치 <Num>{clutch}개</Num> · </>}<Num>영상을 누르면 재생</Num></span>} />
-      <div className="w-full max-w-[440px] tiny:max-w-[330px] mx-auto @[44rem]:max-w-none grid gap-2 @[44rem]:grid-cols-[minmax(0,440px)_minmax(0,1fr)] @[44rem]:gap-6 items-start">
+      <div className="w-full max-w-[440px] tiny:max-w-[330px] mx-auto @[44rem]:max-w-none grid gap-8px @[44rem]:grid-cols-[minmax(0,440px)_minmax(0,1fr)] @[44rem]:gap-24px items-start">
         <div data-no-tap className="min-w-0"><HighlightsPlayer clips={d.clips} currentIdx={i} onIndexChange={setI} autoAdvance oneLine onPlayingChange={recapMusic.clip} /></div>
-        <div className="min-w-0 space-y-2">
+        <div className="min-w-0 space-y-8px">
           {/* 늘 한 줄 — 이름표 수에 따라 높이가 바뀌지 않게(2026-12-22 운영진) */}
           <p className="flex short:hidden @[44rem]:flex h-6 items-center gap-1.5 text-sm font-bold whitespace-nowrap" aria-live="polite">
             <Num>{c.game_day ? day(c.game_day) : ''}</Num>
             {c.recap_tags.map(t => <span key={t} className="px-1.5 py-0.5 text-xs font-black whitespace-nowrap" style={{ ...TAG_STYLE[t], borderRadius: 6 }}>{t}</span>)}
           </p>
           {/* 폰 = 옆으로 미는 필름(끝 장면이 반쯤 걸쳐 더 있다는 게 보인다) · PC = 모두 펼침 */}
-          <div ref={strip} data-no-tap data-own-swipe className="relative -mx-5 px-5 py-1 flex gap-1.5 overflow-x-auto overscroll-x-contain @[44rem]:mx-0 @[44rem]:px-1 @[44rem]:grid @[44rem]:grid-cols-3 @[44rem]:overflow-visible" style={{ scrollbarWidth: 'none' }}>
+          <div ref={strip} data-no-tap data-own-swipe className="relative -mx-16px px-16px py-4px flex gap-8px overflow-x-auto overscroll-x-contain @[44rem]:mx-0 @[44rem]:px-4px @[44rem]:grid @[44rem]:grid-cols-3 @[44rem]:overflow-visible" style={{ scrollbarWidth: 'none' }}>
             {d.clips.map((x, n) => (
               <button key={x.event_id} type="button" onClick={() => setI(n)} aria-pressed={n === i}
                 aria-label={`${n + 1}번째 장면 ${x.game_day ? day(x.game_day) : ''} ${SHOT_TYPE_LABEL[x.shot_type] ?? ''}`}
@@ -1082,7 +1082,7 @@ function Clips({ d }: { d: RecapData }) {
                 {/* eslint-disable-next-line @next/next/no-img-element -- YouTube 썸네일(외부 호스트) */}
                 <img src={`https://i.ytimg.com/vi/${x.video_id}/default.jpg`} alt="" loading="lazy" draggable={false} className="absolute inset-0 w-full h-full object-cover opacity-80" />
                 {x.is_clutch && <span className="absolute left-0.5 top-0.5 inline-flex p-0.5" style={{ ...TAG_STYLE['클러치'], borderRadius: 4 }}><Flame size={12} aria-hidden /></span>}
-                <span className="absolute right-0.5 bottom-0.5 px-1 text-xs font-black tabular-nums text-[#fff]" style={{ background: 'rgba(0,0,0,0.6)', borderRadius: 4 }}>{n + 1}</span>
+                <span className="absolute right-0.5 bottom-0.5 px-4px text-xs font-black tabular-nums text-[#fff]" style={{ background: 'rgba(0,0,0,0.6)', borderRadius: 4 }}>{n + 1}</span>
               </button>
             ))}
           </div>
@@ -1096,9 +1096,9 @@ const FAINT = 'rgba(255,255,255,0.78)', CARD_RULE = '1px solid rgba(255,255,255,
 /** 기념 카드 틀 — 남색 바탕에 금색 테 두 줄 */
 function CardShell({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`p-2 break-keep ${className}`} style={{ background: NAVY, color: '#fff', borderRadius: 18 }}>
+    <div className={`p-8px break-keep ${className}`} style={{ background: NAVY, color: '#fff', borderRadius: 18 }}>
       <div className="h-full p-[3px]" style={{ border: `2px solid ${GOLD}`, borderRadius: 12 }}>
-        <div className="h-full px-3 py-3 short:py-2 text-center flex flex-col" style={{ border: `1px solid ${GOLD}`, borderRadius: 7 }}>{children}</div>
+        <div className="h-full px-8px py-8px short:py-2 text-center flex flex-col" style={{ border: `1px solid ${GOLD}`, borderRadius: 7 }}>{children}</div>
       </div>
     </div>
   )
@@ -1111,20 +1111,20 @@ function CardFront({ d, brand, onFlip }: { d: RecapData; brand: Brand; onFlip?: 
   const small = ([['스틸', t.stl, '개'], ['블록', t.blk, '개'], ['더블더블', d.dd.mine, '번'], ['트리플더블', d.tripleDoubles.length, '번']] as [string, number, string][]).filter(x => x[1] > 0)
   return (
     <CardShell>
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-sm font-bold whitespace-nowrap">
+      <div className="flex items-center justify-between gap-8px">
+        <span className="flex items-center gap-8px text-sm font-bold whitespace-nowrap">
           {/* eslint-disable-next-line @next/next/no-img-element -- 그림으로 저장할 때 같은 그림을 다시 읽는다 */}
           {brand.logo && <img src={brand.logo} alt="" className="w-7 h-7 short:w-6 short:h-6" />}{brand.club}
         </span>
         <span className="text-[34px] short:text-[28px] leading-none tabular-nums [font-family:var(--font-bebas),sans-serif]" style={{ color: GOLD }}>{d.year}</span>
       </div>
-      <div className="relative mx-auto mt-2 w-[184px] h-[184px] short:w-[150px] short:h-[150px] tiny:w-[min(112px,calc(100dvh-506px))] tiny:h-[min(112px,calc(100dvh-506px))] overflow-hidden rounded-full" style={{ background: 'var(--mm-panel)', border: `4px solid ${GOLD}` }}>
+      <div className="relative mx-auto mt-8px w-[184px] h-[184px] short:w-[150px] short:h-[150px] tiny:w-[min(112px,calc(100dvh-506px))] tiny:h-[min(112px,calc(100dvh-506px))] overflow-hidden rounded-full" style={{ background: 'var(--mm-panel)', border: `4px solid ${GOLD}` }}>
         <Face src={d.player.photo_url} name={d.player.name} className="text-6xl" color={NAVY} />
       </div>
-      <p className="mt-1 text-[30px] short:text-[26px] font-black whitespace-nowrap leading-tight">{d.player.name}</p>
+      <p className="mt-4px text-[30px] short:text-[26px] font-black whitespace-nowrap leading-tight">{d.player.name}</p>
       <p className="text-base short:text-[15px] font-bold whitespace-nowrap" style={{ color: GOLD }}>{d.headline}</p>
       {/* 득점 · 리바운드 · 어시스트 = 금색 명판 */}
-      <div className="mt-3 short:mt-2 grid grid-cols-3 py-2 short:py-1.5" style={{ background: GOLD, color: NAVY, borderRadius: 8 }}>
+      <div className="mt-16px short:mt-2 grid grid-cols-3 py-8px short:py-1.5" style={{ background: GOLD, color: NAVY, borderRadius: 8 }}>
         {([['득점', t.pts], ['리바운드', t.reb], ['어시스트', t.ast]] as [string, number][]).map(([l, n], i) => (
           <div key={l} style={i ? { borderLeft: '1px solid rgba(27,42,74,0.3)' } : undefined}>
             <p className="text-[40px] short:text-[34px] leading-none tabular-nums whitespace-nowrap [font-family:var(--font-bebas),sans-serif]">{n.toLocaleString('en-US')}</p>
@@ -1132,7 +1132,7 @@ function CardFront({ d, brand, onFlip }: { d: RecapData; brand: Brand; onFlip?: 
           </div>
         ))}
       </div>
-      <div className="mt-2 short:mt-1.5 h-11 short:h-10 flex items-center justify-center">
+      <div className="mt-8px short:mt-1.5 h-11 short:h-10 flex items-center justify-center">
         {small.length > 0 ? small.map(([l, n, u]) => (
           <div key={l} className="flex-1">
             <p className="text-base font-black tabular-nums whitespace-nowrap leading-tight">{n.toLocaleString('en-US')}{u}</p>
@@ -1140,7 +1140,7 @@ function CardFront({ d, brand, onFlip }: { d: RecapData; brand: Brand; onFlip?: 
           </div>
         )) : <p className="text-sm font-bold">내년엔 더 많은 기록을 함께 써요</p>}
       </div>
-      <div className="mt-2 short:mt-1.5 h-11 flex items-center justify-center text-sm font-bold whitespace-nowrap" style={{ borderTop: onFlip ? undefined : CARD_RULE }}>
+      <div className="mt-8px short:mt-1.5 h-11 flex items-center justify-center text-sm font-bold whitespace-nowrap" style={{ borderTop: onFlip ? undefined : CARD_RULE }}>
         {onFlip
           ? <button type="button" onClick={onFlip} className="mm-press w-full h-11 inline-flex items-center justify-center gap-1 text-xs font-bold cursor-pointer" style={{ color: GOLD }}>
               <Trophy size={14} strokeWidth={2.4} className="shrink-0" aria-hidden />클릭해서 뒷면을 확인해보세요
@@ -1157,18 +1157,18 @@ function CardBack({ d, brand, onFlip, className = '' }: { d: RecapData; brand: B
   return (
     <CardShell className={`${className} ${onFlip ? '' : 'h-[480px]'}`}>
       <p className="text-sm font-bold whitespace-nowrap" style={{ color: FAINT }}>{brand.club} · {d.year} {d.player.name}</p>
-      <p className="mt-0.5 text-xl short:text-lg font-black whitespace-nowrap" style={{ color: GOLD }}>올해 내가 모은 트로피 {total}개</p>
-      <div className="flex-1 min-h-0 py-3 short:py-2 flex flex-col justify-center gap-2">
+      <p className="mt-4px text-xl short:text-lg font-black whitespace-nowrap" style={{ color: GOLD }}>올해 내가 모은 트로피 {total}개</p>
+      <div className="flex-1 min-h-0 py-16px short:py-2 flex flex-col justify-center gap-8px">
         {rows.map((r, i) => (
-          <div key={i} className="grid gap-2 flex-1 max-h-[190px]" style={{ gridTemplateColumns: `repeat(${r.length}, minmax(0, 1fr))` }}>
+          <div key={i} className="grid gap-8px flex-1 max-h-[190px]" style={{ gridTemplateColumns: `repeat(${r.length}, minmax(0, 1fr))` }}>
             {r.map(h => (
-              <div key={h.title} className="px-1.5 py-2 flex flex-col items-center justify-center" style={{ borderRadius: 10, ...(h.big ? { background: GOLD, color: NAVY } : { background: 'rgba(255,255,255,0.10)' }) }}>
-                <p className="flex flex-wrap justify-center gap-1" style={h.big ? undefined : { color: GOLD }} aria-label={`트로피 ${h.when.length}개`}>
+              <div key={h.title} className="px-8px py-8px flex flex-col items-center justify-center" style={{ borderRadius: 10, ...(h.big ? { background: GOLD, color: NAVY } : { background: 'rgba(255,255,255,0.10)' }) }}>
+                <p className="flex flex-wrap justify-center gap-4px" style={h.big ? undefined : { color: GOLD }} aria-label={`트로피 ${h.when.length}개`}>
                   {h.when.map(w => <Trophy key={w} size={h.when.length > 2 ? 20 : many || r.length > 2 ? 28 : 40} strokeWidth={2} aria-hidden />)}
                 </p>
-                <p className="mt-1.5 text-base short:text-sm font-black whitespace-nowrap leading-tight">{h.title}</p>
+                <p className="mt-8px text-base short:text-sm font-black whitespace-nowrap leading-tight">{h.title}</p>
                 {/* 받은 때는 늘 한 줄 — 11px 은 운영진이 정한 예외(2026-12-22) */}
-                <p className="mt-0.5 text-[11px] font-bold tabular-nums leading-snug whitespace-nowrap">{h.when.join(' · ')}</p>
+                <p className="mt-4px text-[11px] font-bold tabular-nums leading-snug whitespace-nowrap">{h.when.join(' · ')}</p>
               </div>
             ))}
           </div>

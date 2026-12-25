@@ -28,7 +28,7 @@ import { useOptionalCurrentUser } from '@/contexts/LeagueAuthContext'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 
 /** 선수 고르기 = 얼굴 칸 격자(2026-12-15 운영진 「세로로 길어지지 않게」) — 폰 4칸 · 태블릿 6칸 · PC 넓은 창 8칸 */
-const GRID = 'grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-1'
+const GRID = 'grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-4px'
 
 /** '2026-12-05' → '12.5' — 「보기」 판의 좁은 칸용 */
 const shortDate = (iso: string) => `${Number(iso.slice(5, 7))}.${Number(iso.slice(8, 10))}`
@@ -157,7 +157,7 @@ export default function HighlightsFeedChips({ leagueId, days: allDays, knownPlay
       {/* 상단 두 줄(2026-12-06 운영진 「버튼이 많아 뭘 눌러야 할지 모르겠다」)
           ① 「보기」 = 붙은 판 한 줄 — 전체 · 내 클립 · 날짜 ▾ · 선수 ▾ (무엇을 볼지 거르는 것)
           ② 「모아 보기」 = 작은 둥근 단추 — 베스트샷 · 명경기 (+ 운영진 숏폼 모음). 따로 모아 둔 목록이라 모양을 다르게 */}
-      <div className="space-y-2">
+      <div className="space-y-8px">
         <div role="toolbar" aria-label="하이라이트 보기"
           className={`grid ${myId ? 'grid-cols-4' : 'grid-cols-3'} gap-px overflow-hidden`}
           style={{ background: 'var(--mm-rule)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
@@ -182,7 +182,7 @@ export default function HighlightsFeedChips({ leagueId, days: allDays, knownPlay
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1" role="toolbar" aria-label="모아 보기">
+        <div className="flex flex-wrap items-center gap-x-8px gap-y-4px" role="toolbar" aria-label="모아 보기">
           <span className="text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>모아 보기</span>
           {/* 다시 누르면 해제 */}
           {SPECIAL.map(({ key, label, Icon }) => (
@@ -206,11 +206,11 @@ export default function HighlightsFeedChips({ leagueId, days: allDays, knownPlay
       {/* 날짜 — 클립이 있는 날만. 고르면 클립 보기로(베스트샷·명경기·마일스톤에서 빠져나온다) */}
       <Sheet open={dateOpen} onClose={() => setDateOpen(false)} title="날짜 고르기" width="sm">
         {days.length === 0 ? (
-          <p className="text-sm pb-4" style={{ color: 'var(--mm-muted)' }}>아직 클립이 있는 날이 없어요.</p>
+          <p className="text-sm pb-16px" style={{ color: 'var(--mm-muted)' }}>아직 클립이 있는 날이 없어요.</p>
         ) : (
-          <ul className="pb-2 -mx-1">
+          <ul className="pb-8px -mx-1">
             {dateLimited && (
-              <li className="px-2 pb-2 text-xs font-semibold break-keep" style={{ color: 'var(--mm-muted)' }}>
+              <li className="px-8px pb-8px text-xs font-semibold break-keep" style={{ color: 'var(--mm-muted)' }}>
                 {currentPlayer?.name ?? '고른 선수'} 장면이 있는 날만 보여요.
               </li>
             )}
@@ -236,7 +236,7 @@ export default function HighlightsFeedChips({ leagueId, days: allDays, knownPlay
 
       {/* 선수 — 얼굴로 찾는다(이름 검색 + 사진). 고르면 그 선수 클립(베스트샷이면 그 선수의 핀) */}
       <Sheet open={playerOpen} onClose={() => setPlayerOpen(false)} title="선수 고르기" width="wide">
-        <div className="pb-2 space-y-2">
+        <div className="pb-8px space-y-8px">
           <label className="relative block">
             <span className="sr-only">이름·등번호 검색</span>
             <Search size={16} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--mm-muted)' }} />
@@ -250,7 +250,7 @@ export default function HighlightsFeedChips({ leagueId, days: allDays, knownPlay
             />
           </label>
           {playerLimited && (
-            <p className="px-2 text-xs font-semibold break-keep" style={{ color: 'var(--mm-muted)' }}>
+            <p className="px-8px text-xs font-semibold break-keep" style={{ color: 'var(--mm-muted)' }}>
               {formatFeedDate(date!)}에 장면이 있는 선수만 보여요.
             </p>
           )}
@@ -265,7 +265,7 @@ export default function HighlightsFeedChips({ leagueId, days: allDays, knownPlay
             </button>
           )}
           {loadError ? (
-            <div role="alert" className="flex flex-col items-center gap-3 py-6 text-center">
+            <div role="alert" className="flex flex-col items-center gap-16px py-24px text-center">
               <p className="text-sm font-semibold" style={{ color: 'var(--mm-ink-soft)' }}>선수 목록을 불러오지 못했어요</p>
               <button
                 type="button"
@@ -279,14 +279,14 @@ export default function HighlightsFeedChips({ leagueId, days: allDays, knownPlay
           ) : players == null ? (
             <ul className={GRID} aria-busy="true" aria-label="선수 목록 불러오는 중">
               {Array.from({ length: 12 }, (_, i) => (
-                <li key={i} className="flex flex-col items-center gap-1.5 py-2" aria-hidden>
+                <li key={i} className="flex flex-col items-center gap-8px py-8px" aria-hidden>
                   <span className="mm-shimmer rounded-full w-12 h-12 lg:w-14 lg:h-14" />
                   <span className="mm-shimmer h-3 w-10 rounded-full" />
                 </li>
               ))}
             </ul>
           ) : filteredPlayers.length === 0 ? (
-            <p className="text-sm py-4 text-center" style={{ color: 'var(--mm-muted)' }}>맞는 선수가 없어요</p>
+            <p className="text-sm py-16px text-center" style={{ color: 'var(--mm-muted)' }}>맞는 선수가 없어요</p>
           ) : (
             <ul className={GRID}>
               {filteredPlayers.map(p => {
@@ -344,11 +344,11 @@ function DateDrill({ days, date, onPick }: { days: FeedDay[]; date: string | nul
   }
 
   const label = (t: string) => (
-    <span className="block pb-1 text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>{t}</span>
+    <span className="block pb-4px text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>{t}</span>
   )
 
   return (
-    <div className="space-y-3 px-1 pb-2">
+    <div className="space-y-16px px-4px pb-8px">
       <div>
         {label('분기')}
         <SegBoard ariaLabel="분기" value={q} onChange={pickQ} full wrap={quarters.length > 4} cols="grid-cols-4"
@@ -361,7 +361,7 @@ function DateDrill({ days, date, onPick }: { days: FeedDay[]; date: string | nul
       </div>
       <div>
         {label('날짜')}
-        <ul className="grid grid-cols-3 gap-1.5" role="group" aria-label="날짜">
+        <ul className="grid grid-cols-3 gap-8px" role="group" aria-label="날짜">
           {shown.map(d => {
             const on = d.date === date
             const dt = new Date(d.date + 'T00:00:00')

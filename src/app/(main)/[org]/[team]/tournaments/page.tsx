@@ -84,8 +84,8 @@ export default function TournamentsPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
-        <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between mb-24px flex-wrap gap-16px">
+        <div className="flex items-center gap-16px">
           <h1 className="font-bold text-2xl text-[var(--mm-ink)] tracking-tight">대회 관리</h1>
           <button
             onClick={() => setSortDesc(v => !v)}
@@ -97,16 +97,16 @@ export default function TournamentsPage() {
           </button>
         </div>
         {isEditMode && (
-          <div className="flex gap-2">
+          <div className="flex gap-8px">
             <Button
               variant="outline"
               onClick={() => setShowYtImport(true)}
               className="border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] cursor-pointer"
             >
-              <Youtube size={16} className="mr-1.5 text-red-400" /> YouTube 가져오기
+              <Youtube size={16} className="mr-8px text-red-400" /> YouTube 가져오기
             </Button>
             <Button onClick={() => { setEditT(null); setShowTForm(true) }} className="bg-[var(--mm-ink)] text-[var(--mm-panel)] hover:brightness-95 cursor-pointer">
-              <Plus size={16} className="mr-2" /> 대회 추가
+              <Plus size={16} className="mr-8px" /> 대회 추가
             </Button>
           </div>
         )}
@@ -117,7 +117,7 @@ export default function TournamentsPage() {
           <p>등록된 대회가 없습니다. 대회를 먼저 추가하세요.</p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-16px">
           {(sortDesc ? tournaments : [...tournaments].reverse()).map(t => {  // 목록 API = 경기 날짜 최신순
             const tGames = games[t.id] || []
             const summary = getTournamentSummary(tGames)
@@ -125,7 +125,7 @@ export default function TournamentsPage() {
 
             return (
               <div key={t.id} className="bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl overflow-hidden">
-                <div className="flex items-center justify-between p-4 gap-2">
+                <div className="flex items-center justify-between p-16px gap-8px">
                   <button
                     type="button"
                     onClick={() => toggleExpand(t.id)}
@@ -138,10 +138,10 @@ export default function TournamentsPage() {
                       <span className="block font-semibold text-[var(--mm-ink)] whitespace-nowrap">{tournamentShortName(t.name, t.year)}</span>
                       <span className="text-sm text-[var(--mm-ink-soft)] whitespace-nowrap">{TYPE_LABELS[t.type]}</span>
                       {summary && (
-                        <span className="ml-2 text-sm text-[var(--mm-ink-soft)] whitespace-nowrap">
+                        <span className="ml-8px text-sm text-[var(--mm-ink-soft)] whitespace-nowrap">
                           {summary.record}
                           {summary.placement && (
-                            <span className={`ml-2 font-semibold ${summary.placement.includes('우승') ? 'text-[var(--mm-yellow-strong)]' : 'text-[var(--mm-ink)]'}`}>
+                            <span className={`ml-8px font-semibold ${summary.placement.includes('우승') ? 'text-[var(--mm-yellow-strong)]' : 'text-[var(--mm-ink)]'}`}>
                               · {summary.placement}
                             </span>
                           )}
@@ -150,7 +150,7 @@ export default function TournamentsPage() {
                     </div>
                   </button>
                   {isEditMode && (
-                    <div className="flex gap-2 shrink-0">
+                    <div className="flex gap-8px shrink-0">
                       <Button size="sm" variant="outline" onClick={() => { setEditT(t); setShowTForm(true) }} className="h-8 border-[var(--mm-rule)] text-[var(--mm-ink-soft)] cursor-pointer">
                         <Pencil size={14} />
                       </Button>
@@ -158,7 +158,7 @@ export default function TournamentsPage() {
                         <Trash2 size={14} />
                       </Button>
                       <Button size="sm" onClick={() => { setEditG(null); setShowGForm(t.id) }} className="h-8 bg-[var(--mm-ink)] text-[var(--mm-panel)] hover:brightness-95 cursor-pointer">
-                        <Plus size={14} className="mr-1" /> 경기
+                        <Plus size={14} className="mr-4px" /> 경기
                       </Button>
                     </div>
                   )}
@@ -167,12 +167,12 @@ export default function TournamentsPage() {
                 {expanded === t.id && (
                   <div className="border-t border-[var(--mm-rule)]">
                     {sorted.length === 0 ? (
-                      <p className="text-center py-6 text-[var(--mm-muted)] text-sm">등록된 경기가 없습니다</p>
+                      <p className="text-center py-24px text-[var(--mm-muted)] text-sm">등록된 경기가 없습니다</p>
                     ) : (
                       <div className="divide-y divide-[var(--mm-rule)]">
                         {sorted.map(g => (
-                          <div key={g.id} className="flex items-center justify-between px-6 py-3 flex-wrap gap-2">
-                            <div className="flex items-center gap-2 flex-wrap">
+                          <div key={g.id} className="flex items-center justify-between px-24px py-16px flex-wrap gap-8px">
+                            <div className="flex items-center gap-8px flex-wrap">
                               {g.round && (
                                 <span className="text-xs bg-[var(--mm-panel-alt)] text-[var(--mm-ink-soft)] px-2 py-0.5 rounded font-medium border border-[var(--mm-rule)]">{g.round}</span>
                               )}
@@ -198,7 +198,7 @@ export default function TournamentsPage() {
                               )}
                             </div>
                             {isEditMode && (
-                              <div className="flex gap-2 flex-shrink-0">
+                              <div className="flex gap-8px flex-shrink-0">
                                 <Button size="sm" variant="outline" onClick={() => { setEditG(g); setShowGForm(t.id) }} className="h-7 border-[var(--mm-rule)] text-[var(--mm-ink-soft)] cursor-pointer">
                                   <Pencil size={14} />
                                 </Button>

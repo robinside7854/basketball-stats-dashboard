@@ -80,12 +80,12 @@ export default function PassSaleBox({ leagueId }: { leagueId: string }) {
   if (!sales) return null
   const liveSale = sales.find(x => x.state === 'open' || x.state === 'upcoming') ?? null
   const btn = 'mm-press inline-flex items-center gap-1 min-h-10 px-3 text-sm font-bold'
-  const input = 'mt-1 w-full min-h-11 px-3 border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-base'
+  const input = 'mt-4px w-full min-h-11 px-3 border border-[color:var(--mm-rule)] bg-[color:var(--mm-panel)] text-base'
 
   return (
     <div id="pass" className="break-keep scroll-mt-20">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h3 className="font-black text-lg inline-flex items-center gap-1.5" style={{ color: 'var(--mm-ink)' }}>
+      <div className="flex items-center justify-between gap-8px flex-wrap">
+        <h3 className="font-black text-lg inline-flex items-center gap-8px" style={{ color: 'var(--mm-ink)' }}>
           <Crown size={18} style={{ color: '#D4AF37' }} aria-hidden />정규권 판매
         </h3>
         {!form && (
@@ -96,14 +96,14 @@ export default function PassSaleBox({ leagueId }: { leagueId: string }) {
           </button>
         )}
       </div>
-      <p className="text-xs mt-0.5" style={{ color: 'var(--mm-muted)' }}>판매 중에만 구매 가능. 정원이 차면 자동 마감.</p>
+      <p className="text-xs mt-4px" style={{ color: 'var(--mm-muted)' }}>판매 중에만 구매 가능. 정원이 차면 자동 마감.</p>
 
       {form && (
-        <div className="mt-3 p-3 space-y-2" style={{ border: '2px solid var(--mm-yellow)', borderRadius: 'var(--mm-radius-card)', background: 'var(--mm-yellow-soft)' }}>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="mt-16px p-16px space-y-8px" style={{ border: '2px solid var(--mm-yellow)', borderRadius: 'var(--mm-radius-card)', background: 'var(--mm-yellow-soft)' }}>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-8px">
             {/* 달 = 맞붙은 판(2026-12-08 운영진 「드롭다운 지양」) — 이번 달·다음 달·다다음 달 */}
             <div className="col-span-2 sm:col-span-4 text-sm font-bold" style={{ color: 'var(--mm-ink)' }}>달
-              <SegBoard ariaLabel="판매할 달" full className="mt-1" value={form.month}
+              <SegBoard ariaLabel="판매할 달" full className="mt-4px" value={form.month}
                 onChange={k => setForm({ ...form, month: k })}
                 items={[0, 1, 2].map(i => { const m = monthKeyOf(new Date(), i); return { key: m, label: `${Number(m.slice(0, 4))}년 ${mon(m)}` } })} />
             </div>
@@ -117,7 +117,7 @@ export default function PassSaleBox({ leagueId }: { leagueId: string }) {
               <input type="datetime-local" className={input} value={form.closes} onChange={e => setForm({ ...form, closes: e.target.value })} />
             </label>
           </div>
-          <div className="mm-seg gap-2">
+          <div className="mm-seg gap-8px">
             <button type="button" disabled={busy} onClick={save} className={`${btn} disabled:opacity-50`}
               style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}>저장</button>
             <button type="button" onClick={() => setForm(null)} className={`${btn} border`}
@@ -126,23 +126,23 @@ export default function PassSaleBox({ leagueId }: { leagueId: string }) {
         </div>
       )}
 
-      {sales.length === 0 && !form && <p className="text-sm py-2" style={{ color: 'var(--mm-ink-soft)' }}>열린 판매가 없어요</p>}
-      <ul className="mt-2 space-y-2">
+      {sales.length === 0 && !form && <p className="text-sm py-8px" style={{ color: 'var(--mm-ink-soft)' }}>열린 판매가 없어요</p>}
+      <ul className="mt-8px space-y-8px">
         {sales.map(s => {
           const st = s.sold >= s.capacity && s.state === 'open' ? { t: '정원 마감', c: 'var(--mm-muted)' } : STATE[s.state]
           const noTeam = s.buyers.filter(b => !b.team_id)
           return (
-            <li key={s.id} className="p-3" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }}>
-              <div className="flex items-start justify-between gap-2 flex-wrap">
+            <li key={s.id} className="p-16px" style={{ border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }}>
+              <div className="flex items-start justify-between gap-8px flex-wrap">
                 <div>
                   <div className="font-black" style={{ color: 'var(--mm-ink)' }}>
                     {mon(s.month)} 정규권 <span className="tabular-nums">{s.sold}/{s.capacity}명</span>
-                    <span className="ml-1.5 text-xs font-black" style={{ color: st.c }}>{st.t}</span>
+                    <span className="ml-8px text-xs font-black" style={{ color: st.c }}>{st.t}</span>
                   </div>
                   <div className="text-xs" style={{ color: 'var(--mm-muted)' }}>{when(s.opens_at)} ~ {when(s.closes_at)}</div>
                 </div>
                 {/* 안내 복사(→ 결과 이미지와 겹침)·고치기(→ 위 단추) 삭제(2026-12-11 운영진) */}
-                <div className="flex flex-nowrap gap-1.5 shrink-0 [&>button]:whitespace-nowrap">
+                <div className="flex flex-nowrap gap-8px shrink-0 [&>button]:whitespace-nowrap">
                   {s.state !== 'closed' && (
                     <button type="button" disabled={busy} onClick={() => { if (confirm(`${mon(s.month)} 정규권 판매를 지금 마감할까요?`)) void post({ action: 'pass_sale_close', month: s.month }, '판매를 마감했어요') }}
                       className={`${btn} border disabled:opacity-50`} style={{ borderColor: 'var(--mm-rule)', color: 'var(--mm-live-bg)', borderRadius: 'var(--mm-radius-ctl)' }}>지금 마감</button>
@@ -150,10 +150,10 @@ export default function PassSaleBox({ leagueId }: { leagueId: string }) {
                 </div>
               </div>
               {s.buyers.length > 0 && (
-                <ul className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-1.5 text-sm">
+                <ul className="mt-8px grid grid-cols-2 sm:grid-cols-3 gap-x-24px gap-y-8px text-sm">
                   {/* 이름(굵게) 바로 옆에 팀(작은 칩) — 칸 끝에 붙이면 PC 에서 옆 칸 이름의 팀처럼 읽혔다(2026-12-11 운영진) */}
                   {s.buyers.map(b => (
-                    <li key={b.player_id} className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0">
+                    <li key={b.player_id} className="flex flex-wrap items-center gap-x-8px gap-y-4px min-w-0">
                       <span className="font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{b.name}</span>
                       <span className="shrink-0 px-1.5 py-0.5 text-[12px] font-bold whitespace-nowrap"
                         style={b.team_name
@@ -166,12 +166,12 @@ export default function PassSaleBox({ leagueId }: { leagueId: string }) {
                 </ul>
               )}
               {noTeam.length > 0 && (
-                <p className="mt-2 text-xs" style={{ color: 'var(--mm-ink-soft)' }}>
+                <p className="mt-8px text-xs" style={{ color: 'var(--mm-ink-soft)' }}>
                   지난달 정규가 아니었던 {noTeam.length}명은 「명단 → 편집 → 달별 정규 멤버」에서 팀을 정해 주세요.
                 </p>
               )}
               {/* 정원이 다 차면 팀별 결과를 단톡방용 그림으로(그 전엔 비활성, 2026-12-01 운영진) */}
-              <div className="mt-2 flex items-center gap-2 flex-wrap">
+              <div className="mt-8px flex items-center gap-8px flex-wrap">
                 <PassResultShare sale={s} buyers={s.buyers} />
                 {s.sold < s.capacity && <span className="text-xs" style={{ color: 'var(--mm-muted)' }}>정원 마감 후 사용</span>}
               </div>

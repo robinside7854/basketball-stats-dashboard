@@ -267,9 +267,9 @@ export default function MonthlyRosterPanel({ leagueId, quarters, teams, teamOver
     if (!r) return null
     const targets = columns.map(c => c.key).filter(k => k !== colKey)
     return (
-      <div className="mt-2 space-y-1.5">
+      <div className="mt-8px space-y-8px">
         <p className="text-xs font-bold text-[var(--mm-ink-soft)] whitespace-nowrap">{r.name} → 옮길 곳</p>
-        <div className="mm-seg mm-seg-full gap-1.5">
+        <div className="mm-seg mm-seg-full gap-8px">
           {targets.map(k => (
             <button key={k} type="button" onClick={() => { setMoveFor(null); void moveTo(r.id, k) }}
               className="mm-press min-h-11 px-2 text-sm font-bold whitespace-nowrap rounded-[var(--mm-radius-ctl)] border border-[var(--mm-ink)] bg-[var(--mm-panel)] text-[var(--mm-ink)] cursor-pointer">
@@ -283,8 +283,8 @@ export default function MonthlyRosterPanel({ leagueId, quarters, teams, teamOver
 
   return (
     <RosterFoldRow title="달별 정규 멤버" sub={summary} open={open} onToggle={onToggle}>
-      <div className="space-y-3">
-        <div className="space-y-2">
+      <div className="space-y-16px">
+        <div className="space-y-8px">
           {nearMonths.length > 0 && (
             <SegBoard
               full
@@ -295,7 +295,7 @@ export default function MonthlyRosterPanel({ leagueId, quarters, teams, teamOver
             />
           )}
           {pastMonths.length > 0 && (showPast ? (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-8px">
               <button type="button" aria-label="이전 달" disabled={pastIdx <= 0}
                 onClick={() => pick(pastMonths[pastIdx - 1])}
                 className="mm-press w-11 h-11 inline-flex items-center justify-center rounded-[var(--mm-radius-ctl)] border border-[var(--mm-rule)] bg-[var(--mm-panel)] text-[var(--mm-ink)] disabled:opacity-40 cursor-pointer">
@@ -323,7 +323,7 @@ export default function MonthlyRosterPanel({ leagueId, quarters, teams, teamOver
         </div>
 
         {loading ? (
-          <div className="py-6 flex justify-center"><Loader2 className="animate-spin text-[var(--mm-muted)]" /></div>
+          <div className="py-24px flex justify-center"><Loader2 className="animate-spin text-[var(--mm-muted)]" /></div>
         ) : (
           <>
             <p className="text-xs font-bold text-[var(--mm-ink-soft)] whitespace-nowrap">
@@ -331,7 +331,7 @@ export default function MonthlyRosterPanel({ leagueId, quarters, teams, teamOver
             </p>
             {/* PC(lg↑) = 칸을 나란히 + 끌어 놓기 · 그 아래 = 팀마다 한 줄, 누르면 이름이 펼쳐짐 */}
             <div
-              className="grid gap-2 lg:gap-3 lg:[grid-template-columns:var(--mrp-cols)]"
+              className="grid gap-8px lg:gap-16px lg:[grid-template-columns:var(--mrp-cols)]"
               style={{ ['--mrp-cols' as string]: `repeat(${columns.length}, minmax(0, 1fr))` }}
             >
               {columns.map(c => {
@@ -355,7 +355,7 @@ export default function MonthlyRosterPanel({ leagueId, quarters, teams, teamOver
                         : isNone ? 'border-dashed border-[var(--mm-rule)]' : 'border-[var(--mm-rule)]'
                     }`}
                   >
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-4px">
                       <button type="button" aria-expanded={colOpen}
                         onClick={() => setOpenCols(prev => { const n = new Set(prev); if (n.has(c.key)) n.delete(c.key); else n.add(c.key); return n })}
                         className="min-w-0 flex-1 flex items-center gap-2 min-h-11 text-left cursor-pointer lg:cursor-default lg:pointer-events-none">
@@ -385,10 +385,10 @@ export default function MonthlyRosterPanel({ leagueId, quarters, teams, teamOver
                         </div>
                       )}
                     </div>
-                    <div className={`${colOpen ? '' : 'hidden'} lg:block pb-1.5`}>
+                    <div className={`${colOpen ? '' : 'hidden'} lg:block pb-8px`}>
                       {c.players.length === 0
-                        ? <p className="text-sm text-[var(--mm-muted)] py-2">비어 있음</p>
-                        : <ul className="flex flex-wrap gap-1.5">{c.players.map(renderChip)}</ul>}
+                        ? <p className="text-sm text-[var(--mm-muted)] py-8px">비어 있음</p>
+                        : <ul className="flex flex-wrap gap-8px">{c.players.map(renderChip)}</ul>}
                       {movePicker(c.key, c.players)}
                     </div>
                   </div>

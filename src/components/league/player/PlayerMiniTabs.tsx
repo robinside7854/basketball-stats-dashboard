@@ -36,7 +36,7 @@ export default function PlayerMiniTabs({
 
   return (
     <div
-      className="sticky z-10 px-3 pt-1"
+      className="sticky z-10 px-16px pt-4px"
       style={{
         top: topOffset,
         background: 'var(--mm-panel)',
@@ -45,8 +45,8 @@ export default function PlayerMiniTabs({
       role="tablist"
       aria-label="선수 카드 섹션"
     >
-      <div className="flex items-center gap-1.5">
-      <div className="flex-1 min-w-0 flex gap-1">
+      <div className="flex items-center gap-8px">
+      <div className="flex-1 min-w-0 flex gap-4px">
         {tabs.map(t => {
           const isActive = t.key === active
           return (
@@ -68,7 +68,7 @@ export default function PlayerMiniTabs({
         })}
       </div>
       {period && (
-        <span className="shrink-0 px-1.5 py-1 text-xs font-black whitespace-nowrap tabular-nums" aria-label={`기간 ${period}`}
+        <span className="shrink-0 px-8px py-4px text-xs font-black whitespace-nowrap tabular-nums" aria-label={`기간 ${period}`}
           style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 4 }}>{period}</span>
       )}
       </div>

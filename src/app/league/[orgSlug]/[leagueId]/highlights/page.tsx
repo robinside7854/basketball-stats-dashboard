@@ -201,9 +201,9 @@ export default async function HighlightsFeedPage({
     : playerId ? await loadPlayerLabel(leagueId, playerId) : null
 
   const header = (
-    <div className="space-y-3 lg:space-y-4">
+    <div className="space-y-24px">
       {/* 기록실 서브탭은 2026-11-04 「기록」 탭으로 옮겼다(운영진) */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-16px">
         <Film size={24} style={{ color: 'var(--mm-yellow-strong)' }} aria-hidden />
         <h1 className="mm-page-title">
           하이라이트
@@ -215,7 +215,7 @@ export default async function HighlightsFeedPage({
 
   if (kind !== 'best' && !approved) {
     return (
-      <div className="space-y-4 mm-brand">
+      <div className="space-y-24px mm-brand">
         {header}
         <StatGate fullPage {...GATE_COPY[kind]} />
       </div>
@@ -270,13 +270,13 @@ export default async function HighlightsFeedPage({
         {/* 뽑는 기준은 ⓘ 안으로(리뉴얼 R4, 2026-10-31 — 종전엔 화면에 문단으로 적었다).
             왜 이 경기가 뽑혔는지 설명할 수 있어야 목록을 믿는다 — 기준 자체는 그대로 남긴다. */}
         <ModeLine
-          title={<span className="inline-flex items-center gap-1">명경기<InfoTip label="명경기 뽑는 방법" text="위닝샷 · 역전 3회 이상 · 2점 차 이내 · 총 38점 이상 — 이 넷 중 3개 이상을 채운 경기를 그 달의 명경기로 골라요. 3개를 채운 경기가 없는 달은 2개로 낮춰요. 같은 조건이면 위닝샷 → 역전 → 점수차 → 총득점 순으로 앞서요." /></span>}
+          title={<span className="inline-flex items-center gap-4px">명경기<InfoTip label="명경기 뽑는 방법" text="위닝샷 · 역전 3회 이상 · 2점 차 이내 · 총 38점 이상 — 이 넷 중 3개 이상을 채운 경기를 그 달의 명경기로 골라요. 3개를 채운 경기가 없는 달은 2개로 낮춰요. 같은 조건이면 위닝샷 → 역전 → 점수차 → 총득점 순으로 앞서요." /></span>}
           sub={`월별 1경기 · ${games.length}개월`}
         />
         {games.length === 0 ? (
           <EmptyState icon={Trophy} title="아직 명경기가 없어요" description="경기가 쌓이면 달마다 한 경기 자동 선정." />
         ) : (
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="grid gap-24px lg:grid-cols-2">
             {games.map(g => <ClassicGameCard key={g.gameId} g={g} leagueId={leagueId} />)}
           </div>
         )}
@@ -372,7 +372,7 @@ export default async function HighlightsFeedPage({
   }
 
   return (
-    <div className="space-y-4 mm-brand">
+    <div className="space-y-24px mm-brand">
       {header}
       {body}
     </div>
@@ -395,11 +395,11 @@ function summarizeMyClips(
 
 function ModeLine({ title, sub, avatar }: { title: React.ReactNode; sub?: string; avatar?: { src: string | null; name: string } | null }) {
   return (
-    <div className="flex items-center gap-3 min-w-0">
+    <div className="flex items-center gap-16px min-w-0">
       {avatar && <Avatar src={avatar.src} name={avatar.name} size={40} decorative />}
       <div className="min-w-0">
         <h2 className="font-black text-lg lg:text-xl break-keep leading-snug" style={{ color: 'var(--mm-ink)' }}>{title}</h2>
-        {sub && <p className="text-xs font-semibold mt-0.5" style={{ color: 'var(--mm-muted)' }}>{sub}</p>}
+        {sub && <p className="text-xs font-semibold mt-4px" style={{ color: 'var(--mm-muted)' }}>{sub}</p>}
       </div>
     </div>
   )
@@ -407,7 +407,7 @@ function ModeLine({ title, sub, avatar }: { title: React.ReactNode; sub?: string
 
 function FeedLinks({ links }: { links: Array<{ href: string; label: string }> }) {
   return (
-    <div className="flex flex-wrap justify-center gap-2">
+    <div className="flex flex-wrap justify-center gap-8px">
       {links.map(l => (
         <Link
           key={l.href}

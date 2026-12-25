@@ -98,9 +98,9 @@ export default function PlayerForm({ player, teamType, org = 'paranalgae', onClo
         <DialogHeader>
           <DialogTitle>{player ? '선수 수정' : '선수 추가'}</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-4">
+        <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-16px">
           {/* 프로필 사진 */}
-          <div className="col-span-2 flex flex-col items-center gap-2">
+          <div className="col-span-2 flex flex-col items-center gap-8px">
             <button
               type="button"
               onClick={() => player?.id ? fileInputRef.current?.click() : toast.error('선수를 먼저 저장한 후 사진을 업로드해주세요')}
@@ -122,18 +122,18 @@ export default function PlayerForm({ player, teamType, org = 'paranalgae', onClo
           </div>
 
           <div>
-            <label className="text-sm text-[var(--mm-muted)] mb-1 block">등번호 *</label>
+            <label className="text-sm text-[var(--mm-muted)] mb-4px block">등번호 *</label>
             <Input type="text" inputMode="numeric" pattern="0{0,1}[0-9]{1,2}" placeholder="0, 00, 1-99" value={form.number} onChange={e => setForm(p => ({ ...p, number: e.target.value.replace(/[^0-9]/g, '').slice(0, 2) }))} required className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)]" />
           </div>
           <div>
-            <label className="text-sm text-[var(--mm-muted)] mb-1 block">이름 *</label>
+            <label className="text-sm text-[var(--mm-muted)] mb-4px block">이름 *</label>
             <Input value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} required className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)]" />
           </div>
 
           {/* 생년월일 드롭다운 */}
           <div className="col-span-2">
-            <label className="text-sm text-[var(--mm-muted)] mb-1 block">생년월일</label>
-            <div className="flex gap-2">
+            <label className="text-sm text-[var(--mm-muted)] mb-4px block">생년월일</label>
+            <div className="flex gap-8px">
               <select
                 value={birthYear}
                 onChange={e => setBirthYear(e.target.value)}
@@ -162,13 +162,13 @@ export default function PlayerForm({ player, teamType, org = 'paranalgae', onClo
           </div>
 
           <div>
-            <label className="text-sm text-[var(--mm-muted)] mb-1 block">키 (cm)</label>
+            <label className="text-sm text-[var(--mm-muted)] mb-4px block">키 (cm)</label>
             <Input type="number" value={form.height_cm} onChange={e => setForm(p => ({ ...p, height_cm: e.target.value }))} className="bg-[var(--mm-panel-alt)] border-[var(--mm-rule)] text-[var(--mm-ink)]" />
           </div>
 
           {/* 선출 여부 */}
-          <div className="flex items-center gap-3 pt-5">
-            <label className="flex items-center gap-2 cursor-pointer select-none">
+          <div className="flex items-center gap-16px pt-24px">
+            <label className="flex items-center gap-8px cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={form.is_pro}
@@ -182,8 +182,8 @@ export default function PlayerForm({ player, teamType, org = 'paranalgae', onClo
 
           {/* 포지션 토글 */}
           <div className="col-span-2">
-            <label className="text-sm text-[var(--mm-muted)] mb-2 block">포지션 (복수 선택 가능)</label>
-            <div className="flex gap-2">
+            <label className="text-sm text-[var(--mm-muted)] mb-8px block">포지션 (복수 선택 가능)</label>
+            <div className="flex gap-8px">
               {POSITIONS.map(pos => (
                 <button
                   key={pos}
@@ -201,7 +201,7 @@ export default function PlayerForm({ player, teamType, org = 'paranalgae', onClo
             </div>
           </div>
 
-          <div className="col-span-2 flex justify-end gap-2 pt-2">
+          <div className="col-span-2 flex justify-end gap-8px pt-8px">
             <Button type="button" variant="outline" onClick={onClose} className="border-[var(--mm-rule)] text-[var(--mm-ink-soft)] cursor-pointer">취소</Button>
             <Button type="submit" className="bg-[var(--mm-ink)] text-[var(--mm-panel)] hover:brightness-95 cursor-pointer">저장</Button>
           </div>

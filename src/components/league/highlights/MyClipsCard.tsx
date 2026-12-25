@@ -55,7 +55,7 @@ export default function MyClipsCard({
       aria-label={`내 클립 보기 — 지난 경기일 ${label} ${count}개${isNew ? ', 새 클립' : ''}`}
     >
       {/* 폰은 왼쪽 작은 썸네일 + 오른쪽 글 — 영상 탭 날짜 카드와 같은 모양(2026-11-04) */}
-      <div className={wide ? "relative aspect-video overflow-hidden w-36 sm:w-56 shrink-0 self-center m-2 mr-0" : "relative aspect-video overflow-hidden w-28 shrink-0 self-start m-2 mr-0 sm:m-0 sm:w-full"} style={{ background: 'var(--mm-panel-alt)' }}>
+      <div className={wide ? "relative aspect-video overflow-hidden w-36 sm:w-56 shrink-0 self-center m-8px mr-0" : "relative aspect-video overflow-hidden w-28 shrink-0 self-start m-8px mr-0 sm:m-0 sm:w-full"} style={{ background: 'var(--mm-panel-alt)' }}>
         {thumbVideoId && (
           // eslint-disable-next-line @next/next/no-img-element -- YouTube 썸네일(외부 호스트)
           <img
@@ -90,7 +90,7 @@ export default function MyClipsCard({
           {count}클립
         </span>
       </div>
-      <div className={`p-3 space-y-1 flex-1 min-w-0 ${wide ? 'self-center' : ''}`}>
+      <div className={`p-16px space-y-4px flex-1 min-w-0 ${wide ? 'self-center' : ''}`}>
         <div className={`font-black ${wide ? 'text-lg sm:text-xl' : 'text-base sm:text-lg'}`} style={{ color: 'var(--mm-ink)' }}>
           {wide && isNew ? `내 새 클립 ${count}개` : '내 클립'}
         </div>

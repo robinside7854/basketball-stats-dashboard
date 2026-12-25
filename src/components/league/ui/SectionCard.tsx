@@ -27,7 +27,7 @@ export default function SectionCard({
   pad = 'base',
   children,
 }: Props) {
-  const padClass = pad === 'base' ? 'px-4 py-4 lg:px-6 lg:py-5' : ''
+  const padClass = pad === 'base' ? 'px-16px py-16px lg:px-24px lg:py-24px' : ''
   // 캐주얼 전환(2026-08) — stack/standalone 모두 개별 카드로 라디우스 부여.
   // emphasized 상단 3px 옐로우-soft 라인은 variant 와 무관하게 항상 적용.
   // DESIGN.md: 1px rule 테두리는 유지한 채 3px 라인을 "위에 얹는다" — rule 을 대체하면

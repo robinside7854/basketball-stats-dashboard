@@ -33,13 +33,13 @@ export default function NicknamePanel({ leagueId }: { leagueId: string }) {
   }
 
   return (
-    <details className="group/nick min-w-0 rounded-md border border-[var(--mm-rule)] bg-[var(--mm-panel)] px-3">
+    <details className="group/nick min-w-0 rounded-md border border-[var(--mm-rule)] bg-[var(--mm-panel)] px-16px">
       <summary className="flex items-center gap-2 min-h-11 cursor-pointer list-none select-none font-bold text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)]">
         <ChevronDown size={16} aria-hidden className="shrink-0 transition-transform group-open/nick:rotate-180" />
         선수 별명 <span className="text-sm font-medium text-[var(--mm-muted)]">{filled}/{list.length}명</span>
       </summary>
-      <p className="pb-2 text-sm text-[var(--mm-muted)] break-keep">적고 Enter. 저장 후 다음 선수로.</p>
-      <div className="grid grid-cols-1 gap-1.5 pb-3 sm:grid-cols-2 lg:grid-cols-3">
+      <p className="pb-8px text-sm text-[var(--mm-muted)] break-keep">적고 Enter. 저장 후 다음 선수로.</p>
+      <div className="grid grid-cols-1 gap-8px pb-16px sm:grid-cols-2 lg:grid-cols-3">
         {list.map((p, i) => {
           const cur = vals[p.id] ?? orig(p)
           const done = !!orig(p).trim() && cur.trim() === orig(p).trim()

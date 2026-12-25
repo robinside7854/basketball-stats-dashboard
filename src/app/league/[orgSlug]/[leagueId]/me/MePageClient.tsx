@@ -101,7 +101,7 @@ export default function MePageClient({ orgSlug, leagueId }: Props) {
   const side = <AccountCard leagueId={leagueId} />
 
   return (
-    <div className="space-y-3 lg:space-y-4">
+    <div className="space-y-24px">
       <h2 className="mm-page-title">프로필</h2>
 
       {authLoading ? (
@@ -138,12 +138,12 @@ function WalletCard({ wallet, walletHref, items, onCharge }: {
   if (!wallet && items.length === 0) return null
   const bal = wallet?.balance ?? null
   return (
-    <section aria-label={wallet ? wallet.name : '바로가기'} className="px-3 sm:px-4 py-3 space-y-2" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
+    <section aria-label={wallet ? wallet.name : '바로가기'} className="px-16px sm:px-16px py-16px space-y-8px" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
       {wallet && (
-        <div className="px-3 py-3" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }}>
-          <div className="flex items-end justify-between gap-3">
+        <div className="px-16px py-16px" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }}>
+          <div className="flex items-end justify-between gap-16px">
             <Link href={walletHref} onClick={() => track('profile_click', { what: 'wallet' })} className="min-w-0 block">
-              <span className="flex items-center gap-1 text-sm font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>
+              <span className="flex items-center gap-4px text-sm font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>
                 <Wallet size={16} aria-hidden />{wallet.name}<ChevronRight size={16} aria-hidden />
               </span>
               <span className="block font-black text-[30px] leading-tight tabular-nums whitespace-nowrap" style={{ color: bal != null && bal < 0 ? 'var(--mm-live-bg)' : 'var(--mm-ink)' }}>
@@ -158,7 +158,7 @@ function WalletCard({ wallet, walletHref, items, onCharge }: {
             )}
           </div>
           {(wallet.passMonth || wallet.nonRegular > 0) && (
-            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>
+            <div className="mt-4px flex flex-wrap gap-x-16px gap-y-4px text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>
               {wallet.passMonth && <span className="whitespace-nowrap">{monthLabel(wallet.passMonth)} 정규권</span>}
               {wallet.nonRegular > 0 && <span className="whitespace-nowrap">비정규 티켓 {wallet.nonRegular}장</span>}
             </div>
@@ -166,7 +166,7 @@ function WalletCard({ wallet, walletHref, items, onCharge }: {
         </div>
       )}
       {items.length > 0 && (
-        <nav aria-label="바로가기" className="grid grid-flow-col auto-cols-fr gap-1">
+        <nav aria-label="바로가기" className="grid grid-flow-col auto-cols-fr gap-4px">
           {items.map(it => (
             <Link
               key={it.href + it.label}

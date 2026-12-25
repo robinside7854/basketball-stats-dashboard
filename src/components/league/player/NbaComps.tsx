@@ -27,25 +27,25 @@ export default function NbaComps({ radar, shots, position = null }: { radar: Hex
   const pageItems = rest.slice(page * PAGE, page * PAGE + PAGE)
 
   return (
-    <section aria-labelledby="nba-comps-title" className="mt-3">
-      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+    <section aria-labelledby="nba-comps-title" className="mt-16px">
+      <div className="mb-8px flex flex-wrap items-baseline justify-between gap-x-16px gap-y-4px">
         <h3 id="nba-comps-title" className="text-sm font-black" style={{ color: 'var(--mm-ink)' }}>닮은 NBA 선수</h3>
         <span className="text-xs font-bold" style={{ color: 'var(--mm-muted)' }}>닮은 순서 · 6축 + 슛 분포</span>
       </div>
       <ul className="overflow-hidden rounded-sm" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
         {matches.map((m, i) => (
-          <li key={m.comp.name} className="flex items-center gap-3 px-3 py-2.5" style={i > 0 ? { borderTop: '1px solid var(--mm-rule)' } : undefined}
+          <li key={m.comp.name} className="flex items-center gap-16px px-16px py-8px" style={i > 0 ? { borderTop: '1px solid var(--mm-rule)' } : undefined}
             aria-label={`${m.comp.name}, ${m.comp.team}, ${m.comp.role}`}>
             <NbaFace comp={m.comp} />
             <span className="min-w-0 flex-1">
-              <span className="flex min-w-0 items-center gap-1.5">
+              <span className="flex min-w-0 items-center gap-8px">
                 <span className="truncate text-sm font-black" style={{ color: 'var(--mm-ink)' }}>{m.comp.name}</span>
                 <span className="shrink-0 rounded-sm px-1.5 py-0.5 text-xs font-bold whitespace-nowrap"
                   style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', color: 'var(--mm-ink-soft)' }}>
                   {m.comp.legend ? '레전드' : m.comp.team}
                 </span>
               </span>
-              <span className="mt-0.5 block text-xs font-bold" style={{ color: 'var(--mm-ink-soft)' }}>
+              <span className="mt-4px block text-xs font-bold" style={{ color: 'var(--mm-ink-soft)' }}>
                 {[m.comp.role, m.strengths.length > 0 ? `${m.strengths.join('·')} 강점` : null, m.shotStyle].filter(Boolean).join(' · ')}
               </span>
             </span>
@@ -54,19 +54,19 @@ export default function NbaComps({ radar, shots, position = null }: { radar: Hex
       </ul>
       {rest.length > 0 && (
         <button type="button" onClick={() => { setShowAll(v => !v); setPage(0) }} aria-expanded={showAll}
-          className="mt-1 w-full min-h-11 text-xs font-bold cursor-pointer break-keep underline underline-offset-4"
+          className="mt-4px w-full min-h-11 text-xs font-bold cursor-pointer break-keep underline underline-offset-4"
           style={{ color: 'var(--mm-ink-soft)' }}>
           {showAll ? '전체 순위 접기' : `전체 순위 보기 · ${all.length}명`}
         </button>
       )}
       {showAll && rest.length > 0 && (
-        <div className="space-y-2">
+        <div className="space-y-8px">
           <p className="text-xs font-bold break-keep" style={{ color: 'var(--mm-muted)' }}>4위부터 · 오른쪽 숫자 = 닮은 정도</p>
           <ol className="overflow-hidden rounded-sm" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
             {pageItems.map((m, i) => {
               const rank = 4 + page * PAGE + i
               return (
-                <li key={m.comp.name} className="flex items-center gap-2.5 px-3 py-2" style={i > 0 ? { borderTop: '1px solid var(--mm-rule)' } : undefined}>
+                <li key={m.comp.name} className="flex items-center gap-8px px-16px py-8px" style={i > 0 ? { borderTop: '1px solid var(--mm-rule)' } : undefined}>
                   <span className="w-7 shrink-0 text-center text-xs font-black tabular-nums" style={{ color: 'var(--mm-muted)' }}>{rank}</span>
                   <NbaFace comp={m.comp} size="sm" />
                   <span className="min-w-0 flex-1">

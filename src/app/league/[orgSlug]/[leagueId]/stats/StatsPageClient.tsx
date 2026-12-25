@@ -75,7 +75,7 @@ function SortHeader({ label, active, dir, onSort }: { label: string; active: boo
       {/* 좁은 칸(1024 「3점 시도」)은 띄어쓰기에서만 두 줄로 — 칸 밖으로 넘치지 않게(2026-12-09) */}
       <span className="break-keep">{label}</span>
       {active
-        ? (dir === 'desc' ? <ChevronDown size={14} className="ml-0.5 shrink-0" aria-hidden /> : <ChevronUp size={14} className="ml-0.5 shrink-0" aria-hidden />)
+        ? (dir === 'desc' ? <ChevronDown size={14} className="ml-4px shrink-0" aria-hidden /> : <ChevronUp size={14} className="ml-4px shrink-0" aria-hidden />)
         : null /* 고르지 않은 열은 표시 없음(2026-12-03 — 머리글이 두 줄로 밀렸다) */}
     </button>
   )
@@ -468,8 +468,8 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     const stick = 'sticky left-0 z-[1]'
     const cellMin = (label: string, k: string) => (pair(k) || pct(k) ? 'min-w-[3.8rem]' : label.length > 3 ? 'min-w-[3.6rem]' : 'min-w-[2.8rem]')
     return (
-      <div className="px-2.5 pt-2.5 space-y-1.5">
-        <p className="flex items-center gap-1 text-xs font-semibold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
+      <div className="px-8px pt-8px space-y-8px">
+        <p className="flex items-center gap-4px text-xs font-semibold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
           <ChevronsRight size={14} aria-hidden className="shrink-0" />
           <span>옆으로 밀기 · 지표명 누르면 정렬</span>
         </p>
@@ -548,8 +548,8 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
                       <tr>
                         <td colSpan={cols.length + 1} className="p-0" style={{ borderBottom: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
                           {/* 펼친 칸은 밀어도 화면 폭 안에 머문다 */}
-                          <div className="sticky left-0 px-2 py-2 space-y-1" style={{ width: phoneW || undefined }}>
-                            {tovOpen && p.tov > 0 && <div className="px-1"><TovKinds r={tovLine(p)} /></div>}
+                          <div className="sticky left-0 px-8px py-8px space-y-4px" style={{ width: phoneW || undefined }}>
+                            {tovOpen && p.tov > 0 && <div className="px-4px"><TovKinds r={tovLine(p)} /></div>}
                             {shotOpen && shotBox(p)}
                           </div>
                         </td>
@@ -595,7 +595,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
       <th scope="row"
         className={`px-2 py-2 text-left font-normal transition-colors bg-[color:var(--mm-panel)] group-hover:bg-[color:var(--mm-panel-alt)]`}
         style={MID}>
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-8px min-w-0">
           <button type="button" onClick={() => setQuickViewPlayer({ id: p.player_id, name: p.name })}
             aria-label={`${p.name} 선수 카드 보기`} className="shrink-0 rounded-full cursor-pointer">
             <Face p={p} size={48} />
@@ -606,7 +606,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
               style={{ color: 'var(--mm-ink)', fontSize: '16px', letterSpacing: '-0.005em', lineHeight: 1.2 }}>
               {p.name}
             </button>
-            <div className="text-[13px] font-medium mt-0.5 whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>
+            <div className="text-[13px] font-medium mt-4px whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>
               {[affLabel(p), positionLabelOf(p.position) + (p.number ? ` #${p.number}` : '')].filter(Boolean).map((t, i) => <span key={i} className={i === 0 ? 'xl:hidden' : ''}>{i > 0 ? <span className="xl:hidden"> · </span> : null}{t}</span>)}
             </div>
           </div>
@@ -773,9 +773,9 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     ...teamSel,
   ]
   const sortControls = (
-      <div ref={sortBarRef} className="space-y-2">
+      <div ref={sortBarRef} className="space-y-8px">
         {/* 폰 = 두 줄(「프론트코트」가 한 줄에 같이 들면 좁다) · 태블릿↑ = 한 줄 */}
-        <div className="grid gap-2 sm:grid-cols-[2fr_3fr] lg:max-w-2xl">
+        <div className="grid gap-8px sm:grid-cols-[2fr_3fr] lg:max-w-2xl">
           {viewToggle}
           {scopeSwitch}
         </div>
@@ -787,13 +787,13 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   }
 
   return (
-    <div className="mm-brand space-y-3 lg:space-y-4">
+    <div className="mm-brand space-y-24px">
       {/* 「기록」 탭 서브탭 — 리더보드 · 선수 · 팀 (2026-11) */}
       <StatsGroupTabs base={base} active="leaderboard" />
 
       {/* 헤더 + 필터 — 모바일 2줄 / PC 가로 정렬 */}
       {/* 제목 · 분기 · 표 모드를 한 카드에 — 배경 위에 칩만 떠 있지 않게 (2026-10-13) */}
-      <SectionCard variant="standalone" className="space-y-3">
+      <SectionCard variant="standalone" className="space-y-16px">
         <h2 className="mm-page-title">리그 스탯</h2>
         {/* 필터 = 평소 접힘(2026-12-04 운영진 「리더보드를 열면 절반이 칩」) — 접힌 줄에 지금 고른 것을 보인다. 기본 = 득점순 */}
         <button type="button" onClick={() => setFilterOpen(o => !o)} aria-expanded={filterOpen}
@@ -806,13 +806,13 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
           </span>
           <ChevronDown size={18} aria-hidden className={`shrink-0 transition-transform duration-200 motion-reduce:transition-none ${filterOpen ? 'rotate-180' : ''}`} />
         </button>
-        <Fold open={filterOpen} className="space-y-3">
+        <Fold open={filterOpen} className="space-y-16px">
         {/* 1줄: 분기 선택 */}
         {/* 분기 고르기 — 아직 시작 안 한 분기는 빼고(2026-12-04 운영진 「27.1Q 때문에 칸이 좁다」),
             해가 둘 이상이면 시즌을 먼저 고른다(선수 카드와 같은 방식). */}
         {seasonYears.length > 1 && (
           // 시즌 = 맞붙은 판(2026-12-08 운영진 「드롭다운 지양」 — 고르기 상자였다) · 해가 둘 이상일 때만
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-8px">
             <span className={ROW_LABEL} aria-hidden>시즌</span>
             <div className="min-w-0 flex-1">
               <SegBoard ariaLabel="시즌" value={String(season)}
@@ -821,7 +821,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
             </div>
           </div>
         )}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-8px">
           <span className={ROW_LABEL} aria-hidden>분기</span>
           <div className="min-w-0 flex-1">
             <QuarterChips
@@ -849,8 +849,8 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
           const real = teamOptions.filter(t => t.name !== '비정규')
           const extra = teamOptions.filter(t => t.name === '비정규')
           return (
-            <div role="group" aria-label="팀" className="space-y-1.5">
-              <div className="flex flex-nowrap items-center gap-1"><span className={ROW_LABEL} aria-hidden>팀</span>{[...real, ...extra].map(chip)}</div>
+            <div role="group" aria-label="팀" className="space-y-8px">
+              <div className="flex flex-nowrap items-center gap-4px"><span className={ROW_LABEL} aria-hidden>팀</span>{[...real, ...extra].map(chip)}</div>
               {teamSel.size > 0 && (
                 <button type="button" onClick={() => setTeamSel(new Set())}
                   className="inline-flex items-center min-h-8 px-1 text-xs font-bold underline underline-offset-4 cursor-pointer"
@@ -939,7 +939,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
             {(() => {
               const k = basicPctKey
               return k ? (
-                <div className="px-4 py-2 lg:px-6" style={{ borderBottom: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
+                <div className="px-16px py-8px lg:px-24px" style={{ borderBottom: '1px solid var(--mm-rule)', background: 'var(--mm-panel-alt)' }}>
                   <AttemptRuleCaption k={k} />
                 </div>
               ) : null
@@ -1032,7 +1032,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
                           <span className="font-semibold text-base" style={{ color: 'var(--mm-ink)' }}>
                             {viewMode === 'avg' ? '리그 평균' : '리그 총합'}
                           </span>
-                          <div className="text-sm font-medium mt-0.5" style={{ color: 'var(--mm-muted)' }}>자격자 {eligible.length}명</div>
+                          <div className="text-sm font-medium mt-4px" style={{ color: 'var(--mm-muted)' }}>자격자 {eligible.length}명</div>
                         </td>
                         <td className="hidden xl:table-cell"></td>
                         {COLS.map(({ key }) => (
@@ -1060,7 +1060,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
                 뷰마다 복제하면 두 상태가 갈린다. 남은 인원 수를 라벨에 적어 몇 번 눌러야
                 끝인지 미리 가늠할 수 있게 한다(schedule 화면과 같은 관례). */}
             {hiddenCount > 0 && (
-              <div className="flex justify-center px-4 py-3" style={{ borderTop: '1px solid var(--mm-rule)' }}>
+              <div className="flex justify-center px-16px py-16px" style={{ borderTop: '1px solid var(--mm-rule)' }}>
                 <button
                   type="button"
                   onClick={() => setVisibleCount(c => c + REVEAL_STEP)}
@@ -1074,7 +1074,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
             )}
             {/* 출전이 적어 순위에 없는 선수 — 맨 아래 한 줄로(2026-12-04, 종전 표 머리의 「전체 명단 보기」 단추) */}
             {(showAll || ineligible.length > 0) && (
-              <div className="flex justify-center px-4 py-2" style={{ borderTop: '1px solid var(--mm-rule)' }}>
+              <div className="flex justify-center px-16px py-8px" style={{ borderTop: '1px solid var(--mm-rule)' }}>
                 <button type="button" onClick={toggleShowAll} aria-pressed={showAll}
                   className="inline-flex items-center min-h-11 px-2 text-xs font-bold underline underline-offset-4 cursor-pointer break-keep"
                   style={{ color: 'var(--mm-ink-soft)' }}>

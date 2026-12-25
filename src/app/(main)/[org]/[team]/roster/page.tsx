@@ -180,29 +180,29 @@ export default function RosterPage() {
   return (
     <div>
       {/* 라커룸 머리 (2026-12-20 리뉴얼 4단계) — 제목 · 선수 수 · 비교(편집 모드면 명단 관리 단추) */}
-      <div className="mb-3 flex items-end justify-between gap-3 flex-wrap">
+      <div className="mb-16px flex items-end justify-between gap-16px flex-wrap">
         <div>
           <h1 className="mm-page-title" style={{ color: 'var(--mm-ink)' }}>라커룸</h1>
-          <p className="mt-1 text-sm font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>선수 {players.length}명</p>
+          <p className="mt-4px text-sm font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>선수 {players.length}명</p>
         </div>
-        <div className="flex gap-2 flex-wrap">
+        <div className="flex gap-8px flex-wrap">
           <Button variant="outline" onClick={() => setShowCompare(true)} className="min-h-11 border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] cursor-pointer">
-            <ArrowLeftRight size={16} className="mr-1.5" /> 선수 비교
+            <ArrowLeftRight size={16} className="mr-8px" /> 선수 비교
           </Button>
           {isEditMode && (
             <>
               <Button variant="outline" onClick={downloadTemplate} className="min-h-11 border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] cursor-pointer">
-                <Download size={16} className="mr-1.5" /> 템플릿
+                <Download size={16} className="mr-8px" /> 템플릿
               </Button>
               <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleFileChange} />
               <Button variant="outline" onClick={() => fileRef.current?.click()} className="min-h-11 border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] cursor-pointer">
-                <Upload size={16} className="mr-1.5" /> 엑셀 업로드
+                <Upload size={16} className="mr-8px" /> 엑셀 업로드
               </Button>
               <Button variant="outline" onClick={() => setShowMerge(true)} className="min-h-11 border-[var(--mm-rule)] text-[var(--mm-ink-soft)] hover:text-[var(--mm-ink)] cursor-pointer">
-                <Merge size={16} className="mr-1.5" /> 선수 통합
+                <Merge size={16} className="mr-8px" /> 선수 통합
               </Button>
               <Button onClick={() => { setEditPlayer(null); setShowForm(true) }} className="min-h-11 bg-[var(--mm-ink)] text-[var(--mm-panel)] hover:brightness-95 cursor-pointer">
-                <Plus size={16} className="mr-1.5" /> 선수 추가
+                <Plus size={16} className="mr-8px" /> 선수 추가
               </Button>
             </>
           )}
@@ -210,8 +210,8 @@ export default function RosterPage() {
       </div>
 
       {/* 고르기 — 포지션 · 정렬 = 맞붙은 판 (드롭다운 없음) */}
-      <div className="mb-4 space-y-2">
-        <div className="flex items-center gap-2">
+      <div className="mb-16px space-y-8px">
+        <div className="flex items-center gap-8px">
           <span className="w-12 shrink-0 text-xs font-black" style={{ color: 'var(--mm-muted)' }}>포지션</span>
           <SegBoard<string>
             ariaLabel="포지션"
@@ -223,7 +223,7 @@ export default function RosterPage() {
             items={[{ key: '', label: '전체' }, ...POSITIONS.map(p => ({ key: p, label: p }))]}
           />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-8px">
           <span className="w-12 shrink-0 text-xs font-black" style={{ color: 'var(--mm-muted)' }}>정렬</span>
           <SegBoard<SortKey>
             ariaLabel="정렬"
@@ -238,10 +238,10 @@ export default function RosterPage() {
       </div>
 
       {uploadRows && (
-        <div className="mb-6 bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-4">
-          <div className="flex items-center justify-between mb-3">
+        <div className="mb-24px bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl p-16px">
+          <div className="flex items-center justify-between mb-16px">
             <p className="font-semibold text-[var(--mm-ink)]">{uploadRows.length}명 미리보기 — 확인 후 업로드</p>
-            <Button size="sm" variant="ghost" onClick={() => setUploadRows(null)} className="text-[var(--mm-muted)] hover:text-[var(--mm-ink)] p-1 cursor-pointer">
+            <Button size="sm" variant="ghost" onClick={() => setUploadRows(null)} className="text-[var(--mm-muted)] hover:text-[var(--mm-ink)] p-4px cursor-pointer">
               <X size={16} />
             </Button>
           </div>
@@ -269,9 +269,9 @@ export default function RosterPage() {
               </tbody>
             </table>
           </div>
-          <div className="flex justify-end mt-3">
+          <div className="flex justify-end mt-16px">
             <Button onClick={handleBulkUpload} disabled={uploading} className="bg-[var(--mm-ink)] text-[var(--mm-panel)] hover:brightness-95 cursor-pointer">
-              <Check size={16} className="mr-2" /> {uploading ? '업로드 중...' : `${uploadRows.length}명 등록`}
+              <Check size={16} className="mr-8px" /> {uploading ? '업로드 중...' : `${uploadRows.length}명 등록`}
             </Button>
           </div>
         </div>
@@ -280,10 +280,10 @@ export default function RosterPage() {
       {displayed.length === 0 ? (
         <div className="text-center py-20 text-[var(--mm-muted)]">
           <p className="text-lg">{players.length === 0 ? '등록된 선수가 없습니다' : '해당 포지션 선수가 없습니다'}</p>
-          {players.length === 0 && <p className="text-sm mt-2">선수 추가 버튼을 눌러 시작하세요</p>}
+          {players.length === 0 && <p className="text-sm mt-8px">선수 추가 버튼을 눌러 시작하세요</p>}
         </div>
       ) : (
-        <div className="grid grid-cols-3 min-[480px]:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 sm:gap-3">
+        <div className="grid grid-cols-3 min-[480px]:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-8px sm:gap-16px">
           {displayed.map((player) => (
             <PlayerCard
               key={player.id}

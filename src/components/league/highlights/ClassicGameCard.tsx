@@ -24,7 +24,7 @@ export default function ClassicGameCard({ g, leagueId }: { g: ClassicGame; leagu
     <SectionCard variant="standalone" pad="none">
       {/* 월 + 날짜 */}
       <div
-        className="px-4 py-2.5 flex items-center gap-2 flex-wrap"
+        className="px-16px py-8px flex items-center gap-8px flex-wrap"
         style={{ borderBottom: '1px solid var(--mm-rule)' }}
       >
         <span
@@ -51,7 +51,7 @@ export default function ClassicGameCard({ g, leagueId }: { g: ClassicGame; leagu
       </div>
 
       {/* 스코어 — 이긴 팀만 진하게. 팀 컬러는 텍스트에 쓰지 않는다(밝은 팀 컬러가 라이트 모드에서 사라진다) */}
-      <div className="px-4 py-3 flex items-center gap-3">
+      <div className="px-16px py-16px flex items-center gap-16px">
         <div className="flex-1 min-w-0 text-right">
           <span
             className="font-bold text-base break-keep"
@@ -60,7 +60,7 @@ export default function ClassicGameCard({ g, leagueId }: { g: ClassicGame; leagu
             {g.homeName}
           </span>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-8px shrink-0">
           <span
             className="font-jersey font-black tabular-nums"
             style={{ fontSize: '26px', color: homeWin ? 'var(--mm-ink)' : 'var(--mm-muted)', letterSpacing: '-0.01em' }}
@@ -86,7 +86,7 @@ export default function ClassicGameCard({ g, leagueId }: { g: ClassicGame; leagu
       </div>
 
       {/* 선정 기준 태그 */}
-      <div className="px-4 pb-2.5 flex flex-wrap gap-1.5">
+      <div className="px-16px pb-8px flex flex-wrap gap-8px">
         {g.reasons.map(r => (
           <span
             key={r}
@@ -104,7 +104,7 @@ export default function ClassicGameCard({ g, leagueId }: { g: ClassicGame; leagu
       {/* 칼럼 3줄 — 무슨 경기였나 / 결정적 장면 / 왜 뽑혔나.
           마지막 줄(선정 근거)만 색을 달리해, 목록을 훑을 때 기준이 눈에 남게 한다. */}
       <div
-        className="px-4 py-3 space-y-1"
+        className="px-16px py-16px space-y-4px"
         style={{ borderTop: '1px solid var(--mm-rule)' }}
       >
         {g.columnLines.map((line, i) => (

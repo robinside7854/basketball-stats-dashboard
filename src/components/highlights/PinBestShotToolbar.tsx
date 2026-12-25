@@ -68,12 +68,12 @@ export default function PinBestShotToolbar({
 
   return (
     <div
-      className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-sm"
+      className="flex items-center justify-between gap-16px px-16px py-8px rounded-sm"
       style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)' }}
     >
-      <div className="flex items-center gap-2 min-w-0">
+      <div className="flex items-center gap-8px min-w-0">
         {/* 핀 개수 — 번호 농구공 하나에 개수(개수 제한 없음) */}
-        <span className="inline-flex items-center gap-1" aria-hidden>
+        <span className="inline-flex items-center gap-4px" aria-hidden>
           <NumberedBasketball size={18} number={pinnedEventIds.length} filled={pinnedEventIds.length > 0} className={pinnedEventIds.length > 0 ? '' : 'text-[color:var(--mm-muted)]'} />
         </span>
         <span className="text-xs font-black shrink-0" style={{ color: 'var(--mm-ink)' }}>

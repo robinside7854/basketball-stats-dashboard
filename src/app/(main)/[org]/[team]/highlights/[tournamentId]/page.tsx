@@ -46,9 +46,9 @@ export default async function TournamentHighlightsPage({
   const base = `/${org}/${team}`
 
   return (
-    <div className="space-y-4 mm-brand">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-3 min-w-0">
+    <div className="space-y-24px mm-brand">
+      <div className="flex items-center justify-between gap-16px flex-wrap">
+        <div className="flex items-center gap-16px min-w-0">
           <Link
             href={`${base}/highlights`}
             className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] cursor-pointer transition-colors"
@@ -61,7 +61,7 @@ export default async function TournamentHighlightsPage({
             <h1 className="mm-page-title break-keep" style={{ color: 'var(--mm-ink)' }}>
               {tournamentShortName(tournament.name, tournament.year)}
             </h1>
-            <p className="text-sm font-bold mt-0.5 break-keep" style={{ color: 'var(--mm-muted)' }}>
+            <p className="text-sm font-bold mt-4px break-keep" style={{ color: 'var(--mm-muted)' }}>
               <span className="whitespace-nowrap">{tournament.year}년</span>
               {' · '}<span className="whitespace-nowrap">클립 {detail.clips.length}개</span>
               {' · '}<span className="whitespace-nowrap">선수 {detail.players.length}명</span>
@@ -72,12 +72,12 @@ export default async function TournamentHighlightsPage({
 
       {detail.clips.length === 0 ? (
         <div
-          className="rounded p-8 text-center"
+          className="rounded p-24px text-center"
           style={{ background: 'var(--mm-panel)', border: '1px dashed var(--mm-rule)' }}
         >
-          <Film size={24} className="mx-auto mb-2" style={{ color: 'var(--mm-muted)' }} aria-hidden />
+          <Film size={24} className="mx-auto mb-8px" style={{ color: 'var(--mm-muted)' }} aria-hidden />
           <p className="text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>이 대회에는 하이라이트가 없습니다</p>
-          <p className="text-xs mt-1" style={{ color: 'var(--mm-muted)' }}>
+          <p className="text-xs mt-4px" style={{ color: 'var(--mm-muted)' }}>
             YouTube 영상 연동 + 타임스탬프 기록된 성공 슛만 표시됩니다.
           </p>
         </div>

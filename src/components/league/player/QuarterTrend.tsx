@@ -31,11 +31,11 @@ export default function QuarterTrend({ rows }: { rows: QuarterTableRow[] }) {
   const diff = last && prev ? last.v - prev.v : null
 
   return (
-    <div className="px-5 py-4 space-y-3">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <p className="t-label font-black mr-1" style={{ color: 'var(--mm-yellow-strong)' }}>분기별 흐름</p>
+    <div className="px-16px py-16px space-y-16px">
+      <div className="flex flex-wrap items-center gap-8px">
+        <p className="t-label font-black mr-4px" style={{ color: 'var(--mm-yellow-strong)' }}>분기별 흐름</p>
         {/* 폰은 4칸 두 줄 — 7칸 한 줄이면 「득/점」처럼 한 글자씩 꺾였다(2026-12-14 실측 360·390) */}
-        <div className="grid grid-cols-4 w-full sm:w-auto sm:inline-grid sm:grid-flow-col sm:auto-cols-fr gap-1.5">
+        <div className="grid grid-cols-4 w-full sm:w-auto sm:inline-grid sm:grid-flow-col sm:auto-cols-fr gap-8px">
         {METRICS.map(c => (
           <button key={c.key} type="button" onClick={() => setKey(c.key)}
             className="text-xs font-bold px-2.5 py-1 cursor-pointer whitespace-nowrap text-center"
@@ -48,7 +48,7 @@ export default function QuarterTrend({ rows }: { rows: QuarterTableRow[] }) {
 
       {/* 한 줄 요약 — 숫자 셋 이내 */}
       {last && (
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-8px">
           <Stat label="지금 분기" value={fmt(last.v, m.pct)} sub={last.label} />
           <Stat label="지난 분기보다" value={diff == null ? '—' : `${diff >= 0 ? '▲' : '▼'} ${fmt(Math.abs(diff), m.pct)}`}
             tone={diff == null || Math.abs(diff) < 0.05 ? undefined : diff > 0 ? 'up' : 'down'} sub={prev ? `${prev.label} ${fmt(prev.v, m.pct)}` : ''} />
@@ -72,7 +72,7 @@ export default function QuarterTrend({ rows }: { rows: QuarterTableRow[] }) {
           ))}
         </svg>
       ) : (
-        <p className="text-sm py-4 text-center break-keep" style={{ color: 'var(--mm-muted)' }}>
+        <p className="text-sm py-16px text-center break-keep" style={{ color: 'var(--mm-muted)' }}>
           {m.pct ? '시도가 적은 분기는 성공률을 매기지 않아요.' : '분기가 둘 이상이면 흐름이 보여요.'}
         </p>
       )}
@@ -82,7 +82,7 @@ export default function QuarterTrend({ rows }: { rows: QuarterTableRow[] }) {
 
 function Stat({ label, value, sub, tone }: { label: string; value: string; sub: string; tone?: 'up' | 'down' }) {
   return (
-    <div className="text-center py-2 px-1" style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}>
+    <div className="text-center py-8px px-4px" style={{ background: 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}>
       <div className="text-[12px] font-semibold break-keep" style={{ color: 'var(--mm-muted)' }}>{label}</div>
       <div className="t-num text-lg font-black leading-tight" style={{ color: tone === 'up' ? 'var(--mm-positive)' : tone === 'down' ? 'var(--mm-negative)' : 'var(--mm-ink)' }}>{value}</div>
       <div className="text-[12px] font-semibold" style={{ color: 'var(--mm-muted)' }}>{sub}</div>

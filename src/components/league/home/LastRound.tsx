@@ -30,7 +30,7 @@ function DayTeams({ teams }: { teams: RoundSummary['teams'] }) {
   if (teams.length === 0) return null
   return (
     // 막대 칸 최소 7rem — 승·패·무 세 칸(칸마다 최소 2.25rem)이 다 들어가야 한다. 360px 에서 「1무」가 잘려 안 보였다(2026-11-08)
-    <ul aria-label="그날 팀 성적" className="px-4 lg:px-5 py-3 grid items-center gap-x-2 sm:gap-x-3 gap-y-2.5" style={{ borderBottom: '1px solid var(--mm-rule)', gridTemplateColumns: 'auto auto minmax(6.75rem, 1fr) auto' }}>
+    <ul aria-label="그날 팀 성적" className="px-16px lg:px-24px py-16px grid items-center gap-x-8px sm:gap-x-16px gap-y-8px" style={{ borderBottom: '1px solid var(--mm-rule)', gridTemplateColumns: 'auto auto minmax(6.75rem, 1fr) auto' }}>
       {teams.map((t, i) => (
         <li key={t.key} className="contents">{/* 세 줄이 한 격자를 나눠 써 막대 폭이 같다 — 팀 이름 길이에 따라 막대가 줄어 4승이 3승보다 짧아 보였다(2026-11-24) */}
           {/* 그날 순위 배지(2026-11-04) — 박스스코어·경기 탭과 같은 금·은·동. 종전엔 1위에만 트로피 */}
@@ -70,10 +70,10 @@ export function LastRoundTimeline({ round, orgSlug, leagueId }: { round: RoundSu
 
   return (
     <SectionCard variant="stack" pad="none" ariaLabel={`${round.weekLabel} 경기 결과`}>
-      <header className="px-4 lg:px-5 pt-3.5 pb-3" style={{ borderBottom: round.teams.length > 0 ? '1px solid var(--mm-rule)' : 'none' }}>
+      <header className="px-16px lg:px-24px pt-16px pb-16px" style={{ borderBottom: round.teams.length > 0 ? '1px solid var(--mm-rule)' : 'none' }}>
         <p className="t-label" style={{ color: 'var(--mm-yellow-strong)' }}>{dayEyebrow(round.date)}</p>
         {/* 날짜 제목과 경기 수는 붙여 둔다 — 폰에서도 오른쪽 끝으로 밀면 따로 노는 글자로 보였다 */}
-        <div className="flex flex-wrap items-baseline justify-start gap-x-3 gap-y-1 mt-0.5">
+        <div className="flex flex-wrap items-baseline justify-start gap-x-16px gap-y-4px mt-4px">
           <h2 className="font-black break-keep whitespace-nowrap" style={{ color: 'var(--mm-ink)', fontSize: 'clamp(22px, 6vw, 26px)', lineHeight: 1.15 }}>
             {round.weekLabel}
           </h2>
@@ -87,7 +87,7 @@ export function LastRoundTimeline({ round, orgSlug, leagueId }: { round: RoundSu
 
       <DayTeams teams={round.teams} />
 
-      <div className="px-4 lg:px-5 py-3 grid grid-cols-2 gap-2">
+      <div className="px-16px lg:px-24px py-16px grid grid-cols-2 gap-8px">
         <Link
           href={`${base}/boxscore/${round.date}${myCount > 0 ? '?me=1' : ''}`}
           onClick={() => track('home_click', { what: 'boxscore' })}

@@ -34,19 +34,19 @@ export default function TeamShortformPage() {
   const box = { background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }
 
   return (
-    <div className="space-y-4 mm-brand break-keep">
-      <div className="flex items-center gap-3 min-w-0">
+    <div className="space-y-24px mm-brand break-keep">
+      <div className="flex items-center gap-16px min-w-0">
         <Link href={`${base}/highlights`} aria-label="하이라이트로"
           className="inline-flex items-center justify-center min-h-11 min-w-11" style={{ ...box, color: 'var(--mm-ink-soft)' }}>
           <ChevronLeft size={20} />
         </Link>
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-8px">
             <Star size={20} aria-hidden fill="currentColor" style={{ color: 'var(--mm-yellow-strong)' }} />
             <h1 className="mm-page-title font-bold" style={{ color: 'var(--mm-ink)' }}>숏폼 모음</h1>
           </div>
           {data && (
-            <p className="text-xs mt-0.5" style={{ color: 'var(--mm-muted)' }}>
+            <p className="text-xs mt-4px" style={{ color: 'var(--mm-muted)' }}>
               담은 장면 {data.total}개{data.missing > 0 ? ` · 영상 없음 ${data.missing}개` : ''} · 최근 경기부터
             </p>
           )}
@@ -54,7 +54,7 @@ export default function TeamShortformPage() {
       </div>
 
       {!isEditMode ? (
-        <div className="p-6 text-center space-y-3" style={box}>
+        <div className="p-24px text-center space-y-16px" style={box}>
           <p className="text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>편집 모드에서만 볼 수 있어요</p>
           <button type="button" onClick={openPinModal} className="min-h-11 px-4 font-bold text-sm"
             style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}>
@@ -62,11 +62,11 @@ export default function TeamShortformPage() {
           </button>
         </div>
       ) : failed ? (
-        <div className="p-6 text-center text-sm font-bold" style={{ ...box, color: 'var(--mm-ink-soft)' }}>불러오지 못했어요 · 잠시 뒤 다시</div>
+        <div className="p-24px text-center text-sm font-bold" style={{ ...box, color: 'var(--mm-ink-soft)' }}>불러오지 못했어요 · 잠시 뒤 다시</div>
       ) : !data ? (
-        <div className="p-6 text-center text-sm" style={{ ...box, color: 'var(--mm-muted)' }}>불러오는 중</div>
+        <div className="p-24px text-center text-sm" style={{ ...box, color: 'var(--mm-muted)' }}>불러오는 중</div>
       ) : data.detail.clips.length === 0 ? (
-        <div className="p-6 text-center space-y-1" style={box}>
+        <div className="p-24px text-center space-y-4px" style={box}>
           <p className="text-sm font-bold" style={{ color: 'var(--mm-ink-soft)' }}>아직 담은 장면이 없어요</p>
           <p className="text-xs" style={{ color: 'var(--mm-muted)' }}>재생기 아래 「숏폼에 담기」로 모으기</p>
         </div>

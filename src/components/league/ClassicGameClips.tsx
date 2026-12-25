@@ -58,7 +58,7 @@ export default function ClassicGameClips({ leagueId, game }: Props) {
 
   return (
     <>
-      <div className="px-4 py-3 flex items-center gap-2 flex-wrap" style={{ borderTop: '1px solid var(--mm-rule)' }}>
+      <div className="px-16px py-16px flex items-center gap-8px flex-wrap" style={{ borderTop: '1px solid var(--mm-rule)' }}>
         <button
           type="button"
           onClick={openCollection}

@@ -40,9 +40,9 @@ export default function HomeMonthTeams({ leagueId }: { leagueId: string }) {
   const teams = data ? [...data.teams].sort((a, b) => Number(b.id === myTeamId) - Number(a.id === myTeamId)) : []
 
   return (
-    <section aria-labelledby="home-month-teams-title" className="space-y-3">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1">
-        <h2 id="home-month-teams-title" className="font-black break-keep pl-2.5"
+    <section aria-labelledby="home-month-teams-title" className="space-y-16px">
+      <div className="flex flex-wrap items-center gap-x-16px gap-y-4px px-4px">
+        <h2 id="home-month-teams-title" className="font-black break-keep pl-8px"
           style={{ color: 'var(--mm-ink)', fontSize: 'clamp(22px, 6vw, 26px)', lineHeight: 1.15 }}>
           {data ? `${data.monthLabel} 우리 팀` : '이번 달 우리 팀'}
         </h2>
@@ -50,32 +50,32 @@ export default function HomeMonthTeams({ leagueId }: { leagueId: string }) {
       </div>
 
       {state === 'loading' ? (
-        <div className="grid gap-3 lg:grid-cols-3" aria-busy="true">
+        <div className="grid gap-16px lg:grid-cols-3" aria-busy="true">
           {[0, 1, 2].map(i => <div key={i} className="mm-shimmer h-40" style={{ borderRadius: 'var(--mm-radius-card)' }} />)}
         </div>
       ) : (
-        <div className="grid gap-3 lg:grid-cols-3">
+        <div className="grid gap-16px lg:grid-cols-3">
           {teams.map(t => {
             const mine = t.id === myTeamId
             return (
               <article key={t.id} aria-label={`${t.name}${mine ? ' (내 팀)' : ''}`}
-                className="px-4 py-3.5"
+                className="px-16px py-16px"
                 style={{
                   background: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-card)',
                   border: mine ? '2px solid var(--mm-yellow-strong)' : '1px solid var(--mm-rule)',
                   boxShadow: 'var(--mm-shadow-sm)',
                 }}>
-                <header className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <header className="flex flex-wrap items-center gap-x-8px gap-y-4px">
                   <h3 className="font-black text-base break-keep" style={{ color: 'var(--mm-ink)' }}>{t.name}</h3>
                   {mine && <span className="text-xs font-black px-1.5 py-0.5" style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', borderRadius: 'var(--mm-radius-chip)' }}>내 팀</span>}
-                  <span className="ml-auto inline-flex items-center gap-1 text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
+                  <span className="ml-auto inline-flex items-center gap-4px text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
                     <Shirt size={14} aria-hidden />
                     {/* 색을 안 고른 팀은 프로필 사진과 같게 노랑(기본) — uniformPhoto.ts applyMonthlyPhotos 와 같은 규칙 */}
                     <span aria-hidden className="w-3 h-3 rounded-full" style={{ background: UNIFORM_FILL[t.uniform ?? 'yellow'], boxShadow: 'inset 0 0 0 1.5px var(--mm-ink-soft)' }} />
                     {UNIFORM_LABEL[t.uniform ?? 'yellow']} 유니폼{t.uniform ? '' : '(기본)'}
                   </span>
                 </header>
-                <ul className="mt-3 grid grid-cols-4 sm:grid-cols-5 lg:grid-cols-4 gap-x-1.5 gap-y-2.5">
+                <ul className="mt-16px grid grid-cols-4 sm:grid-cols-5 lg:grid-cols-4 gap-x-8px gap-y-8px">
                   {t.members.map(m => {
                     const isMe = m.id === me?.player_id
                     const face = (
@@ -101,7 +101,7 @@ export default function HomeMonthTeams({ leagueId }: { leagueId: string }) {
                             {face}
                           </button>
                         ) : (
-                          <div className="flex flex-col items-center gap-1">{face}</div>
+                          <div className="flex flex-col items-center gap-4px">{face}</div>
                         )}
                       </li>
                     )

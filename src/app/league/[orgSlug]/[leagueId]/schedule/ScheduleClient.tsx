@@ -129,20 +129,20 @@ function ScheduleDetailEditor({
 
   return (
     <div
-      className="flex flex-col gap-2 pt-2"
+      className="flex flex-col gap-8px pt-8px"
       style={{ borderTop: '1px solid var(--mm-rule)' }}
     >
-      <div className="grid grid-cols-2 sm:grid-cols-[120px_1fr_110px] gap-2">
-        <label className="flex flex-col gap-1 min-w-0">
+      <div className="grid grid-cols-2 sm:grid-cols-[120px_1fr_110px] gap-8px">
+        <label className="flex flex-col gap-4px min-w-0">
           <span className="t-label font-medium">시작 시간</span>
           <Input type="time" value={time} onChange={e => setTime(e.target.value)} className="min-h-[44px]" />
         </label>
         {/* 폰: 장소를 먼저 한 줄로 두고 시간·정원을 나란히 — 시간·정원이 각자 반 칸만 차지해 오른쪽이 비던 배치 */}
-        <label className="flex flex-col gap-1 min-w-0 col-span-2 sm:col-span-1 order-first sm:order-none">
+        <label className="flex flex-col gap-4px min-w-0 col-span-2 sm:col-span-1 order-first sm:order-none">
           <span className="t-label font-medium">장소</span>
           <Input value={place} onChange={e => setPlace(e.target.value)} placeholder={ph.place} className="min-h-[44px]" />
         </label>
-        <label className="flex flex-col gap-1 min-w-0">
+        <label className="flex flex-col gap-4px min-w-0">
           <span className="t-label font-medium">정원</span>
           <Input
             type="number" min={1} inputMode="numeric"
@@ -157,7 +157,7 @@ function ScheduleDetailEditor({
           ? '비워 두면 설정의 고정 대관을 따릅니다 · 이 날만 다를 때 입력하세요'
           : '비워 두면 표시하지 않습니다 · 정원 빈칸 = 무제한'}
       </p>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-8px">
         <button
           type="button"
           onClick={() => onSave({ start_time: time, place, capacity })}
@@ -195,10 +195,10 @@ function ScheduleDetailEditor({
  *  장소만 줄 수 있고(넘치면 장소 안에서 어절째 넘김), 시간·인원은 한 덩어리. */
 function InfoLine({ time, place, yes, className = '' }: { time: string | null | undefined; place: string | null | undefined; yes: number | null; className?: string }) {
   return (
-    <div className={`flex items-center gap-x-3 ${className}`} style={{ color: 'var(--mm-ink-soft)' }}>
-      {time && <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap"><Clock size={14} aria-hidden style={{ color: 'var(--mm-muted)' }} />{hhmm(time)}</span>}
-      {place && <span className="inline-flex min-w-0 items-center gap-1"><MapPin size={14} aria-hidden className="shrink-0" style={{ color: 'var(--mm-muted)' }} /><span className="break-keep">{place}</span></span>}
-      {yes != null && <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap" aria-label={`참석 ${yes}명`}><Users size={14} aria-hidden style={{ color: 'var(--mm-muted)' }} />{yes}명</span>}
+    <div className={`flex items-center gap-x-16px ${className}`} style={{ color: 'var(--mm-ink-soft)' }}>
+      {time && <span className="inline-flex shrink-0 items-center gap-4px whitespace-nowrap"><Clock size={14} aria-hidden style={{ color: 'var(--mm-muted)' }} />{hhmm(time)}</span>}
+      {place && <span className="inline-flex min-w-0 items-center gap-4px"><MapPin size={14} aria-hidden className="shrink-0" style={{ color: 'var(--mm-muted)' }} /><span className="break-keep">{place}</span></span>}
+      {yes != null && <span className="inline-flex shrink-0 items-center gap-4px whitespace-nowrap" aria-label={`참석 ${yes}명`}><Users size={14} aria-hidden style={{ color: 'var(--mm-muted)' }} />{yes}명</span>}
     </div>
   )
 }
@@ -212,7 +212,7 @@ function GamesTab({ mode, venueDefaults, youtubeChannel }: { mode: 'league' | 't
   const { leagueId, orgSlug } = useParams<{ orgSlug: string; leagueId: string }>()
   if (mode === 'tournament') {
     return (
-      <div className="mm-brand space-y-3 lg:space-y-4">
+      <div className="mm-brand space-y-24px">
         <LeagueSubTabs group="games" />
         <TournamentSchedule leagueId={leagueId} base={`/league/${orgSlug}/${leagueId}`} />
       </div>
@@ -450,17 +450,17 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
 
   return (
     <>
-    <div className="mm-brand space-y-3 lg:space-y-4">
+    <div className="mm-brand space-y-24px">
       <LeagueSubTabs group="games" />
       <div
-        className="px-4 py-4 lg:px-6 lg:py-5 space-y-3"
+        className="px-16px py-16px lg:px-24px lg:py-24px space-y-16px"
         style={{
           background: 'var(--mm-panel)',
           border: '1px solid var(--mm-rule)',
           borderRadius: 'var(--mm-radius-card)', boxShadow: 'var(--mm-edge-light), var(--mm-shadow-sm)',
         }}
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-16px">
         <div>
           <h2 className="mm-page-title">경기 일정</h2>
         </div>
@@ -470,7 +470,7 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
         {/* 아직 시작 안 한 분기(미리 만들어진 27.1Q 등)는 칩에서 뺀다 — 2026-12-05 운영진 */}
         {!loading && dates.length > 0 && quarters.length > 0 && (
           // 분기 = 리더보드·팀 탭과 같은 맞붙은 판(2026-12-08 운영진 「같은 기능은 같은 모양」 — 떨어진 둥근 칩이었다)
-          <div className="pt-3" style={{ borderTop: '1px solid var(--mm-rule)' }}>
+          <div className="pt-16px" style={{ borderTop: '1px solid var(--mm-rule)' }}>
             <QuarterChips value={selectedQFilter} onChange={setSelectedQFilter}
               quarters={startedQuarters(quarters, selectedQFilter, today).map(q => ({ id: q.id, label: `${String(q.year).slice(2)}.${q.quarter}Q`, isCurrent: q.is_current }))} />
           </div>
@@ -503,10 +503,10 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
           return (
             <section
               aria-label="다음 경기"
-              className="px-4 py-4 lg:px-6 space-y-3"
+              className="px-16px py-16px lg:px-24px space-y-16px"
               style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-ink)', borderRadius: 'var(--mm-radius-card)', boxShadow: 'var(--mm-edge-light), var(--mm-shadow-sm)' }}
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-16px">
                 <Chip tone="accent">다음 경기</Chip>
                 <span className="font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)', fontSize: '20px', lineHeight: 1.2 }}>{formatDateShort(nextDate.date)}</span>
               </div>
@@ -523,7 +523,7 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
                 </Link>
               )}
               {laterDates.length > 0 && (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-xs" style={{ borderTop: '1px solid var(--mm-rule)', color: 'var(--mm-muted)' }}>
+                <div className="flex flex-wrap items-center gap-x-16px gap-y-4px pt-8px text-xs" style={{ borderTop: '1px solid var(--mm-rule)', color: 'var(--mm-muted)' }}>
                   <span className="font-bold whitespace-nowrap">그다음</span>
                   {laterDates.map(sd => (
                     <span key={sd.id} className="whitespace-nowrap">
@@ -536,9 +536,9 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
           )
         })()}
         {filteredSortedDates.length === 0 ? (
-          <p className="py-8 text-center text-sm" style={{ color: 'var(--mm-muted)' }}>이 기간 경기 없음.</p>
+          <p className="py-24px text-center text-sm" style={{ color: 'var(--mm-muted)' }}>이 기간 경기 없음.</p>
         ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-24px">
           {visibleDates.map(sd => {
             const isFuture = sd.date >= today
             // 앞으로 있을 경기. 접힌 날은 제외한다 — 접혔다는 건 '안 모인다'는 뜻이라
@@ -573,7 +573,7 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
             return (
             <div
               key={sd.id}
-              className={`relative flex flex-col gap-2.5 px-4 py-4 lg:px-6 ${memberLink ? 'mm-lift' : ''}`}
+              className={`relative flex flex-col gap-8px px-16px py-16px lg:px-24px ${memberLink ? 'mm-lift' : ''}`}
               style={{
                 background: 'var(--mm-panel)',
                 border: '1px solid var(--mm-rule)',
@@ -582,8 +582,8 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
             >
               {/* 날짜 바로 옆에 박스스코어를 붙인다 — PC 2열에서 justify-between 이면 날짜와 버튼 사이가
                   카드 폭만큼 벌어져 눈이 왕복했다(2026-10-12). 좁으면 버튼만 다음 줄로 내려간다. */}
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex flex-wrap items-center gap-x-16px gap-y-8px">
+              <div className="flex items-center gap-8px min-w-0">
                 <CalendarDays size={20} className="shrink-0" style={{ color: 'var(--mm-yellow-strong)' }} />
                 {/* ⚠ overflowWrap:'anywhere' 를 걸면 안 된다. 편집 모드에서 오른쪽 버튼들이
                     자리를 차지하면 남은 폭이 한 글자까지 좁아지고, 그때 날짜가 세로로
@@ -632,17 +632,17 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
                 // 그날 영상 수 = 그날 경기 수(영상 1편 = 1경기). 영상만큼 마감했으면 「기록 완료」
                 const allDone = p.done > 0 && p.live === 0 && p.done >= p.videos
                 return (
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
-                    <span className="inline-flex flex-wrap items-center gap-x-1.5 text-xs font-bold tabular-nums" style={{ color: 'var(--mm-ink-soft)' }}>
+                  <div className="flex flex-wrap items-center gap-x-16px gap-y-8px px-16px py-8px" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
+                    <span className="inline-flex flex-wrap items-center gap-x-8px text-xs font-bold tabular-nums" style={{ color: 'var(--mm-ink-soft)' }}>
                       <span className="whitespace-nowrap">{p.videos > 0 ? `영상 ${p.videos}개` : '영상 없음'}</span>
                       <span aria-hidden>·</span>
-                      <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-4px whitespace-nowrap">
                         {allDone && <CheckCircle2 size={14} aria-hidden style={{ color: '#047857' }} />}
                         {allDone ? '기록 완료' : p.videos > 0 ? `기록 ${p.done}/${p.videos}` : `기록 ${p.done}경기`}
                       </span>
                       {p.live > 0 && <span className="whitespace-nowrap">· 기록 중 {p.live}</span>}
                     </span>
-                    <span className="mm-seg gap-2 ml-auto">
+                    <span className="mm-seg gap-8px ml-auto">
                       <Link
                         href={`/league/${orgSlug}/${leagueId}/record?date=${sd.date}`}
                         className="inline-flex items-center gap-1.5 justify-center text-sm font-bold whitespace-nowrap px-3 min-h-11 cursor-pointer rounded-[var(--mm-radius-ctl)]"
@@ -667,14 +667,14 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
 
               {/* 편집 액션 — 폭이 모자라면 줄바꿈된다. 날짜를 밀지 않는다. */}
               {isEditMode && (
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-8px">
                   {/* 기록 진입점 — 날짜 목록은 여기 하나다 (2026-10-11). 기록 화면에 따로 있던
                       날짜 목록을 걷어냈다. 오늘·지난 날짜에만 둔다(앞날은 기록할 것이 없다). */}
                   {!upcoming && boxscoreEl}
                   {!sd.is_skipped && (
                     <button
                       onClick={() => setRosterDate(rosterDate === sd.date ? null : sd.date)}
-                      className="inline-flex items-center justify-center gap-1.5 text-sm font-bold whitespace-nowrap px-2 min-h-11 cursor-pointer underline underline-offset-4 decoration-1"
+                      className="inline-flex items-center justify-center gap-1.5 text-sm font-bold whitespace-nowrap pr-2 min-h-11 cursor-pointer underline underline-offset-4 decoration-1"
                       style={{ color: 'var(--mm-ink)' }}
                       aria-expanded={rosterDate === sd.date}
                       // 박스 대신 밑줄(2026-11-24 운영진 — 「기록하기」·「박스스코어」 버튼과 모양이 겹쳤다)
@@ -698,7 +698,7 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
                 </div>
               )}
               {isEditMode && moreDate === sd.date && (
-                <div className="flex flex-wrap items-center gap-2 pt-2" style={{ borderTop: '1px solid var(--mm-rule)' }}>
+                <div className="flex flex-wrap items-center gap-8px pt-8px" style={{ borderTop: '1px solid var(--mm-rule)' }}>
                   {/* 대관 없음 토글 — 지정하면 그 주는 모이지 않는 것으로 표시한다.
                       되돌릴 수 있어야 한다: 대관이 뒤늦게 잡히는 일이 흔하다. */}
                   {isFuture && (
@@ -743,8 +743,8 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
                 const { record: rec } = dayResults[sd.date]
                 if (rec.regularGames === 0 && rec.exhibitionGames === 0) return null
                 return (
-                <div className="px-3 py-2.5 space-y-1.5" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
-                  <div className="flex flex-wrap items-center gap-x-2 text-xs tabular-nums" style={{ color: 'var(--mm-ink-soft)' }}>
+                <div className="px-16px py-8px space-y-8px" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
+                  <div className="flex flex-wrap items-center gap-x-8px text-xs tabular-nums" style={{ color: 'var(--mm-ink-soft)' }}>
                     {rec.regularGames > 0 && <span className="font-bold">{rec.regularGames}경기</span>}
                     {rec.exhibitionGames > 0 && <span className="font-medium">친선 {rec.exhibitionGames}경기</span>}
                     {/* 친선전뿐인 날 — 승패를 숨기지 않고 친선전으로 센 것임을 밝힌다(순위·스탯에는 안 들어간다) */}
@@ -752,7 +752,7 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
                   </div>
                   {/* 팀별 그날 승패 — 이름 칸 폭 고정 + 막대(칸 안에 「2승」 글자). 360px 에서도 이름 6자 + 막대 3칸이 들어간다 */}
                   {rec.teams.length > 0 && (
-                    <div className="grid grid-cols-[auto_minmax(0,5.5rem)_1fr] sm:grid-cols-[auto_minmax(0,7rem)_1fr] items-center gap-x-2 gap-y-1.5 max-w-md">
+                    <div className="grid grid-cols-[auto_minmax(0,5.5rem)_1fr] sm:grid-cols-[auto_minmax(0,7rem)_1fr] items-center gap-x-8px gap-y-8px max-w-md">
                       {rec.teams.map((t, ti) => (
                         <Fragment key={t.key}>
                           {/* 그날 순위(2026-11-04 — 박스스코어와 같은 금·은·동). 순서로만 짐작하던 것을 숫자로 */}
@@ -773,7 +773,7 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
                   '미정'을 나열하면 과거 날짜 32개가 전부 '미정 · 미정'으로 도배된다. */}
               {/* 리뉴얼 R4: 시간·장소·정원은 앞으로 열릴 날에만(지난 날 카드는 결과 막대만) */}
               {(eff.start_time || eff.place || yesCountOf(sd.date) != null) && (upcoming || isEditMode) && (
-                <InfoLine time={eff.start_time} place={eff.place} yes={yesCountOf(sd.date)} className="pl-[30px] text-xs" />
+                <InfoLine time={eff.start_time} place={eff.place} yes={yesCountOf(sd.date)} className="text-xs" />
               )}
 
               {/* 참가 명단은 팝업 창으로(2026-11-11 운영진 — 카드 안에 펼치면 일정 목록이 세로로 너무 길어졌다) */}

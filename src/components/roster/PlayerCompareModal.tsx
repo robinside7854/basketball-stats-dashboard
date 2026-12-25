@@ -130,7 +130,7 @@ export default function PlayerCompareModal({ candidates, initialIds, onClose }: 
   function PlayerPicker({ value, onChange, otherId, label }: { value: string | null; onChange: (id: string | null) => void; otherId: string | null; label: string }) {
     return (
       <div className="flex-1 min-w-0">
-        <p className="text-[10px] text-[var(--mm-muted)] uppercase tracking-wider mb-1.5 font-bold">{label}</p>
+        <p className="text-[10px] text-[var(--mm-muted)] uppercase tracking-wider mb-8px font-bold">{label}</p>
         <select
           value={value ?? ''}
           onChange={e => onChange(e.target.value || null)}
@@ -147,13 +147,13 @@ export default function PlayerCompareModal({ candidates, initialIds, onClose }: 
 
   function HeaderCard({ p, agg }: { p: Player | null; agg: Aggregated | null }) {
     if (!p) return (
-      <div className="flex-1 bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl px-3 py-4 text-center text-[var(--mm-muted)] text-xs">
+      <div className="flex-1 bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl px-8px py-16px text-center text-[var(--mm-muted)] text-xs">
         선수를 선택하세요
       </div>
     )
     return (
       <div className="flex-1 bg-[var(--mm-panel)] border border-[var(--mm-rule)] rounded-xl overflow-hidden">
-        <div className="flex items-center gap-2 px-3 py-2 border-b border-[var(--mm-rule)]">
+        <div className="flex items-center gap-8px px-16px py-8px border-b border-[var(--mm-rule)]">
           {p.photo_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={p.photo_url} alt={p.name} className="w-10 h-10 rounded-lg object-cover object-top shrink-0" loading="lazy" decoding="async" />
@@ -165,7 +165,7 @@ export default function PlayerCompareModal({ candidates, initialIds, onClose }: 
             <p className="font-bold text-[var(--mm-ink)] text-sm truncate" title={p.name}>{p.name}</p>
           </div>
         </div>
-        <div className="p-3 grid grid-cols-3 gap-1 text-center">
+        <div className="p-8px grid grid-cols-3 gap-4px text-center">
           <div><p className="text-[10px] text-[var(--mm-muted)]">PPG</p><p className="text-lg font-bold text-[var(--mm-ink)]">{agg?.ppg.toFixed(1) ?? '-'}</p></div>
           <div><p className="text-[10px] text-[var(--mm-muted)]">RPG</p><p className="text-lg font-bold text-[var(--mm-ink)]">{agg?.rpg.toFixed(1) ?? '-'}</p></div>
           <div><p className="text-[10px] text-[var(--mm-muted)]">APG</p><p className="text-lg font-bold text-[var(--mm-yellow-strong)]">{agg?.apg.toFixed(1) ?? '-'}</p></div>
@@ -175,14 +175,14 @@ export default function PlayerCompareModal({ candidates, initialIds, onClose }: 
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center sm:p-4"
+    <div className="fixed inset-0 z-50 flex items-center justify-center sm:p-16px"
       onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="absolute inset-0 bg-[var(--mm-ink)]/70 backdrop-blur-sm" onClick={onClose} />
       <div className="relative z-10 w-full max-w-3xl h-[100dvh] sm:h-auto sm:max-h-[90vh] bg-[var(--mm-panel)] border-0 sm:border border-[var(--mm-rule)] rounded-none sm:rounded-2xl flex flex-col overflow-hidden shadow-2xl">
 
         {/* 헤더 */}
-        <div className="flex items-center justify-between px-5 pt-safe-or-3 pb-3 border-b border-[var(--mm-rule)] shrink-0">
-          <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between px-16px pt-safe-or-3 pb-16px border-b border-[var(--mm-rule)] shrink-0">
+          <div className="flex items-center gap-8px">
             <ArrowLeftRight size={16} className="text-[var(--mm-yellow-strong)]" aria-hidden="true" />
             <span className="font-semibold text-[var(--mm-ink)]">선수 비교</span>
           </div>
@@ -192,16 +192,16 @@ export default function PlayerCompareModal({ candidates, initialIds, onClose }: 
         </div>
 
         {/* 본문 */}
-        <div className="overflow-y-auto flex-1 p-4 space-y-4">
+        <div className="overflow-y-auto flex-1 p-16px space-y-16px">
           {/* 선수 선택기 */}
-          <div className="flex items-end gap-2">
+          <div className="flex items-end gap-8px">
             <PlayerPicker label="선수 1" value={id1} onChange={setId1} otherId={id2} />
-            <span className="text-[var(--mm-muted)] pb-2 text-xs">vs</span>
+            <span className="text-[var(--mm-muted)] pb-8px text-xs">vs</span>
             <PlayerPicker label="선수 2" value={id2} onChange={setId2} otherId={id1} />
           </div>
 
           {/* 헤더 카드 */}
-          <div className="flex items-stretch gap-2">
+          <div className="flex items-stretch gap-8px">
             <HeaderCard p={data1?.player ?? null} agg={agg1} />
             <HeaderCard p={data2?.player ?? null} agg={agg2} />
           </div>
@@ -245,7 +245,7 @@ export default function PlayerCompareModal({ candidates, initialIds, onClose }: 
                   })}
                 </tbody>
               </table>
-              <p className="text-[11px] text-[var(--mm-muted)] px-4 py-2 border-t border-[var(--mm-rule)]/60">% 지표는 가장 최근 대회 기준</p>
+              <p className="text-[11px] text-[var(--mm-muted)] px-16px py-8px border-t border-[var(--mm-rule)]/60">% 지표는 가장 최근 대회 기준</p>
             </div>
           ) : (
             <div className="text-center py-10 text-[var(--mm-muted)] text-sm">
