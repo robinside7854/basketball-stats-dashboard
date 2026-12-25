@@ -16,6 +16,7 @@ import { createContext, useCallback, useContext, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
+import { currentPressOrigin, type PressOrigin } from '@/lib/motion/pressOrigin'
 import type { PlayerTabKey } from '@/components/league/player/PlayerMiniTabs'
 
 const PlayerQuickViewModal = dynamic(() => import('@/components/league/PlayerQuickViewModal'), { ssr: false })
@@ -42,14 +43,15 @@ const OpenContext = createContext<OpenFn | null>(null)
 const OpenStateContext = createContext(false)
 
 export function PlayerCardProvider({ leagueId, children }: { leagueId: string; children: React.ReactNode }) {
-  const [current, setCurrent] = useState<{ id: string; name: string; quarterId: string | null; tab?: PlayerTabKey; onSaved?: () => void; onDeleted?: () => void } | null>(null)
+  const [current, setCurrent] = useState<{ id: string; name: string; origin: PressOrigin | null; quarterId: string | null; tab?: PlayerTabKey; onSaved?: () => void; onDeleted?: () => void } | null>(null)
   const { isEditMode, leagueHeaders } = useLeagueEditMode()
   const router = useRouter()
   const [compare, setCompare] = useState<{ ids: [string, string]; quarterId: string | null } | null>(null)
   const open = useCallback((args: OpenPlayerCardArgs) => {
     if (!args.playerId) return
     const q = args.quarterId && args.quarterId !== 'all' ? args.quarterId : null
-    setCurrent({ id: args.playerId, name: args.playerName ?? '', quarterId: q, tab: args.tab, onSaved: args.onSaved, onDeleted: args.onDeleted })
+    // 누른 자리(이름·얼굴) — 카드가 거기서 꺼내져 펼쳐지고, 닫으면 그리로 접힌다(2026-12-25 운영진)
+    setCurrent({ origin: currentPressOrigin(), id: args.playerId, name: args.playerName ?? '', quarterId: q, tab: args.tab, onSaved: args.onSaved, onDeleted: args.onDeleted })
   }, [])
   return (
     <OpenContext.Provider value={open}>
@@ -65,6 +67,7 @@ export function PlayerCardProvider({ leagueId, children }: { leagueId: string; c
             playerName={current.name}
             initialQuarterId={current.quarterId}
             initialTab={current.tab}
+            origin={current.origin}
             onClose={() => setCurrent(null)}
             isEditMode={isEditMode}
             leagueHeaders={leagueHeaders}

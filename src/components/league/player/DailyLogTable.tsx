@@ -1,6 +1,7 @@
 'use client'
 // 선수 카드 「기록 → 일별」 표 — 하루(라운드) 한 줄, 최근 → 과거. 같은 날 여러 경기는 합산.
 //   2026-10-24 운영진: 최근 5일만 보이던 것을 5일씩 쪽을 넘겨 과거까지 본다.
+import { openReport } from '@/components/league/ReportOpen'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -115,7 +116,7 @@ export default function DailyLogTable({ rows, hrefOf, onNavigate, showTeam = fal
               return (
                 <tr key={`${g.date ?? ''}-${i}`} style={{ borderBottom: '1px solid var(--mm-rule)' }}
                   className={`last:border-0 ${hrefOf && g.date ? 'cursor-pointer transition-colors hover:bg-[color:var(--mm-yellow-soft)]' : ''}`}
-                  onClick={hrefOf && g.date ? () => { onNavigate?.(); router.push(hrefOf(g.date!)) } : undefined}>
+                  onClick={hrefOf && g.date ? e => { openReport(e.currentTarget, g.date!); onNavigate?.(); router.push(hrefOf(g.date!)) } : undefined}>
                   <td className="t-td text-left" style={{ color: 'var(--mm-ink-soft)' }}>
                     {hrefOf && g.date
                       ? <Link href={hrefOf(g.date)} onClick={e => { e.stopPropagation(); onNavigate?.() }} className="underline underline-offset-2 decoration-[color:var(--mm-rule)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]" aria-label={`${g.date} 박스스코어 보기`}>{g.date.slice(5)}</Link>

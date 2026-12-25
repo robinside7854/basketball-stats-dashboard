@@ -3,7 +3,8 @@
 import { SegBoard } from '@/components/league/ui/SegBoard'
 import { QuarterChips } from '@/components/league/QuarterChips'
 import { track } from '@vercel/analytics'
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
+import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react'
+import { playCardOpen, playCardClose, motionOk, type PressOrigin } from '@/lib/motion/pressOrigin'
 import Image from 'next/image'
 import { useFocusTrap } from '@/hooks/useFocusTrap'
 import { Loader2, X, Crown, Pencil, Camera, Flame, Medal, Film, Lock, LogIn, ChevronDown, Sparkles } from 'lucide-react'
@@ -55,6 +56,8 @@ interface Props {
   playerId: string
   playerName: string // 로딩 전 즉시 표시용
   onClose: () => void
+  /** 누른 자리 — 주면 카드가 거기서 꺼내져 펼쳐진다(2026-12-25 운영진). 전역 카드만 넘긴다 */
+  origin?: PressOrigin | null
   isEditMode?: boolean
   leagueHeaders?: Record<string, string>
   onSaved?: () => void
@@ -101,12 +104,14 @@ export default function PlayerQuickViewModal(props: Props) {
       {...props}
       playerId={current.id}
       playerName={current.name}
+      // 카드 안에서 다른 선수로 넘어가면 처음 누른 자리는 그 선수 것이 아니다
+      origin={current.id === props.playerId ? props.origin : null}
       onOpenPlayer={(id, name) => setCurrent({ id, name })}
     />
   )
 }
 
-function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditMode, leagueHeaders, onSaved, onDeleted, onOpenPlayer, initialQuarterId = null, initialTab, onCompare }: Props & { onOpenPlayer?: (id: string, name: string) => void }) {
+function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditMode, leagueHeaders, onSaved, onDeleted, onOpenPlayer, initialQuarterId = null, initialTab, onCompare, origin = null }: Props & { onOpenPlayer?: (id: string, name: string) => void }) {
   // 「나와 비교」 — 로그인 회원이 남의 카드를 볼 때만 (프로바이더 밖이면 null)
   const me = useOptionalCurrentUser()?.user ?? null
   const isMine = !!me?.player_id && me.player_id === playerId
@@ -152,12 +157,35 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
   // Tab 이 카드 뒤 화면으로 새지 않게(2026-12 점검) — 사진 크게 보기가 위에 뜨면 잠시 놓는다
   const trapRef = useFocusTrap(!photoLightboxOpen)
 
+  // 꺼내 펼치기 · 접어 넣기(2026-12-25 운영진) — 누른 자리에서 나오고 그 자리로 돌아간다
+  const avatarRef = useRef<HTMLDivElement>(null)
+  const [fromOrigin] = useState(() => !!origin && motionOk())
+  const originRef = useRef(origin)
+  const closingRef = useRef(false)
+  const aliveRef = useRef(false)
+  const stopOpenRef = useRef<(() => void) | null>(null)
+  useLayoutEffect(() => {
+    aliveRef.current = true
+    const panel = modalScrollRef.current, hero = heroRef.current, avatar = avatarRef.current, o = originRef.current
+    const stop = fromOrigin && o && panel && hero && avatar ? playCardOpen({ panel, hero, avatar, origin: o }) : null
+    stopOpenRef.current = stop
+    return () => { aliveRef.current = false; stop?.() }
+  }, [fromOrigin])
+  // 닫기 단추·배경·Esc·쓸어내리기 = 움직임 뒤에 닫는다. 다른 화면으로 가는 링크는 onClose 로 바로 닫는다
+  const requestClose = useCallback(() => {
+    if (closingRef.current) return
+    const root = trapRef.current, panel = modalScrollRef.current
+    if (!root || !panel) { onClose(); return }
+    closingRef.current = true
+    void playCardClose(root, panel, avatarRef.current, originRef.current, stopOpenRef.current).then(() => { if (aliveRef.current) onClose() })
+  }, [onClose, trapRef])
+
   // 스와이프-투-디스미스: 헤더에서 아래로 100px+ 드래그 시 close.
   // 드래그 중에는 모달을 손가락 따라 이동시켜 자연스러운 피드백.
   const [dragY, setDragY] = useState(0)
   const swipeHandlers = useSwipe({
     threshold: 100,
-    onSwipeDown: () => onClose(),
+    onSwipeDown: () => requestClose(),
     onDrag: (_dx, dy) => {
       // 아래로만 이동 허용 (위로 드래그는 무시)
       if (dy > 0) setDragY(Math.min(dy, 300))
@@ -240,11 +268,11 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
         setPhotoLightboxOpen(false)
         return
       }
-      onClose()
+      requestClose()
     }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
-  }, [onClose, photoLightboxOpen])
+  }, [requestClose, photoLightboxOpen])
 
   // 머리 정보가 오면 편집 폼·사진을 맞춘다 (렌더 중 동기화 — 같은 선수 정보가 다시 와도 한 번만)
   //   (id 기준 — 저장 후 setPlayer 로 이름·+1 을 고쳐도 사진·폼을 옛 값으로 되돌리지 않는다)
@@ -545,18 +573,18 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
 
   return (
     <>
-    <div className="fixed inset-0 z-50 flex items-center justify-center sm:p-16px mm-fade-in"
+    <div className={`fixed inset-0 z-50 flex items-center justify-center sm:p-16px${fromOrigin ? '' : ' mm-fade-in'}`}
       ref={trapRef}
-      onClick={e => { if (e.target === e.currentTarget) onClose() }}
+      onClick={e => { if (e.target === e.currentTarget) requestClose() }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="player-modal-name"
     >
-      <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" onClick={onClose} />
+      <div className={`absolute inset-0 bg-black/75 backdrop-blur-sm${fromOrigin ? ' mm-fade-in' : ''}`} onClick={requestClose} />
 
       <div
         ref={modalScrollRef}
-        className="relative border-0 sm:border rounded-none w-full max-w-lg sm:max-w-xl h-[100dvh] sm:h-auto sm:max-h-[90vh] overflow-y-auto z-10 mm-sheet-in"
+        className={`relative border-0 sm:border rounded-none w-full max-w-lg sm:max-w-xl h-[100dvh] sm:h-auto sm:max-h-[90vh] overflow-y-auto z-10${fromOrigin ? '' : ' mm-sheet-in'}`}
         style={{
           background: 'var(--mm-panel)',
           borderColor: 'var(--mm-rule)',
@@ -631,7 +659,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
             </button>
           )}
           <button
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="닫기"
             className="rounded-[var(--mm-radius-ctl)] cursor-pointer transition-colors duration-200 inline-flex items-center justify-center min-h-11 min-w-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)] focus-visible:ring-offset-1 hover:bg-[color:var(--mm-panel-alt)]"
             style={{ color: 'var(--mm-muted)' }}
@@ -666,6 +694,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
             {/* 크기: 폰 96px(종전 160px — 첫 화면에 숫자가 안 보였다) · 640px 이상 192px */}
             <div className="relative shrink-0 group/avatar">
               <div
+                ref={avatarRef}
                 className={`relative w-24 sm:w-48 rounded-none overflow-hidden flex items-center justify-center ${!isEditMode && photoUrl ? `cursor-zoom-in hover:brightness-105 transition-all duration-200` : ''}`}
                 style={{
                   aspectRatio: '4/5',
@@ -687,6 +716,11 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                 }}
                 title={!isEditMode && photoUrl ? '클릭해서 크게 보기' : undefined}
               >
+                {/* 날아온 얼굴을 큰 사진이 올 때까지 깔아 둔다 — 빈 칸이 번쩍이지 않게 */}
+                {origin?.photo && (!player || photoUrl) && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={origin.photo} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover object-top" />
+                )}
                 {photoUrl ? (
                   // next/image · 모달은 열림 즉시 표시 → priority (모달 자체가 클릭 후 마운트라 초기 렌더 blocker 아님)
                   // sizes = 클램프 안된 고정 폭(w-40 sm:w-48) 근사
@@ -698,7 +732,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                     priority
                     className="object-cover object-top"
                   />
-                ) : (
+                ) : origin?.photo && !player ? null : (
                   // 사진이 없으면 이름 첫 글자 하나 (종전 뒤 두 글자는 폰 96px 칸에서 넘쳤다)
                   <span className="font-jersey text-4xl sm:text-6xl font-black leading-none text-center" style={{ color: 'var(--mm-ink)' }} aria-hidden>
                     {Array.from(displayName.trim())[0] ?? ''}

@@ -325,7 +325,7 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
 
   return (
     <MyIdCtx.Provider value={myId}>
-    <div className="mm-brand overflow-hidden" style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)', boxShadow: 'var(--mm-edge-light), var(--mm-shadow-sm)' }}>
+    <div data-report-ready={loading ? undefined : ''} className="mm-brand overflow-hidden" style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)', boxShadow: 'var(--mm-edge-light), var(--mm-shadow-sm)' }}>
       {/* 「이날의 주인공」은 2026-11-08 운영진 결정으로 뺐다(최다 득점자 = 주인공이라는 기준이 모호). 되돌리기: renewal-rollback M37 */}
 
       {/* 「내 기록으로 바로 가기」 줄은 2026-12-08 운영진 결정으로 뺐다 — 되살리지 말 것 */}

@@ -76,7 +76,7 @@ export default async function BoxscorePage({
   const backHref = sp?.me || sp?.hl ? `/league/${orgSlug}/${leagueId}` : `/league/${orgSlug}/${leagueId}/schedule`
 
   return (
-    <div className="mm-brand space-y-16px">
+    <div data-report className="mm-brand space-y-16px">
       {/* 경기 우산 서브탭 — /boxscore 인덱스 redirect 도착지에서 서브탭 바가 사라지는 문제 수정
           (Minor 5). ChevronLeft 백링크(일정으로)는 그대로 유지 — record/page.tsx 에도 동일하게
           서브탭 바 + 개별 백링크가 함께 있는 기존 패턴이라 중복이 아니라 보완 관계(전체 탐색 vs
