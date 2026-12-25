@@ -920,6 +920,14 @@ function NbaFace({ x, size }: { x: RecapData['nba'][number]; size: number }) {
     </span>
   )
 }
+function NbaWhy({ label, items, bg }: { label: string; items: string[]; bg: string }) {
+  return (
+    <span className="inline-flex items-center gap-4px whitespace-nowrap">
+      <span className="mr-4px">{label}</span>
+      {items.map(t => <span key={t} className="rounded-sm px-1.5 py-0.5 font-black" style={{ background: bg }}>{t}</span>)}
+    </span>
+  )
+}
 /** 가장 닮은 선수 큰 카드 — 팀 색 바탕에 큰 사진 */
 function NbaCard({ x, team }: { x: RecapData['nba'][number]; team: string }) {
   const still = useContext(StillCtx), [step, setStep] = useState(0), [ok, setOk] = useState(false)
@@ -935,7 +943,13 @@ function NbaCard({ x, team }: { x: RecapData['nba'][number]; team: string }) {
       <div className="px-16px py-16px short:py-2.5" style={{ background: '#fff', color: NAVY }}>
         <p className="text-3xl short:text-[28px] font-black leading-tight">{x.name}</p>
         <p className="mt-4px text-base font-bold"><Num>{team}</Num> · <Num>{x.role}</Num></p>
-        {x.why && <p className="text-xs">닮은 점 · {x.why}</p>}
+        {/* 닮은 까닭 — 선수 카드와 같이 낱말 칸으로(2026-12-25 운영진) */}
+        {(x.strengths.length > 0 || x.shot) && (
+          <div className="mt-8px flex flex-wrap items-center justify-center gap-x-16px gap-y-4px text-xs">
+            {x.strengths.length > 0 && <NbaWhy label="강점" items={x.strengths} bg="var(--mm-yellow)" />}
+            {x.shot && <NbaWhy label="슛" items={[x.shot]} bg="var(--mm-panel-alt)" />}
+          </div>
+        )}
       </div>
     </div>
   )
@@ -972,7 +986,7 @@ function Nba({ d }: { d: RecapData }) {
         </ul>
       )}
       <div className="min-h-11 flex items-center justify-between gap-3 text-xs" style={sub}>
-        {open ? <p>재미로 보는 비교 · 내 올해 기록과 NBA 통산 기록</p>
+        {open ? <p>재미로 보는 비교 · 내 올해 {d.qualified ? '' : `${d.days}일 `}기록과 NBA 통산 기록</p>
           : <><p>절반 넘게 긁으면 공개</p><button type="button" onClick={() => show('button')} className="min-h-11 px-1 font-bold underline underline-offset-4 whitespace-nowrap cursor-pointer">바로 보기</button></>}
       </div>
     </>

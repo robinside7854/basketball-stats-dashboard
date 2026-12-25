@@ -258,11 +258,12 @@ export async function buildRecap(leagueId: string, pid: string, year: number, gi
   blocked.unknown += Math.max(0, row.blk - blocked.total)
   blocked.total = Math.max(blocked.total, row.blk)
   const style = buildPlayStyle(poolOrMe.map(toStyleInput), toStyleInput(row), blocked)
-  const radar = buildHexRadar(pool.map(toHexInput), toHexInput(row))
-  const nba: RecapData['nba'] = !radar.qualified ? [] : matchNbaComps(radar.axes.map(a => a.value), 3, undefined, shotMix([row.lu_a, row.ds_a, row.md_a, row.fg3a]), positionGroupOf(self.position))
+  // 닮은꼴은 출전일이 모자라도 보여 준다(2026-12-25 운영진 — 리캡을 여는 사람은 관심이 많다): 자격자들 사이에 나를 끼워 자리를 잰다
+  const radar = buildHexRadar((qualified ? pool : [...pool, row]).map(toHexInput), toHexInput(row))
+  const nba: RecapData['nba'] = matchNbaComps(radar.axes.map(a => a.value), 3, undefined, shotMix([row.lu_a, row.ds_a, row.md_a, row.fg3a]), positionGroupOf(self.position))
     .map(m => ({
       name: m.comp.name, team: m.comp.team, color: m.comp.color, legend: m.comp.legend, role: m.comp.role, photo: nbaHeadshotUrl(m.comp.name),
-      why: [m.strengths.length ? `${m.strengths.join(' · ')} 강점` : null, m.shotStyle].filter(Boolean).join(' · '),
+      strengths: m.strengths, shot: m.shotStyle,
     }))
 
   const zone = (m: number, a: number) => ({ m, a, fg_pct: a > 0 ? Math.round((m / a) * 100) : 0 })
@@ -345,7 +346,7 @@ async function pickClips(leagueId: string, clips: HighlightClip[], year: number,
   return { total: mine.length, picked: pickRecapClips(all, new Set(pins), marks) }
 }
 
-const VERSION = 'v22'
+const VERSION = 'v23'
 /** 기록·설정이 바뀌면 태그로 바로 비워지므로 시간 만료는 하루로 넉넉히 */
 const cacheOpts = (leagueId: string) => ({ tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 86_400 })
 

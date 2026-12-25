@@ -34,7 +34,7 @@ import type { QuarterTableRow } from '@/lib/stats/quarterTable'
 import MonthTable from '@/components/league/player/MonthTable'
 import { PlayerLastDayCard, PlayerFormHeadline } from '@/components/league/player/PlayerFormCard'
 import { DailyByTeam, VsTeamsStrip } from '@/components/league/player/DailyLogTable'
-import NbaComps from '@/components/league/player/NbaComps'
+import NbaComps, { NbaLocked } from '@/components/league/player/NbaComps'
 import { PlayStyleTags, PlayStyleDefense, PlayStyleScoring } from '@/components/league/player/PlayStyleCard'
 import type { PlayStyle } from '@/lib/stats/playStyle'
 import type { PlayerForm } from '@/lib/stats/playerForm'
@@ -294,7 +294,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
     const v = anyDetail
     if (v?.player_stats || (v?.game_log?.length ?? 0) > 0 || (v?.monthly_stats?.length ?? 0) > 0 || (quarterRows?.length ?? 0) > 0) s.add('records')
     // 듀오는 플레이스타일 맨 아래(2026-12-04 운영진) — 듀오만 있어도 플레이스타일 탭을 연다
-    if ((v?.shot_breakdown?.total_fga ?? 0) > 0 || v?.play_style || (duoSource?.dynamic_duo?.length ?? 0) > 0) s.add('style')
+    if ((v?.shot_breakdown?.total_fga ?? 0) > 0 || v?.play_style || (duoSource?.dynamic_duo?.length ?? 0) > 0 || v?.nba_lock) s.add('style')
     // 「커리어 하이」 탭은 리뉴얼 R3 에서 요약 「더 보기」로 옮겼다 — 탭으로는 열지 않는다
     return s
   }, [anyDetail, duoSource, quarterRows])
@@ -1371,7 +1371,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
               </div>
             )}
 
-            {shownTab === 'style' && viewDetail && (viewDetail.play_style || viewDetail.nba_base || (duoSource?.dynamic_duo?.length ?? 0) > 0) && (
+            {shownTab === 'style' && viewDetail && (viewDetail.play_style || viewDetail.nba_base || viewDetail.nba_lock || (duoSource?.dynamic_duo?.length ?? 0) > 0) && (
               <div className="px-16px pb-16px space-y-16px">
                 {viewDetail.play_style && <PlayStyleScoring style={viewDetail.play_style} />}
                 {viewDetail.play_style && <PlayStyleDefense style={viewDetail.play_style} />}
@@ -1382,6 +1382,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                   </div>
                 )}
                 {viewDetail.nba_base && <NbaComps base={viewDetail.nba_base} position={positionGroup} />}
+                {!viewDetail.nba_base && viewDetail.nba_lock && <NbaLocked lock={viewDetail.nba_lock} />}
               </div>
             )}
 

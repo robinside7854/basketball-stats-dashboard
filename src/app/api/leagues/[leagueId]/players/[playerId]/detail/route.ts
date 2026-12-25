@@ -7,6 +7,7 @@ import { resolveTeamId } from '@/lib/league/teamScope'
 import { computeLastPlayed } from '@/lib/stats/lastPlayed'
 import { buildPercentileBars, type PercentileInput } from '@/lib/stats/percentileBars'
 import { buildHexRadar, toHexInput } from '@/lib/stats/hexRadar'
+import { nbaLockOf } from '@/lib/stats/nbaBase'
 import { buildQuarterRow, type QuarterTableRow } from '@/lib/stats/quarterTable'
 import { rateIfQualified } from '@/lib/stats/eligibility'
 import { isAssistEvent, FIELD_SHOT_TYPES } from '@/lib/stats/boxLine'
@@ -920,6 +921,8 @@ export async function GET(
     position_ranks,
     hex_radar,
     nba_base: await bundleP.then(b => { const x = b.nba?.byId[playerId]; return x ? { year: b.nba!.year, ...x } : null }),
+    // 출전일이 모자란 선수 — 「N일 더 나오면 볼 수 있어요」
+    nba_lock: await bundleP.then(b => b.nba ? nbaLockOf(b.nba, playerId, new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10)) : null),
     play_style,
     current_team,
     team_history,

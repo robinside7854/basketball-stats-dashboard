@@ -48,7 +48,7 @@ export type RecapClutch = {
   kinds: { kind: RecapClutchKind; n: number }[]
   top: { id: string; date: string; vs: string; shot: string; kind: RecapClutchKind; before: [number, number]; after: [number, number]; assist: string | null }[]
 }
-export type RecapNba = { name: string; team: string; color: string; legend: boolean; role: string; why: string; photo: string | null }
+export type RecapNba = { name: string; team: string; color: string; legend: boolean; role: string; strengths: string[]; shot: string | null; photo: string | null }
 export type RecapZone = { m: number; a: number; fg_pct: number }
 export type RecapClip = HighlightClip & { recap_tags: string[] }
 

@@ -5,7 +5,8 @@
 import { useMemo, useState } from 'react'
 import { Pager } from '@/components/league/wallet/walletParts'
 import { matchNbaComps, nbaHeadshotUrl, shotMix, type NbaComp } from '@/lib/stats/nbaComps'
-import type { NbaBase } from '@/lib/stats/nbaBase'
+import { Lock } from 'lucide-react'
+import type { NbaBase, NbaLock } from '@/lib/stats/nbaBase'
 
 /** base = 우리 선수의 시즌 누적 6축·슛 시도(2026-12-25 운영진 — 고른 분기를 따르지 않는다, lib/stats/nbaBase.ts) */
 /** position = 우리 선수 포지션 그룹 — 같은 포지션 NBA 선수만 고른다(포지션이 없으면 전원) */
@@ -84,6 +85,32 @@ export default function NbaComps({ base, position = null }: { base: NbaBase; pos
           <Pager page={page} total={rest.length} size={PAGE} onChange={setPage} />
         </div>
       )}
+    </section>
+  )
+}
+
+/** 출전일이 모자랄 때 — 빈칸 대신 며칠 더 나오면 되는지(2026-12-25 운영진) */
+export function NbaLocked({ lock }: { lock: NbaLock }) {
+  const { kind, year, gp, need, more, nextYear, nextNeed } = lock
+  const title = kind === 'missed' ? `${year} 시즌은 ${more}일이 모자랐어요` : more > 0 ? `${more}일 더 나오면 볼 수 있어요` : '곧 볼 수 있어요'
+  const note = kind === 'open' ? '시즌 기록이 쌓일수록 더 정확해져요'
+    : kind === 'next' ? `${year} 시즌 경기일 10일부터 공개 · ${need}일 이상 출전`
+    : `${nextYear} 시즌은 첫 10일 중 ${nextNeed}일만 나와도 공개`
+  return (
+    <section aria-labelledby="nba-lock-title" className="mt-16px">
+      <h3 id="nba-lock-title" className="mb-8px text-sm font-black" style={{ color: 'var(--mm-ink)' }}>닮은 NBA 선수</h3>
+      <div className="rounded-sm p-16px" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)' }}>
+        <p className="flex items-center gap-8px text-base font-black break-keep" style={{ color: 'var(--mm-ink)' }}>
+          <Lock size={18} aria-hidden className="shrink-0" />{title}
+        </p>
+        <div className="mt-16px h-3 overflow-hidden rounded-full" style={{ background: 'var(--mm-rule)' }} aria-hidden>
+          <div className="h-full rounded-full" style={{ width: `${Math.min(100, (gp / need) * 100)}%`, background: 'var(--mm-yellow)' }} />
+        </div>
+        <p className="mt-8px flex justify-between gap-8px text-xs font-bold whitespace-nowrap" style={{ color: 'var(--mm-ink-soft)' }}>
+          <span>{year} 시즌 {gp}일 출전</span><span>기준 {need}일{kind !== 'next' && ' · 경기일의 30%'}</span>
+        </p>
+        <p className="mt-8px text-xs break-keep" style={{ color: 'var(--mm-muted)' }}>{note}</p>
+      </div>
     </section>
   )
 }

@@ -59,6 +59,7 @@ export type Detail = {
   hex_radar?: HexRadarResult
   /** 「닮은 NBA 선수」 재료 — 고른 분기가 아니라 시즌 누적 */
   nba_base?: import('@/lib/stats/nbaBase').NbaBase | null
+  nba_lock?: import('@/lib/stats/nbaBase').NbaLock | null
   play_style?: PlayStyle | null
   /** (2026-10-16) 현 소속팀 — 지금 분기(pickCurrentQuarter) 기준. 그 분기 소속이 없으면 null */
   current_team?: CurrentTeam | null

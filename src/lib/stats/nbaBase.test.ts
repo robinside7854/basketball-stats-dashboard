@@ -1,7 +1,7 @@
 // 실행: node --test --import jiti/register src/lib/stats/nbaBase.test.ts
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildNbaBase, pickNbaYear } from './nbaBase'
+import { buildNbaBase, daysToQualify, nbaLockOf, pickNbaYear, type NbaBaseBundle } from './nbaBase'
 import type { PlayerStat } from '@/types/league'
 
 test('새 시즌 초반에는 지난 시즌, 한 분기쯤 쌓이면 올해', () => {
@@ -23,4 +23,20 @@ test('자격(경기일 30%) 미달 선수는 빠진다', () => {
   assert.equal(r.byId.e, undefined)
   assert.deepEqual(r.byId.a.shots, [10, 11, 12, 60])
   assert.equal(r.byId.a.axes.length, 6)
+})
+
+const lockBundle = (year: number, picked: number, total: number, min: number, gp: number): NbaBaseBundle => ({ year: picked, byId: {}, short: { year, total, min, gp: { a: gp } } })
+test('모자란 날 — 경기일이 늘면 기준도 늘어나는 것까지 센다', () => {
+  assert.equal(daysToQualify(11, 43), 3) // 13일이 아니라 46일의 30% = 14일
+  assert.equal(daysToQualify(13, 43), 0)
+  assert.equal(daysToQualify(0, 0), 1)
+})
+test('안내 — 시즌 중 / 채울 수 없음 / 새 시즌 초반 / 자격 있음', () => {
+  const open = nbaLockOf(lockBundle(2026, 2026, 20, 6, 4), 'a', '2026-06-01')!
+  assert.deepEqual([open.kind, open.more, open.need], ['open', 3, 7])
+  const missed = nbaLockOf(lockBundle(2026, 2026, 43, 13, 11), 'a', '2026-12-25')!
+  assert.deepEqual([missed.kind, missed.more, missed.nextYear, missed.nextNeed], ['missed', 2, 2027, 3])
+  const next = nbaLockOf(lockBundle(2027, 2026, 4, 2, 1), 'a', '2027-01-30')!
+  assert.deepEqual([next.kind, next.year, next.more], ['next', 2027, 2])
+  assert.equal(nbaLockOf(lockBundle(2026, 2026, 43, 13, 11), 'b', '2026-12-25'), null)
 })
