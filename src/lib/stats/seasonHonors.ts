@@ -1,12 +1,9 @@
 // 시즌 시상(2026-12-26 운영진) — 송년회에서 준 상 가운데 기록 순위로 저절로 나오지 않는 것.
 //   출처 = 송년회 기획 시트 「온볼어워즈」 탭(발표 장표와 같음). 시즌 MVP 는 seasonMvp.ts 에 따로 둔다(선수 카드·리캡도 쓴다).
 //   어워즈 화면의 그 해 「전체」에만 보인다. 새 해 상이 정해지면 여기 한 덩어리 더한다. 기록상(득점왕 등)은 화면이 계산하므로 넣지 않는다.
-//   (2026-12-26 운영진) 릴스 스타 뺌 · 철강왕 넣음. 선수 카드 = 머리에는 CARD_HONORS 만, 「수상」 탭에는 전부(awardWinners.ts).
+//   (2026-12-26 운영진) 릴스 스타 뺌 · 철강왕 넣음. 선수 카드에서는 「수상」 탭에 전부 보인다(awardWinners.ts).
 export type SeasonHonor = { key: string; title: string; desc: string; players: string[] }
 export type SeasonHonors = { year: number; teams: SeasonHonor[]; specials: SeasonHonor[] }
-
-/** 선수 카드 머리에 다는 상(2026-12-26 운영진) — 시즌 MVP 는 seasonMvp.ts */
-export const CARD_HONORS = ['first', 'second', 'def_first', 'def_second', 'mip']
 
 const P = {
   천세원: '23c180f8-4e03-4e40-9f5b-098b8b38e16f', 박현욱: '3679abf1-4fcb-4213-ae91-11d18ba21643',

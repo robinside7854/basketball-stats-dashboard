@@ -1,7 +1,7 @@
 import SlideMark from '@/components/league/ui/SlideMark'
 // 리그 스탯 계열 화면(리더보드·어워즈·팀순위)이 각자 그리던 분기 칩을 하나로 모은 것.
 // 세 화면의 크기·문구·현재 분기 표시가 제각각이라 같은 선택(공유 컨텍스트)이 다른 컨트롤처럼 보였다.
-export type QuarterChipItem = { id: string; label: string; isCurrent?: boolean }
+export type QuarterChipItem = { id: string; label: string; isCurrent?: boolean; /** 분기 아래 작은 글씨(선수 카드 = 그 분기 소속 팀, 2026-12-26 운영진) */ sub?: string }
 
 export function QuarterChips({
   quarters,
@@ -14,7 +14,7 @@ export function QuarterChips({
   onChange: (v: string) => void
   allLabel?: string
 }) {
-  const chip = (id: string, label: string, isCurrent?: boolean) => {
+  const chip = (id: string, label: string, isCurrent?: boolean, sub?: string) => {
     const active = value === id
     return (
       <button
@@ -28,7 +28,12 @@ export function QuarterChips({
           : { background: 'var(--mm-panel)', color: 'var(--mm-ink-soft)' }
         }
       >
-        {label}
+        {sub ? (
+          <span className="block leading-tight">
+            {label}
+            <span className="block mt-px text-xs font-semibold tracking-tight" style={{ opacity: 0.8 }}>{sub}</span>
+          </span>
+        ) : label}
         {isCurrent && (
           // 지금 분기 점 = 칸 오른쪽 위 모서리 안(2026-12-07 운영진 — 폰에서 글자 옆에 붙이면 칸 밖으로 나갔다)
           <span
@@ -48,7 +53,7 @@ export function QuarterChips({
       style={{ background: 'var(--mm-rule)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
       <SlideMark />
       {chip('all', allLabel)}
-      {quarters.map(q => chip(q.id, q.label, q.isCurrent))}
+      {quarters.map(q => chip(q.id, q.label, q.isCurrent, q.sub))}
     </div>
   )
 }

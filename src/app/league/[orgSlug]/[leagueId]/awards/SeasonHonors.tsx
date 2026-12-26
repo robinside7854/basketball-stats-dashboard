@@ -210,11 +210,12 @@ function SpecialCard({ honor, onOpen }: { honor: HonorRow; onOpen: Open }) {
       </span>
       <h4 className="mt-8px text-[15px] font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{honor.title}</h4>
       <p className="mb-8px text-xs font-semibold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{honor.desc}</p>
-      <div className="mt-auto w-full flex flex-col lg:flex-row gap-4px">
+      {/* 얼굴 위 · 이름 아래 — 두 명(신인왕)도 나란히 서서 모든 칸 높이가 같다(2026-12-26 운영진) */}
+      <div className="mt-auto w-full flex" style={{ background: 'var(--mm-panel)', borderRadius: 'var(--mm-radius-ctl)' }}>
         {honor.players.map(p => (
-          <button key={p.player_id} type="button" onClick={() => onOpen(p)} className="w-full inline-flex items-center justify-center gap-8px min-h-11 text-sm font-black whitespace-nowrap"
-            style={{ background: 'var(--mm-panel)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-ctl)' }}>
-            <Avatar src={p.photo_url} name={p.name} size={32} decorative />{p.name}
+          <button key={p.player_id} type="button" onClick={() => onOpen(p)} className="flex-1 min-w-0 flex flex-col items-center gap-4px py-8px text-sm font-black leading-tight whitespace-nowrap"
+            style={{ color: 'var(--mm-ink)' }}>
+            <Avatar src={p.photo_url} name={p.name} size={48} decorative />{p.name}
           </button>
         ))}
       </div>

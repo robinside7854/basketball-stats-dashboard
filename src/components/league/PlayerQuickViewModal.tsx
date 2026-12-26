@@ -1,6 +1,7 @@
 'use client'
 
 import { SegBoard } from '@/components/league/ui/SegBoard'
+import { teamChipName } from '@/lib/league/teamShortName'
 import { QuarterChips } from '@/components/league/QuarterChips'
 import { track } from '@vercel/analytics'
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react'
@@ -27,9 +28,9 @@ import LastPlayedLine from '@/components/league/ui/LastPlayedLine'
 import { shouldShowLastPlayed } from '@/lib/format/lastPlayed'
 import QuarterTable from '@/components/league/player/QuarterTable'
 import QuarterTrend from '@/components/league/player/QuarterTrend'
-import PlayerTeamLine, { PlayerTeamHistory } from '@/components/league/player/PlayerTeamLine'
+import PlayerTeamLine from '@/components/league/player/PlayerTeamLine'
 import PlayerAwardsTab from '@/components/league/player/PlayerAwardsTab'
-import AwardShelf, { ZoneAwards } from '@/components/league/player/AwardShelf'
+import { ZoneAwards } from '@/components/league/player/AwardShelf'
 import type { PercentileBarsResult } from '@/lib/stats/percentileBars'
 import type { HexRadarResult } from '@/lib/stats/hexRadar'
 import type { QuarterTableRow } from '@/lib/stats/quarterTable'
@@ -286,6 +287,14 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
     setSyncedPlayerId(player.id)
     setEditForm({ name: player.name, position: player.position ?? '', height: player.height_cm ? String(player.height_cm) : '' })
     setPhotoUrl(player.photo_url ?? null)
+  }
+
+  // 분기 칸 아래 작은 글씨 = 그 분기 소속(짧은 이름) · 정규 팀이 없으면 「비정규」 · 명단에 없던 분기는 「–」(2026-12-26 운영진)
+  const quarterTeam = (qid: string): string | undefined => {
+    const hist = meta.team_history
+    if (!hist?.length) return undefined
+    const h = hist.find(x => x.quarter_id === qid)
+    return !h ? '–' : h.is_regular && h.team_name ? teamChipName(h.team_name) : '비정규'
   }
 
   const activeDetail = details[detailKey] ?? null
@@ -839,12 +848,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
               </div>
             </div>
           </div>
-          {/* 분기별 소속 (2026-10-16 · 2026-10-26 칸 모양으로) — 아바타 옆 칸은 360px 에서 좁아 전체 폭에 둔다 */}
-          {meta.team_history && meta.team_history.length > 0 && (
-            <PlayerTeamHistory history={meta.team_history} currentQuarterId={meta.current_team?.quarter_id ?? null} leagueId={leagueId} className="relative mt-8px" />
-          )}
-          {/* 수상 줄(2026-12-11 운영진) — 시즌 MVP + 끝난 분기 시상식 1위. 비공개 게이트면 안 그린다 */}
-          {!gated && leagueId && <AwardShelf leagueId={leagueId} playerId={playerId} className="relative mt-8px" onMore={() => changeTab('awards')} />}
+          {/* 분기별 소속·수상 줄은 뺐다(2026-12-26 운영진) — 소속 = 아래 분기 칸 작은 글씨, 수상 = 「수상」 탭 */}
           {/* 마지막 출전일 + 그 뒤 결장 경기일 (2026-10-14) — **최근 28일 안에 출전이 없을 때만** 보인다(2026-10-16).
               최근에 나온 사람에게는 의미 없는 줄이라 뺐다. detail 이 없으면(비회원 게이트·로딩) 그리지 않는다. */}
           {meta.last_played !== undefined && shouldShowLastPlayed(meta.last_played) && (
@@ -1054,7 +1058,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                     <QuarterChips allLabel="전체" value={selectedQuarterId ?? 'all'}
                       onChange={v => setSelectedQuarterId(v === 'all' ? null : v)}
                       quarters={seasonQuarters.filter(q => q.year === seasonYear).sort((x, y) => x.quarter - y.quarter)
-                        .map(q => ({ id: q.id, label: `${q.quarter}Q`, isCurrent: currentQuarter?.id === q.id }))} />
+                        .map(q => ({ id: q.id, label: `${q.quarter}Q`, isCurrent: currentQuarter?.id === q.id, sub: quarterTeam(q.id) }))} />
                   )}
                 </div>
             </div>

@@ -1,7 +1,7 @@
 'use client'
 // 선수 카드 「수상」 탭 (2026-12-26 운영진 「개인 수상 실적도 따로 탭에서」) — 고른 기간과 상관없이 지금까지 받은 상 전부.
 //   시즌 시상(MVP·퍼스트팀·DPOY·신인왕…) → 분기 우승 반지 → 분기 기록상(1위) → 개근상 → 구역별 득점(3위까지).
-//   재료 = AwardShelf 와 같은 GET /awards(한 번 받은 것을 나눠 씀) + 우승 반지는 useChampionQuarters.
+//   재료 = AwardShelf.tsx 의 usePlayerAwards(GET /awards) + 우승 반지는 useChampionQuarters.
 import type { ReactNode } from 'react'
 import { AwardIcon } from '@/lib/stats/awardIcons'
 import { MEDAL, usePlayerAwards } from '@/components/league/player/AwardShelf'
@@ -74,21 +74,20 @@ export default function PlayerAwardsTab({ leagueId, playerId, history }: { leagu
       </p>
 
       {season.length > 0 && (
+        // 작은 칸 한 줄(폰 4칸 · 태블릿↑ 6칸, 2026-12-26 운영진 「박스가 너무 크다」)
         <Block title="시즌 시상" count={season.length}>
-          <ul className="grid grid-cols-2 gap-8px sm:grid-cols-3">
+          <ul className="grid grid-cols-4 gap-4px sm:grid-cols-6 sm:gap-8px">
             {season.map(a => {
               const mvp = a.group === 'mvp'
               return (
-                <li key={`${a.group}:${a.kind}:${a.label}`} className="flex min-w-0 flex-col items-center gap-8px px-8px py-16px text-center"
+                <li key={`${a.group}:${a.kind}:${a.label}`} className="flex min-w-0 flex-col items-center gap-4px px-4px py-8px text-center"
                   style={{ borderRadius: 'var(--mm-radius-ctl)', background: mvp ? 'var(--mm-yellow)' : 'var(--mm-ink)', color: mvp ? 'var(--mm-ink)' : '#fff' }}>
                   <span className="inline-flex items-center justify-center rounded-full"
-                    style={{ width: 48, height: 48, background: mvp ? 'var(--mm-ink)' : 'var(--mm-yellow)', color: mvp ? 'var(--mm-yellow)' : 'var(--mm-ink)' }}>
-                    <AwardIcon award={a.kind} size={26} strokeWidth={2.2} aria-hidden />
+                    style={{ width: 32, height: 32, background: mvp ? 'var(--mm-ink)' : 'var(--mm-yellow)', color: mvp ? 'var(--mm-yellow)' : 'var(--mm-ink)' }}>
+                    <AwardIcon award={a.kind} size={18} strokeWidth={2.3} aria-hidden />
                   </span>
-                  <span className="leading-tight">
-                    <span className="block text-sm font-black whitespace-nowrap">{a.title}</span>
-                    <span className="mt-4px block text-xs font-bold tabular-nums whitespace-nowrap" style={{ opacity: 0.8 }}>{a.group === 'season' ? a.label : `${a.label} 시즌`}</span>
-                  </span>
+                  <span className="flex flex-1 items-center break-keep text-xs font-black leading-tight tracking-tight">{a.group === 'season' ? `시즌 ${a.title}` : a.title}</span>
+                  <span className="text-xs font-semibold leading-none tabular-nums" style={{ opacity: 0.8 }}>{a.label.slice(0, 4)}</span>
                 </li>
               )
             })}
