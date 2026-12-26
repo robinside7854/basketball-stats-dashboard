@@ -21,7 +21,7 @@ const CALM_MS = 200
 const MAX_MS = 4000
 const HOLD = 'mm-report-hold'
 const EVENT = 'mm-report-open'
-const PATH_RE = /\/league\/[^/]+\/([^/]+)\/boxscore\/(\d{4}-\d{2}-\d{2})\/?$/
+const PATH_RE = /\/boxscore\/(\d{4}-\d{2}-\d{2})\/?$/
 
 /** 링크가 아닌 줄(표의 한 줄 등)에서 박스스코어로 보낼 때 부른다 */
 export function openReport(el: Element, date: string) {
@@ -134,7 +134,7 @@ function open(card: Element, date: string): (() => void) | null {
   const timer = setInterval(() => {
     const passed = performance.now() - t0
     const path = window.location.pathname
-    const here = PATH_RE.exec(path)?.[2] === date
+    const here = PATH_RE.exec(path)?.[1] === date
     if (passed > MAX_MS || (!here && path !== from)) { drop(); return }
     const page = document.getElementById('mm-main')
     if (!here || !page?.querySelector('[data-report]')) return
@@ -149,13 +149,14 @@ function open(card: Element, date: string): (() => void) | null {
   return drop
 }
 
-export default function ReportOpen() {
+/** leagueId = 리그 고유 번호. 주소에는 시즌 이름(2026 등)이 들어가므로 주소에서 꺼내 쓰면 기록을 못 받는다 */
+export default function ReportOpen({ leagueId }: { leagueId: string }) {
   useEffect(() => {
     let drop: (() => void) | null = null
     const back = () => { drop?.(); drop = null }
-    const start = (el: Element, leagueId: string, date: string) => {
+    const start = (el: Element, date: string) => {
       const here = PATH_RE.exec(window.location.pathname)
-      if (!motionOk() || here?.[2] === date || document.querySelector('#mm-main.mm-rec-main')) return
+      if (!motionOk() || here?.[1] === date || document.querySelector('#mm-main.mm-rec-main')) return
       drop?.()
       prefetchDayBox(leagueId, date)
       drop = open(el.closest('[data-report-card]') ?? el, date)
@@ -168,12 +169,11 @@ export default function ReportOpen() {
       if (!a || (a.target && a.target !== '_self')) return
       const url = new URL(a.href, window.location.href)
       const m = PATH_RE.exec(url.pathname)
-      if (m && url.origin === window.location.origin && !url.searchParams.has('hl')) start(a, m[1], m[2])
+      if (m && url.origin === window.location.origin && !url.searchParams.has('hl')) start(a, m[1])
     }
     const onOpen = (e: Event) => {
       const { el, date } = (e as CustomEvent<{ el: Element; date: string }>).detail
-      const leagueId = /\/league\/[^/]+\/([^/]+)/.exec(window.location.pathname)?.[1]
-      if (leagueId) start(el, leagueId, date)
+      start(el, date)
     }
     document.addEventListener('click', onClick, true)
     window.addEventListener(EVENT, onOpen)
@@ -184,6 +184,6 @@ export default function ReportOpen() {
       window.removeEventListener('popstate', back)
       back()
     }
-  }, [])
+  }, [leagueId])
   return null
 }

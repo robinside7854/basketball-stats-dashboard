@@ -520,7 +520,7 @@ function LeagueLayout({
     <PlayerCardProvider leagueId={leagueId}>
       <DraftProbe leagueId={leagueId} onChange={setShowDraft} />
       <ScrollAssist />
-      <ReportOpen />
+      <ReportOpen leagueId={leagueId} />
       <FilmOpen />
       <TabFade />
       <div className="mm-shell min-h-dvh text-[color:var(--mm-ink-soft)]">
