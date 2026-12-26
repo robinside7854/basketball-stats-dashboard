@@ -74,7 +74,7 @@ export function LastRoundTimeline({ round, orgSlug, leagueId }: { round: RoundSu
         <p className="t-label" style={{ color: 'var(--mm-yellow-strong)' }}>{dayEyebrow(round.date)}</p>
         {/* 날짜 제목과 경기 수는 붙여 둔다 — 폰에서도 오른쪽 끝으로 밀면 따로 노는 글자로 보였다 */}
         <div className="flex flex-wrap items-baseline justify-start gap-x-16px gap-y-4px mt-4px">
-          <h2 data-report-date className="font-black break-keep whitespace-nowrap" style={{ color: 'var(--mm-ink)', fontSize: 'clamp(22px, 6vw, 26px)', lineHeight: 1.15 }}>
+          <h2 className="font-black break-keep whitespace-nowrap" style={{ color: 'var(--mm-ink)', fontSize: 'clamp(22px, 6vw, 26px)', lineHeight: 1.15 }}>
             {round.weekLabel}
           </h2>
           <span className="t-label whitespace-nowrap">

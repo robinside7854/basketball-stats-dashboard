@@ -12,6 +12,7 @@ import { useOpenPlayerCard } from '@/contexts/PlayerCardContext'
 // 탭 구조 (2026-10-12 재구성): 경기결과(팀 전적 · 스탯 리더 · 경기 카드) · 선수 기록(하루 합산표)
 //   · 팀별 비교 · 어시스트(네트워크). 공격 유형 탭은 2026-10-31 운영진 결정으로 뺐다(팀 탭 인사이트에는 남음). 경기별 박스스코어는 경기 카드를 펼친 안에서 팀별로 나눠 본다.
 import { useState, useEffect, useCallback, useRef, Fragment } from 'react'
+import { fetchDayBox } from '@/lib/league/dayBoxFetch'
 import { useOptionalCurrentUser } from '@/contexts/LeagueAuthContext'
 import { ChevronDown, Youtube, Flame, Hand, Handshake, Shield, Zap, ExternalLink, CalendarX, AlertTriangle, CloudOff, UserX, Swords } from 'lucide-react'
 import Avatar from '@/components/league/ui/Avatar'
@@ -302,7 +303,7 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
     setLoading(true)
     setError(false)
     try {
-      const r = await fetch(`/api/leagues/${leagueId}/daily-boxscore?date=${date}`)
+      const r = await fetchDayBox(leagueId, date)
       if (!r.ok) { setError(true); return }
       const d = await r.json()
       const gs: GameData[] = d.games ?? []

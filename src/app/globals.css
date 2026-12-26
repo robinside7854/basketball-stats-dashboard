@@ -912,6 +912,9 @@
   html.mm-moving :is(.mm-loading-bar, .mm-loading-pill) { visibility: hidden; }
   html.mm-moving .mm-view-enter { animation-duration: 1ms; }
 }
+/* 날짜 카드 → 박스스코어(ReportOpen): 다 그려질 때까지 진짜 본문은 숨기고, 베껴 둔 앞 화면은 움직임 없이 멈춰 둔다 */
+html.mm-report-hold #mm-main { opacity: 0; animation: none; }
+[data-report-cover] :is(*, *::before, *::after) { animation-duration: 0s !important; animation-delay: 0s !important; transition: none !important; }
 /* 라이트 모드의 옛 「rounded-xl/2xl 에 검정 그림자」 보정을 리그 화면에서는 바탕색 그림자로 바꾼다.
    (모달 쪽 .fixed.inset-0 보정은 더 구체적이라 그대로 이긴다) */
 :root:not(.dark) .mm-shell .rounded-xl,
