@@ -33,7 +33,11 @@ export function useGameSession(ctx: UseGameSessionCtx) {
     setStartingGame, setStatsRefresh, slots, completedIdsRef, leagueHeaders, leagueId, loadRoster,
     refreshSlots, autoFillRotation, resumeSnapRef, selectSlot, selectedSlot, setLineup } = ctx
   // 선발 체크된 선수만 onCourt + minutes INSERT (실제 로직)
-  async function doStartGame(starterIds: string[]) {
+  async function doStartGame(picked: string[]) {
+    // ⚠ 지금 두 팀 명단에 있는 사람만 저장한다(2026-12-26) — 경기를 연 뒤 팀을 바꾸면 앞서 체크된 팀의 5명이
+    //   화면에는 안 보인 채 선택에 남아, 쉬는 팀까지 「나온 경기」로 저장됐다(12/26 다섯 경기 25명).
+    const inGame = new Set([...homeRoster, ...awayRoster].map(p => p.id))
+    const starterIds = picked.filter(id => inGame.has(id))
     setStartingGame(true)
     await Promise.all(starterIds.map(pid =>
       fetch(`/api/leagues/${leagueId}/minutes`, {

@@ -12,6 +12,7 @@ import { fetchQuarterVideos } from '@/lib/youtube/gameVideo'
 import { fastBreakIds } from '@/lib/stats/fastBreak'
 import { emptyBoxLine, applyEventToBoxLine, isAssistEvent, type BoxLine } from '@/lib/stats/boxLine'
 import { assistPairOf, pickGameSideTeam, assistTeamOf } from '@/lib/stats/gameInsights'
+import { minutesOnlyPlayed } from '@/lib/stats/minutesOnly'
 import { computeQuarterStandings } from '@/lib/stats/quarterStandings'
 
 
@@ -19,7 +20,7 @@ import { computeQuarterStandings } from '@/lib/stats/quarterStandings'
 export function getCachedDailyBoxscore(leagueId: string, date: string) {
   return unstable_cache(
     () => computeDailyBoxscore(leagueId, date),
-    ['daily-boxscore', leagueId, date, 'v10'],
+    ['daily-boxscore', leagueId, date, 'v11'],
     { tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 3600 },
   )()
 }
@@ -154,9 +155,13 @@ async function computeDailyBoxscore(leagueId: string, date: string) {
     .in('league_game_id', gameIds)
     .order('id', { ascending: true })
     .range(from, to)).catch(() => [])
+  const noRecord = new Set<string>()   // 출전 시간 줄로만 만든 칸 — 기록이 나오면 뺀다
   for (const m of minuteRows) {
     const bucket = gamePlayerStats[m.league_game_id]
-    if (bucket && m.league_player_id && !bucket[m.league_player_id]) bucket[m.league_player_id] = emptyGS()
+    if (bucket && m.league_player_id && !bucket[m.league_player_id]) {
+      bucket[m.league_player_id] = emptyGS()
+      noRecord.add(`${m.league_game_id}|${m.league_player_id}`)
+    }
   }
 
   // 쿼터별 스코어 — 1~4쿼터(+연장)로 치른 정식 경기에서만 의미가 있다.
@@ -174,6 +179,7 @@ async function computeDailyBoxscore(leagueId: string, date: string) {
     if (!gamePlayerStats[gId]) continue
     if (!gamePlayerStats[gId][pid]) gamePlayerStats[gId][pid] = emptyGS()
     const s = gamePlayerStats[gId][pid]
+    noRecord.delete(`${gId}|${pid}`)
 
     applyEventToBoxLine(s, e.type as string, e.result as string | null, pts, fbIds.has(String(e.id)), (e.tov_kind as string | null) ?? null)
     // 쿼터별 스코어 — 득점이 난 이벤트만 홈/어웨이로 가른다.
@@ -198,6 +204,7 @@ async function computeDailyBoxscore(leagueId: string, date: string) {
       const ap = e.related_player_id as string
       if (!gamePlayerStats[gId][ap]) gamePlayerStats[gId][ap] = emptyGS()
       gamePlayerStats[gId][ap].ast++
+      noRecord.delete(`${gId}|${ap}`)
     }
   }
 
@@ -214,6 +221,17 @@ async function computeDailyBoxscore(leagueId: string, date: string) {
     if (!gid || !pid || !tid) continue
     if (!eventTeamMap[gid]) eventTeamMap[gid] = {}
     if (!eventTeamMap[gid][pid]) eventTeamMap[gid][pid] = tid
+  }
+
+  // 쉬는 팀 선수가 선발로 잘못 저장된 줄은 「나온 경기」에서 뺀다(2026-12-26 — 판정 minutesOnly.ts)
+  const dayTeams = new Map<string, Set<string>>()
+  for (const byPlayer of Object.values(eventTeamMap)) {
+    for (const [pid, tid] of Object.entries(byPlayer)) dayTeams.set(pid, (dayTeams.get(pid) ?? new Set()).add(tid))
+  }
+  for (const key of noRecord) {
+    const [gid, pid] = key.split('|')
+    const g = gameById[gid]
+    if (g && !minutesOnlyPlayed(gpTeamMap[gid]?.[pid], dayTeams.get(pid), g.home_team_id, g.away_team_id)) delete gamePlayerStats[gid][pid]
   }
 
   const pct = (m: number, a: number) => a > 0 ? +(m / a * 100).toFixed(1) : null

@@ -127,13 +127,14 @@ function DailyLeaders({ stats, onPlayerPick }: { stats: DailyStat[]; onPlayerPic
             {/* 얼굴(40) 옆에 이름·기록 두 줄 — 이름 칸이 카드 폭을 다 쓴다 */}
             <div className="flex items-center gap-8px min-w-0 mt-4px">
               {p && <Avatar src={p.photo_url} name={p.name} size={40} decorative />}
-              <div className="min-w-0 flex-1">
+              {/* 득점 칸은 폰에서 한 줄을 다 쓴다 — 이름은 왼쪽, 점수·야투는 오른쪽 끝(2026-12-26 오른쪽이 비었다) */}
+              <div className={`min-w-0 flex-1 ${i === 0 ? 'flex items-center justify-between gap-8px sm:block' : ''}`}>
                 <div className="flex items-center gap-4px min-w-0">
                   {p
                     ? <PlayerName row={p} onPlayerPick={onPlayerPick} className="truncate min-w-0 leading-tight" />
                     : <span className="text-base font-semibold leading-tight" style={{ color: 'var(--mm-ink)' }}>—</span>}
                 </div>
-                <p className="t-num text-base font-black leading-tight" style={{ color: 'var(--mm-yellow-strong)' }}>
+                <p className={`t-num font-black leading-tight ${i === 0 ? 'shrink-0 whitespace-nowrap text-right text-2xl sm:whitespace-normal sm:text-left sm:text-base' : 'text-base'}`} style={{ color: 'var(--mm-yellow-strong)' }}>
                   {val ?? ''}
                   {sub && <span className="block text-xs font-semibold" style={{ color: 'var(--mm-muted)' }}><span className="whitespace-nowrap">{sub}</span>{sub2 && <>{' '}<span className="whitespace-nowrap">{sub2}</span></>}</span>}
                 </p>

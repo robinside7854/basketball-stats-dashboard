@@ -1,3 +1,4 @@
+import { minutesOnlyPlayed } from '@/lib/stats/minutesOnly'
 import { createClient } from '@/lib/supabase/admin'
 import { loadTeamColors } from '@/lib/league/teamColor'
 import { NextResponse } from 'next/server'
@@ -418,8 +419,16 @@ export async function GET(
   // 출전시간만 기록되고 이벤트가 없는 경기도 출전이다 — computeLeagueStats 의 gp 보정과 같은 규칙
   //   (기간 안에 이벤트가 하나라도 있는 선수에 한해). 빠뜨리면 위쪽 출전일과 최근 경기·월별이 어긋난다.
   if ((playerEvents?.length ?? 0) > 0 || (assistEvents?.length ?? 0) > 0) {
+    const dayTeams = new Map<string, Set<string>>()
+    for (const [gId, tid] of Object.entries(eventTeamMap)) {
+      const d = (gameMap[gId] as { date?: string } | undefined)?.date
+      if (d) dayTeams.set(d, (dayTeams.get(d) ?? new Set()).add(tid))
+    }
     for (const m of (minRowsRaw ?? []) as { league_game_id: string }[]) {
-      if (gameMap[m.league_game_id]) ensureG(m.league_game_id)
+      const g = gameMap[m.league_game_id] as { date?: string; home_team_id?: string | null; away_team_id?: string | null } | undefined
+      // 쉬는 팀인데 선발로 잘못 저장된 경기는 뺀다(2026-12-26 — 박스스코어와 같은 판정)
+      if (!g || (!perGame[m.league_game_id] && !minutesOnlyPlayed(gpTeamMap[m.league_game_id], dayTeams.get(g.date ?? ''), g.home_team_id, g.away_team_id))) continue
+      ensureG(m.league_game_id)
     }
   }
 
