@@ -30,7 +30,7 @@ function DayTeams({ teams }: { teams: RoundSummary['teams'] }) {
   if (teams.length === 0) return null
   return (
     // 막대 칸 최소 7rem — 승·패·무 세 칸(칸마다 최소 2.25rem)이 다 들어가야 한다. 360px 에서 「1무」가 잘려 안 보였다(2026-11-08)
-    <ul aria-label="그날 팀 성적" className="px-16px lg:px-24px py-16px grid items-center gap-x-8px sm:gap-x-16px gap-y-8px" style={{ borderBottom: '1px solid var(--mm-rule)', gridTemplateColumns: 'auto auto minmax(6.75rem, 1fr) auto' }}>
+    <ul aria-label="그날 팀 성적" className="px-16px lg:px-24px py-16px grid items-center gap-x-8px sm:gap-x-16px gap-y-8px border-t border-[color:var(--mm-rule)] lg:border-t-0" style={{ gridTemplateColumns: 'auto auto minmax(6.75rem, 1fr) auto' }}>
       {teams.map((t, i) => (
         <li key={t.key} className="contents">{/* 세 줄이 한 격자를 나눠 써 막대 폭이 같다 — 팀 이름 길이에 따라 막대가 줄어 4승이 3승보다 짧아 보였다(2026-11-24) */}
           {/* 그날 순위 배지(2026-11-04) — 박스스코어·경기 탭과 같은 금·은·동. 종전엔 1위에만 트로피 */}
@@ -69,8 +69,9 @@ export function LastRoundTimeline({ round, orgSlug, leagueId }: { round: RoundSu
   const hlHref = myCount > 0 ? `${base}/boxscore/${round.date}?hl=mine` : `${base}/highlights/${round.date}`
 
   return (
-    <SectionCard variant="stack" pad="none" ariaLabel={`${round.weekLabel} 경기 결과`}>
-      <header className="px-16px lg:px-24px pt-16px pb-16px" style={{ borderBottom: round.teams.length > 0 ? '1px solid var(--mm-rule)' : 'none' }}>
+    // PC(lg↑, 2026-12-26 운영진 「PC 에서도 단추가 모바일 같다」): 두 단추 = 머리 줄 오른쪽 끝 글자 폭만큼 · 아래는 [나 | 팀별 승패] 두 칸. 폰은 그대로.
+    <SectionCard variant="stack" pad="none" className="lg:relative" ariaLabel={`${round.weekLabel} 경기 결과`}>
+      <header className="px-16px lg:px-24px pt-16px pb-16px lg:border-b lg:border-[color:var(--mm-rule)]">
         <p className="t-label" style={{ color: 'var(--mm-yellow-strong)' }}>{dayEyebrow(round.date)}</p>
         {/* 날짜 제목과 경기 수는 붙여 둔다 — 폰에서도 오른쪽 끝으로 밀면 따로 노는 글자로 보였다 */}
         <div className="flex flex-wrap items-baseline justify-start gap-x-16px gap-y-4px mt-4px">
@@ -81,17 +82,23 @@ export function LastRoundTimeline({ round, orgSlug, leagueId }: { round: RoundSu
             {round.gamesCount}경기{myCount > 0 ? ` · 내 경기 ${myCount}` : ''}
           </span>
         </div>
-        {/* 「지난 토요일 나」를 이 카드 안으로(2026-11-09 운영진 — 최근 기록 한 곳에서). 회원·그날 기록이 없으면 그리지 않는다 */}
-        {(!day || day.date === round.date) && <MyLastDay base={base} embedded />}
       </header>
 
-      <DayTeams teams={round.teams} />
+      <div className="lg:flex lg:items-stretch">
+        {/* 「지난 토요일 나」를 이 카드 안으로(2026-11-09 운영진 — 최근 기록 한 곳에서). 회원·그날 기록이 없으면 그리지 않는다 */}
+        <div className="px-16px pb-16px empty:hidden lg:flex-1 lg:min-w-0 lg:pl-24px lg:pr-0 lg:py-16px">
+          {(!day || day.date === round.date) && <MyLastDay base={base} embedded />}
+        </div>
+        <div className="lg:flex-1 lg:min-w-0 lg:self-center">
+          <DayTeams teams={round.teams} />
+        </div>
+      </div>
 
-      <div className="px-16px lg:px-24px py-16px grid grid-cols-2 gap-8px">
+      <div className="px-16px py-16px grid grid-cols-2 gap-8px border-t border-[color:var(--mm-rule)] lg:absolute lg:top-0 lg:right-0 lg:flex lg:border-t-0 lg:px-24px lg:pt-24px">
         <Link
           href={`${base}/boxscore/${round.date}${myCount > 0 ? '?me=1' : ''}`}
           onClick={() => track('home_click', { what: 'boxscore' })}
-          className="mm-press inline-flex items-center justify-center gap-1.5 min-h-11 px-3 text-sm font-bold whitespace-nowrap hover:brightness-95"
+          className="mm-press inline-flex items-center justify-center gap-1.5 min-h-11 px-3 lg:px-5 text-sm font-bold whitespace-nowrap hover:brightness-95"
           style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
         >
           <ClipboardList size={14} aria-hidden />
@@ -100,7 +107,7 @@ export function LastRoundTimeline({ round, orgSlug, leagueId }: { round: RoundSu
         <Link
           href={hlHref}
           onClick={() => track('home_click', { what: myCount > 0 ? 'my_highlights' : 'highlights' })}
-          className="mm-press inline-flex items-center justify-center gap-1.5 min-h-11 px-3 text-sm font-bold whitespace-nowrap hover:brightness-95"
+          className="mm-press inline-flex items-center justify-center gap-1.5 min-h-11 px-3 lg:px-5 text-sm font-bold whitespace-nowrap hover:brightness-95"
           style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-yellow)', borderRadius: 'var(--mm-radius-ctl)' }}
         >
           <PlayCircle size={14} aria-hidden />

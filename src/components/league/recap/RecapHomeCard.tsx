@@ -28,7 +28,7 @@ export default function RecapHomeCard({ base, isMember, gate }: { base: string; 
       track('recap_click', { what: 'open', beat })
       try { localStorage.setItem(SEEN_KEY, '1') } catch { /* 저장이 막힌 기기 */ }
     }}
-      className="mm-press relative flex items-center gap-16px px-16px py-16px"
+      className="mm-press relative flex items-center gap-16px px-16px lg:px-24px py-16px"
       style={{ background: 'var(--mm-ink)', color: '#fff', borderRadius: 'var(--mm-radius-card)' }}>
       {beat && <span aria-hidden className="mm-beat-ring" />}
       <span className={`text-3xl font-black tabular-nums leading-none whitespace-nowrap ${beat ? 'mm-beat' : ''}`} style={{ color: 'var(--mm-yellow)' }}>{RECAP_YEAR}</span>
@@ -36,7 +36,11 @@ export default function RecapHomeCard({ base, isMember, gate }: { base: string; 
         <span className="block text-base font-black">나의 한 해 리캡</span>
         <span className="block text-xs" style={{ color: 'rgba(255,255,255,0.78)' }}>{open ? '올해 내 농구 돌아보기' : wait}</span>
       </span>
-      <ChevronRight size={20} aria-hidden className={`shrink-0 ${beat ? 'mm-beat-go' : ''}`} />
+      {/* PC 는 누르는 자리가 보이게 노란 단추 모양(2026-12-26 운영진) · 폰은 화살표만 */}
+      <span className="shrink-0 inline-flex items-center gap-1 text-sm font-bold whitespace-nowrap lg:min-h-11 lg:px-5 lg:bg-[color:var(--mm-yellow)] lg:text-[color:var(--mm-black)] lg:rounded-[var(--mm-radius-ctl)]">
+        <span className="hidden lg:inline">리캡 보기</span>
+        <ChevronRight size={20} aria-hidden className={`shrink-0 ${beat ? 'mm-beat-go' : ''}`} />
+      </span>
     </Link>
   )
 }

@@ -192,7 +192,7 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
 
       {me && (
         <>
-          <div className="grid grid-cols-2 gap-8px mt-16px">
+          <div className="grid grid-cols-2 gap-8px mt-16px lg:w-1/2 lg:mx-auto">{/* PC 는 위 농구공 칸과 같은 폭(2026-12-26) */}
             <button ref={yesBtnRef} type="button" disabled={busy || !open || locked} onClick={() => { track('home_click', { what: 'rsvp_yes' }); answer('yes') }}
               className="mm-press min-h-14 text-lg font-black inline-flex items-center justify-center gap-1.5 disabled:opacity-60" style={btn('yes')}>
               {yesDraw > 0 ? <DrawCheck key={yesDraw} size={20} strokeWidth={2} /> : <Check size={20} aria-hidden />}참
@@ -205,7 +205,7 @@ export default function RsvpHomeCard({ leagueId, base }: { leagueId: string; bas
               <X size={20} aria-hidden />불
             </button>
           </div>
-          <p className="text-xs mt-8px whitespace-pre-line break-keep" style={{ color: 'var(--mm-ink-soft)' }}>
+          <p className="text-xs mt-8px whitespace-pre-line break-keep lg:w-1/2 lg:mx-auto" style={{ color: 'var(--mm-ink-soft)' }}>
             {myTeam ? <>✅ <b style={{ color: 'var(--mm-ink)' }}>{myTeam.name}</b> 배치 완료.{open ? (locked && me.kind === 'non_regular' ? ' 불참 시 「불」. 티켓은 월렛에 남음.' : ' 불참 시 「불」 클릭.') : ''}</>
               : me.answer === 'yes'
                 ? (me.kind === 'regular' ? '정규권 확인. 팀 배치 대기 중.'

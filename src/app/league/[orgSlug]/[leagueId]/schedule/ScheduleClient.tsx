@@ -503,7 +503,7 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
           return (
             <section
               aria-label="다음 경기"
-              className="px-16px py-16px lg:px-24px space-y-16px"
+              className="px-16px py-16px lg:px-24px space-y-16px lg:relative"
               style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-ink)', borderRadius: 'var(--mm-radius-card)', boxShadow: 'var(--mm-edge-light), var(--mm-shadow-sm)' }}
             >
               <div className="flex items-center gap-16px">
@@ -516,7 +516,7 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
               {features.rsvp && (
                 <Link
                   href={`/league/${orgSlug}/${leagueId}/rsvp`}
-                  className="flex w-full items-center justify-center gap-1 text-sm font-bold whitespace-nowrap px-3 min-h-11 rounded-[var(--mm-radius-ctl)]"
+                  className="flex w-full items-center justify-center gap-1 text-sm font-bold whitespace-nowrap px-3 min-h-11 rounded-[var(--mm-radius-ctl)] lg:absolute lg:top-16px lg:right-24px lg:w-auto lg:px-5"
                   style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-yellow)' }}
                 >
                   참가 명단<ChevronRight size={16} aria-hidden />

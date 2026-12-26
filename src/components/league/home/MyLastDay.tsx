@@ -23,7 +23,7 @@ export default function MyLastDay({ base, embedded = false }: { base: string; em
   // 회원이 아니면 자리도 잡지 않는다. 회원인데 아직 받는 중이면 같은 높이의 자리.
   if (!serverMember) return null
   if (!isMember || status === 'loading' || status === 'idle') {
-    if (embedded) return <div aria-hidden className="mm-shimmer h-[64px] mt-16px" style={{ borderRadius: 'var(--mm-radius-ctl)' }} />
+    if (embedded) return <div aria-hidden className="mm-shimmer h-[84px] lg:h-full lg:min-h-[84px]" style={{ borderRadius: 'var(--mm-radius-ctl)' }} />
     return <div aria-hidden className="mm-shimmer h-[132px]" style={{ borderRadius: 'var(--mm-radius-card)' }} />
   }
   if (status === 'error' || !day) return null
@@ -70,7 +70,7 @@ export default function MyLastDay({ base, embedded = false }: { base: string; em
 
   if (embedded) {
     return (
-      <div className="mt-16px px-16px pt-8px pb-16px" aria-label="이날 내 기록"
+      <div className="px-16px pt-8px pb-16px lg:h-full lg:flex lg:flex-col lg:justify-center" aria-label="이날 내 기록"
         style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}>
         <p className="t-label" style={{ color: 'var(--mm-yellow-strong)' }}>나</p>
         <div className="mt-4px flex items-center gap-16px">{stats}</div>

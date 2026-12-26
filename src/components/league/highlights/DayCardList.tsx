@@ -96,12 +96,12 @@ export default function DayCardList({ hl, rounds, mine = null }: { hl: string; r
         </Link>
       )}
       {latest && myHere && (
-        <div data-film-card className="overflow-hidden" style={{ ...cardStyle, border: '2px solid var(--mm-yellow)' }}>
-          <div className="flex items-stretch">
+        <div data-film-card className="overflow-hidden lg:flex lg:items-center" style={{ ...cardStyle, border: '2px solid var(--mm-yellow)' }}>
+          <div className="flex items-stretch lg:flex-1 lg:min-w-0">
             <Thumb id={latest.thumb_video_id ?? null} big ready clips={latest.clips_count} Icon={PlayCircle} />
             <LatestText date={latest.date} clips={latest.clips_count} />
           </div>
-          <div className="mm-seg-full gap-8px p-8px pt-0">
+          <div className="p-8px pt-0 lg:w-80 lg:shrink-0 lg:p-0 lg:mr-24px"><div className="mm-seg-full gap-8px">
             <Link data-film-open={latest.date} href={`${hl}?date=${latest.date}&player=${encodeURIComponent(myHere.meId)}`} scroll
               onClick={() => { writeSeen(myHere.leagueId, myHere.date); try { track('highlight_day_card', { latest: 1, mine: 1 }) } catch { /* ignore */ } }}
               className="mm-press relative min-h-11 px-2 inline-flex items-center justify-center gap-1 text-sm font-bold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mm-yellow-strong)]"
@@ -116,7 +116,7 @@ export default function DayCardList({ hl, rounds, mine = null }: { hl: string; r
               aria-label={`그날 전체 클립 ${latest.clips_count}개 보기`}>
               전체 <span className="tabular-nums">{latest.clips_count}개</span>
             </Link>
-          </div>
+          </div></div>
         </div>
       )}
 
