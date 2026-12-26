@@ -2,7 +2,7 @@
 //   · 합계·하루 평균·순위 자격은 정본(computeLeagueStats 행 · eligibility.ts)을 그대로 쓴다. 여기서 다시 세지 않는다.
 //   · 경기 단위(승률 · 하루 최고 · 절친 · 라이벌)는 GameLog(마감된 정규전, 선수마다 한 줄)에서 센다.
 import type { PlayerStat } from '@/types/league'
-import type { GameLog, LogGame } from '@/lib/ai/gameLog'
+import type { GameLog, LogGame } from '@/lib/stats/gameLog'
 import type { HighlightClip } from '@/lib/highlights/types'
 import { classifyClutchKind } from '@/lib/highlights/clutchKind'
 import { SHOT_TYPE_LABEL } from '@/lib/highlights/clip'

@@ -16,7 +16,7 @@ import { track } from '@vercel/analytics'
 import { usePathname } from 'next/navigation'
 import type { LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { ChevronRight, ClipboardList, Sparkles, Wallet } from 'lucide-react'
+import { ChevronRight, ClipboardList, Wallet } from 'lucide-react'
 import ChargeGuideSheet, { type ChargeGuide } from '@/components/league/wallet/ChargeGuideSheet'
 import { useCurrentUser } from '@/contexts/LeagueAuthContext'
 import { useActiveDraft } from '@/lib/hooks/useActiveDraft'
@@ -79,10 +79,8 @@ export default function MePageClient({ orgSlug, leagueId }: Props) {
     return () => { alive = false }
   }, [leagueId, user])
 
-  // 지갑 카드 아랫줄 바로가기(AI 분석·드래프트·인스타그램 — 어드민 가이드는 2026-12-05 삭제)
+  // 지갑 카드 아랫줄 바로가기(드래프트·인스타그램 — 어드민 가이드는 2026-12-05 삭제)
   const items: MenuItem[] = [
-    // AI 분석(2026-12-05 운영진) — 「내 얘기」를 보러 오는 곳. 이 화면에선 폰 떠 있는 AI 단추를 숨긴다(겹침)
-    ...(user && clubFeatures.ai ? [{ track: 'ai', href: `${base}/analysis`, Icon: Sparkles, label: 'AI 분석', short: 'AI 분석' }] : []),
     ...(showDraft && clubFeatures.draft ? [{ track: 'draft', href: `${base}/draft`, Icon: ClipboardList, label: '드래프트', short: '드래프트' }] : []),
     ...(instagram ? [{ track: 'instagram', href: instagram, Icon: InstaLucide, label: '인스타그램', short: '인스타', external: true }] : []),
   ]
@@ -166,7 +164,7 @@ function WalletCard({ wallet, walletHref, items, onCharge }: {
         </div>
       )}
       {items.length > 0 && (
-        <nav aria-label="바로가기" className="grid grid-flow-col auto-cols-fr gap-4px">
+        <nav aria-label="바로가기" className={`grid grid-flow-col auto-cols-fr gap-4px ${items.length === 1 ? 'lg:auto-cols-max' : ''}`}>
           {items.map(it => (
             <Link
               key={it.href + it.label}
@@ -174,7 +172,7 @@ function WalletCard({ wallet, walletHref, items, onCharge }: {
               title={it.label}
               onClick={() => track('profile_click', { what: it.track })}
               {...(it.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-              className="flex items-center justify-center gap-1.5 min-h-11 px-1 hover:bg-[color:var(--mm-panel-alt)]"
+              className="flex items-center justify-center gap-1.5 min-h-11 px-1 lg:px-5 hover:bg-[color:var(--mm-panel-alt)]"
               style={{ color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
             >
               <it.Icon size={18} aria-hidden />

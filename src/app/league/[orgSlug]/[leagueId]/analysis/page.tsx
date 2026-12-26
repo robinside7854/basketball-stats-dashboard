@@ -1,9 +1,7 @@
-import { isLeaguePrivateGated } from '@/lib/auth/guard'
-import AnalysisChat from '@/components/league/analysis/AnalysisChat'
+import { redirect } from 'next/navigation'
 
-// 분석 탭 (2026-11-29 운영진) — AI 분석 채팅. 회원 전용, 최근 10개 기록.
+// AI 분석은 2026-12-26 운영진 결정으로 지웠다(최근 2주 4명 · 12번). 옛 주소로 오면 리그 홈으로 보낸다.
 export default async function AnalysisPage({ params }: { params: Promise<{ orgSlug: string; leagueId: string }> }) {
-  const { leagueId } = await params
-  if (await isLeaguePrivateGated(leagueId)) return null
-  return <AnalysisChat leagueId={leagueId} />
+  const { orgSlug, leagueId } = await params
+  redirect(`/league/${orgSlug}/${leagueId}`)
 }
