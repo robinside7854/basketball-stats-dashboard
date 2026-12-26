@@ -59,7 +59,7 @@ export default function MyLastDay({ base, embedded = false }: { base: string; em
   if (embedded) return <MyBoxLine line={line} who={{ name: user?.name ?? '나', photo: user?.photo_url ?? null, games }} />
 
   return (
-    <section data-report-card aria-labelledby="my-last-day-title" className="px-16px pt-16px pb-16px lg:px-24px lg:pt-16px" style={cardStyle}>
+    <section data-report-card aria-labelledby="my-last-day-title" className="px-16px pt-16px pb-16px" style={cardStyle}>
       <div className="flex items-baseline justify-between gap-8px">
         <h2 id="my-last-day-title" className="t-label" style={{ color: 'var(--mm-yellow-strong)' }}>
           {shortDate(day.date)} · {games}경기 출전
@@ -79,18 +79,18 @@ export default function MyLastDay({ base, embedded = false }: { base: string; em
         <Link
           href={`${base}/boxscore/${day.date}?hl=mine`}
           onClick={() => track('profile_click', { what: 'my_highlights' })}
-          className="mm-press inline-flex items-center justify-center gap-1.5 px-3 min-h-11 text-sm font-bold whitespace-nowrap"
+          className="mm-press inline-flex items-center justify-center gap-1.5 px-1 min-h-11 text-sm font-bold whitespace-nowrap"
           style={{ background: 'var(--mm-yellow)', color: 'var(--mm-black)', border: '1px solid var(--mm-black)', borderRadius: 'var(--mm-radius-ctl)' }}
         >
-          <PlayCircle size={15} aria-hidden /> 내 하이라이트
+          <PlayCircle size={15} className="shrink-0" aria-hidden /> 내 하이라이트
         </Link>
         <Link
           href={`${base}/boxscore/${day.date}?me=1`}
           onClick={() => track('profile_click', { what: 'boxscore' })}
-          className="mm-press inline-flex items-center justify-center gap-1.5 px-3 min-h-11 text-sm font-bold whitespace-nowrap"
+          className="mm-press inline-flex items-center justify-center gap-1.5 px-1 min-h-11 text-sm font-bold whitespace-nowrap"
           style={{ background: 'var(--mm-panel-alt)', color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
         >
-          <ClipboardList size={15} aria-hidden /> 박스스코어
+          <ClipboardList size={15} className="shrink-0" aria-hidden /> 박스스코어
         </Link>
       </div>
     </section>

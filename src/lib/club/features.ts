@@ -33,7 +33,7 @@ export interface ClubSettings {
   roster_mode: Array<'quarter_draft' | 'monthly_regular' | 'fixed'>
   /** 입금자명에 쓸 수 없는 낱말(입금 알림 글에 늘 들어 있는 통장 이름 등) */
   bank_reserved_words: string[]
-  /** 동호회 인스타그램 주소(https://www.instagram.com/…) — 있으면 홈·「나」에 바로가기 버튼 */
+  /** 동호회 인스타그램 주소(https://www.instagram.com/…) — 있으면 홈 머리 줄에 바로가기 버튼 */
   instagram_url: string | null
   /** 기록기 자유투 방식(2026-12-25) — one_shot_2 = 2점슛 파울 1구 2점(미라클) · standard = 정식 1구 1점씩 */
   ft_mode: 'one_shot_2' | 'standard'

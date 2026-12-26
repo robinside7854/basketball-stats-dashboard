@@ -9,8 +9,6 @@
 //   계정: 아이디 · 비밀번호 변경 · 앱 설치 · 로그아웃을 AccountCard 한 장으로(2026-10-17 — 종전엔 프로필 카드
 //     아래와 페이지 맨 아래로 갈라져 있었다). 둘러보기 버튼은 기능 자체가 삭제되어 함께 제거했다(Task 4-A).
 import { useClub } from '@/contexts/ClubContext'
-import { InstagramIcon } from '@/components/league/InstagramLink'
-const InstaLucide = ({ size = 20 }: { size?: number }) => <InstagramIcon className="" size={size} />
 import Link from 'next/link'
 import { track } from '@vercel/analytics'
 import { usePathname } from 'next/navigation'
@@ -41,12 +39,10 @@ export default function MePageClient({ orgSlug, leagueId }: Props) {
   // 드래프트 바로가기 — 드래프트는 주장·어드민 전용이 됐다(2026-10-12) → 편집 모드(어드민 ∥ CEO)에게만,
   //   그리고 현재 분기에 진행 중인 세션이 있을 때만. 레이아웃 드래프트 탭과 같은 훅(useActiveDraft)으로 판정한다.
   const showDraft = useActiveDraft(leagueId)
-  const club = useClub()
-  const clubFeatures = club.features
-  const instagram = club.settings.instagram_url ?? null
+  const clubFeatures = useClub().features
 
   // 미라클 월렛(2026-11-09) — 월렛을 켠 팀에서 로그인한 회원에게 잔액과 함께 보인다.
-  //   (2026-12-19 운영진) 바로가기 줄 전체를 지갑 카드 한 장으로 — 잔액 크게 · 「충전」 바로 · AI·드래프트·인스타는 카드 안 아랫줄.
+  //   (2026-12-19 운영진) 바로가기 줄 전체를 지갑 카드 한 장으로 — 잔액 크게 · 「충전」 바로 · 드래프트는 카드 안 아랫줄.
   type WalletInfo = {
     name: string; balance: number | null; bank: string | null; auto_charge: boolean
     bonus_min: number | null; bonus_pct: number; nonRegular: number; passMonth: string | null
@@ -79,10 +75,9 @@ export default function MePageClient({ orgSlug, leagueId }: Props) {
     return () => { alive = false }
   }, [leagueId, user])
 
-  // 지갑 카드 아랫줄 바로가기(드래프트·인스타그램 — 어드민 가이드는 2026-12-05 삭제)
+  // 지갑 카드 아랫줄 바로가기(드래프트만 — 인스타그램은 2026-12-26 운영진이 뺐다, 홈 머리 줄에 있다)
   const items: MenuItem[] = [
     ...(showDraft && clubFeatures.draft ? [{ track: 'draft', href: `${base}/draft`, Icon: ClipboardList, label: '드래프트', short: '드래프트' }] : []),
-    ...(instagram ? [{ track: 'instagram', href: instagram, Icon: InstaLucide, label: '인스타그램', short: '인스타', external: true }] : []),
   ]
   const guide: ChargeGuide | null = wallet && chargeOpen ? {
     purpose: '충전', price: 0, balance: wallet.balance ?? 0, bank: wallet.bank, auto_charge: wallet.auto_charge,
@@ -114,7 +109,7 @@ export default function MePageClient({ orgSlug, leagueId }: Props) {
       ) : (
         <>
           <LoginTeaser />
-          {items.length > 0 && <div className="lg:max-w-[360px]" style={{ background: "var(--mm-panel)", border: "1px solid var(--mm-rule)", borderRadius: "var(--mm-radius-ctl)" }}>{shortcuts}</div>}
+          {items.length > 0 && <div className="pt-16px lg:max-w-[360px]" style={{ background: "var(--mm-panel)", border: "1px solid var(--mm-rule)", borderRadius: "var(--mm-radius-ctl)" }}>{shortcuts}</div>}
           {/* 비로그인: 앱 설치만 남는 계정 카드 */}
           <div className="lg:max-w-[360px]"><AccountCard leagueId={leagueId} /></div>
         </>
@@ -123,7 +118,7 @@ export default function MePageClient({ orgSlug, leagueId }: Props) {
   )
 }
 
-type MenuItem = { track: string; href: string; Icon: LucideIcon | ((p: { size?: number }) => React.ReactElement); label: string; external?: boolean; right?: string; short?: string }
+type MenuItem = { track: string; href: string; Icon: LucideIcon; label: string; short?: string }
 
 const monthLabel = (m: string) => `${Number(m.slice(5, 7))}월`
 
@@ -136,7 +131,7 @@ function WalletCard({ wallet, walletHref, items, onCharge }: {
   if (!wallet && items.length === 0) return null
   const bal = wallet?.balance ?? null
   return (
-    <section aria-label={wallet ? wallet.name : '바로가기'} className="px-16px sm:px-16px py-16px space-y-8px" style={{ borderBottom: '1px solid var(--mm-rule)' }}>
+    <section aria-label={wallet ? wallet.name : '바로가기'} className="px-16px md:px-24px pb-16px space-y-8px">
       {wallet && (
         <div className="px-16px py-16px" style={{ background: 'var(--mm-panel-alt)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }}>
           <div className="flex items-end justify-between gap-16px">
@@ -171,7 +166,6 @@ function WalletCard({ wallet, walletHref, items, onCharge }: {
               href={it.href}
               title={it.label}
               onClick={() => track('profile_click', { what: it.track })}
-              {...(it.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
               className="flex items-center justify-center gap-1.5 min-h-11 px-1 lg:px-5 hover:bg-[color:var(--mm-panel-alt)]"
               style={{ color: 'var(--mm-ink)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-ctl)' }}
             >

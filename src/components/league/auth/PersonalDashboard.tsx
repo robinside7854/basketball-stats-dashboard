@@ -187,26 +187,9 @@ export default function PersonalDashboard({ leagueId, orgSlug, base, side, top, 
                 )}
               </div>
             </header>
-            {headerAction}
-
-            {/* 내가 마지막으로 뛴 날 (2026-10-26 점검 MVP 1) — 「내 기록」 첫 화면에 숫자가 하나도 없었다.
-                홈과 같은 카드(MyLastDay) · 같은 계산(그날 박스스코어 한 번). */}
-            {ready && data.last_played?.date && (
-              <div className="px-16px sm:px-16px pt-16px">
-                <HomeMeProvider leagueId={leagueId} latestDate={data.last_played.date} serverMember>
-                  <MyLastDay base={leagueBase} />
-                </HomeMeProvider>
-              </div>
-            )}
-
-            {/* 마지막 출전 + 그 뒤 결장 경기일 (2026-10-14) — 친선일 포함 · 출석 지표.
-                (2026-10-16) 최근 28일 안에 출전이 없을 때만 보인다 — 선수 카드와 같은 기준(shouldShowLastPlayed). */}
-            {ready && shouldShowLastPlayed(data.last_played) && (
-              <LastPlayedLine lastPlayed={data.last_played} className="px-16px sm:px-24px pt-16px" />
-            )}
-
-            {/* 내 숫자는 전부 선수 카드에 — 하루 평균·순위·야투율·트렌드·연속 기록(스탯 탭과 같은 한 벌) */}
-            <div className="px-16px sm:px-24px py-16px sm:py-16px">
+            {/* 내 숫자는 전부 선수 카드에 — 하루 평균·순위·야투율·트렌드·연속 기록(스탯 탭과 같은 한 벌).
+                2026-12-26 운영진: 맨 아래 → 이름 바로 아래로 올렸다. */}
+            <div className="px-16px md:px-24px py-16px">
               <button
                 type="button"
                 onClick={() => { track('profile_click', { what: 'player_card' }); openMyCard() }}
@@ -218,7 +201,23 @@ export default function PersonalDashboard({ leagueId, orgSlug, base, side, top, 
                 내 선수 카드 열기
               </button>
             </div>
+            {headerAction}
 
+            {/* 내가 마지막으로 뛴 날 (2026-10-26 점검 MVP 1) — 「내 기록」 첫 화면에 숫자가 하나도 없었다.
+                홈과 같은 카드(MyLastDay) · 같은 계산(그날 박스스코어 한 번). */}
+            {ready && data.last_played?.date && (
+              <div className="px-16px md:px-24px pb-16px">
+                <HomeMeProvider leagueId={leagueId} latestDate={data.last_played.date} serverMember>
+                  <MyLastDay base={leagueBase} />
+                </HomeMeProvider>
+              </div>
+            )}
+
+            {/* 마지막 출전 + 그 뒤 결장 경기일 (2026-10-14) — 친선일 포함 · 출석 지표.
+                (2026-10-16) 최근 28일 안에 출전이 없을 때만 보인다 — 선수 카드와 같은 기준(shouldShowLastPlayed). */}
+            {ready && shouldShowLastPlayed(data.last_played) && (
+              <LastPlayedLine lastPlayed={data.last_played} className="px-16px md:px-24px pb-16px" />
+            )}
           </SectionCard>
           {side && <div className="hidden lg:block space-y-24px">{side}</div>}
         </div>
