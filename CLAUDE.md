@@ -1191,6 +1191,10 @@ PIN은 단톡방을 떠도는 4자리 공유 비밀이라, 그걸로 **영구 �
 - **운영진(어드민·CEO)에게만 단추가 보인다** · 「모든 회원에게 저장」 = 동호회 설정 `settings.boxscore_cols` · 「처음대로」 = null(종전 열). 회원은 못 바꾸고 그 열을 본다 — 기기별 저장(localStorage)은 없앴다, 되살리지 말 것.
 - 정본 `lib/boxscore/columns.ts`·`useBoxColumns.ts` — PC 표(`StatTable`)·폰 밀기 표(`MobileScrollTable`)·경기별 펼친 표가 같이 따른다. PC 는 공격/수비 리바를 「공리·수리」로(1024 에서 넘쳤다).
 
+### 턴오버 「캐치 미스」 · 박스스코어 커리어 하이 (2026-12-26 운영진)
+- 기록 패드 턴오버 단추 종류에 「캐치 미스」(저장값 catch — 스틸 없이 받다 놓쳐 밖으로) · 종류 다섯 칸 = 3칸 격자.
+- 일별 박스스코어 맨 위 「커리어 하이 갱신」(`boxscore/CareerHighStrip.tsx`) = 그날 하루 합계가 지난 모든 경기일 최고보다 큰 부문(득점·리바운드·어시스트·스틸·블록·3점슛 · 같으면 아님 · 지난 경기일 3일 이상인 선수만 · 「값 (종전 N)」) · 정본 `lib/stats/dayBests.ts` 의 `pickCareerHighs`(재료 `computePerDayStats` · 친선 제외) · API `GET /career-highs?date=`(캐시 `career-highs-v1`). 없으면 안 그린다.
+
 ### CEO 콘솔 = 플랫폼만 (2026-12-15 CEO 「콘솔이 중구난방」)
 - 콘솔이 하는 일 = **동호회 목록(온볼 리그 시스템만 · 옛 팀 시스템 숨김) → 동호회 상세 탭 셋: 기능(켜기·끄기) · 어드민(지정·해제, `LeagueAdminRolePanel`) · 영상 채널(제목 규칙 분석·연결·지금 연동)** + 공동관리자 + 이벤트 로그 내려받기. 이름·공개·일정 같은 세부는 동호회 어드민이 리그 「설정」에서 한다.
 - **삭제**(되살리지 말 것): 사이드바 「팀 관리」·`/admin/leagues` 목록·`/admin/leagues/new`·`/admin/teams/*`(PIN 화면)·동호회 상세 「기본 정보」·「운영 설정」·「시즌」·「사람」 탭·옛 팀 시스템 내려받기. `/admin/leagues` 는 `/admin` 으로, `/admin/leagues/[id]` 는 그 동호회 상세로 보낸다.

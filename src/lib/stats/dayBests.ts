@@ -67,3 +67,38 @@ export function getCachedRangeAwards(leagueId: string, from: string, to: string)
     { tags: [`league-${leagueId}`, `league-${leagueId}-games`], revalidate: 3600 },
   )()
 }
+
+// ── 커리어 하이 갱신(2026-12-26 운영진 — 일별 박스스코어 맨 위) ──
+//   그날 하루 합계가 그 선수의 지난 모든 경기일 최고보다 크면 「커리어 하이」. 같으면 아님.
+//   첫 출전처럼 비교할 날이 적으면 의미가 없어 지난 경기일 3일 이상인 선수만. 부문은 하루 최다와 같은 여섯.
+export type CareerHigh = { player_id: string; key: string; title: string; value: number; prev: number }
+const CH_TITLE: Record<string, string> = { pts: '득점', reb: '리바운드', ast: '어시스트', stl: '스틸', blk: '블록', fg3m: '3점슛' }
+
+export function pickCareerHighs(days: Record<string, Record<string, Partial<PerDayStats>>>, date: string): CareerHigh[] {
+  const out: CareerHigh[] = []
+  for (const [pid, byDate] of Object.entries(days)) {
+    const today = byDate[date]
+    if (!today) continue
+    const before = Object.entries(byDate).filter(([d]) => d < date)
+    if (before.length < 3) continue
+    for (const d of DEFS) {
+      const v = Number(today[d.key] ?? 0)
+      const prev = Math.max(0, ...before.map(([, s]) => Number(s[d.key] ?? 0)))
+      if (v > 0 && v > prev) out.push({ player_id: pid, key: d.key, title: CH_TITLE[d.key], value: v, prev })
+    }
+  }
+  return out
+}
+
+export function getCachedCareerHighs(leagueId: string, date: string): Promise<CareerHigh[]> {
+  return unstable_cache(
+    async () => {
+      const perDay = await computePerDayStats(createClient(), leagueId)
+      const days: Record<string, Record<string, PerDayStats>> = {}
+      for (const [p, byDate] of perDay.dayStats) days[p] = Object.fromEntries(byDate)
+      return pickCareerHighs(days, date)
+    },
+    ['career-highs-v1', leagueId, date],
+    { tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 3600 },
+  )()
+}

@@ -30,6 +30,7 @@ import { useLeagueEditMode } from '@/contexts/LeagueEditModeContext'
 import { tallyDayRecord, identityKeyOf } from '@/lib/stats/dayRecord'
 
 import { MobileScrollTable } from '@/components/league/boxscore/MobileScrollTable'
+import CareerHighStrip from '@/components/league/boxscore/CareerHighStrip'
 import BoxColumnPicker from '@/components/league/boxscore/BoxColumnPicker'
 import { type DdMap, ddMapOf, type PlayerPick, type PlayerRow, type GameData, type DailyStat, type TeamAgg, MyIdCtx, PlayerName, sumLine, type TotalOpts, type QuarterStandings, withRanks, RankBadge, StatTable } from '@/components/league/boxscore/statTable'
 type BoxTab = 'result' | 'players'
@@ -335,6 +336,9 @@ export default function BoxscoreContent({ leagueId, date, initialGameId, initial
       {/* 「내 기록으로 바로 가기」 줄은 2026-12-08 운영진 결정으로 뺐다 — 되살리지 말 것 */}
 
       {/* 하이라이트 보기 — 전체 · 우리 팀 · 내 기록 → 전체화면 연속 재생 (2026-10-14). 클립은 펼칠 때 받는다 */}
+      {!loading && games.length > 0 && (
+        <CareerHighStrip leagueId={leagueId} date={date} players={dailyStats} onPick={pickPlayer} />
+      )}
       {!loading && games.length > 0 && (
         <DayHighlightsLauncher leagueId={leagueId} date={date} games={games} initialScope={initialHl} />
       )}
