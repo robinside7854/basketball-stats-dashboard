@@ -5,7 +5,7 @@
 //   · 기기에 다른 분기를 기억해 두었으면 브라우저가 그 분기를 다시 받는다(StatsPageClient 의 initialPending).
 import { isLeaguePrivateGated, getApprovedSession } from '@/lib/auth/guard'
 import { getLeagueQuarters } from '@/lib/league/loadQuarters'
-import { pickCurrentQuarter } from '@/lib/league/currentQuarter'
+import { pickStatsQuarter } from '@/lib/league/currentQuarter'
 import { getCachedLeagueStats } from '@/lib/stats/cachedLeagueStats'
 import StatsPageClient, { type StatsInitial } from './StatsPageClient'
 
@@ -17,7 +17,7 @@ export default async function LeagueStatsPage({ params }: { params: Promise<{ or
   let initial: StatsInitial | null = null
   try {
     const [session, q] = await Promise.all([getApprovedSession(leagueId), getLeagueQuarters(leagueId)])
-    const cur = session && q.quarters ? pickCurrentQuarter(q.quarters) : null
+    const cur = session && q.quarters ? pickStatsQuarter(q.quarters) : null
     if (cur) {
       const result = await getCachedLeagueStats(leagueId, { quarterId: cur.id, unit: 'round' })
       initial = { quarterId: cur.id, players: result.players ?? [], totalRounds: result.total_rounds ?? 0 }

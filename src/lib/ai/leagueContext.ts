@@ -3,7 +3,7 @@
 // 원칙: AI 가 계산하지 않게 — 리더보드·팀 탭과 같은 정본(loadPeriodStats = computeLeagueStats)의 숫자만 표로 넘긴다.
 //   개인 정보(월렛·계좌·생년월일·연락처)는 넣지 않는다. 게스트는 순위 모집단과 같게 뺀다.
 import { createClient } from '@/lib/supabase/admin'
-import { loadCurrentQuarter, gameDateRange, type CurrentQuarter } from '@/lib/league/currentQuarter'
+import { pickStatsQuarter, gameDateRange, type CurrentQuarter } from '@/lib/league/currentQuarter'
 import { loadLeagueQuarters } from '@/lib/league/loadQuarters'
 import { loadPeriodStatsMany, type StatsPeriod } from '@/lib/stats/playerTotals'
 import type { PlayerStat } from '@/types/league'
@@ -38,15 +38,20 @@ function teamTable(rows: PlayerStat[]): string {
 /** AI 에게 줄 리그 자료 한 덩어리(글). 지금 분기 + 시즌 전체. */
 export async function buildLeagueContext(leagueId: string, meId?: string | null): Promise<string> {
   const sb = createClient()
-  const q = await loadCurrentQuarter(sb, leagueId)
   // 분기별 질문(2026-11-29 운영진 「분기별 랭킹인데 4분기만」) — 이미 시작한 리그 분기를 전부 넘긴다
   const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10)
   const ql = await loadLeagueQuarters(sb, leagueId)
+  const q = pickStatsQuarter(ql.quarters ?? []) as unknown as CurrentQuarter | null   // 새 분기 첫 경기 전이면 앞 분기
   const past = ((ql.quarters ?? []) as unknown as (CurrentQuarter & { kind?: string | null })[])
     .filter(x => x.kind !== 'tournament' && (!x.start_date || x.start_date <= today))
-  const qs = past.length ? past : q ? [q] : []
-  const periods: StatsPeriod[] = ['all', ...qs.map(x => gameDateRange(x) ?? { quarterId: x.id })]
-  const [all, ...perQ] = await loadPeriodStatsMany(leagueId, periods)
+  // 최근 다섯 분기까지만(해가 쌓일수록 글이 끝없이 길어진다) · 시즌 합계는 해마다 따로(2026-12-26 — 2027 부터 「시즌 전체」에 두 해가 섞이지 않게)
+  const qs = past.length ? past.slice(-5) : q ? [q] : []
+  const years = [...new Set(past.map(x => x.year))].sort((a, b) => b - a)
+  const multi = years.length > 1
+  const seasons = multi ? years.slice(0, 2) : []
+  const periods: StatsPeriod[] = ['all', ...seasons.map(y => ({ from: `${y}-01-01`, to: `${y}-12-31` })), ...qs.map(x => gameDateRange(x) ?? { quarterId: x.id })]
+  const [all, ...rest] = await loadPeriodStatsMany(leagueId, periods)
+  const perS = rest.slice(0, seasons.length), perQ = rest.slice(seasons.length)
   const curIdx = q ? qs.findIndex(x => x.id === q.id) : -1
   const cur = curIdx >= 0 ? perQ[curIdx] : undefined
   const parts: string[] = []
@@ -70,6 +75,14 @@ export async function buildLeagueContext(leagueId: string, meId?: string | null)
     parts.push('### 선수\n' + playerTable(st.players))
     parts.push('### 팀 합계(이 분기 정규 소속 기준)\n' + teamTable(st.players))
   })
+  if (multi) {
+    seasons.forEach((y, i) => {
+      if (!perS[i]?.players.some(p => p.gp > 0)) return
+      parts.push(`## ${y} 시즌 전체${y === Number(today.slice(0, 4)) ? '(올해 · 이번 시즌)' : '(지난 시즌)'} · ${y}-01-01~${y}-12-31 · 열린 날 ${perS[i].total_rounds ?? 0}일 · 하루 평균 기준`)
+      parts.push('### 선수\n' + playerTable(perS[i].players))
+    })
+    return parts.join('\n\n')
+  }
   parts.push(`## 시즌 전체 · 열린 날 ${all.total_rounds ?? 0}일 · 하루 평균 기준`)
   parts.push('### 선수\n' + playerTable(all.players))
   return parts.join('\n\n')
@@ -82,10 +95,12 @@ const pctOf = (m: number, a: number) => (a > 0 ? Math.round((m / a) * 1000) / 10
 
 export async function buildPlayerBlocks(leagueId: string, question: string, meId?: string | null): Promise<{ blocks: Blk[]; note: string }> {
   const sb = createClient()
-  const q = await loadCurrentQuarter(sb, leagueId)
+  const ql = await loadLeagueQuarters(sb, leagueId)
+  const q = pickStatsQuarter(ql.quarters ?? []) as unknown as CurrentQuarter | null
+  const allLabel = new Set((ql.quarters ?? []).filter(x => x.kind !== 'tournament').map(x => x.year)).size > 1 ? '통산' : '시즌 전체'
   const period: StatsPeriod = q ? (gameDateRange(q) ?? { quarterId: q.id }) : 'all'
   let [st] = await loadPeriodStatsMany(leagueId, [period])
-  let label = q ? `${q.year}년 ${q.quarter}분기` : '시즌 전체'
+  let label = q ? `${q.year}년 ${q.quarter}분기` : allLabel
   const rows = (s: typeof st) => [...s.players, ...(s.guests ?? [])].filter(p => p.gp > 0)
   const norm = (x: string) => x.normalize('NFC').replace(/\s/g, '')
   const qq = norm(question)
@@ -97,7 +112,7 @@ export async function buildPlayerBlocks(leagueId: string, question: string, meId
   }
   let targets = find(st)
   if (!targets.length && q) { // 이번 분기에 안 뛰었으면 시즌 전체
-    ;[st] = await loadPeriodStatsMany(leagueId, ['all']); label = '시즌 전체'; targets = find(st)
+    ;[st] = await loadPeriodStatsMany(leagueId, ['all']); label = allLabel; targets = find(st)
   }
   if (!targets.length) return { blocks: [], note: '' }
   const pool = st.players.filter(p => p.gp >= 2)

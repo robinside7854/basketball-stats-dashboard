@@ -41,17 +41,21 @@ export async function GET(req: Request) {
       const qs = (qrows ?? []) as CardQuarter[]
       const lq = qs.filter(q => q.kind !== 'tournament')
       const cur = pickCurrentQuarter(lq)
-      const years = new Set(lq.map(q => q.year))
+      const today0 = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10)
+      const years = new Set(lq.filter(q => !q.start_date || q.start_date <= today0).map(q => q.year))
       // 카드가 여는 기간 — 전체 · 올해 시작한 분기 전부(분기를 바꿔 열어도 바로) · 여러 해면 올해 시즌
       //   (2026-12-06) 종전엔 지금 분기 하나만 데워, 지난 분기로 바꿔 연 카드는 빈 캐시를 다시 계산했다.
       const todayKst = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10)
       const jobs: Array<Parameters<typeof getPlayerCardBundle>[2]> = [{}]
       if (cur) {
+        const earlySeason = todayKst.slice(5) < '04-01'
         for (const q of lq) {
-          if (q.year !== cur.year || !q.start_date || q.start_date > todayKst) continue
+          // 새 시즌 첫 석 달은 지난 시즌 4분기도 데운다(2026-12-26 — 해가 바뀐 직후엔 지난 시즌을 더 많이 연다)
+          const lastQ4 = earlySeason && q.year === cur.year - 1 && q.quarter === 4
+          if ((q.year !== cur.year && !lastQ4) || !q.start_date || q.start_date > todayKst) continue
           jobs.push({ quarterId: q.id })
         }
-        if (years.size > 1) jobs.push({ season: cur.year })
+        if (years.size > 1) jobs.push({ season: cur.year }, ...(earlySeason ? [{ season: cur.year - 1 }] : []))
       }
       // 같은 안쪽 캐시(리그 이벤트 등)를 나눠 쓰므로 하나씩 — 동시에 돌리면 빈 캐시를 세 번 계산한다
       for (const o of jobs) await getPlayerCardBundle(lg.id, qs, o)

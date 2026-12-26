@@ -118,6 +118,10 @@ export type Quarter = {
   kind?: string | null
   start_date?: string | null
   end_date?: string | null
+  /** 남은 경기일 없이 마지막 경기까지 마감된 분기 — 마지막 날 전이라도 우승·어워즈를 확정한다(2026-12-26 · loadQuarters 가 붙인다) */
+  closed?: boolean
+  /** 지금 분기인데 아직 마감된 경기가 없음 — 기록 화면은 앞 분기를 먼저 보여 준다(pickStatsQuarter) */
+  empty?: boolean
   // kind='tournament' 일 때만 의미가 있다 ('pro'|'amateur') (083)
   tournament_type: string | null
   description: string | null

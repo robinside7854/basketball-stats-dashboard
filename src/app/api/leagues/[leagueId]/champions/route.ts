@@ -2,6 +2,8 @@ import { createClient } from '@/lib/supabase/admin'
 import { NextResponse } from 'next/server'
 import { canViewLeague } from '@/lib/auth/guard'
 import { loadIdentityResolver } from '@/lib/stats/teamIdentity'
+import { loadLeagueQuarters } from '@/lib/league/loadQuarters'
+import { isQuarterOver } from '@/lib/league/currentQuarter'
 import { computeQuarterStandings } from '@/lib/stats/quarterStandings'
 
 /**
@@ -14,13 +16,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ leagueId
   if (!(await canViewLeague(req, leagueId))) return NextResponse.json({ error: 'login_required' }, { status: 401 })
   const sb = createClient()
   const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
-  const { data: qs } = await sb.from('league_quarters').select('id, year, quarter, start_date, end_date, kind')
-    .eq('league_id', leagueId).not('end_date', 'is', null).order('end_date')
-  type Q = { id: string; year: number; quarter: number; start_date: string | null; end_date: string; kind: string | null }
-  const all = ((qs ?? []) as Q[]).filter(q => q.kind !== 'tournament')
-  const done = all.filter(q => q.end_date < today)
+  const { quarters: qs } = await loadLeagueQuarters(sb, leagueId)
+  type Q = { id: string; year: number; quarter: number; start_date: string | null; end_date: string; closed?: boolean }
+  const all = ((qs ?? []).filter(q => q.kind !== 'tournament' && q.end_date) as Q[]).sort((a, b) => a.end_date.localeCompare(b.end_date))
+  const done = all.filter(q => isQuarterOver(q, today))
   // 진행 중 분기 — 트로피를 점선으로 · 우승 팀 자리에 「?」(2026-12-03 운영진)
-  const live = all.find(q => q.start_date && q.start_date <= today && today <= q.end_date) ?? null
+  const live = all.find(q => q.start_date && q.start_date <= today && !isQuarterOver(q, today)) ?? null
   const pending = live ? [{ quarter_id: live.id, label: `${String(live.year).slice(2)}.${live.quarter}Q`, pending: true, teams: [] }] : []
   if (done.length === 0) return NextResponse.json({ champions: pending })
   const resolver = await loadIdentityResolver(sb, leagueId)

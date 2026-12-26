@@ -5,7 +5,7 @@ import { unstable_cache } from 'next/cache'
 import { createClient } from '@/lib/supabase/admin'
 import { fetchAllPaged } from '@/lib/supabase/paged'
 import { resolveTeamId } from '@/lib/league/teamScope'
-import { gameDateRange } from '@/lib/league/currentQuarter'
+import { gameDateRange, seasonOf } from '@/lib/league/currentQuarter'
 import { loadIdentityResolver } from '@/lib/stats/teamIdentity'
 import { assistPairOf, fieldShotOf, pickGameSideTeam, assistTeamOf } from '@/lib/stats/gameInsights'
 
@@ -29,8 +29,9 @@ export async function computeTeamInsights(leagueId: string, quarterId: string | 
     .eq('league_id', leagueId)
   type QRow = { id: string; year: number; quarter: number; start_date: string | null; end_date: string | null; kind: string | null }
   const quarters = ((quarterRows ?? []) as QRow[]).filter(q => q.kind !== 'tournament')
-  const selected = quarterId && quarterId !== 'all' ? (quarterRows ?? []).find(q => q.id === quarterId) as QRow | undefined : undefined
-  if (quarterId && quarterId !== 'all' && !selected) return { error: 'quarter not found', status: 404 } as const
+  const seasonYear = seasonOf(quarterId)   // 'season:2026' = 그 해 전체(2026-12-26)
+  const selected = !seasonYear && quarterId && quarterId !== 'all' ? (quarterRows ?? []).find(q => q.id === quarterId) as QRow | undefined : undefined
+  if (!seasonYear && quarterId && quarterId !== 'all' && !selected) return { error: 'quarter not found', status: 404 } as const
   const range = selected ? gameDateRange({ ...selected, label: '' }) : null
 
   let gq = supabase
@@ -41,6 +42,7 @@ export async function computeTeamInsights(leagueId: string, quarterId: string | 
     .eq('is_exhibition', false)
     .not('home_team_id', 'is', null)
     .not('away_team_id', 'is', null)
+  if (seasonYear) gq = gq.gte('date', `${seasonYear}-01-01`).lte('date', `${seasonYear}-12-31`)
   if (selected) gq = range ? gq.gte('date', range.from).lte('date', range.to) : gq.eq('quarter_id', selected.id)
 
   const [{ data: games, error: gErr }, resolver, teamId] = await Promise.all([

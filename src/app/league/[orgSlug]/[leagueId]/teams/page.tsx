@@ -1,7 +1,7 @@
 'use client'
 import { track } from '@vercel/analytics'
 import StatsGroupTabs from '@/components/league/StatsGroupTabs'
-import { QuarterChips } from '@/components/league/QuarterChips'
+import PeriodPicker from '@/components/league/PeriodPicker'
 import { useLeagueQuarter } from '@/contexts/LeagueQuarterContext'
 import { useState, useEffect, useMemo, Suspense } from 'react'
 import { useParams, useSearchParams, useRouter } from 'next/navigation'
@@ -17,7 +17,7 @@ import QuarterTrophies from '@/components/league/teams/QuarterTrophies'
 import type { TeamForm } from '@/lib/stats/standings'
 import type { PlayerStat } from '@/types/league'
 import { useClub } from '@/contexts/ClubContext'
-import { startedQuarters } from '@/lib/league/currentQuarter'
+import { seasonOf, startedQuarters } from '@/lib/league/currentQuarter'
 
 
 function LeagueTeamsPageInner() {
@@ -175,7 +175,7 @@ function LeagueTeamsPageInner() {
     for (const id of identities) {
       const statsArr = id.players ?? []
       const statPids = new Set(statsArr.map(p => p.player_id))
-      const missing = selectedQId === 'all' ? [] : (id.regular ?? []).filter(r => !statPids.has(r.id))
+      const missing = selectedQId === 'all' || seasonOf(selectedQId) ? [] : (id.regular ?? []).filter(r => !statPids.has(r.id))
       m[id.key] = [...statsArr, ...missing.map(emptyStat)]
     }
     return m
@@ -236,11 +236,8 @@ function LeagueTeamsPageInner() {
       {/* ── 분기 버튼 탭 ── */}
       <SectionCard variant="standalone">
         <h2 className="mm-page-title mb-16px">팀</h2>
-        <QuarterChips
-          quarters={startedQuarters(quarters, selectedQId).map(q => ({ id: q.id, label: `${String(q.year).slice(2)}.${q.quarter}Q`, isCurrent: q.is_current }))}
-          value={selectedQId}
-          onChange={id => { setSelectedQId(id); track('teams_click', { what: 'quarter' }) }}
-        />
+        <PeriodPicker quarters={startedQuarters(quarters, selectedQId)} value={selectedQId}
+          onChange={id => { setSelectedQId(id); track('teams_click', { what: 'quarter' }) }} />
       </SectionCard>
 
       {status === 'login' ? (

@@ -62,6 +62,48 @@ export function startedQuarters<T extends { id: string; start_date?: string | nu
   return all.filter(q => !q.start_date || q.start_date <= today || !!q.is_current || q.id === keepId)
 }
 
+/** 고르기 값 「2026 시즌 전체」 — `season:2026`. 분기 id·'all'(통산)과 같은 자리에 쓴다(2026-12-26 — 해가 둘 이상일 때). */
+export const seasonKey = (year: number) => `season:${year}`
+export function seasonOf(value: string | null | undefined): number | null {
+  const m = /^season:(\d{4})$/.exec(value ?? '')
+  return m ? Number(m[1]) : null
+}
+
+/**
+ * 기록 화면이 처음 보여 줄 분기 — 새 분기에 아직 마감된 경기가 없으면(`empty`) 바로 앞 분기.
+ * 1월 1일부터 첫 경기까지 리더보드·팀 탭·선수 카드가 텅 비는 것을 막는다(2026-12-26). 첫 경기가 마감되면 저절로 새 분기.
+ */
+export function pickStatsQuarter<T extends {
+  id: string; year: number; quarter: number; is_current?: boolean | null
+  start_date?: string | null; end_date?: string | null; kind?: string | null; empty?: boolean
+}>(all: T[], today: string = todayKst()): T | null {
+  const cur = pickCurrentQuarter(all, today)
+  if (!cur?.empty) return cur
+  const prev = all.filter(q => q.kind !== 'tournament' && (q.year < cur.year || (q.year === cur.year && q.quarter < cur.quarter)))
+    .sort((a, b) => b.year - a.year || b.quarter - a.quarter)[0]
+  return prev ?? cur
+}
+
+/** 끝난 분기인가 — 마지막 날이 지났거나, 남은 경기일 없이 마지막 경기까지 마감(`closed`, loadQuarters 가 붙인다) */
+export function isQuarterOver(q: { end_date?: string | null; closed?: boolean }, today: string = todayKst()): boolean {
+  return !!q.closed || (!!q.end_date && q.end_date < today)
+}
+
+/** 끝난 시즌인가 — 그 해 12월 31일이 지났거나 4분기가 끝남 */
+export function isSeasonOver(year: number, all: { year: number; quarter: number; end_date?: string | null; closed?: boolean; kind?: string | null }[], today: string = todayKst()): boolean {
+  if (year < Number(today.slice(0, 4))) return true
+  const q4 = all.find(q => q.kind !== 'tournament' && q.year === year && q.quarter === 4)
+  return !!q4 && isQuarterOver(q4, today)
+}
+
+/** `from`~`to` 안에서 그 요일의 마지막 날. 없으면 null */
+export function lastWeekdayIn(from: string, to: string, weekday: number): string | null {
+  const d = new Date(`${to}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() - weekday + 7) % 7))
+  const s = d.toISOString().slice(0, 10)
+  return s >= from ? s : null
+}
+
 export async function loadCurrentQuarter(
   supabase: SupabaseClient,
   leagueId: string,

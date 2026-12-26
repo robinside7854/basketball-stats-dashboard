@@ -76,7 +76,9 @@ export default function PlayersPageClient({ leagueId }: { leagueId: string }) {
   const [rosterKey, setRosterKey] = useState(0)
   // 운영진이면 늘 편집 가능 — 선수 카드의 고치기·삭제, 아래 접힌 칸(2026-12-19 운영진 「편집 단추 불필요」)
   const editing = isEditMode
-  const { selectedQuarterId: editQId, quarters: editQuarters } = useLeagueQuarter()
+  // 명단 고치기는 늘 지금 분기(기록 화면에서 고른 지난 분기·시즌을 따라가지 않는다 — 2026-12-26)
+  const { currentQuarter: editQ, quarters: editQuarters } = useLeagueQuarter()
+  const editQId = editQ?.id ?? 'all'
   const [editTeams, setEditTeams] = useState<React.ComponentProps<typeof RosterEditor>['teams']>([])
   useEffect(() => {
     if (!editing || !editQId) return

@@ -103,7 +103,7 @@ export default function PersonalDashboard({ leagueId, orgSlug, base, side, top, 
   const [error, setError] = useState(false)
   // 내 선수 카드 — 레이아웃의 전역 카드 하나로 연다(2026-10-14, contexts/PlayerCardContext). 지금 분기로 연다.
   const openPlayerCard = useOpenPlayerCard()
-  const { currentQuarter } = useLeagueQuarter()
+  const { statsQuarter } = useLeagueQuarter()
   // #1 비로그인 로그인 티저 — 30일 억제. 초기 true(플래시 방지) → 마운트 후 판정.
   const [teaserDismissed, setTeaserDismissed] = useState(true)
   useEffect(() => {
@@ -156,7 +156,7 @@ export default function PersonalDashboard({ leagueId, orgSlug, base, side, top, 
   const myHighlightsHref = `${leagueBase}/highlights?player=${user.player_id}`
   const ready = !loading && !!data
   const myName = user.name ?? user.login_id
-  const openMyCard = () => openPlayerCard?.({ playerId: user.player_id, playerName: myName, quarterId: currentQuarter?.id ?? null })
+  const openMyCard = () => openPlayerCard?.({ playerId: user.player_id, playerName: myName, quarterId: statsQuarter?.id ?? null })
 
   return (
     <>

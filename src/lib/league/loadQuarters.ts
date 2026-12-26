@@ -9,7 +9,9 @@
 
 import { cache } from 'react'
 import { createClient } from '@/lib/supabase/admin'
-import { pickCurrentQuarter } from '@/lib/league/currentQuarter'
+import { lastWeekdayIn, pickCurrentQuarter } from '@/lib/league/currentQuarter'
+import { loadRsvpRules } from '@/lib/rsvp/weekly'
+import { recapGateOf, type GateGame } from '@/lib/recap/gateRule'
 import type { Quarter } from '@/types/league'
 
 type Row = Omit<Quarter, 'is_current' | 'start_date' | 'end_date'> & { is_current: boolean | null; start_date: string | null; end_date: string | null }
@@ -55,10 +57,51 @@ export async function loadLeagueQuarters(
     // 깃발 쓰기가 실패해도 이번 응답은 날짜 기준으로 바로잡아 내보낸다.
     if (setErr) console.error('[quarters] is_current 동기화 실패', setErr.message)
   }
+  const state = pick ? await quarterState(supabase, leagueId, pick).catch(() => ({})) : {}
   return {
-    quarters: rows.map(q => ({ ...q, is_current: pick ? q.id === pick.id : !!q.is_current })) as Quarter[],
+    quarters: rows.map(q => ({ ...q, is_current: pick ? q.id === pick.id : !!q.is_current, ...(q.id === pick?.id ? state : {}) })) as Quarter[],
     error: null,
   }
+}
+
+/**
+ * 지금 분기의 상태 두 가지 — 대부분의 날에는 DB 를 읽지 않는다(시작 뒤 3주 · 끝나기 전 열흘에만).
+ *   empty  = 아직 마감된 경기가 없다(새 분기 첫 경기 전)
+ *   closed = 남은 경기일이 없고 마지막 경기일 기록도 끝났다(2026-12-26 운영진 「4분기 종료 — 우승·마감해도 좋다」).
+ *            경기일 = 참가신청 요일. 그 뒤로 일정에 넣어 둔 날이 있으면 아직 안 끝난 것. 참가신청을 안 쓰는 동호회는 날짜로만.
+ */
+async function quarterState(
+  supabase: ReturnType<typeof createClient>, leagueId: string, q: Row,
+): Promise<{ empty?: boolean; closed?: boolean }> {
+  if (!q.start_date || !q.end_date) return {}
+  const now = Date.now()
+  const today = new Date(now + 9 * 3600_000).toISOString().slice(0, 10)
+  const days = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 86_400_000
+  if (days(q.start_date, today) >= 0 && days(q.start_date, today) <= 21) {
+    const { data, error } = await supabase.from('league_games').select('id').eq('league_id', leagueId)
+      .eq('is_complete', true).gte('date', q.start_date).lte('date', q.end_date).limit(1)
+    return !error && (data ?? []).length === 0 ? { empty: true } : {}
+  }
+  if (days(today, q.end_date) > 10 || today > q.end_date) return {}
+  const rules = await loadRsvpRules(supabase, leagueId)
+  const last = rules ? lastWeekdayIn(q.start_date, q.end_date, rules.game_weekday) : null
+  if (!last || today < last) return {}
+  const [later, gs] = await Promise.all([
+    supabase.from('league_schedule_dates').select('date').eq('league_id', leagueId).eq('is_skipped', false)
+      .gt('date', last).lte('date', q.end_date).limit(1),
+    supabase.from('league_games').select('id, is_started, is_complete, youtube_url').eq('league_id', leagueId)
+      .gte('date', last).lte('date', q.end_date).limit(100),
+  ])
+  if (later.error || gs.error || (later.data ?? []).length > 0) return {}
+  const games = (gs.data ?? []) as GateGame[]
+  // 경기일 다음 날부터는 시작한 채 남은 경기만 없으면 끝. 당일은 리캡 공개와 같은 판정(8경기 마감 · 3시간 조용)
+  if (today > last) return games.some(g => g.is_started && !g.is_complete) ? {} : { closed: true }
+  if (recapGateOf(games, null, now).open) return { closed: true }
+  if (!games.some(g => g.is_complete)) return {}
+  const { data: ev } = await supabase.from('league_game_events').select('created_at')
+    .in('league_game_id', games.map(g => g.id)).order('created_at', { ascending: false }).limit(1)
+  const at = (ev?.[0] as { created_at: string } | undefined)?.created_at
+  return recapGateOf(games, at ? Date.parse(at) : null, now).open ? { closed: true } : {}
 }
 
 /**

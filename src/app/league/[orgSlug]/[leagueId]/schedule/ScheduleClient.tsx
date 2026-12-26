@@ -1,5 +1,5 @@
 'use client'
-import { QuarterChips } from '@/components/league/QuarterChips'
+import PeriodPicker from '@/components/league/PeriodPicker'
 import LeagueSubTabs from '@/components/league/LeagueSubTabs'
 import { useState, useEffect, useRef, Suspense, Fragment } from 'react'
 import Link from 'next/link'
@@ -14,7 +14,7 @@ import SubTabLoadingSkeleton from '@/components/league/SubTabLoadingSkeleton'
 import TournamentSchedule from '@/components/league/TournamentSchedule'
 import { RecordBar } from '@/components/league/ui/viz'
 import Chip from '@/components/league/ui/Chip'
-import { pickCurrentQuarter, startedQuarters } from '@/lib/league/currentQuarter'
+import { pickStatsQuarter, seasonOf, startedQuarters } from '@/lib/league/currentQuarter'
 import { useLeagueQuarter } from '@/contexts/LeagueQuarterContext'
 import { tallyDayRecord, identityKeyOf, type DayRecord } from '@/lib/stats/dayRecord'
 import RsvpPageClient from '@/components/league/rsvp/RsvpPageClient'
@@ -289,7 +289,7 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
     if (!quartersReady || qDefaultedRef.current) return
     qDefaultedRef.current = true
     if (quarterFromRedirect) return
-    const cur = pickCurrentQuarter(quarters)
+    const cur = pickStatsQuarter(quarters)
     if (cur) setSelectedQFilter(cur.id)
   }, [quartersReady, quarters, quarterFromRedirect])
 
@@ -298,7 +298,7 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
   // 리다이렉트로 들어온 quarter 파라미터가 실존하는 분기인지 로드 후 검증 — 없는 값이면
   // (오래된 링크·오타) 조용히 '전체' 로 폴백한다.
   useEffect(() => {
-    if (selectedQFilter !== 'all' && quarters.length > 0 && !quarters.some(q => q.id === selectedQFilter)) {
+    if (selectedQFilter !== 'all' && !seasonOf(selectedQFilter) && quarters.length > 0 && !quarters.some(q => q.id === selectedQFilter)) {
       setSelectedQFilter('all')
     }
   }, [quarters, selectedQFilter])
@@ -443,7 +443,7 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
   const yesCountOf = (date: string) => (nextYes && nextYes.date === date ? nextYes.n : null)
   // 회원 목록 = 결과가 있는 날만(앞날은 위 「다음 경기」 칸 · 「경기 없음」·기록 전 날은 뺀다). 운영진은 고칠 것이 있어 전부.
   const filteredSortedDates = [...dates]
-    .filter(sd => selectedQFilter === 'all' || quarterOf(sd.date) === selectedQFilter)
+    .filter(sd => selectedQFilter === 'all' || (seasonOf(selectedQFilter) ? sd.date.startsWith(`${seasonOf(selectedQFilter)}-`) : false) || quarterOf(sd.date) === selectedQFilter)
     .filter(sd => isEditMode || datesWithStats.has(sd.date))
     .sort((a, b) => b.date.localeCompare(a.date))
   const visibleDates = pageSlice(filteredSortedDates, page, PAGE_SIZE)
@@ -471,8 +471,7 @@ function ScheduleContent({ venueDefaults, youtubeChannel }: { venueDefaults: Ven
         {!loading && dates.length > 0 && quarters.length > 0 && (
           // 분기 = 리더보드·팀 탭과 같은 맞붙은 판(2026-12-08 운영진 「같은 기능은 같은 모양」 — 떨어진 둥근 칩이었다)
           <div className="pt-16px" style={{ borderTop: '1px solid var(--mm-rule)' }}>
-            <QuarterChips value={selectedQFilter} onChange={setSelectedQFilter}
-              quarters={startedQuarters(quarters, selectedQFilter, today).map(q => ({ id: q.id, label: `${String(q.year).slice(2)}.${q.quarter}Q`, isCurrent: q.is_current }))} />
+            <PeriodPicker quarters={startedQuarters(quarters, selectedQFilter, today)} value={selectedQFilter} onChange={setSelectedQFilter} />
           </div>
         )}
       </div>

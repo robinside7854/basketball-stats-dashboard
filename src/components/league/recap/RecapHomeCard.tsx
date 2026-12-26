@@ -34,7 +34,7 @@ export default function RecapHomeCard({ base, isMember, gate }: { base: string; 
       <span className={`text-3xl font-black tabular-nums leading-none whitespace-nowrap ${beat ? 'mm-beat' : ''}`} style={{ color: 'var(--mm-yellow)' }}>{RECAP_YEAR}</span>
       <span className="min-w-0 flex-1 break-keep">
         <span className="block text-base font-black">나의 한 해 리캡</span>
-        <span className="block text-xs" style={{ color: 'rgba(255,255,255,0.78)' }}>{open ? '올해 내 농구 돌아보기' : wait}</span>
+        <span className="block text-xs" style={{ color: 'rgba(255,255,255,0.78)' }}>{open ? `${RECAP_YEAR}년 내 농구 돌아보기` : wait}</span>
       </span>
       {/* PC 는 누르는 자리가 보이게 노란 단추 모양(2026-12-26 운영진) · 폰은 화살표만 */}
       <span className="shrink-0 inline-flex items-center gap-1 text-sm font-bold whitespace-nowrap lg:min-h-11 lg:px-5 lg:bg-[color:var(--mm-yellow)] lg:text-[color:var(--mm-black)] lg:rounded-[var(--mm-radius-ctl)]">

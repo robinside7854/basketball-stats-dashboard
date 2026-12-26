@@ -3,6 +3,7 @@
 //   상 고르기는 시상식 화면과 같은 정본(buildQuarterAwards) — 다시 고르지 않는다.
 //   분기 스탯은 loadPeriodStatsMany 한 번(캐시 읽기 1회).
 import { getLeagueQuarters } from '@/lib/league/loadQuarters'
+import { isQuarterOver, isSeasonOver } from '@/lib/league/currentQuarter'
 import { loadPeriodStatsMany, quarterPeriod } from '@/lib/stats/playerTotals'
 import { buildQuarterAwards } from '@/lib/stats/awards'
 import { resolveTeamId } from '@/lib/league/teamScope'
@@ -27,7 +28,7 @@ export async function loadPlayerAwards(leagueId: string, playerId: string): Prom
   const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
   const [{ quarters }, teamId] = await Promise.all([getLeagueQuarters(leagueId), resolveTeamId(leagueId)])
   const ended = (quarters ?? [])
-    .filter(q => q.kind !== 'tournament' && q.end_date && q.end_date < today)
+    .filter(q => q.kind !== 'tournament' && isQuarterOver(q, today))
     .sort((a, b) => (b.end_date ?? '').localeCompare(a.end_date ?? ''))
   const out: PlayerAward[] = []
   for (const m of (teamId ? SEASON_MVPS[teamId] ?? [] : []).filter(m => m.player_id === playerId).sort((a, b) => b.year - a.year)) {
@@ -38,10 +39,9 @@ export async function loadPlayerAwards(leagueId: string, playerId: string): Prom
       if (a.players.includes(playerId)) out.push({ kind: a.key, label: String(h.year), title: a.title, quarter_id: null, group: 'honor', rank: 1 })
     }
   }
-  // 끝난 시즌 = 분기가 있던 해 중 올해 이전(12월 31일이 지난 해) — 시즌 누적 기록상 1위가 시즌 뱃지(2026-12-13 운영진)
-  const curYear = Number(today.slice(0, 4))
+  // 끝난 시즌 = 12월 31일이 지났거나 4분기가 마감된 해(2026-12-26) — 시즌 누적 기록상 1위가 시즌 뱃지(2026-12-13 운영진)
   const seasons = [...new Set((quarters ?? []).filter(q => q.kind !== 'tournament').map(q => q.year))]
-    .filter(y => y < curYear).sort((a, b) => b - a)
+    .filter(y => isSeasonOver(y, quarters ?? [], today)).sort((a, b) => b - a)
   if (ended.length === 0 && seasons.length === 0) return out
   // 분기 + 시즌 기간을 한 번에(캐시 읽기 1회)
   const stats = await loadPeriodStatsMany(leagueId, [

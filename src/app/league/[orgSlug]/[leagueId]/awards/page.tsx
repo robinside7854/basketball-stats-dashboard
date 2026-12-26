@@ -10,6 +10,7 @@
 //   · 상 고르기는 lib/stats/awards.ts 한 곳.
 import { isLeaguePrivateGated } from '@/lib/auth/guard'
 import { getLeagueQuarters } from '@/lib/league/loadQuarters'
+import { isQuarterOver, isSeasonOver } from '@/lib/league/currentQuarter'
 import { loadPeriodStats, quarterPeriod } from '@/lib/stats/playerTotals'
 import { buildQuarterAwards, championMembers } from '@/lib/stats/awards'
 import { monthsBetween } from '@/lib/league/monthlyRoster'
@@ -42,14 +43,15 @@ export default async function AwardsPage({
   const { quarters } = await getLeagueQuarters(leagueId)
   const leagueQs = (quarters ?? []).filter(q => q.kind !== 'tournament')
   const started = (q: (typeof leagueQs)[number]) => !!q.start_date && q.start_date <= today
-  const ended = leagueQs.filter(q => q.end_date && q.end_date < today)
+  const ended = leagueQs.filter(q => isQuarterOver(q, today))
     .sort((a, b) => (b.end_date ?? '').localeCompare(a.end_date ?? ''))
-  const live = leagueQs.find(q => started(q) && (!q.end_date || q.end_date >= today)) ?? null
+  const live = leagueQs.find(q => started(q) && !isQuarterOver(q, today)) ?? null
 
   // (2026-12-18 운영진) 위 판 = 통산 · 해(시즌) · 아래 판 = 그 해 전체 · 1Q~4Q. 다음 해는 미리 「UPCOMING」으로 둔다.
   //   (2026-12-19 운영진) 통산(?y=all) = 첫 시즌부터 지금까지 쌓인 기록 · 그 해 전체(?n=0) = 1월 1일 ~ 12월 31일.
   const startedYears = [...new Set(leagueQs.filter(started).map(q => q.year))]
-  const years = [...new Set([...startedYears, curYear + 1])].sort((a, b) => a - b)
+  //   다음 해 칸은 4분기(10월)부터만 — 1월 1일에 2028 시즌이 벌써 보이지 않게(2026-12-26)
+  const years = [...new Set([...startedYears, ...(today.slice(5) >= '10-01' ? [curYear + 1] : [])])].sort((a, b) => a - b)
   const isAll = wantedY === 'all'
   // 옛 주소(?q=분기 id · ?q=season-YYYY)도 받는다
   const byId = wanted ? leagueQs.find(q => q.id === wanted) : undefined
@@ -110,7 +112,7 @@ export default async function AwardsPage({
     const scope = isAll ? '통산' : '시즌'
     data = {
       quarterId: null,
-      live: !isAll && year === curYear && yEnd >= today,
+      live: !isAll && !isSeasonOver(year, leagueQs, today),
       title: isAll ? `통산 (${Number(from.slice(2, 4))}시즌~)` : `${year} 시즌 전체`,
       scope,
       totalRounds: total,

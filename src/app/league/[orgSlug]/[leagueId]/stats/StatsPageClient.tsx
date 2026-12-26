@@ -18,13 +18,14 @@ import Chip from '@/components/league/ui/Chip'
 import EmptyState from '@/components/league/ui/EmptyState'
 import Avatar from '@/components/league/ui/Avatar'
 import { useLeagueQuarter } from '@/contexts/LeagueQuarterContext'
-import { QuarterChips } from '@/components/league/QuarterChips'
+import PeriodPicker from '@/components/league/PeriodPicker'
 import { SegBoard } from '@/components/league/ui/SegBoard'
 import { COURT_GROUPS as POSITION_GROUPS, courtGroupOf as positionGroupOf, positionLabelOf, type CourtGroupCode as PositionGroupCode } from '@/lib/league/positionGroup'
 import type { PlayerStat } from '@/types/league'
 import StatGate from '@/components/league/auth/StatGate'
 import { tovPct } from '@/lib/stats/advanced'
 import { UNIFORM_HEX } from '@/lib/league/teamColor'
+import { seasonOf } from '@/lib/league/currentQuarter'
 import { STATS_MIN_ROUND_RATIO, splitEligible, leagueMinRounds, isPctStatKey, meetsAttemptMin, attemptRuleLabel, type PctStatKey } from '@/lib/stats/eligibility'
 
 type ViewMode = 'avg' | 'total'
@@ -126,9 +127,8 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     return quarters.filter(q => q.kind !== 'tournament' && (q.is_current || q.id === selectedQuarterId || !q.start_date || q.start_date <= today))
   }, [quarters, selectedQuarterId])
   const seasonYears = useMemo(() => [...new Set(startedQuarters.map(q => q.year))].sort((a, b) => b - a), [startedQuarters])
-  const [seasonPick, setSeasonPick] = useState<number | null>(null)
-  const selectedYear = quarters.find(q => q.id === selectedQuarterId)?.year
-  const season = seasonPick ?? selectedYear ?? seasonYears[0] ?? new Date().getFullYear()
+  // 「2026 시즌 전체」를 고른 상태면 그 해 (2026-12-26)
+  const wholeSeason = seasonOf(selectedQuarterId)
   const [rawPlayers, setPlayers] = useState<PlayerStat[]>(initial?.players ?? [])
   // 「소속」(2026-11-15 운영진) = 그 분기에 한 달이라도 정규였던 팀(가장 늦은 달 · 2026-12-19 — roster-cards 의 team), 없으면 「비정규」.
   //   기록은 어느 팀에서 뛰었든 합친 그대로다. 전체 기간이면 지금 분기 소속.
@@ -136,14 +136,16 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   useEffect(() => {
     if (!quarterReady) return
     // 소속만 받는다(affiliationOnly — 기록 숫자를 다시 읽지 않아 캐시 읽기 0회, 2026-11-30)
-    const q = selectedQuarterId && selectedQuarterId !== 'all' ? `&quarterId=${selectedQuarterId}` : ''
+    // 지난 시즌 전체 = 그 해 마지막으로 시작한 분기의 소속(지금 분기 소속을 붙이면 새 팀 이름이 섞인다)
+    const affQ = wholeSeason ? startedQuarters.filter(q => q.year === wholeSeason).at(-1)?.id : selectedQuarterId
+    const q = affQ && affQ !== 'all' ? `&quarterId=${affQ}` : ''
     let off = false
     fetch(`/api/leagues/${leagueId}/roster-cards?affiliationOnly=1${q}`).then(r => r.ok ? r.json() : null).then(d => {
       if (off || !d?.players) return
       setAffMap(new Map((d.players as { id: string; team: { name: string; color?: string | null } | null }[]).map(p => [p.id, p.team])))
     }).catch(() => {})
     return () => { off = true }
-  }, [leagueId, selectedQuarterId, quarterReady])
+  }, [leagueId, selectedQuarterId, quarterReady, wholeSeason, startedQuarters])
   const players = useMemo(() => affMap
     ? rawPlayers.map(p => { const t = affMap.get(p.player_id); return { ...p, team_name: t?.name ?? '비정규', team_color: t?.color ?? null } })
     // ↑ team_color = 그 분기 유니폼 색(얼굴 테두리 — 소속을 받기 전에는 테두리 없음)
@@ -265,6 +267,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
     setError(false)
     const url = selectedQuarterId === 'all'
       ? `/api/leagues/${leagueId}/stats`
+      : wholeSeason ? `/api/leagues/${leagueId}/stats?from=${wholeSeason}-01-01&to=${wholeSeason}-12-31`
       : `/api/leagues/${leagueId}/stats?quarterId=${selectedQuarterId}`
 
     fetch(url)
@@ -275,7 +278,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
       })
       .then(d => { if (d) { setPlayers(d.players ?? []); setTotalRounds(d.total_rounds ?? 0); setLoading(false) } })
       .catch(() => { setError(true); setLoading(false) })
-  }, [leagueId, selectedQuarterId, quarterReady, reloadKey])
+  }, [leagueId, selectedQuarterId, quarterReady, reloadKey, wholeSeason])
 
 
   // 정렬 지표·정렬 방향·스탯 모드·평균/누적·분기를 바꾸면 늘려둔 노출 수를 초기값으로 되돌린다.
@@ -766,7 +769,7 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
   )
   const qSel = startedQuarters.find(q => q.id === selectedQuarterId)
   const filterSummary: string[] = [
-    qSel ? `${String(qSel.year).slice(2)}.${qSel.quarter}Q` : (seasonYears.length > 1 ? '통산' : '전체 기간'),
+    qSel ? `${String(qSel.year).slice(2)}.${qSel.quarter}Q` : wholeSeason ? `${wholeSeason} 시즌` : (seasonYears.length > 1 ? '통산' : '전체 기간'),
     `${ALL_COLS.find(c => c.key === sortKey)?.label ?? ''}순`,
     viewMode === 'avg' ? '하루 평균' : '누적',
     ...(rankScope === 'pos' ? [scopeOpts.find(o => o.v === posGroup)?.label ?? ''] : []),
@@ -810,28 +813,9 @@ function LeagueStatsPageInner({ initial }: { initial: StatsInitial | null }) {
         {/* 1줄: 분기 선택 */}
         {/* 분기 고르기 — 아직 시작 안 한 분기는 빼고(2026-12-04 운영진 「27.1Q 때문에 칸이 좁다」),
             해가 둘 이상이면 시즌을 먼저 고른다(선수 카드와 같은 방식). */}
-        {seasonYears.length > 1 && (
-          // 시즌 = 맞붙은 판(2026-12-08 운영진 「드롭다운 지양」 — 고르기 상자였다) · 해가 둘 이상일 때만
-          <div className="flex items-center gap-8px">
-            <span className={ROW_LABEL} aria-hidden>시즌</span>
-            <div className="min-w-0 flex-1">
-              <SegBoard ariaLabel="시즌" value={String(season)}
-                items={seasonYears.map(y => ({ key: String(y), label: `${y}` }))}
-                onChange={k => { const y = Number(k); setSeasonPick(y); const first = startedQuarters.filter(q => q.year === y).at(-1); if (first) setSelectedQuarterId(first.id) }} />
-            </div>
-          </div>
-        )}
-        <div className="flex items-center gap-8px">
-          <span className={ROW_LABEL} aria-hidden>분기</span>
-          <div className="min-w-0 flex-1">
-            <QuarterChips
-              quarters={startedQuarters.filter(q => seasonYears.length <= 1 || q.year === season)
-                .map(q => ({ id: q.id, label: seasonYears.length > 1 ? `${q.quarter}Q` : `${String(q.year).slice(2)}.${q.quarter}Q`, isCurrent: q.is_current }))}
-              allLabel={seasonYears.length > 1 ? '통산' : '전체'}
-              value={selectedQuarterId}
-              onChange={setSelectedQuarterId}
-            />
-          </div>
+        <div className="flex items-start gap-8px">
+          <span className={`${ROW_LABEL} mt-3`} aria-hidden>기간</span>
+          <div className="min-w-0 flex-1"><PeriodPicker quarters={startedQuarters} value={selectedQuarterId} onChange={setSelectedQuarterId} /></div>
         </div>
         {/* 팀 필터 — 여러 개 고르기 */}
         {teamOptions.length > 1 && (() => {

@@ -22,17 +22,19 @@
 //   스탯처럼 분기로 조회하는 화면은 ready 전에 fetch 하지 않는다('all' 로 한 번 → 실제 분기로 또 한 번 이중 조회 방지).
 
 import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react'
-import { pickCurrentQuarter } from '@/lib/league/currentQuarter'
+import { pickCurrentQuarter, pickStatsQuarter } from '@/lib/league/currentQuarter'
 import type { Quarter } from '@/types/league'
 
 interface LeagueQuarterContextValue {
-  /** 'all' 또는 특정 분기 id · 기본 'all' */
+  /** 'all'(통산) · 'season:2026'(그 해 전체) · 분기 id */
   selectedQuarterId: string
   setSelectedQuarterId: (v: string) => void
   /** `/quarters` 응답 그대로(대회 행 포함) — 받기 전·실패 시 [] */
   quarters: Quarter[]
   /** 지금 분기 — 정본 pickCurrentQuarter (대회 행 제외). 없으면 null */
   currentQuarter: Quarter | null
+  /** 기록 화면이 처음 보여 줄 분기 — 새 분기 첫 경기 전에는 앞 분기(정본 pickStatsQuarter) */
+  statsQuarter: Quarter | null
   /** 저장값 복원 + 분기 목록 수신이 끝났는가 (selectedQuarterId 가 확정됨) */
   ready: boolean
   /**
@@ -77,7 +79,7 @@ export function LeagueQuarterProvider({
   //      계속 3분기 순위·스탯을 보여 줬다. 「지난번에 본 현재 분기」를 따로 적어 두고, 그게 바뀐 날
   //      한 번만 덮는다 — 그 뒤 사용자가 3분기를 다시 고르면 그대로 둔다. 「전체」를 고른 사람은 건드리지 않는다.
   const applyDefaultSelection = useCallback((list: Quarter[]) => {
-    const cur = pickCurrentQuarter(list)
+    const cur = pickStatsQuarter(list)
     if (!cur) return
     const seenKey = `league:${leagueId}:lastCurrentQuarterId`
     try {
@@ -145,6 +147,7 @@ export function LeagueQuarterProvider({
       setSelectedQuarterId,
       quarters: list,
       currentQuarter: pickCurrentQuarter(list),
+      statsQuarter: pickStatsQuarter(list),
       ready: restored && quarters !== null,
       reloadQuarters,
     }
@@ -158,6 +161,7 @@ const FALLBACK: LeagueQuarterContextValue = {
   setSelectedQuarterId: () => {},
   quarters: [],
   currentQuarter: null,
+  statsQuarter: null,
   ready: true,
   reloadQuarters: async () => {},
 }

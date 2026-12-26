@@ -10,7 +10,7 @@ import { fetchAllPaged } from '@/lib/supabase/paged'
 import { loadLeagueEventsFor } from '@/lib/stats/leagueEventsShared'
 import { resolveTeamId } from '@/lib/league/teamScope'
 import { loadIdentityResolver } from '@/lib/stats/teamIdentity'
-import { gameDateRange, pickCurrentQuarter } from '@/lib/league/currentQuarter'
+import { gameDateRange, pickStatsQuarter } from '@/lib/league/currentQuarter'
 import { loadLeagueQuarters } from '@/lib/league/loadQuarters'
 import { fetchExternalTeamIds } from '@/lib/league/externalPlayers'
 import { scorePoints, fetchScoringRules, isPlusOneFor, type GamePlusOne } from '@/lib/stats/scoring'
@@ -65,7 +65,7 @@ async function build(leagueId: string): Promise<GameLog> {
   const qOf = (g: { date: unknown; quarter_id: unknown }) =>
     ranges.find(x => x.r && (g.date as string) >= x.r.from && (g.date as string) <= x.r.to)?.id ?? (g.quarter_id as string | null)
   const fb = fastBreakIds(events)
-  const cq = pickCurrentQuarter(qs)
+  const cq = pickStatsQuarter(qs)
   const cr = cq ? gameDateRange({ ...cq, label: '' }) : null
   const current = cq && cr ? { ...cr, label: `${cq.quarter}분기` } : null
 
@@ -119,7 +119,7 @@ const pct = (m: number, a: number) => (a > 0 ? `${Math.round((m / a) * 100)}%(${
 const per = (n: number, g: number) => (g > 0 ? Math.round((n / g) * 10) / 10 : 0)
 type Range = { from?: string; to?: string }
 const inRange = (d: string, r: Range) => (!r.from || d >= r.from) && (!r.to || d <= r.to)
-const rangeLabel = (r: Range) => (r.from || r.to ? `${r.from ?? '처음'}~${r.to ?? '지금'}` : '시즌 전체(마감된 정규전)')
+const rangeLabel = (r: Range) => (r.from || r.to ? `${r.from ?? '처음'}~${r.to ?? '지금'}` : '전체 기간(마감된 정규전)')
 
 function findPlayer(log: GameLog, name: string): string | null {
   const n = norm(name || '')
@@ -376,7 +376,12 @@ export async function presetTools(leagueId: string, question: string, myPlayerId
   found.sort((a, b) => a.at - b.at)
   const out: { name: string; args: Record<string, unknown> }[] = []
   // 「이번 분기」 → 지금 분기 기간으로 (2026-12-01 — 이어서 묻기 단추가 쓴다)
-  const range = /이번\s*분기|지금\s*분기/.test(question) && log.current ? { from: log.current.from, to: log.current.to } : {}
+  const range: Range = /이번\s*분기|지금\s*분기/.test(question) && log.current ? { from: log.current.from, to: log.current.to } : {}
+  // 「이번 시즌 · 올해 · 지난 시즌 · 2026 시즌」 → 그 해(2026-12-26 — 해가 둘이 되면 구분이 필요하다)
+  const thisYear = Number(new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 4))
+  const y = /이번\s*시즌|올해/.test(question) ? thisYear : /지난\s*시즌|작년/.test(question) ? thisYear - 1
+    : Number(/(20\d{2})\s*(?:년|시즌)/.exec(question)?.[1] ?? 0)
+  if (!range.from && y && !/\d\s*분기/.test(question)) Object.assign(range, { from: `${y}-01-01`, to: `${y}-12-31` })
   const push = (name: string, args: Record<string, unknown>) => out.push({ name, args: { ...args, ...range } })
   const me = myPlayerId ? log.names[myPlayerId] : undefined
   const aboutMe = !!me && ABOUT_ME.test(question)

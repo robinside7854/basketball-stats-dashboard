@@ -39,7 +39,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/admin'
 import { canViewLeague } from '@/lib/auth/guard'
 import { computeTeamForm, computeGamesBehind, type FormGame, type TeamForm } from '@/lib/stats/standings'
-import { gameDateRange } from '@/lib/league/currentQuarter'
+import { gameDateRange, seasonOf } from '@/lib/league/currentQuarter'
 import { canViewStats } from '@/lib/auth/guard'
 import { unstable_cache } from 'next/cache'
 import { getCachedLeagueStatsMany, type CachedStatOpts } from '@/lib/stats/cachedLeagueStats'
@@ -83,11 +83,14 @@ export async function GET(
     return NextResponse.json({ error: 'login_required' }, { status: 401 })
   }
   const sp = new URL(req.url).searchParams
-  const quarterId = sp.get('quarterId')
+  // 'season:2026' = 그 해 전체(2026-12-26) — 분기·경기를 그 해 것만 남기고 「전체」와 같은 길로 간다
+  const askedQ = sp.get('quarterId')
+  const seasonYear = seasonOf(askedQ)
+  const quarterId = seasonYear ? null : askedQ
   const withPlayers = sp.get('withPlayers') === '1'
   // ?withInsights=1 — 팀 탭 「슛 유형」 재료(team-insights)를 같은 응답에 · 같은 캐시 항목에 담는다(2026-11-30 — 팀 탭 캐시 읽기 2→1)
   const withInsights = sp.get('withInsights') === '1'
-  const insightsQid = quarterId && quarterId !== 'all' ? quarterId : null
+  const insightsQid = askedQ && askedQ !== 'all' ? askedQ : null
   const insightsOnly = (): Promise<TeamInsightsResult | null> => withInsights
     ? getCachedTeamInsights(leagueId, insightsQid).then(r => ('error' in r ? null : r)).catch(() => null)
     : Promise.resolve(null)
@@ -125,10 +128,10 @@ export async function GET(
   type OverrideRow = { quarter_id: string; team_id: string; name: string | null; color: string | null }
   type QuarterRow = { id: string; year: number; quarter: number; start_date: string | null; end_date: string | null }
 
-  const games = (gamesRaw ?? []) as Game[]
+  const games = ((gamesRaw ?? []) as Game[]).filter(g => !seasonYear || g.date.startsWith(`${seasonYear}-`))
   const teams = (teamsRaw ?? []) as TeamRow[]
   const overrides = (overridesRaw ?? []) as OverrideRow[]
-  const quarters = (quartersRaw ?? []) as QuarterRow[]
+  const quarters = ((quartersRaw ?? []) as QuarterRow[]).filter(q => !seasonYear || q.year === seasonYear)
 
   // 팀 이름·색 판정은 정본 makeIdentityResolver(lib/stats/teamIdentity.ts) 한 벌 — 여기서 다시 만들지 않는다(2026-11-10 리뷰)
   const resolveRaw = makeIdentityResolver(teams, overrides, (tid, qid) => teamColors.forQuarter(tid, qid))
