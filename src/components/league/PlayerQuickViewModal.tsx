@@ -28,6 +28,7 @@ import { shouldShowLastPlayed } from '@/lib/format/lastPlayed'
 import QuarterTable from '@/components/league/player/QuarterTable'
 import QuarterTrend from '@/components/league/player/QuarterTrend'
 import PlayerTeamLine, { PlayerTeamHistory } from '@/components/league/player/PlayerTeamLine'
+import PlayerAwardsTab from '@/components/league/player/PlayerAwardsTab'
 import AwardShelf, { ZoneAwards } from '@/components/league/player/AwardShelf'
 import type { PercentileBarsResult } from '@/lib/stats/percentileBars'
 import type { HexRadarResult } from '@/lib/stats/hexRadar'
@@ -327,6 +328,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
     if (v?.player_stats || (v?.game_log?.length ?? 0) > 0 || (v?.monthly_stats?.length ?? 0) > 0 || (quarterRows?.length ?? 0) > 0) s.add('records')
     // 듀오는 플레이스타일 맨 아래(2026-12-04 운영진) — 듀오만 있어도 플레이스타일 탭을 연다
     if ((v?.shot_breakdown?.total_fga ?? 0) > 0 || v?.play_style || (duoSource?.dynamic_duo?.length ?? 0) > 0 || v?.nba_lock) s.add('style')
+    if (v) s.add('awards')  // 수상(2026-12-26 운영진)
     // 「커리어 하이」 탭은 리뉴얼 R3 에서 요약 「더 보기」로 옮겼다 — 탭으로는 열지 않는다
     return s
   }, [anyDetail, duoSource, quarterRows])
@@ -842,7 +844,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
             <PlayerTeamHistory history={meta.team_history} currentQuarterId={meta.current_team?.quarter_id ?? null} leagueId={leagueId} className="relative mt-8px" />
           )}
           {/* 수상 줄(2026-12-11 운영진) — 시즌 MVP + 끝난 분기 시상식 1위. 비공개 게이트면 안 그린다 */}
-          {!gated && leagueId && <AwardShelf leagueId={leagueId} playerId={playerId} className="relative mt-8px" />}
+          {!gated && leagueId && <AwardShelf leagueId={leagueId} playerId={playerId} className="relative mt-8px" onMore={() => changeTab('awards')} />}
           {/* 마지막 출전일 + 그 뒤 결장 경기일 (2026-10-14) — **최근 28일 안에 출전이 없을 때만** 보인다(2026-10-16).
               최근에 나온 사람에게는 의미 없는 줄이라 뺐다. detail 이 없으면(비회원 게이트·로딩) 그리지 않는다. */}
           {meta.last_played !== undefined && shouldShowLastPlayed(meta.last_played) && (
@@ -1062,7 +1064,7 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
             <PlayerMiniTabs active={shownTab} onChange={changeTab} available={availableTabs} topOffset={actionBarH} />
 
             {/* 고른 기간을 받는 중이거나 실패 — 모든 탭 공통(요약은 아래 자기 자리에서 같은 처리) */}
-            {shownTab !== 'summary' && !activeDetail && (quarterLoading ? (
+            {shownTab !== 'summary' && shownTab !== 'awards' && !activeDetail && (quarterLoading ? (
               <div className="flex justify-center py-24px"><BasketballLoader size={20} /></div>
             ) : quarterFailed ? (
               <DetailRetry onRetry={retryDetail} />
@@ -1422,6 +1424,9 @@ function PlayerQuickViewInner({ leagueId, playerId, playerName, onClose, isEditM
                 {!viewDetail.nba_base && viewDetail.nba_lock && <NbaLocked lock={viewDetail.nba_lock} />}
               </div>
             )}
+
+            {/* ── 수상 (2026-12-26 운영진) — 고른 기간과 상관없이 지금까지 받은 상 전부 ── */}
+            {shownTab === 'awards' && leagueId && <PlayerAwardsTab leagueId={leagueId} playerId={playerId} history={meta.team_history ?? []} />}
 
             {/* ── 기록 (2026-10-26) — 일별(추세 + 하루 표) / 월별 / 분기별. 종전 「분기·월별」 + 「최근 트렌드 → 일별 기록」 ── */}
             {shownTab === 'records' && (() => {

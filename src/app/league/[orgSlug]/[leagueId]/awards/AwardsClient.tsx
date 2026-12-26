@@ -4,8 +4,10 @@
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
-import { Trophy, Crown, CalendarCheck, Flame, ChevronRight } from 'lucide-react'
+import { Trophy, CalendarCheck, ChevronRight } from 'lucide-react'
 import { positionShortOf } from '@/lib/league/positionGroup'
+import { AwardIcon } from '@/lib/stats/awardIcons'
+import { SeasonMvp, SeasonHonorsView, type HonorsView, type Mvp } from './SeasonHonors'
 import { track } from '@vercel/analytics'
 import StatsGroupTabs from '@/components/league/StatsGroupTabs'
 import SectionCard from '@/components/league/ui/SectionCard'
@@ -53,9 +55,6 @@ function RankDot({ rank, size = 24 }: { rank: number; size?: number }) {
   )
 }
 
-type HonorRow = { key: string; title: string; desc: string; players: { player_id: string; name: string; photo_url: string | null; position: string | null }[] }
-export type HonorsView = { teams: HonorRow[]; specials: HonorRow[] } | null
-type Mvp = { player_id: string; name: string; photo_url: string | null } | null
 
 export default function AwardsClient({
   base, year, quarterN, yearTabs, quarterTabs, mvp, honors, data,
@@ -75,7 +74,7 @@ export default function AwardsClient({
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const openCard = useOpenPlayerCard()
-  const open = (e: AwardEntry) => {
+  const open = (e: Pick<AwardEntry, 'player_id' | 'name'>) => {
     track('awards_click', { what: 'player' })
     openCard?.({ playerId: e.player_id, playerName: e.name, quarterId: data?.quarterId ?? null })
   }
@@ -267,7 +266,7 @@ function AwardCard({ award, onOpen }: { award: Award; onOpen: (e: AwardEntry) =>
     <li className="p-16px min-w-0 flex flex-col"
       style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }}>
       <div className="flex items-center gap-8px">
-        <Crown size={18} strokeWidth={2.4} style={{ color: 'var(--mm-yellow-strong)' }} aria-hidden />
+        <AwardIcon award={award.key} size={18} strokeWidth={2.4} style={{ color: 'var(--mm-yellow-strong)' }} aria-hidden />
         <h4 className="font-black text-[15px] whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{award.title}</h4>
       </div>
       <p className="text-[12px] font-semibold break-keep mb-16px" style={{ color: 'var(--mm-muted)' }}>{award.desc}</p>
@@ -331,79 +330,6 @@ function AwardCard({ award, onOpen }: { award: Award; onOpen: (e: AwardEntry) =>
 
 const fmtDay = (d: string) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일`
 
-// 시즌 MVP(동호회가 뽑은 상 · 있을 때만) — 해 판 바로 아래
-function SeasonMvp({ year, mvp, onOpen }: { year: number; mvp: NonNullable<Mvp>; onOpen: (e: AwardEntry) => void }) {
-  return (
-    <SectionCard variant="standalone" emphasized>
-      <button type="button" onClick={() => onOpen({ player_id: mvp.player_id, name: mvp.name } as AwardEntry)}
-        className="w-full flex items-center gap-3 lg:gap-5 min-h-11 text-left">
-        <Avatar src={mvp.photo_url} name={mvp.name} size={56} decorative />
-        <span className="min-w-0">
-          <span className="flex items-center gap-8px text-[12px] lg:text-sm font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>
-            <Crown size={16} strokeWidth={2.4} style={{ color: 'var(--mm-ink)' }} aria-hidden />{year} 시즌 MVP
-          </span>
-          <span className="block text-lg lg:text-3xl font-black whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{mvp.name}</span>
-          <span className="block text-[13px] font-semibold break-keep" style={{ color: 'var(--mm-ink-soft)' }}>동호회가 뽑은 시즌 MVP.</span>
-        </span>
-      </button>
-    </SectionCard>
-  )
-}
-
-// 시즌 시상(2026-12-26 운영진) — 퍼스트팀 네 칸(다섯 명 얼굴 한 줄) + 특별상 한 상자
-function SeasonHonorsView({ honors, onOpen }: { honors: NonNullable<HonorsView>; onOpen: (e: AwardEntry) => void }) {
-  const pick = (p: { player_id: string; name: string }) => onOpen({ player_id: p.player_id, name: p.name } as AwardEntry)
-  return (
-    <>
-      <ul className="grid grid-cols-1 lg:grid-cols-2 gap-16px" aria-label="시즌 팀 선정">
-        {honors.teams.map((t, i) => (
-          <li key={t.key} className="p-16px min-w-0" style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }}>
-            <div className="flex items-baseline gap-8px mb-8px">
-              <h3 className="font-black text-base whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{t.title}</h3>
-              <span className="text-[12px] font-semibold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{t.desc}</span>
-            </div>
-            <ul className="grid grid-cols-5 gap-4px">
-              {t.players.map(p => (
-                <li key={p.player_id} className="min-w-0">
-                  <button type="button" onClick={() => pick(p)} className="w-full flex flex-col items-center gap-4px py-2 leading-tight"
-                    style={{ background: i === 0 ? 'var(--mm-yellow-soft)' : 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}>
-                    <Avatar src={p.photo_url} name={p.name} size={48} decorative />
-                    <span className="font-bold text-sm whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{p.name}</span>
-                    {p.position && <span className="text-[12px] font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{positionShortOf(p.position)}</span>}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
-      </ul>
-      <SectionCard variant="standalone">
-        <h3 className="font-black text-base whitespace-nowrap mb-8px" style={{ color: 'var(--mm-ink)' }}>특별상</h3>
-        <ul className="grid grid-cols-1 lg:grid-cols-2 lg:gap-x-24px">
-          {honors.specials.map(h => (
-            <li key={h.key} className="flex items-center justify-between gap-8px py-8px" style={{ borderTop: '1px solid var(--mm-rule)' }}>
-              <span className="min-w-0 leading-tight">
-                <span className="block font-black text-[15px] whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{h.title}</span>
-                <span className="block text-[12px] font-semibold whitespace-nowrap mt-4px" style={{ color: 'var(--mm-muted)' }}>{h.desc}</span>
-              </span>
-              <span className="shrink-0 flex flex-col sm:flex-row gap-4px sm:gap-8px">
-                {h.players.map(p => (
-                  <button key={p.player_id} type="button" onClick={() => pick(p)}
-                    className="inline-flex items-center gap-2 min-h-11 pl-1 pr-3 font-bold text-sm whitespace-nowrap"
-                    style={{ background: 'var(--mm-yellow-soft)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' }}>
-                    <Avatar src={p.photo_url} name={p.name} size={32} decorative />
-                    {p.name}
-                  </button>
-                ))}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </SectionCard>
-    </>
-  )
-}
-
 // 하루 최다 한 부문 — 1위 크게 · 2·3위 줄. 줄을 누르면 그날 박스스코어 선수 기록 탭(그 선수 줄로)
 function DayBestCard({ best, base }: { best: DayBestRow; base: string }) {
   const href = (e: DayBestEntry) => `${base}/boxscore/${e.date}?tab=players&player=${e.player_id}`
@@ -414,7 +340,7 @@ function DayBestCard({ best, base }: { best: DayBestRow; base: string }) {
     <li className="p-16px min-w-0 flex flex-col"
       style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }}>
       <div className="flex items-center gap-8px mb-16px">
-        <Flame size={18} strokeWidth={2.4} style={{ color: 'var(--mm-ink)' }} aria-hidden />
+        <AwardIcon award={best.key} size={18} strokeWidth={2.4} style={{ color: 'var(--mm-ink)' }} aria-hidden />
         <h4 className="font-black text-[15px] whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{best.title}</h4>
       </div>
       {best.entries.length === 0 ? (

@@ -5,12 +5,13 @@
 //   플레이스타일(다이나믹 듀오 포함) / 커리어 하이. 폰에서도 한 줄(4칸)로 들어간다.
 // sticky 로 붙여 스크롤 중에도 탭 전환이 가능하도록 한다.
 
-export type PlayerTabKey = 'summary' | 'records' | 'style' | 'duo' | 'career'
+export type PlayerTabKey = 'summary' | 'records' | 'style' | 'duo' | 'career' | 'awards'
 
 export const PLAYER_TABS: { key: PlayerTabKey; label: string }[] = [
   { key: 'summary', label: '요약' },
   { key: 'records', label: '기록 추이' },
   { key: 'style',   label: '플레이스타일' },
+  { key: 'awards',  label: '수상' },  // 2026-12-26 운영진 — 개인 수상 실적 전부
   // 「듀오」 탭은 2026-12-04 운영진 결정으로 플레이스타일 맨 아래로 다시 합쳤다(상위 3명)
   // 「커리어 하이」 탭은 리뉴얼 R3(2026-10-31)에서 요약 「더 보기」 안으로 옮겼다 — 탭 4 → 3
 ]

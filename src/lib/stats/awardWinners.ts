@@ -7,6 +7,7 @@ import { loadPeriodStatsMany, quarterPeriod } from '@/lib/stats/playerTotals'
 import { buildQuarterAwards } from '@/lib/stats/awards'
 import { resolveTeamId } from '@/lib/league/teamScope'
 import { SEASON_MVPS } from '@/lib/stats/seasonMvp'
+import { SEASON_HONORS } from '@/lib/stats/seasonHonors'
 
 export type PlayerAward = {
   /** 'mvp' = 시즌 MVP · 그 밖 = 분기 상 key(pts·reb·…·attendance) */
@@ -16,8 +17,9 @@ export type PlayerAward = {
   /** 「시즌 MVP」 · 「득점왕」 */
   title: string
   quarter_id: string | null
-  /** 'mvp' · 'season'(끝난 시즌 누적 1위 — 시즌 뱃지, 2026-12-13) · 'record'(분기 기록상) · 'shot'(플레이스타일 구역별 득점왕) */
-  group: 'mvp' | 'season' | 'record' | 'shot'
+  /** 'mvp' · 'season'(끝난 시즌 누적 1위 — 시즌 뱃지, 2026-12-13) · 'record'(분기 기록상) · 'shot'(플레이스타일 구역별 득점왕)
+   *  'honor'(퍼스트팀·MIP 등 시즌 시상) · 'perfect'(분기 개근상) = 2026-12-26 운영진 「수상」 탭 */
+  group: 'mvp' | 'honor' | 'season' | 'record' | 'shot' | 'perfect'
   rank: number
 }
 
@@ -30,6 +32,11 @@ export async function loadPlayerAwards(leagueId: string, playerId: string): Prom
   const out: PlayerAward[] = []
   for (const m of (teamId ? SEASON_MVPS[teamId] ?? [] : []).filter(m => m.player_id === playerId).sort((a, b) => b.year - a.year)) {
     out.push({ kind: 'mvp', label: String(m.year), title: '시즌 MVP', quarter_id: null, group: 'mvp', rank: 1 })
+  }
+  for (const h of [...(teamId ? SEASON_HONORS[teamId] ?? [] : [])].sort((a, b) => b.year - a.year)) {
+    for (const a of [...h.teams, ...h.specials]) {
+      if (a.players.includes(playerId)) out.push({ kind: a.key, label: String(h.year), title: a.title, quarter_id: null, group: 'honor', rank: 1 })
+    }
   }
   // 끝난 시즌 = 분기가 있던 해 중 올해 이전(12월 31일이 지난 해) — 시즌 누적 기록상 1위가 시즌 뱃지(2026-12-13 운영진)
   const curYear = Number(today.slice(0, 4))
@@ -58,6 +65,9 @@ export async function loadPlayerAwards(leagueId: string, playerId: string): Prom
       const shot = g.key === 'shot'
       const e = a.entries.find(e => e.player_id === playerId && (shot ? e.rank <= 3 : e.rank === 1))
       if (e) out.push({ kind: a.key, label: `${String(q.year).slice(2)}.${q.quarter}Q`, title: a.title, quarter_id: q.id, group: shot ? 'shot' : 'record', rank: e.rank })
+    }
+    if (built.perfect.some(e => e.player_id === playerId)) {
+      out.push({ kind: 'perfect', label: `${String(q.year).slice(2)}.${q.quarter}Q`, title: '개근상', quarter_id: q.id, group: 'perfect', rank: 1 })
     }
   })
   return out
