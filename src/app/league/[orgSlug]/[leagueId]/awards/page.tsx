@@ -19,6 +19,7 @@ import { loadIdentityResolver } from '@/lib/stats/teamIdentity'
 import { createClient } from '@/lib/supabase/admin'
 import { getCachedRangeAwards, type DayBest } from '@/lib/stats/dayBests'
 import { SEASON_MVPS } from '@/lib/stats/seasonMvp'
+import { SEASON_HONORS, type SeasonHonor } from '@/lib/stats/seasonHonors'
 import { redirect } from 'next/navigation'
 import { featureOnForLeague } from '@/lib/club/settings'
 import AwardsClient, { type AwardsData } from './AwardsClient'
@@ -77,9 +78,18 @@ export default async function AwardsPage({
       .then(r => (r.data ?? []) as Array<{ id: string; name: string; photo_url: string | null; position: string | null; is_guest: boolean | null }>)
     : []
   const pMap = new Map(pRows.map(p => [p.id, p]))
-  const mvpId = !isAll && teamId ? SEASON_MVPS[teamId]?.find(m => m.year === year)?.player_id : undefined
+  // (2026-12-26 운영진) MVP · 퍼스트팀 · 특별상 = 그 해 「전체」에만
+  const seasonAll = !isAll && qn === 0
+  const mvpId = seasonAll && teamId ? SEASON_MVPS[teamId]?.find(m => m.year === year)?.player_id : undefined
   const mvpP = mvpId ? pMap.get(mvpId) : undefined
   const mvp = mvpP ? { player_id: mvpP.id, name: mvpP.name, photo_url: mvpP.photo_url } : null
+  const honorsRaw = seasonAll && teamId ? SEASON_HONORS[teamId]?.find(h => h.year === year) : undefined
+  const fillHonor = (h: SeasonHonor) => ({
+    key: h.key, title: h.title, desc: h.desc,
+    players: h.players.map(id => pMap.get(id)).filter((p): p is NonNullable<typeof p> => !!p)
+      .map(p => ({ player_id: p.id, name: p.name, photo_url: p.photo_url, position: p.position })),
+  })
+  const honors = honorsRaw ? { teams: honorsRaw.teams.map(fillHonor), specials: honorsRaw.specials.map(fillHonor) } : null
   const withNames = (bests: DayBest[]) => bests.map(b => ({
     ...b,
     entries: b.entries.map(e => {
@@ -154,6 +164,7 @@ export default async function AwardsPage({
       yearTabs={yearTabs}
       quarterTabs={quarterTabs}
       mvp={mvp}
+      honors={honors}
       data={data}
     />
   )

@@ -53,10 +53,12 @@ function RankDot({ rank, size = 24 }: { rank: number; size?: number }) {
   )
 }
 
+type HonorRow = { key: string; title: string; desc: string; players: { player_id: string; name: string; photo_url: string | null; position: string | null }[] }
+export type HonorsView = { teams: HonorRow[]; specials: HonorRow[] } | null
 type Mvp = { player_id: string; name: string; photo_url: string | null } | null
 
 export default function AwardsClient({
-  base, year, quarterN, yearTabs, quarterTabs, mvp, data,
+  base, year, quarterN, yearTabs, quarterTabs, mvp, honors, data,
 }: {
   base: string
   /** 해 · 'all' = 통산(2026-12-19 운영진) */
@@ -66,6 +68,8 @@ export default function AwardsClient({
   yearTabs: { year: number; upcoming: boolean; live: boolean }[]
   quarterTabs: { n: number; live: boolean }[]
   mvp: Mvp
+  /** 그 해 「전체」에만 — 퍼스트팀 등(lib/stats/seasonHonors.ts) */
+  honors: HonorsView
   data: AwardsData | null
 }) {
   const router = useRouter()
@@ -114,6 +118,7 @@ export default function AwardsClient({
       </SectionCard>
 
       {mvp && year !== 'all' && <SeasonMvp year={year} mvp={mvp} onOpen={open} />}
+      {honors && <SeasonHonorsView honors={honors} onOpen={open} />}
 
       {!data ? (
         <SectionCard variant="standalone">
@@ -342,6 +347,60 @@ function SeasonMvp({ year, mvp, onOpen }: { year: number; mvp: NonNullable<Mvp>;
         </span>
       </button>
     </SectionCard>
+  )
+}
+
+// 시즌 시상(2026-12-26 운영진) — 퍼스트팀 네 칸(다섯 명 얼굴 한 줄) + 특별상 한 상자
+function SeasonHonorsView({ honors, onOpen }: { honors: NonNullable<HonorsView>; onOpen: (e: AwardEntry) => void }) {
+  const pick = (p: { player_id: string; name: string }) => onOpen({ player_id: p.player_id, name: p.name } as AwardEntry)
+  return (
+    <>
+      <ul className="grid grid-cols-1 lg:grid-cols-2 gap-16px" aria-label="시즌 팀 선정">
+        {honors.teams.map((t, i) => (
+          <li key={t.key} className="p-16px min-w-0" style={{ background: 'var(--mm-panel)', border: '1px solid var(--mm-rule)', borderRadius: 'var(--mm-radius-card)' }}>
+            <div className="flex items-baseline gap-8px mb-8px">
+              <h3 className="font-black text-base whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{t.title}</h3>
+              <span className="text-[12px] font-semibold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{t.desc}</span>
+            </div>
+            <ul className="grid grid-cols-5 gap-4px">
+              {t.players.map(p => (
+                <li key={p.player_id} className="min-w-0">
+                  <button type="button" onClick={() => pick(p)} className="w-full flex flex-col items-center gap-4px py-2 leading-tight"
+                    style={{ background: i === 0 ? 'var(--mm-yellow-soft)' : 'var(--mm-panel-alt)', borderRadius: 'var(--mm-radius-ctl)' }}>
+                    <Avatar src={p.photo_url} name={p.name} size={48} decorative />
+                    <span className="font-bold text-sm whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{p.name}</span>
+                    {p.position && <span className="text-[12px] font-bold whitespace-nowrap" style={{ color: 'var(--mm-muted)' }}>{positionShortOf(p.position)}</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+      <SectionCard variant="standalone">
+        <h3 className="font-black text-base whitespace-nowrap mb-8px" style={{ color: 'var(--mm-ink)' }}>특별상</h3>
+        <ul className="grid grid-cols-1 lg:grid-cols-2 lg:gap-x-24px">
+          {honors.specials.map(h => (
+            <li key={h.key} className="flex items-center justify-between gap-8px py-8px" style={{ borderTop: '1px solid var(--mm-rule)' }}>
+              <span className="min-w-0 leading-tight">
+                <span className="block font-black text-[15px] whitespace-nowrap" style={{ color: 'var(--mm-ink)' }}>{h.title}</span>
+                <span className="block text-[12px] font-semibold whitespace-nowrap mt-4px" style={{ color: 'var(--mm-muted)' }}>{h.desc}</span>
+              </span>
+              <span className="shrink-0 flex flex-col sm:flex-row gap-4px sm:gap-8px">
+                {h.players.map(p => (
+                  <button key={p.player_id} type="button" onClick={() => pick(p)}
+                    className="inline-flex items-center gap-2 min-h-11 pl-1 pr-3 font-bold text-sm whitespace-nowrap"
+                    style={{ background: 'var(--mm-yellow-soft)', color: 'var(--mm-ink)', borderRadius: 'var(--mm-radius-chip)' }}>
+                    <Avatar src={p.photo_url} name={p.name} size={32} decorative />
+                    {p.name}
+                  </button>
+                ))}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </SectionCard>
+    </>
   )
 }
 

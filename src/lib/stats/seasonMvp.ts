@@ -6,5 +6,6 @@ export const SEASON_MVPS: Record<string, SeasonMvp[]> = {
   // 미라클
   'ec4b250b-e3ab-4f7e-a83d-9d9cb6816981': [
     { year: 2025, player_id: '23c180f8-4e03-4e40-9f5b-098b8b38e16f' }, // 천세원
+    { year: 2026, player_id: 'de588497-78ed-472c-b3b0-f2b43c63e506' }, // 김로빈
   ],
 }
