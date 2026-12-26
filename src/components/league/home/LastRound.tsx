@@ -79,14 +79,14 @@ export function LastRoundTimeline({ round, orgSlug, leagueId }: { round: RoundSu
             {round.weekLabel}
           </h2>
           <span className="t-label whitespace-nowrap">
-            {round.gamesCount}경기{myCount > 0 ? ` · 내 경기 ${myCount}` : ''}
+            {round.gamesCount}경기
           </span>
         </div>
       </header>
 
       <div className="lg:flex lg:items-stretch">
         {/* 「지난 토요일 나」를 이 카드 안으로(2026-11-09 운영진 — 최근 기록 한 곳에서). 회원·그날 기록이 없으면 그리지 않는다 */}
-        <div className="px-16px pb-16px empty:hidden lg:flex-1 lg:min-w-0 lg:pl-24px lg:pr-0 lg:py-16px">
+        <div className="px-16px pb-16px empty:hidden lg:flex-1 lg:min-w-0 lg:pl-24px lg:pr-0 lg:py-16px lg:self-center">
           {(!day || day.date === round.date) && <MyLastDay base={base} embedded />}
         </div>
         <div className="lg:flex-1 lg:min-w-0 lg:self-center">

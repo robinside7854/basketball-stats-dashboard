@@ -31,7 +31,7 @@ export type DailyBoxscoreBody = Awaited<ReturnType<typeof computeDailyBoxscore>>
 export function homeDaySlim(body: DailyBoxscoreBody) {
   const b = body as unknown as {
     games?: Array<{ id: string; slot_ids?: string[]; is_exhibition?: boolean; is_complete?: boolean; home_score: number | null; away_score: number | null; home_team: { id: string } | null; away_team: { id: string } | null; players?: Array<{ player_id: string; team_id?: string | null }> }>
-    daily_stats?: Array<{ player_id: string; gp: number; pts: number; reb: number; ast: number; stl: number; blk: number; fgm: number; fga: number; fg3m: number }>
+    daily_stats?: Array<{ player_id: string; gp: number; pts: number; reb: number; ast: number; stl: number; blk: number; fgm: number; fga: number; fg3m: number; fg3a: number; ftm: number; fta: number; tov: number }>
   }
   return {
     games: (b.games ?? []).map(g => ({
@@ -40,7 +40,7 @@ export function homeDaySlim(body: DailyBoxscoreBody) {
       home_team: g.home_team ? { id: g.home_team.id } : null, away_team: g.away_team ? { id: g.away_team.id } : null,
       players: (g.players ?? []).map(p => ({ player_id: p.player_id, team_id: p.team_id ?? null })),
     })),
-    daily_stats: (b.daily_stats ?? []).map(r => ({ player_id: r.player_id, gp: r.gp, pts: r.pts, reb: r.reb, ast: r.ast, stl: r.stl, blk: r.blk, fgm: r.fgm, fga: r.fga, fg3m: r.fg3m })),
+    daily_stats: (b.daily_stats ?? []).map(r => ({ player_id: r.player_id, gp: r.gp, pts: r.pts, reb: r.reb, ast: r.ast, stl: r.stl, blk: r.blk, fgm: r.fgm, fga: r.fga, fg3m: r.fg3m, fg3a: r.fg3a, ftm: r.ftm, fta: r.fta, tov: r.tov })),
   }
 }
 export type HomeDaySlim = ReturnType<typeof homeDaySlim>

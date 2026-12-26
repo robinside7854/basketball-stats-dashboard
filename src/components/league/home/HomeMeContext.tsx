@@ -27,7 +27,7 @@ export interface MyDay {
   /** 내가 뛴 경기의 슬롯 id 전부 (롤업된 경기도 슬롯 단위로 맞출 수 있게) — 비어 있으면 그날 안 뛰었다 */
   gameIds: Set<string>
   /** 그날 내 합계 (daily_stats 내 줄 그대로) — 안 뛰었으면 null. 홈 「지난 토요일 나」 카드(2026-10-26) */
-  line: { pts: number; reb: number; ast: number; stl: number; blk: number; gp: number; fgm: number; fga: number; fg3m: number } | null
+  line: { pts: number; reb: number; ast: number; stl: number; blk: number; gp: number; fgm: number; fga: number; fg3m: number; fg3a: number; ftm: number; fta: number; tov: number } | null
   /** 내가 뛴 정규전의 승·패·무 (친선 제외 — dayRecord 와 같은 규칙) */
   record: { w: number; l: number; d: number }
   /** 그날 득점 순위(공동 순위)와 그날 뛴 인원 */
@@ -83,7 +83,7 @@ interface BoxGame {
   away_team: { id: string } | null
   players: Array<{ player_id: string; team_id?: string | null }>
 }
-interface DailyRow { player_id: string; gp: number; pts: number; reb: number; ast: number; stl: number; blk: number; fgm: number; fga: number; fg3m: number }
+interface DailyRow { player_id: string; gp: number; pts: number; reb: number; ast: number; stl: number; blk: number; fgm: number; fga: number; fg3m: number; fg3a: number; ftm: number; fta: number; tov: number }
 
 function buildDay(date: string, pid: string, games: BoxGame[], daily: DailyRow[]): MyDay {
   const gameIds = new Set<string>()
@@ -106,7 +106,7 @@ function buildDay(date: string, pid: string, games: BoxGame[], daily: DailyRow[]
   const ptsRank = row ? 1 + daily.filter(r => r.pts > row.pts).length : null
   return {
     date, gameIds, record, ptsRank, dayPlayers: daily.length,
-    line: row ? { pts: row.pts, reb: row.reb, ast: row.ast, stl: row.stl, blk: row.blk, gp: row.gp, fgm: row.fgm, fga: row.fga, fg3m: row.fg3m } : null,
+    line: row ? { pts: row.pts, reb: row.reb, ast: row.ast, stl: row.stl, blk: row.blk, gp: row.gp, fgm: row.fgm, fga: row.fga, fg3m: row.fg3m, fg3a: row.fg3a, ftm: row.ftm, fta: row.fta, tov: row.tov } : null,
   }
 }
 

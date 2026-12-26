@@ -348,7 +348,7 @@ const getCachedHome = (leagueId: string, orgSlug: string) =>
       const latestDay = latestDate ? await getCachedDailyBoxscore(leagueId, latestDate).then(homeDaySlim).catch(() => null) : null
       return { meta, recentRounds, latestDay }
     },
-    ['home-bundle-v4', leagueId, orgSlug],
+    ['home-bundle-v5', leagueId, orgSlug],
     { tags: [`league-${leagueId}`, `league-${leagueId}-games`, `league-${leagueId}-events`], revalidate: 3600 },
   )
 
