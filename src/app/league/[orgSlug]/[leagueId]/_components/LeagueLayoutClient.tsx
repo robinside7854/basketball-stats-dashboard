@@ -15,7 +15,7 @@ import { LeagueQuarterProvider } from '@/contexts/LeagueQuarterContext'
 import { LeagueAuthProvider, useCurrentUser } from '@/contexts/LeagueAuthContext'
 import { PlayerCardProvider } from '@/contexts/PlayerCardContext'
 import NoticeBell from '@/components/league/notify/NoticeBell'
-import { Home, Calendar, PlayCircle, LogIn, User as UserIcon, UserPlus, Settings, Sun, Moon, ChartColumn, Shuffle } from 'lucide-react'
+import { Home, Calendar, PlayCircle, LogIn, User as UserIcon, UserPlus, Settings, Sun, Moon, ChartColumn, Shuffle, Users } from 'lucide-react'
 import { Toaster } from '@/components/ui/sonner'
 import { Basketball } from '@/components/league/BasketballIcons'
 import type { Quarter } from '@/types/league'
@@ -108,6 +108,7 @@ function TabNav({ orgSlug, leagueId, leagueName, onOpenLogin, showDraft }: { org
   //     우측 상단 프로필 칩(사진+이름)으로 옮겼다 — 모바일 하단 탭이 이미 쓰던 패턴과 같다.
   //   두 경로 모두 우측 액션 영역에서 닿으므로 진입 자체가 사라진 건 아니다.
   const clubFeatures = useClub().features
+  const soloClub = !!useClub().settings.solo_player_id
   // PC 탭 아이콘(2026-12-03 운영진 — 글자만 있어 심심했다, 폰 하단 메뉴와 같은 아이콘)
   const tabs: { href: string; label: string; match: string[]; ariaLabel?: string; Icon?: typeof Home }[] = [
     // 2026-11-24 운영진: PC 는 홈 · 경기 · 스탯 · 하이라이트(홈이 맨 왼쪽 — 폰만 홈이 가운데)
@@ -119,7 +120,10 @@ function TabNav({ orgSlug, leagueId, leagueName, onOpenLogin, showDraft }: { org
     //   되돌리기: docs/renewal-rollback.md (R2).
     // 2026-11 운영진: 「선수」 → 「기록」(서브탭 리더보드 · 선수 · 팀). 기록실(/records)은 운영진 전용 「영상」 서브탭.
     // 2026-11-04: 기록실(/records, 운영진)은 다시 「기록」 탭 안 — 서브탭 명단 · 리더보드 · 팀 · 기록실
-    { href: `${base}/stats`, label: '스탯', match: [`${base}/players`, `${base}/stats`, `${base}/teams`, `${base}/records`, `${base}/awards`], Icon: ChartColumn },
+    // 선수 개인 프로필(2026-12-26) — 비교할 순위가 없어 「스탯」 탭이 없다. 운영진에게만 「명단」(동료 등번호 넣는 곳).
+    ...(soloClub
+      ? (isEditMode ? [{ href: `${base}/players`, label: '명단', match: [`${base}/players`, `${base}/stats`, `${base}/teams`, `${base}/records`, `${base}/awards`], Icon: Users }] : [])
+      : [{ href: `${base}/stats`, label: '스탯', match: [`${base}/players`, `${base}/stats`, `${base}/teams`, `${base}/records`, `${base}/awards`], Icon: ChartColumn }]),
     // 영상·드래프트는 동호회 기능 스위치로(2026-11-10 플랫폼화 3단계)
     ...(clubFeatures.youtube ? [{ href: `${base}/highlights`, label: '하이라이트', match: [`${base}/highlights`], Icon: PlayCircle }] : []),
     // 드래프트는 주장·운영진 전용 절차다(2026-10-12) — 일반 회원 탭 줄에는 띄우지 않는다.
@@ -323,6 +327,8 @@ function BottomNav({ orgSlug, leagueId }: { orgSlug: string; leagueId: string })
   // 드래프트·설정은 하단 탭에 없다. 드래프트는 /me 「바로가기」(어드민)와 데스크톱 상단 탭으로,
   //   설정은 헤더의 톱니 버튼(어드민·CEO, 위 「어드민 설정 진입점」) 하나로만 닿는다 — /me 에는 설정 바로가기가 없다.
   const clubFeatures = useClub().features
+  const soloClub = !!useClub().settings.solo_player_id
+  const { isEditMode: soloEdit } = useLeagueEditMode()
   // 누른 탭 아이콘이 살짝 튀어 오른다(2026-12-18 운영진) — 누를 때마다 n 을 올려 다시 그린다
   const [tabPop, setTabPop] = useState<{ href: string; n: number } | null>(null)
   const popTab = (href: string) => setTabPop(p => ({ href, n: (p?.n ?? 0) + 1 }))
@@ -331,7 +337,10 @@ function BottomNav({ orgSlug, leagueId }: { orgSlug: string; leagueId: string })
   const mainTabs: { href: string; label: string; Icon: typeof Home; ariaLabel?: string }[] = [
     // 2026-11-24 운영진: 경기 · 스탯 · 홈(가운데, 둥근 큰 단추) · 하이라이트 · 프로필
     { href: `${base}/schedule`,    label: '경기',     Icon: Calendar },
-    { href: `${base}/stats`,       label: '스탯',     Icon: ChartColumn },  // 막대그래프(2026-12-02 운영진 — 사람 모양은 명단처럼 보였다)
+    // 선수 개인 프로필(2026-12-26) — 「스탯」 탭 없음 · 운영진에게만 「명단」
+    ...(soloClub
+      ? (soloEdit ? [{ href: `${base}/players`, label: '명단', Icon: Users }] : [])
+      : [{ href: `${base}/stats`,       label: '스탯',     Icon: ChartColumn }]),  // 막대그래프(2026-12-02 운영진 — 사람 모양은 명단처럼 보였다)
     { href: base,                  label: '홈',      Icon: Home },
     ...(clubFeatures.youtube ? [{ href: `${base}/highlights`, label: '하이라이트', Icon: PlayCircle }] : []),
     { href: `${base}/me`,          label: user ? '프로필' : '가입하기', Icon: user ? UserIcon : UserPlus, ariaLabel: meAriaLabel },
@@ -348,7 +357,7 @@ function BottomNav({ orgSlug, leagueId }: { orgSlug: string; leagueId: string })
   //   (인스타 카드 생성기 /social 은 2026-10-12 폐지)
   const isActive = (href: string) => {
     if (href === base) return pathname === base
-    if (href === `${base}/stats`) return pathname.startsWith(`${base}/players`) || pathname.startsWith(`${base}/stats`) || pathname.startsWith(`${base}/teams`) || pathname.startsWith(`${base}/records`) || pathname.startsWith(`${base}/awards`)
+    if (href === `${base}/stats` || href === `${base}/players`) return pathname.startsWith(`${base}/players`) || pathname.startsWith(`${base}/stats`) || pathname.startsWith(`${base}/teams`) || pathname.startsWith(`${base}/records`) || pathname.startsWith(`${base}/awards`)
     if (href === `${base}/highlights`) return pathname.startsWith(`${base}/highlights`)
     if (href === `${base}/schedule`) return pathname.startsWith(`${base}/schedule`) || pathname.startsWith(`${base}/boxscore`) || pathname.startsWith(`${base}/record`)
     if (href === `${base}/me`) return pathname.startsWith(`${base}/me`) || pathname.startsWith(`${base}/draft`) || pathname.startsWith(`${base}/settings`)

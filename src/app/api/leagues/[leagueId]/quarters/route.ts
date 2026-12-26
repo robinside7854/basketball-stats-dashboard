@@ -5,6 +5,8 @@ import { canEditLeague } from '@/lib/auth/leagueAdmin'
 import { canViewLeague } from '@/lib/auth/guard'
 import { logAudit } from '@/lib/audit'
 import { loadLeagueQuarters } from '@/lib/league/loadQuarters'
+import { resolveTeamId } from '@/lib/league/teamScope'
+import { loadClub } from '@/lib/club/settings'
 
 // GET /api/leagues/[leagueId]/quarters
 // Returns quarters with player memberships and team leaders
@@ -168,6 +170,26 @@ async function createTournament(leagueId: string, body: Record<string, unknown>)
     return NextResponse.json({ error: '방금 다른 대회가 등록됐습니다. 다시 시도해 주세요.' }, { status: 409 })
   }
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+  // 선수 개인 프로필 묶음(2026-12-26) — 참가 등록을 따로 누르지 않게 명단 전원을 우리 팀으로 넣어 둔다.
+  //   실패해도 대회는 만들어진 것이다(대회 카드 「참가 등록」으로 손으로 넣을 수 있다).
+  try {
+    const teamId = await resolveTeamId(leagueId)
+    const club = teamId ? await loadClub(teamId) : null
+    if (club?.settings.solo_player_id && data?.id) {
+      const [{ data: ours }, { data: ps }] = await Promise.all([
+        supabase.from('league_teams').select('id').eq('league_id', leagueId).eq('is_external', false).is('exhibition_date', null).limit(1),
+        supabase.from('league_players').select('id').eq('team_id', teamId).neq('is_active', false),
+      ])
+      const ourId = ours?.[0]?.id
+      if (ourId && ps?.length) {
+        await supabase.from('league_player_quarters').upsert(
+          ps.map(p => ({ league_id: leagueId, quarter_id: data.id, league_player_id: p.id, team_id: ourId, is_regular: true })),
+          { onConflict: 'quarter_id,league_player_id' },
+        )
+      }
+    }
+  } catch { /* 대회 등록은 이미 끝났다 */ }
 
   revalidateTag(`league-${leagueId}`, 'max')
   return NextResponse.json(data, { status: 201 })

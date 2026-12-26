@@ -26,6 +26,7 @@ import { LastRoundTimeline } from '@/components/league/home/LastRound'
 import Link from 'next/link'
 import { getApprovedSession, isLeaguePrivateGated } from '@/lib/auth/guard'
 import { fetchLeagueMode } from '@/lib/league/competitions'
+import SoloProfileHome from '@/components/league/solo/SoloProfileHome'
 import TournamentBoard from '@/components/league/TournamentBoard'
 import { resolveTeamId } from '@/lib/league/teamScope'
 import { pickRecentRounds } from '@/lib/league/recentRounds'
@@ -372,6 +373,9 @@ export default async function LeagueDetailPage({
   // (Task 3 브리프 지적 — 여기서 낭비하지 않는다). 리그(mode='league')면 아래 기존 로직이
   // 한 글자도 안 바뀐 채 그대로 실행된다 — 미라클 리그 홈은 지금과 완전히 동일해야 한다.
   if (leagueMode === 'tournament') {
+    // 선수 개인 프로필 묶음(2026-12-26) — 홈 = 그 선수의 대회 기록 대시보드. 대회·경기 관리는 「경기」 탭.
+    const soloId = await resolveTeamId(leagueId).then(t => (t ? loadClub(t) : null)).then(c => c?.settings.solo_player_id ?? null).catch(() => null)
+    if (soloId) return <SoloProfileHome leagueId={leagueId} orgSlug={orgSlug} playerId={soloId} />
     return <TournamentBoard leagueId={leagueId} orgSlug={orgSlug} />
   }
 

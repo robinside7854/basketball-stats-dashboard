@@ -22,6 +22,7 @@ import EmptyState from '@/components/league/EmptyState'
 import TournamentFormModal, { type TournamentDraft } from '@/components/league/TournamentFormModal'
 import TournamentGameFormModal, { type TournamentGameDraft } from '@/components/league/TournamentGameFormModal'
 import TournamentRosterPanel from '@/components/league/TournamentRosterPanel'
+import TournamentGameVideoSheet from '@/components/league/TournamentGameVideoSheet'
 import { ROUND_DEPTH } from '@/lib/tournament/rounds'
 
 // 토너먼트 진행 깊이 — 성적 판정이 "가장 깊이 간 경기"를 이 값으로 고른다.
@@ -120,6 +121,8 @@ export default function TournamentSchedule({ leagueId, base }: { leagueId: strin
   const [gameFor, setGameFor] = useState<{ q: ApiQuarter; initial?: TournamentGameDraft } | null>(null)
   const [rosterQuarter, setRosterQuarter] = useState<ApiQuarter | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  // 영상 붙이기 창(2026-12-26) — 주소 직접 넣기 + 시작 시각
+  const [videoFor, setVideoFor] = useState<{ id: string; title: string } | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -427,6 +430,8 @@ export default function TournamentSchedule({ leagueId, base }: { leagueId: strin
                                 </Link>
                                 {isEditMode && (
                                   <>
+                                    <Action Icon={Youtube} label="영상" ariaLabel={`${fmtDate(g.date)} 경기 영상 붙이기`}
+                                      onClick={() => setVideoFor({ id: g.id, title: `${fmtDate(g.date)} vs ${v?.oppName ?? '상대'}` })} />
                                     <Action Icon={Pencil} label="수정" ariaLabel={`${fmtDate(g.date)} 경기 수정`}
                                       onClick={() => setGameFor({
                                         q,
@@ -479,6 +484,16 @@ export default function TournamentSchedule({ leagueId, base }: { leagueId: strin
           initial={gameFor.initial}
           onClose={() => setGameFor(null)}
           onSaved={async () => { setExpanded(gameFor.q.id); await load() }}
+        />
+      )}
+
+      {videoFor && (
+        <TournamentGameVideoSheet
+          leagueId={leagueId}
+          gameId={videoFor.id}
+          title={videoFor.title}
+          onClose={() => setVideoFor(null)}
+          onSaved={load}
         />
       )}
 

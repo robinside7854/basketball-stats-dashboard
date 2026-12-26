@@ -24,7 +24,7 @@ export async function POST(
   const scoringRules = await fetchScoringRules(supabase, leagueId)
 
   const [{ data: game, error: gErr }, { data: leaguePlayers }] = await Promise.all([
-    supabase.from('league_games').select('home_team_id, away_team_id, quarter_id, plus_one_player_id, plus_one_extra_ids, plus_one_quarters, opponent_score_manual').eq('id', gameId).eq('league_id', leagueId).single(),
+    supabase.from('league_games').select('home_team_id, away_team_id, quarter_id, plus_one_player_id, plus_one_extra_ids, plus_one_quarters, opponent_score_manual, scores_manual, home_score, away_score').eq('id', gameId).eq('league_id', leagueId).single(),
     // 선수는 팀에 매달려 있다(087) — league_id 로 찾으면 대회 묶음에서 0명이 나와
     //   plus_one 맵이 비고, 가산점이 에러 없이 조용히 빠진다.
     supabase.from('league_players').select('id, plus_one').eq('team_id', await resolveTeamId(leagueId)),
@@ -120,6 +120,16 @@ export async function POST(
       else if (externalId === game.away_team_id) awayScore = manualOpp
       // 외부 팀이 없으면(리그 경기에 값이 잘못 들어간 경우) 아무것도 덮지 않는다.
     }
+  }
+
+  // ── 손으로 적은 최종 점수(085 scores_manual) ──────────────────────────
+  //   기록이 경기의 일부만 담은 경기(선수 한 명만 기록하는 개인 프로필 · 기록 없이 점수만 넣은 경기)는
+  //   저장된 점수가 정본이다 — 기록 합으로 덮지 않는다. DB 트리거(recompute_league_game_score)와 같은 규칙.
+  //   아래 이벤트 저장 점수 재동기화는 그대로 돈다.
+  const manual = game as { scores_manual?: boolean | null; home_score?: number | null; away_score?: number | null }
+  if (manual.scores_manual === true) {
+    homeScore = manual.home_score ?? 0
+    awayScore = manual.away_score ?? 0
   }
 
   // ── 이벤트 저장 점수 재동기화 ──────────────────────────────────────

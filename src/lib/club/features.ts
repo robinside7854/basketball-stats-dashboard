@@ -43,6 +43,8 @@ export interface ClubSettings {
   starter_rule: 'exact5' | 'up_to_5'
   /** 박스스코어 기본 열(운영진이 고름, lib/boxscore/columns.ts 의 key) — null 이면 종전 열 */
   boxscore_cols: string[] | null
+  /** 선수 개인 프로필 동호회(2026-12-26) — 이 값이 있으면 그 선수 한 명의 대회 기록 대시보드로 쓴다(홈 = 선수 프로필 · 스탯 탭 없음 · 경기 최종 점수는 손으로) */
+  solo_player_id: string | null
 }
 
 /** 지금 미라클 동작 = 기본값 */
@@ -59,6 +61,7 @@ export const DEFAULT_SETTINGS: ClubSettings = {
   tov_kind_prompt: true,
   starter_rule: 'exact5',
   boxscore_cols: null,
+  solo_player_id: null,
 }
 
 /** 선발 인원이 규칙에 맞는가 — 시작 단추·서버 쪽 확인이 같이 쓴다 */

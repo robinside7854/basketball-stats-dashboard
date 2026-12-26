@@ -36,6 +36,8 @@ export type GameSlot = {
   home_score: number; away_score: number
   /** 대회 상대팀 최종 점수(112) — 마감할 때 손으로 넣는다. null 이면 아직 안 넣은 것. */
   opponent_score_manual?: number | null
+  /** 최종 점수를 손으로 적은 경기(085) — 기록 합으로 다시 계산하지 않는다 */
+  scores_manual?: boolean | null
   youtube_url?: string | null; youtube_start_offset?: number
   home_team_id?: string | null; away_team_id?: string | null
   quarter_id?: string | null

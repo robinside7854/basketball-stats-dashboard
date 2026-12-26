@@ -36,7 +36,10 @@ export default function ClubList() {
           </div>
         ))}
       </div>
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
+        <Link href="/admin/clubs/new-player" className="inline-flex items-center gap-1 text-sm px-3 min-h-11 rounded-lg border border-[var(--mm-rule)] text-[var(--mm-ink)] font-semibold">
+          <Plus size={16} aria-hidden /> 선수 프로필
+        </Link>
         <Link href="/admin/clubs/new" className="inline-flex items-center gap-1 text-sm px-3 min-h-11 rounded-lg bg-[var(--mm-ink)] text-[var(--mm-panel)] font-semibold">
           <Plus size={16} aria-hidden /> 새 동호회
         </Link>

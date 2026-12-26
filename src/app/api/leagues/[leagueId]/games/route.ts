@@ -670,6 +670,36 @@ export async function PATCH(
   for (const [k, v] of Object.entries(body ?? {})) {
     if (ALLOWED.has(k)) patch[k] = v
   }
+
+  // 최종 점수 손으로 넣기(2026-12-26 선수 개인 프로필) — `manual_final: { our, opp } | null`
+  //   선수 한 명만 기록하는 경기는 기록 합이 팀 점수가 아니다 → 양 팀 최종 점수를 사람이 적고
+  //   scores_manual 을 켠다(085 — DB 트리거와 recompute 가 이 경기 점수를 다시 계산하지 않는다).
+  //   null 이면 끄고 다시 기록 합으로 돌아간다. 외부(상대) 팀이 있는 경기에서만 받는다.
+  if (body && 'manual_final' in body) {
+    const mf = body.manual_final as { our?: unknown; opp?: unknown } | null
+    if (mf === null) {
+      patch.scores_manual = false
+    } else {
+      const our = Number(mf?.our), opp = Number(mf?.opp)
+      if (![our, opp].every(n => Number.isInteger(n) && n >= 0 && n <= 300)) {
+        return NextResponse.json({ error: '최종 점수는 0~300 사이의 정수여야 합니다' }, { status: 400 })
+      }
+      const sbm = createClient()
+      const { data: g, error: gErr } = await sbm.from('league_games').select('home_team_id, away_team_id').eq('id', gameId).eq('league_id', leagueId).maybeSingle()
+      if (gErr) return NextResponse.json({ error: '경기를 확인하지 못했습니다' }, { status: 500 })
+      if (!g) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+      const ids = [g.home_team_id, g.away_team_id].filter(Boolean) as string[]
+      const { data: ts, error: tErr } = await sbm.from('league_teams').select('id, is_external').in('id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000'])
+      if (tErr) return NextResponse.json({ error: '팀을 확인하지 못했습니다' }, { status: 500 })
+      const extId = (ts ?? []).find(t => t.is_external === true)?.id ?? null
+      if (!extId) return NextResponse.json({ error: '상대팀이 정해진 대회 경기에서만 최종 점수를 직접 넣을 수 있습니다' }, { status: 400 })
+      patch.home_score = extId === g.home_team_id ? opp : our
+      patch.away_score = extId === g.away_team_id ? opp : our
+      patch.scores_manual = true
+      patch.opponent_score_manual = opp
+    }
+  }
+
   if (Object.keys(patch).length === 0) {
     return NextResponse.json({ error: '변경할 수 있는 항목이 없습니다' }, { status: 400 })
   }
